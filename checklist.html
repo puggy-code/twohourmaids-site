@@ -469,9 +469,11 @@ s.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)re
     .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       var f = (d && d.flags) || {};
       Array.prototype.forEach.call(els, function (el) {
+        var fb = el.getAttribute('data-channel-fallback');
+        var pick = function (k) { return f[k] || (fb ? f[fb] : undefined); };
         var k = el.getAttribute('data-channel-hide');
-        if (k) { if (f[k] && f[k].on === false) el.style.display = 'none'; return; }
-        var x = f[el.getAttribute('data-channel-off')];
+        if (k) { var h = pick(k); if (h && h.on === false) el.style.display = 'none'; return; }
+        var x = pick(el.getAttribute('data-channel-off'));
         el.hidden = !(x && x.on === false);
       });
     }).catch(function () {});
