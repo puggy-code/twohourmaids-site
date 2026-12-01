@@ -1547,7 +1547,9 @@
     <details class="menu"><summary aria-label="Menu"><span class="ham"></span></summary><nav class="drawer" aria-label="Main (phone)"><img src="/twohourmaids-site/assets/wordmark-230.webp" alt="" width="115" height="89" loading="lazy"><a href="/twohourmaids-site/services">Services</a><a href="/twohourmaids-site/facilities">For Business</a><a href="/twohourmaids-site/service-area">Where We Clean</a><a href="/twohourmaids-site/about-us">About</a><a href="/twohourmaids-site/faq">FAQ</a><a href="/twohourmaids-site/gift-cards" data-channel-hide="gift_cards">Gift Cards</a><a href="/twohourmaids-site/book-now">Book now</a><a href="tel:+17632306795">Call (763) 230-6795</a></nav></details>
   </div>
   <div class="wrap banner-in"><!-- Draft #2 "Fill-in sentence" from web/drafts/booking-variations.html, placed unchanged on top of /book-now (Jack, 2026-11-09:
-     "this exact code, unchanged, front and center ... we will edit it later"). Its own draft price engine: Book shows a summary only. -->
+     "this exact code, unchanged, front and center ... we will edit it later"). Its own draft price engine.
+     2026-11-30 (Jack: "Yes, build it", his mark of 2026-11-28): the ZIP calendar under the sentence; Book now hands the clean and the
+     picked time to the booking form below (window.THM_BOOKING in web/booking-widget.html) instead of showing a summary. -->
 <div id="tw2">
 <style>
 #tw2 {
@@ -1574,11 +1576,135 @@
 #tw2 .w2 .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 20px; }
 #tw2 .w2 .price { color: var(--navy); }
 #tw2 .w2 .btn-y { width: auto; padding: 0 34px; }
+/* The ZIP calendar (Jack's mark 2026-11-28; built 2026-11-30 from site/drafts/marks-1128-calendar.html, the preview he okayed) */
+#tw2 { --green-1: #16a34a; }
+#tw2 button { cursor: pointer; }
+#tw2 .w2 .pick.flash > button { animation: tw2flash 1s ease; }
+@keyframes tw2flash { 0%, 100% { background: transparent; } 30% { background: #fff7a8; } }
+#tw2 .w2 .menu .mnote { padding: 8px 12px 4px; font: 500 13px var(--body); color: var(--muted); }
+#tw2 .w2 .menu .near { color: var(--green); font-weight: 700; font-size: 13px; margin-left: 6px; }
+#tw2 .zip { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 22px; padding: 14px 18px; background: var(--soft); border-radius: 18px; }
+#tw2 .zip label { font: 700 16px var(--head); color: var(--navy); }
+#tw2 .zip input { width: 7.2em; border: 2px solid #c9d6e4; border-radius: 12px; padding: 10px 12px; font: 700 20px var(--body); letter-spacing: 2px; color: var(--navy); background: #fff; outline: none; }
+#tw2 .zip input:focus { border-color: var(--navy); }
+#tw2 .zip input.ok { border-color: var(--green-1); }
+#tw2 .zip input.bad { border-color: #c2410c; }
+#tw2 .zip .zmsg { flex: 1 1 260px; font: 500 15px/1.4 var(--body); color: var(--muted); }
+#tw2 .zip .zmsg b { color: var(--navy); }
+#tw2 .zip .zmsg.bad { color: #9a3412; }
+#tw2 .zip .tw2-oa { border: 0; background: none; padding: 0; color: #1f5fd1; font: 700 15px var(--body); text-decoration: underline; }
+#tw2 .cal-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s ease, margin .45s ease; margin: 0; }
+#tw2 .cal-wrap.on { grid-template-rows: 1fr; margin: 0 0 22px; }
+#tw2 .cal-wrap > div { overflow: hidden; }
+#tw2 .cal-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 22px; padding-top: 2px; }
+#tw2 .panel { border: 1px solid var(--line); border-radius: 20px; padding: 18px; background: #fff; min-width: 0; }
+#tw2 .mhead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+#tw2 .mhead h3 { margin: 0; font: 700 20px var(--head); color: var(--navy); }
+#tw2 .mnav { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--navy); font: 700 18px var(--body); }
+#tw2 .mnav:disabled { opacity: .35; cursor: default; }
+#tw2 .wk, #tw2 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+#tw2 .wk span { text-align: center; font: 600 12px var(--body); color: var(--muted); padding: 4px 0 6px; }
+#tw2 .d { position: relative; aspect-ratio: 1 / .92; border: 0; border-radius: 12px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font: 600 15px var(--body); color: var(--ink); padding: 0; transition: background .15s ease, opacity .2s ease; }
+#tw2 .d:hover:not(:disabled) { background: var(--soft); }
+#tw2 .d:disabled { cursor: default; color: #b7c2d3; }
+#tw2 .d.blank { visibility: hidden; }
+#tw2 .d.other .n { font-size: .82em; color: var(--muted); }
+#tw2 .d.other.sel .n { color: #fff; }
+#tw2 .d.band { background: #f5f9fd; }
+#tw2 .d.dim { opacity: .38; }
+#tw2 .d.rep::after { content: ""; position: absolute; inset: 3px; border: 2px dashed rgba(10,47,81,.28); border-radius: 10px; pointer-events: none; }
+#tw2 .d.sel { background: var(--navy); color: #fff; }
+#tw2 .d.sel .dots i { box-shadow: 0 0 0 2px var(--navy); }
+#tw2 .d.today .n { text-decoration: underline 2px var(--yellow); text-underline-offset: 4px; }
+#tw2 .d.closed .n { text-decoration: line-through; }
+#tw2 .dots { display: flex; gap: 3px; height: 7px; }
+#tw2 .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--green-1); }
+#tw2 .dots i.best { background: var(--green); width: 8px; height: 8px; margin-top: -0.5px; }
+#tw2 .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; font: 500 12.5px var(--body); color: var(--muted); }
+#tw2 .legend span { display: inline-flex; align-items: center; gap: 6px; }
+#tw2 .legend .dots { height: auto; }
+#tw2 .legend .rep-key { width: 14px; height: 12px; border: 2px dashed rgba(10,47,81,.35); border-radius: 4px; }
+#tw2 .times { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+#tw2 .times h4 { margin: 0 0 10px; font: 700 15px var(--head); color: var(--navy); }
+#tw2 .tlist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#tw2 .t { border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 10px 8px; text-align: center; font: 700 16px var(--body); color: var(--navy); }
+#tw2 .t small { display: block; font: 500 12px var(--body); color: var(--muted); margin-top: 2px; }
+#tw2 .t .near { display: block; font: 700 11.5px var(--body); color: var(--green); margin-top: 3px; }
+#tw2 .t:hover:not(:disabled) { border-color: var(--navy); }
+#tw2 .t.on { border-color: var(--navy); background: var(--navy); color: #fff; }
+#tw2 .t.on small, #tw2 .t.on .near { color: #cfe0f2; }
+#tw2 .t:disabled { cursor: default; color: #b7c2d3; background: #fafbfd; text-decoration: line-through; }
+#tw2 .t:disabled small { color: #c4cddb; }
+#tw2 .tnote { margin: 10px 0 0; font: 500 13.5px var(--body); color: var(--muted); }
+#tw2 .opts fieldset { border: 0; padding: 0; margin: 0 0 18px; }
+#tw2 .opts legend { font: 700 15px var(--head); color: var(--navy); margin-bottom: 8px; padding: 0; }
+#tw2 .r { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 6px; font: 600 15px var(--body); cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+#tw2 .r:hover { border-color: #b9c8da; }
+#tw2 .r input { accent-color: var(--navy); width: 17px; height: 17px; margin: 0; }
+#tw2 .r .rp { margin-left: auto; font: 700 14px var(--body); color: var(--muted); }
+#tw2 .r .rs { display: block; font: 500 12.5px var(--body); color: var(--muted); }
+#tw2 .r:has(input:checked) { border-color: var(--navy); background: #f4f8fc; }
+#tw2 .r:has(input:checked) .rp { color: var(--navy); }
+#tw2 .range { display: none; gap: 8px; margin: 4px 0 6px; }
+#tw2 .range.on { display: flex; }
+#tw2 .range label { flex: 1; font: 600 12px var(--body); color: var(--muted); }
+#tw2 .range input { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; font: 600 14px var(--body); color: var(--navy); }
+@media (max-width: 760px) {
+  #tw2 .w2 { padding: 22px 16px; border-radius: 22px; }
+  #tw2 .cal-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #tw2 .panel { padding: 12px; }
+  #tw2 .zip { padding: 12px 14px; }
+  #tw2 .t { font-size: 15px; padding: 9px 4px; }
+  #tw2 .t small { font-size: 11px; }
+  #tw2 .wk, #tw2 .days { gap: 2px; }
+  #tw2 .d { font-size: 14px; border-radius: 10px; }
+  #tw2 .w2 .btn-y { width: 100%; }
+}
 
 
 </style>
 <div class="w2" data-w="2">
     <p class="s">I'd like a <span class="pick" data-pick="svc"></span> for my <span class="pick" data-pick="beds"></span>, <span class="pick" data-pick="baths"></span> home, <span class="pick" data-pick="freq"></span>, starting <span class="pick" data-pick="time"></span>.</p>
+    <!-- The ZIP calendar (Jack's mark 2026-11-28, MARKUP.md /book-now #1; Jack 2026-11-30 "Yes, build it"): under the "starting ..." and above
+         the price. Hidden until a ZIP we clean is typed; the dots are the live open times (booking-availability, read only). Script below. -->
+    <div class="zip">
+      <label for="tw2-zip">Your ZIP</label>
+      <input id="tw2-zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="55441" aria-describedby="tw2-zmsg">
+      <div class="zmsg" id="tw2-zmsg" aria-live="polite">Type your ZIP to see every open time on a calendar.</div>
+    </div>
+    <div class="cal-wrap" id="tw2-calwrap" aria-hidden="true"><div>
+      <div class="cal-grid">
+        <div class="panel">
+          <div class="mhead">
+            <button class="mnav" type="button" id="tw2-prev" aria-label="Previous month">‹</button>
+            <h3 id="tw2-mlabel"></h3>
+            <button class="mnav" type="button" id="tw2-next" aria-label="Next month">›</button>
+          </div>
+          <div class="wk"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+          <div class="days" id="tw2-days"></div>
+          <div class="legend">
+            <span><span class="dots"><i></i><i></i><i></i></span> open times</span>
+            <span class="lg-near"><span class="dots"><i class="best"></i></span> a team is already near you</span>
+            <span class="lg-rep"><span class="rep-key"></span> your repeat visits</span>
+          </div>
+          <div class="times" id="tw2-times"></div>
+        </div>
+        <div class="panel opts">
+          <fieldset>
+            <legend>How often</legend>
+            <div id="tw2-freqs"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Which week</legend>
+            <div id="tw2-weeks"></div>
+            <div class="range" id="tw2-range">
+              <label>From<input type="date" id="tw2-rfrom"></label>
+              <label>To<input type="date" id="tw2-rto"></label>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+    </div></div>
     <div class="row"><div><div class="price" data-price></div><div class="per" data-per></div></div><button class="btn-y" data-book>Book this clean →</button></div>
   </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1614,6 +1740,7 @@ function el(tag, attrs, html) { var e = document.createElement(tag); for (var k 
 function Widget(root) {
   var s = { beds: 2, baths: 1, svc: 'two_hour', freq: 'biweekly', day: 0, time: 0, zip: '' };
   var all = function (sel) { return root.querySelectorAll(sel); };
+  root.tw = { s: s, render: function () { render(); } }; // the ZIP calendar below reads and sets this state
   function render() {
     all('[data-step]').forEach(function (st) {
       var k = st.getAttribute('data-step');
@@ -1677,6 +1804,7 @@ function Widget(root) {
       r.oninput = function () { s[k] = Number(r.value); paint(); };
     });
     paint();
+    if (root.cal) root.cal.changed(); // the ZIP calendar first, so the sentence's time word shows its pick
     if (root.dataset.w === '2') sentence();
     if (root.dataset.w === '3') wizard();
     if (root.dataset.w === '5') cards();
@@ -1699,6 +1827,7 @@ function Widget(root) {
   all('[data-book]').forEach(function (b) {
     b.onclick = function () {
       if (root.dataset.w === '10' && !ZIPS.test(s.zip)) { toast('Enter a Twin Cities ZIP first.'); return; }
+      if (root.cal) { root.cal.book(); return; } // the ZIP calendar hands the clean and the picked time to the booking form below
       toast('Draft: ' + SVC[s.svc].name + ', ' + homeTxt(s) + ', ' + FREQ[s.freq].toLowerCase() + ', ' + timeLabel(s) + ' · ' + money(priceOf(s)));
     };
   });
@@ -1711,12 +1840,12 @@ function Widget(root) {
       beds: { val: s.beds + ' bedroom', opts: [1, 2, 3, 4, 5, 6].map(function (n) { return [n, n + ' bedroom']; }), set: function (v) { s.beds = Number(v); } },
       baths: { val: s.baths + ' bath', opts: [1, 1.5, 2, 2.5, 3, 3.5, 4].map(function (n) { return [n, n + ' bath']; }), set: function (v) { s.baths = Number(v); } },
       freq: { val: FREQ[s.freq].toLowerCase(), opts: Object.keys(FREQ).map(function (k) { return [k, FREQ[k].toLowerCase()]; }), set: function (v) { s.freq = v; } },
-      time: { val: timeLabel(s).replace(' · ', ' at '), opts: [0, 1, 2].map(function (i) { return [i, 'tomorrow at ' + TIMES[i]]; }).concat([1, 2].map(function (d) { return ['d' + d, DAYS[d].toLocaleDateString('en-US', { weekday: 'long' }) + ' at 9:00 AM']; })),
+      time: root.cal ? root.cal.timePick() : { val: timeLabel(s).replace(' · ', ' at '), opts: [0, 1, 2].map(function (i) { return [i, 'tomorrow at ' + TIMES[i]]; }).concat([1, 2].map(function (d) { return ['d' + d, DAYS[d].toLocaleDateString('en-US', { weekday: 'long' }) + ' at 9:00 AM']; })),
         set: function (v) { if (String(v)[0] === 'd') { s.day = Number(String(v).slice(1)); s.time = 0; } else { s.day = 0; s.time = Number(v); } } },
     };
     root.querySelectorAll('[data-pick]').forEach(function (p) {
       var k = p.getAttribute('data-pick'), d = picks[k];
-      p.innerHTML = '<button type="button">' + d.val + '</button><div class="menu">' + d.opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
+      p.innerHTML = '<button type="button">' + d.val + '</button><div class="menu">' + (d.note ? '<div class="mnote">' + d.note + '</div>' : '') + d.opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>';
       p.firstChild.onclick = function (e) { e.stopPropagation(); var was = p.classList.contains('open'); root.querySelectorAll('.pick.open').forEach(function (x) { x.classList.remove('open'); }); if (!was) p.classList.add('open'); };
       p.querySelectorAll('.menu button').forEach(function (b) { b.onclick = function () { d.set(b.getAttribute('data-v')); render(); }; });
     });
@@ -1791,6 +1920,306 @@ function Widget(root) {
 }
 document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
 
+</script>
+<script>
+// The ZIP calendar (Jack's mark 2026-11-28, markup/website/MARKUP.md /book-now #1; Jack 2026-11-30: "Yes, build it"), built from the preview
+// site/drafts/marks-1128-calendar.html. A PICKER only:
+// - The dots are the live open times from booking-availability (public GET, read only, rate-limited; the same call the booking form below
+//   makes, with the clean's minutes and the ZIP as &city, so long cleans and the same-day cutoff are judged on the server).
+// - Book hands the clean and the picked time to the booking form's own hold, details and checkout (window.THM_BOOKING in
+//   web/booking-widget.html). Nothing here books, charges or sends.
+// - No price is new: the prices shown are this sentence's own numbers, as before. No discount is shown.
+// - Route-aware times: a time the server ranks best for this ZIP (area_rank_enabled) or that fits a team's route (route_efficient_slots,
+//   route_discount_enabled) shows a dark "team nearby" dot. Both switches are OFF, so every dot is plain green until Jack turns one on.
+(function () {
+  var root = document.querySelector('#tw2 .w2[data-w="2"]');
+  if (!root || !root.tw) return;
+  var s = root.tw.s;
+  var FN = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/booking-availability', ORG = 'two-hour-maids';
+  // The three start times and their arrival windows (web/booking-widget.html CONFIG.SLOTS = supabase/functions/_shared/slots.ts).
+  var SLOTS = [
+    { key: '0900', label: '9:00 AM', window: '8:40–9:20 AM' },
+    { key: '1200', label: '12:00 PM', window: '11:40 AM–12:20 PM' },
+    { key: '1430', label: '2:30 PM', window: '2:10–2:50 PM' }
+  ];
+  var MAX_DAYS_AHEAD = 42, TWO_TIME_OVER_MIN = 130; // _shared/bookingWindow.ts, _shared/slots.ts
+  // This sentence's keys -> the booking form's.
+  var SVC_KEY = { two_hour: 'two_hour', checklist: 'works', four_hour: 'four_hour' };
+  var FREQ_KEY = { once: 'one_time', biweekly: 'every_other_week', monthly: 'every_4_weeks' };
+  var EVERY = { once: 0, biweekly: 14, monthly: 28 };
+  var FALLBACK_MIN = { two_hour: 120, works: 189, four_hour: 240 }; // CONFIG.SERVICES, used only if the form has not loaded
+  var ONLY = { four_hour: ['0900'] };
+  var c = { zip: '', city: '', board: {}, key: '', want: '', near: false, week: 'this', from: null, to: null, view: null, day: null, slot: null };
+  var $ = function (id) { return document.getElementById(id); };
+  var B = function () { return window.THM_BOOKING; };
+  function wkey() { return SVC_KEY[s.svc]; }
+  function minutesNow() { var b = B(); return (b && b.minutes(wkey())) || FALLBACK_MIN[wkey()]; }
+
+  // ---- the live board: "YYYY-MM-DD" -> { "0900": 'best'|'ok'|null, ..., closed?: label }
+  function load() {
+    var key = c.zip + '|' + minutesNow();
+    if (c.key === key || c.want === key) return;
+    c.want = key;
+    var t = today(), e = addDays(t, MAX_DAYS_AHEAD);
+    var u = FN + '?org_slug=' + ORG + '&start=' + fmt(t) + '&end=' + fmt(e) + '&minutes=' + encodeURIComponent(key.split('|')[1]) + '&city=' + encodeURIComponent(c.zip);
+    fetch(u).then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); }).then(function (d) {
+      if (c.want !== key) return; // a newer ZIP or clean was asked for meanwhile
+      var near = {};
+      (d.ranked || []).forEach(function (x) { if (x.tier === 'best') near[x.date + '|' + x.slot] = 1; });
+      Object.keys(d.route || {}).forEach(function (day) { Object.keys(d.route[day] || {}).forEach(function (k) { if (d.route[day][k]) near[day + '|' + k] = 1; }); });
+      var b = {};
+      c.near = false;
+      Object.keys(d.slots || {}).forEach(function (day) {
+        b[day] = {};
+        SLOTS.forEach(function (sl) {
+          var open = d.slots[day] && d.slots[day][sl.key];
+          b[day][sl.key] = open ? (near[day + '|' + sl.key] ? 'best' : 'ok') : null;
+          if (open && near[day + '|' + sl.key]) c.near = true;
+        });
+      });
+      (d.closed_days || []).forEach(function (x) { b[x.day] = { closed: x.label }; });
+      c.board = b; c.key = key; c.want = '';
+      if (!$('tw2-calwrap').classList.contains('on')) openCal();
+      root.tw.render();
+    }).catch(function () {
+      if (c.want !== key) return;
+      c.want = '';
+      $('tw2-zmsg').className = 'zmsg bad';
+      $('tw2-zmsg').textContent = 'We could not load open times just now. Pick a time in the booking form below, or try again.';
+    });
+  }
+  function startTier(day, slot) {
+    var n = daysFrom(parseD(day));
+    if (n < 0 || n > MAX_DAYS_AHEAD) return null;
+    var row = c.board[day]; if (!row || row.closed) return null;
+    var only = ONLY[wkey()]; if (only && only.indexOf(slot) < 0) return null;
+    return row[slot] || null;
+  }
+  function openStarts(day) { return SLOTS.map(function (sl) { return { slot: sl, tier: startTier(day, sl.key) }; }).filter(function (x) { return x.tier; }); }
+
+  // ---- week / range
+  function weekStart(d) { var x = new Date(d); x.setDate(x.getDate() - x.getDay()); return x; }
+  function rangeNow() {
+    if (c.week === 'custom' && c.from && c.to) return [c.from, c.to];
+    var w = { this: 0, next: 1, two: 2 }[c.week] || 0, a = addDays(weekStart(today()), 7 * w), b = addDays(a, 6);
+    if (w === 0) a = today();
+    return [fmt(a), fmt(b)];
+  }
+  function weekLabel(k) { var a = addDays(weekStart(today()), 7 * { this: 0, next: 1, two: 2 }[k]); return short(a) + ' – ' + short(addDays(a, 6)); }
+
+  // ---- the sentence's "starting ..." word
+  function timePick() {
+    if (!c.key) {
+      return { val: c.zip && c.want ? 'finding times near you…' : timeLabel(s).replace(' · ', ' at '), note: 'Type your ZIP below to see every open time.',
+        opts: [['zip', 'Show me the calendar']], set: function () { $('tw2-zip').focus(); } };
+    }
+    var top = bestTimes(4);
+    return {
+      val: c.day && c.slot ? whenTxt(c.day, c.slot) : 'a time below', note: top.length ? 'Open times for ' + esc(c.city) + ':' : 'No open times yet. Try the calendar.',
+      opts: top.map(function (x) { return [x.day + '|' + x.slot, whenTxt(x.day, x.slot) + (x.tier === 'best' ? '<span class="near">team nearby</span>' : '')]; }).concat([['cal', 'More on the calendar…']]),
+      set: function (v) {
+        if (v === 'cal') { $('tw2-days').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+        var a = String(v).split('|'); c.day = a[0]; c.slot = a[1]; c.view = a[0].slice(0, 7); weekFor(c.day);
+      }
+    };
+  }
+  function bestTimes(n) {
+    var out = [];
+    for (var i = 0; i <= MAX_DAYS_AHEAD; i++) { var day = fmt(addDays(today(), i)); openStarts(day).forEach(function (x) { out.push({ day: day, slot: x.slot.key, tier: x.tier }); }); }
+    return out.sort(function (a, b) { return (a.tier === 'best' ? 0 : 1) - (b.tier === 'best' ? 0 : 1) || (a.day < b.day ? -1 : a.day > b.day ? 1 : 0); }).slice(0, n)
+      .sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : a.slot < b.slot ? -1 : 1; });
+  }
+
+  // ---- the panel on the right: how often, which week
+  function renderOptions() {
+    $('tw2-freqs').innerHTML = Object.keys(FREQ).map(function (k) {
+      return '<label class="r"><input type="radio" name="tw2-freq" value="' + k + '"' + (s.freq === k ? ' checked' : '') + '><span>' + FREQ[k] + '</span><span class="rp">' + money(priceOf(Object.assign({}, s, { freq: k }))) + '</span></label>';
+    }).join('');
+    $('tw2-freqs').querySelectorAll('input').forEach(function (i) { i.onchange = function () { s.freq = i.value; root.tw.render(); }; });
+    var weeks = [['this', 'This week'], ['next', 'Next week'], ['two', 'In 2 weeks'], ['custom', 'Pick a range']];
+    $('tw2-weeks').innerHTML = weeks.map(function (w) {
+      return '<label class="r"><input type="radio" name="tw2-week" value="' + w[0] + '"' + (c.week === w[0] ? ' checked' : '') + '><span>' + w[1] +
+        (w[0] !== 'custom' ? '<span class="rs">' + weekLabel(w[0]) + '</span>' : '') + '</span>' + (w[0] === 'custom' ? '' : '<span class="rp">' + openCountIn(w[0]) + '</span>') + '</label>';
+    }).join('');
+    $('tw2-weeks').querySelectorAll('input').forEach(function (i) { i.onchange = function () {
+      c.week = i.value;
+      if (c.week === 'custom' && !c.from) { c.from = fmt(today()); c.to = fmt(addDays(today(), 14)); }
+      c.view = rangeNow()[0].slice(0, 7); c.day = null; c.slot = null; root.tw.render();
+    }; });
+    $('tw2-range').classList.toggle('on', c.week === 'custom');
+    var mn = fmt(today()), mx = fmt(addDays(today(), MAX_DAYS_AHEAD));
+    ['tw2-rfrom', 'tw2-rto'].forEach(function (id) { $(id).min = mn; $(id).max = mx; });
+    $('tw2-rfrom').value = c.from || ''; $('tw2-rto').value = c.to || '';
+    $('tw2-rfrom').onchange = function () { c.from = this.value; if (c.to && c.to < c.from) c.to = c.from; c.view = c.from.slice(0, 7); c.day = null; c.slot = null; root.tw.render(); };
+    $('tw2-rto').onchange = function () { c.to = this.value; if (c.from && c.from > c.to) c.from = c.to; c.day = null; c.slot = null; root.tw.render(); };
+  }
+  function openCountIn(k) {
+    var a = addDays(weekStart(today()), 7 * { this: 0, next: 1, two: 2 }[k]), n = 0;
+    for (var i = 0; i < 7; i++) n += openStarts(fmt(addDays(a, i))).length;
+    return n ? n + ' open' : 'full';
+  }
+  function weekFor(day) { // a day picked outside the chosen week moves the week to it
+    var rg = rangeNow(); if (day >= rg[0] && day <= rg[1]) return;
+    var ws = weekStart(parseD(day)), k = ['this', 'next', 'two'].filter(function (w) { return weekLabel(w) === short(ws) + ' – ' + short(addDays(ws, 6)); })[0];
+    if (k) { c.week = k; c.from = c.to = null; } else { c.week = 'custom'; c.from = fmt(ws); c.to = fmt(addDays(ws, 6)); }
+  }
+
+  // ---- the month on the left
+  function renderCalendar() {
+    var ym = c.view, y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1, first = new Date(y, m, 1), last = new Date(y, m + 1, 0);
+    $('tw2-mlabel').textContent = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    $('tw2-prev').disabled = ym <= fmt(today()).slice(0, 7); $('tw2-next').disabled = ym >= fmt(addDays(today(), MAX_DAYS_AHEAD)).slice(0, 7);
+    var rg = rangeNow(), reps = repeatDates(), html = '';
+    for (var b = 0; b < first.getDay(); b++) html += '<button class="d blank" type="button" tabindex="-1" aria-hidden="true"></button>';
+    var tail = (7 - (first.getDay() + last.getDate()) % 7) % 7; // finish the last week row with the next month's first days
+    for (var dn = 1; dn <= last.getDate() + tail; dn++) {
+      var dd = new Date(y, m, dn), day = fmt(dd), open = openStarts(day), row = c.board[day] || {}, cls = ['d'];
+      if (day >= rg[0] && day <= rg[1]) cls.push('band'); else if (open.length) cls.push('dim');
+      if (c.day === day) cls.push('sel');
+      if (reps[day]) cls.push('rep');
+      if (daysFrom(dd) === 0) cls.push('today');
+      if (row.closed) cls.push('closed');
+      if (dn > last.getDate()) cls.push('other');
+      var dots = open.map(function (x) { return '<i' + (x.tier === 'best' ? ' class="best"' : '') + '></i>'; }).join('');
+      var lbl = dd.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ': ' + (row.closed ? row.closed : open.length ? open.length + ' open time' + (open.length > 1 ? 's' : '') : 'no open times') + (reps[day] ? ', a repeat visit' : '');
+      html += '<button class="' + cls.join(' ') + '" type="button" data-d="' + day + '"' + (open.length ? '' : ' disabled') + ' aria-label="' + esc(lbl) + '" title="' + esc(lbl) + '"><span class="n">' + dd.getDate() + '</span><span class="dots">' + dots + '</span></button>';
+    }
+    $('tw2-days').innerHTML = html;
+    $('tw2-days').querySelectorAll('.d[data-d]:not(:disabled)').forEach(function (btn) {
+      btn.onclick = function () {
+        var d = btn.getAttribute('data-d'), os = openStarts(d);
+        c.day = d;
+        if (!os.some(function (x) { return x.slot.key === c.slot; })) c.slot = (os.filter(function (x) { return x.tier === 'best'; })[0] || os[0]).slot.key;
+        weekFor(d); picked();
+      };
+    });
+    root.querySelector('.lg-rep').style.display = s.freq === 'once' ? 'none' : '';
+    root.querySelector('.lg-near').style.display = c.near ? '' : 'none';
+    renderTimes();
+  }
+  function repeatDates() {
+    var out = {}; if (!EVERY[s.freq] || !c.day) return out;
+    for (var k = 1; k <= 8; k++) out[fmt(addDays(parseD(c.day), EVERY[s.freq] * k))] = 1;
+    return out;
+  }
+  function renderTimes() {
+    var box = $('tw2-times');
+    if (!c.day) {
+      var rg = rangeNow(), any = false;
+      for (var d = parseD(rg[0]); fmt(d) <= rg[1]; d.setDate(d.getDate() + 1)) if (openStarts(fmt(d)).length) { any = true; break; }
+      box.innerHTML = '<p class="tnote">' + (any ? 'Pick a day with green dots to see its times.' : 'Nothing open in ' + (c.week === 'custom' ? 'that range' : 'that week') + ' for a ' + esc(SVC[s.svc].name.replace(/^The /, '')) + '. Try the next week.') + '</p>';
+      return;
+    }
+    box.innerHTML = '<h4>' + parseD(c.day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + '</h4><div class="tlist">' +
+      SLOTS.map(function (sl) {
+        var t = startTier(c.day, sl.key);
+        return '<button class="t' + (c.slot === sl.key && t ? ' on' : '') + '" type="button" data-s="' + sl.key + '"' + (t ? '' : ' disabled') + '>' + sl.label + '<small>' + (t ? 'arrive ' + sl.window : whyNot(sl.key)) + '</small>' + (t === 'best' ? '<span class="near">team nearby</span>' : '') + '</button>';
+      }).join('') + '</div><p class="tnote">' + noteFor() + '</p>';
+    box.querySelectorAll('.t:not(:disabled)').forEach(function (b) { b.onclick = function () { c.slot = b.getAttribute('data-s'); picked(); }; });
+  }
+  function whyNot(k) {
+    var only = ONLY[wkey()];
+    if (only && only.indexOf(k) < 0) return 'starts 9:00 only';
+    if (minutesNow() > TWO_TIME_OVER_MIN && k === SLOTS[SLOTS.length - 1].key) return 'too late to start';
+    return 'taken';
+  }
+  function noteFor() {
+    var bits = [], name = SVC[s.svc].name.replace(/^The /, '');
+    if (s.svc === 'four_hour') bits.push('Four Hour Home Detailing starts at 9:00 and uses the 12:00 time too.');
+    else if (minutesNow() > TWO_TIME_OVER_MIN) bits.push('A ' + esc(name) + ' this size needs two times in a row, so 2:30 cannot start one.');
+    if (EVERY[s.freq] && c.day && c.slot) bits.push('Repeats ' + FREQ[s.freq].toLowerCase() + ' on ' + parseD(c.day).toLocaleDateString('en-US', { weekday: 'long' }) + 's at ' + slotLabel(c.slot) + ' (dashed days).');
+    return bits.join(' ') || 'Each time is a 40-minute arrival window.';
+  }
+
+  // ---- keep the pick valid after any change (clean, home, how often, week): if it no longer fits, move to the first open one in the
+  // week, a "team nearby" time first.
+  function fit() {
+    var lost = false;
+    if (c.day && !(c.slot && startTier(c.day, c.slot))) {
+      var os = openStarts(c.day);
+      if (os.length) c.slot = os[0].slot.key; else { lost = true; c.day = null; c.slot = null; }
+    }
+    if (!c.day) {
+      var rg = rangeNow(), best = null, ok = null;
+      for (var d = parseD(rg[0]); fmt(d) <= rg[1]; d.setDate(d.getDate() + 1)) {
+        openStarts(fmt(d)).forEach(function (x) { var p = { day: fmt(d), slot: x.slot.key }; if (x.tier === 'best' && !best) best = p; if (!ok) ok = p; });
+      }
+      var got = best || ok;
+      if (got) { c.day = got.day; c.slot = got.slot; c.view = got.day.slice(0, 7); }
+      if (lost && got) toast('That time does not fit a ' + SVC[s.svc].name.replace(/^The /, '') + ' ' + FREQ[s.freq].toLowerCase() + ', so we moved you to ' + whenTxt(c.day, c.slot) + '.');
+    }
+  }
+  function picked() {
+    root.tw.render();
+    var tp = root.querySelector('[data-pick=time]');
+    if (tp) { tp.classList.remove('flash'); void tp.offsetWidth; tp.classList.add('flash'); }
+  }
+
+  // ---- the ZIP: the only key to the calendar
+  $('tw2-zip').addEventListener('input', function () {
+    var z = this.value.replace(/\D/g, '').slice(0, 5), msg = $('tw2-zmsg');
+    this.value = z; this.className = ''; msg.className = 'zmsg';
+    if (z.length < 5) { if (c.zip) closeCal(); msg.textContent = 'Type your ZIP to see every open time on a calendar.'; return; }
+    var b = B();
+    if (!b) { msg.textContent = 'The booking form is still loading. Try again in a moment.'; return; }
+    var city = b.served(z);
+    if (!city) {
+      if (c.zip) closeCal();
+      this.className = 'bad'; msg.className = 'zmsg bad';
+      msg.innerHTML = 'We do not clean in ' + esc(z) + ' yet. <button type="button" class="tw2-oa">Tell me when you do →</button>';
+      msg.querySelector('.tw2-oa').onclick = function () { b.book({ svc: wkey(), zip: z }); }; // the booking form's notify-me screen
+      return;
+    }
+    this.className = 'ok';
+    c.zip = z; c.city = city; c.board = {}; c.key = ''; c.day = null; c.slot = null; c.week = 'this'; c.from = c.to = null; c.view = fmt(today()).slice(0, 7);
+    msg.textContent = 'Checking open times in ' + city + '…';
+    root.tw.render(); // shows "finding times near you…" and starts the lookup
+  });
+  function openCal() {
+    $('tw2-zmsg').innerHTML = '<b>' + esc(c.city) + '</b> · ' + (c.near ? 'Dark dots are times a team is already working near you.' : 'Green dots are open times. Pick a day, then a time.');
+    $('tw2-calwrap').classList.add('on'); $('tw2-calwrap').setAttribute('aria-hidden', 'false');
+  }
+  function closeCal() {
+    c.zip = ''; c.city = ''; c.key = ''; c.want = ''; c.board = {}; c.day = null; c.slot = null;
+    $('tw2-calwrap').classList.remove('on'); $('tw2-calwrap').setAttribute('aria-hidden', 'true');
+    root.tw.render();
+  }
+  $('tw2-prev').onclick = function () { c.view = shiftMonth(c.view, -1); renderCalendar(); };
+  $('tw2-next').onclick = function () { c.view = shiftMonth(c.view, 1); renderCalendar(); };
+
+  root.cal = {
+    timePick: timePick,
+    // After every change in the sentence (Widget render): look up again if the clean's length changed, then redraw.
+    changed: function () {
+      if (!c.zip) return;
+      load();
+      if (!c.key) return;
+      fit(); renderOptions(); renderCalendar();
+    },
+    book: function () {
+      if (!c.zip) { toast('Type your ZIP first.'); $('tw2-zip').focus(); return; }
+      var b = B();
+      if (!b) { toast('The booking form is still loading. Try again in a moment.'); return; }
+      if (!c.day || !c.slot) { toast('Pick a day with green dots first.'); $('tw2-days').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+      b.book({ svc: wkey(), beds: s.beds, baths: s.baths, freq: FREQ_KEY[s.freq], zip: c.zip, day: c.day, slot: c.slot });
+    }
+  };
+
+  // ---- small helpers
+  function today() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmt(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseD(x) { return new Date(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10)); }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function daysFrom(d) { return Math.round((d - today()) / 86400000); }
+  function short(d) { return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+  function shiftMonth(ym, k) { return fmt(new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + k, 1)).slice(0, 7); }
+  function slotLabel(k) { return SLOTS.filter(function (x) { return x.key === k; })[0].label; }
+  function whenTxt(day, slot) { var n = daysFrom(parseD(day)); return (n === 0 ? 'today' : n === 1 ? 'tomorrow' : parseD(day).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })) + ' at ' + slotLabel(slot); }
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
+
+  root.tw.render();
+})();
 </script>
 <!-- Returning customers (Jack's mark 2026-11-28): the booking form's own "I'm already a customer. My phone number is ___. Text me a
      code" flow (#bw-ret in web/booking-widget.html) takes the place of the old name + PIN sentence, in the same sentence style. Phone and
@@ -3582,6 +4011,47 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     if (SENT_QZIP) setSentZip(SENT_QZIP); else renderSentence();
   }
   setTimeout(initSentence, 600);
+
+  // ---------- The /book-now ZIP calendar (Jack's mark 2026-11-28, markup/website/MARKUP.md /book-now #1; Jack 2026-11-30: "Yes, build it") ----------
+  // The top sentence block (site/content/book-sentence.html) shows a month calendar of open times once a ZIP is typed. It is a PICKER only:
+  // it asks this widget three things and books through this widget's own path, nothing new.
+  //   served(zip)  -> the city name for a ZIP we clean, or null (the same CONFIG.SERVICE_AREA_ZIPS + CITY_ZIPS check as setSentZip)
+  //   minutes(svc) -> the clean's length this widget would send to booking-availability (currentDurationMinutes, as twoHourPrice does)
+  //   book(p)      -> p = { svc: two_hour|works|four_hour, beds, baths, freq, zip, day: YYYY-MM-DD, slot: 0900|1200|1430 }: sets this widget's
+  //                   own selects, then does exactly what this sentence's "Book this time" does (the card's Book, then chooseTime + pickSlot,
+  //                   which holds the time and goes on to details and checkout; other cleans keep the time for after "Your visit").
+  //                   An unserved ZIP goes to the usual notify-me screen (setSentZip -> showOutOfArea). Prices are this widget's, unchanged.
+  window.THM_BOOKING = {
+    served: function (zip) {
+      var z = String(zip || "").replace(/\D/g, "");
+      if (z.length !== 5 || CONFIG.SERVICE_AREA_ZIPS.indexOf(z) === -1) return null;
+      return Object.keys(CITY_ZIPS).filter(function (c) { return CITY_ZIPS[c].indexOf(z) !== -1; })[0] || null;
+    },
+    minutes: function (svc) {
+      if (!CONFIG.SERVICES[svc]) return 0;
+      var was = selectedService; selectedService = svc;
+      try { return currentDurationMinutes() || 0; } finally { selectedService = was; }
+    },
+    book: function (p) {
+      if (!p || !CONFIG.SERVICES[p.svc]) return;
+      var setSel = function (sel, v) {
+        if (!sel || v == null || !Array.prototype.some.call(sel.options, function (o) { return o.value === String(v); })) return;
+        sel.value = String(v); sel.dispatchEvent(new Event("change"));
+      };
+      sentSvc = p.svc;
+      setSel(svcsBed, p.beds); setSel(svcsBath, p.baths);
+      if (p.freq && p.svc !== "four_hour") setSel(freqSelect, p.freq);
+      var root = document.getElementById("bw-root");
+      if (root && root.scrollIntoView) root.scrollIntoView({ block: "start", behavior: "smooth" });
+      setSentZip(p.zip); // an unserved ZIP opens the notify-me screen here
+      if (!window.THM_BOOKING.served(p.zip)) return;
+      track("top_calendar_book", { item: p.svc });
+      var t = p.day && p.slot ? { day: p.day, slot: p.slot } : null;
+      var openTimes = function (then) { var c = sentCard(); if (c) c.querySelector(".bw-opt-go").click(); setTimeout(then, 450); };
+      if (p.svc !== "two_hour") { sentPending = t; openTimes(function () {}); return; }
+      openTimes(function () { if (t) { var sl = sentSlot(t.slot); if (sl) { chooseTime(t.day, sl); pickSlot(t.day, sl); } } });
+    }
+  };
 
   // ---------- Returning customers (Jack, 2026-11-08: "same font and style as the I'd like") ----------
   // "I'm already a customer. My phone number is ___." -> a text code to the number on file (customer-portal login_code_send; the answer
