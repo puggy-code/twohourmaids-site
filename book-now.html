@@ -2234,7 +2234,9 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
       var b = B();
       if (!b) { toast('The booking form is still loading. Try again in a moment.'); return; }
       if (!c.day || !c.slot) { toast('Pick a day with green dots first.'); $('tw2-days').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-      b.book({ svc: wkey(), beds: s.beds, baths: s.baths, freq: FREQ_KEY[s.freq], zip: c.zip, day: c.day, slot: c.slot });
+      var p = { svc: wkey(), beds: s.beds, baths: s.baths, freq: FREQ_KEY[s.freq], zip: c.zip, day: c.day, slot: c.slot };
+      // The Catch-Up Cleans explainer shows here, after "Book this clean"; "Got it" carries on to booking (Jack 2026-12-01).
+      if (b.catchUp) b.catchUp(function () { b.book(p); }); else b.book(p);
     }
   };
 
@@ -2270,8 +2272,10 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
 #tw2 .ret-note { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
 #bw-root #bw-ret { display: none !important; }
 /* Help bubbles: small yellow tips that walk a first-time visitor through booking. */
-.tw-tip { position: absolute; z-index: 80; max-width: 300px; padding: 14px 16px 12px; border-radius: 14px; background: #ffed00; color: #0a2f51; font: 600 15px/1.4 Inter, system-ui, sans-serif; box-shadow: 0 10px 26px rgba(10,47,81,.25); }
-.tw-tip::before { content: ""; position: absolute; top: -8px; left: var(--ax, 28px); border: 8px solid transparent; border-top: 0; border-bottom-color: #ffed00; }
+/* Jack 2026-12-01 ("this pop up still covers letters"): a bubble sits in the page flow just above the card or row it points at, arrow
+   down, so it pushes the page down and never covers the sentence or its target, at any width. */
+.tw-tip { position: relative; z-index: 2; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100% - 8px)); margin: 0 0 16px; padding: 14px 16px 12px; border-radius: 14px; background: #ffed00; color: #0a2f51; font: 600 15px/1.4 Inter, system-ui, sans-serif; text-align: left; box-shadow: 0 10px 26px rgba(10,47,81,.25); }
+.tw-tip::before { content: ""; position: absolute; bottom: -8px; left: var(--ax, 28px); border: 8px solid transparent; border-bottom: 0; border-top-color: #ffed00; }
 .tw-tip p { margin: 0 22px 10px 0; }
 .tw-tip .tw-tip-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .tw-tip .tw-tip-n { font-size: 13px; opacity: .75; }
@@ -2333,34 +2337,40 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
 })();
 
 // Help bubbles (Jack's mark 2026-11-28: "little yellow bubbles that pop up ... a simple guiding thing that shows them how to book").
-// One at a time, under the part they point at. "Next" moves on; the x closes them all. Once closed they stay closed in this browser.
+// One at a time, in the page flow just above the card or row holding the part they point at (Jack 2026-12-01: never on top of the words).
+// "Next" moves on; the x closes them all. Once closed they stay closed in this browser.
 (function () {
   var KEY = 'thm_book_tips_done';
   try { if (localStorage.getItem(KEY)) return; } catch (e) { /* no storage: show them */ }
+  // at = what the arrow points at; before = the card or row the bubble goes above.
   var STEPS = [
-    { at: '#tw2 .w2[data-w="2"] .pick', say: 'Tap the blue words to pick your clean, your home and a start time.' },
-    { at: '#tw2 [data-book]', say: 'Your price shows here. When it looks right, tap Book this clean.' },
-    { at: '#ret-phone, #ret-code', say: 'Been here before? Type your phone number and we text you a code to open your account.' }
+    { at: '#tw2 .w2[data-w="2"] .pick', before: '#tw2 .w2[data-w="2"]', say: 'Tap the blue words to pick your clean, your home and a start time.' },
+    { at: '#tw2 [data-book]', before: '#tw2 .w2[data-w="2"] > .row', say: 'Your price shows here. When it looks right, tap Book this clean.' },
+    { at: '#ret-phone, #ret-code', before: '#ret', say: 'Been here before? Type your phone number and we text you a code to open your account.' }
   ];
   var i = 0, tip = null;
   function done() { if (tip) tip.remove(); tip = null; try { localStorage.setItem(KEY, '1'); } catch (e) {} window.removeEventListener('resize', place); }
-  function place() {
+  function place() { // slide the bubble along its line so the arrow sits under the start of the target
     if (!tip) return;
     var t = document.querySelector(STEPS[i].at); if (!t) return done();
+    tip.style.marginLeft = '0px';
+    var base = tip.getBoundingClientRect().left, par = tip.parentNode, pr = par.getBoundingClientRect();
+    var right = pr.right - parseFloat(getComputedStyle(par).paddingRight || 0); // stay inside the card's padding
     var r = t.getBoundingClientRect(), w = tip.offsetWidth;
-    var left = Math.max(12, Math.min(window.scrollX + r.left, window.scrollX + document.documentElement.clientWidth - w - 12));
-    tip.style.left = left + 'px'; tip.style.top = (window.scrollY + r.bottom + 12) + 'px';
-    tip.style.setProperty('--ax', Math.max(14, Math.min(w - 30, window.scrollX + r.left + Math.min(r.width / 2, 40) - left)) + 'px');
+    var x = Math.max(0, Math.min(r.left - base - 16, right - base - w));
+    tip.style.marginLeft = x + 'px';
+    tip.style.setProperty('--ax', Math.max(14, Math.min(w - 30, r.left - base + Math.min(r.width / 2, 40) - x - 8)) + 'px');
   }
   function show() {
-    if (tip) tip.remove();
-    if (i >= STEPS.length || !document.querySelector(STEPS[i].at)) return done();
+    if (tip) tip.remove(); tip = null;
+    var before = i < STEPS.length && document.querySelector(STEPS[i].before);
+    if (!before || !document.querySelector(STEPS[i].at)) return done();
     tip = document.createElement('div'); tip.className = 'tw-tip'; tip.setAttribute('role', 'status');
     tip.innerHTML = '<button type="button" class="tw-tip-x" aria-label="Close the tips">×</button><p></p><div class="tw-tip-row"><span class="tw-tip-n">' + (i + 1) + ' of ' + STEPS.length + '</span><button type="button" class="tw-tip-go">' + (i + 1 < STEPS.length ? 'Next' : 'Got it') + '</button></div>';
     tip.querySelector('p').textContent = STEPS[i].say;
     tip.querySelector('.tw-tip-x').onclick = done;
-    tip.querySelector('.tw-tip-go').onclick = function () { i += 1; show(); var t = i < STEPS.length && document.querySelector(STEPS[i].at); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(place, 400); };
-    document.body.appendChild(tip); place();
+    tip.querySelector('.tw-tip-go').onclick = function () { i += 1; show(); if (tip && tip.scrollIntoView) tip.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
+    before.parentNode.insertBefore(tip, before); place();
   }
   window.addEventListener('resize', place);
   setTimeout(show, 1200);
@@ -4076,6 +4086,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
   //                   which holds the time and goes on to details and checkout; other cleans keep the time for after "Your visit").
   //                   An unserved ZIP goes to the usual notify-me screen (setSentZip -> showOutOfArea). Prices are this widget's, unchanged.
   window.THM_BOOKING = {
+    catchUp: function (then) { showCatchUp(then); }, // the Catch-Up explainer once, then `then` (Jack 2026-12-01)
     served: function (zip) {
       var z = String(zip || "").replace(/\D/g, "");
       if (z.length !== 5 || CONFIG.SERVICE_AREA_ZIPS.indexOf(z) === -1) return null;
@@ -6746,11 +6757,15 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
 
   // ---------- step switching ----------
   var catchUpShown = false;
-  function showCatchUp() {
+  // then (optional) runs when the explainer closes, or at once if it does not show (Jack 2026-12-01: on /book-now it shows after "Book this
+  // clean" and "Got it" carries on to booking; THM_BOOKING.catchUp). A time held in the form below still shows it once, as before.
+  function showCatchUp(then) {
     var pop = document.getElementById("bw-catchup-pop"), ok = document.getElementById("bw-catchup-ok");
-    if (catchUpShown || visitStatus === "returning" || !pop || !ok) return;
+    if (catchUpShown || visitStatus === "returning" || !pop || !ok) { if (then) then(); return; }
+    var bwRoot = document.getElementById("bw-root"); // it sits in the details step, hidden until a time is held: lift it so it shows from any step
+    if (bwRoot && pop.parentNode !== bwRoot) bwRoot.appendChild(pop);
     catchUpShown = true; pop.hidden = false; ok.focus();
-    ok.onclick = function () { pop.hidden = true; };
+    ok.onclick = function () { pop.hidden = true; if (then) then(); };
   }
   function selectSlot(dStr, slot) {
     showCatchUp();
