@@ -1682,7 +1682,11 @@
 #tw2 .range.on { display: flex; }
 #tw2 .range label { flex: 1; font: 600 12px var(--body); color: var(--muted); }
 #tw2 .range input { display: block; width: 100%; box-sizing: border-box; margin-top: 3px; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px; font: 600 14px var(--body); color: var(--navy); }
+/* The hint above the card (Jack 2026-12-01) */
+#tw2 .tw2-hint { max-width: 980px; margin: 0 auto 12px; display: table; padding: 8px 18px; border-radius: 999px; background: #fff; color: var(--navy); font: 600 16px var(--body); box-shadow: 0 6px 18px rgba(10,47,81,.18); }
+#tw2 .tw2-hint b { color: #1f5fd1; font-weight: 800; }
 @media (max-width: 760px) {
+  #tw2 .tw2-hint { font-size: 14.5px; }
   #tw2 .w2 { padding: 22px 16px; border-radius: 22px; }
   #tw2 .cal-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   #tw2 .panel { padding: 12px; }
@@ -1696,6 +1700,8 @@
 
 
 </style>
+<!-- Jack 2026-12-01: the yellow pop-over covered the sentence. One plain line ABOVE the card instead, never over the words. -->
+<p class="tw2-hint">Tap the <b>blue words</b> to make changes.</p>
 <div class="w2" data-w="2">
     <p class="s">I'd like a <span class="pick" data-pick="svc"></span> for my <span class="pick" data-pick="beds"></span>, <span class="pick" data-pick="baths"></span> home, <span class="pick" data-pick="freq"></span>, starting <span class="pick" data-pick="time"></span>.</p>
     <!-- The ZIP calendar (Jack's mark 2026-11-28, MARKUP.md /book-now #1; Jack 2026-11-30 "Yes, build it"): under the "starting ..." and above
@@ -2266,22 +2272,13 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
 #tw2 .ret-in::placeholder { color: #9aa8bf; }
 #tw2 .ret-in:focus { border-bottom-color: #1f5fd1; }
 #tw2 .ret-code { width: 4.2em; letter-spacing: 2px; }
+#tw2 .ret-id { width: 9.5em; }
+#tw2 .ret-note .tw2-oa { border: 0; background: none; padding: 0; color: #1f5fd1; font: 700 inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 #tw2 .ret-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 #tw2 .ret-btns .btn-y { width: auto; padding: 0 28px; }
 #tw2 .ret-back { border: 0; background: none; color: var(--navy); font: 600 15px var(--body); text-decoration: underline; padding: 8px 4px; }
 #tw2 .ret-note { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
 #bw-root #bw-ret { display: none !important; }
-/* Help bubbles: small yellow tips that walk a first-time visitor through booking. */
-/* Jack 2026-12-01 ("this pop up still covers letters"): a bubble sits in the page flow just above the card or row it points at, arrow
-   down, so it pushes the page down and never covers the sentence or its target, at any width. */
-.tw-tip { position: relative; z-index: 2; box-sizing: border-box; width: max-content; max-width: min(300px, calc(100% - 8px)); margin: 0 0 16px; padding: 14px 16px 12px; border-radius: 14px; background: #ffed00; color: #0a2f51; font: 600 15px/1.4 Inter, system-ui, sans-serif; text-align: left; box-shadow: 0 10px 26px rgba(10,47,81,.25); }
-.tw-tip::before { content: ""; position: absolute; bottom: -8px; left: var(--ax, 28px); border: 8px solid transparent; border-bottom: 0; border-top-color: #ffed00; }
-.tw-tip p { margin: 0 22px 10px 0; }
-.tw-tip .tw-tip-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.tw-tip .tw-tip-n { font-size: 13px; opacity: .75; }
-.tw-tip button { border: 0; cursor: pointer; font: 700 14px Inter, system-ui, sans-serif; }
-.tw-tip .tw-tip-go { padding: 8px 16px; border-radius: 10px; background: #0a2f51; color: #fff; }
-.tw-tip .tw-tip-x { position: absolute; top: 6px; right: 8px; background: none; color: #0a2f51; font-size: 18px; line-height: 1; padding: 4px; }
 </style>
 <div class="w2 ret" id="ret">
   <p class="s" id="ret-s"></p>
@@ -2291,25 +2288,68 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
 (function () {
   var FN = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/customer-portal';
   var ACCOUNT = 'https://puggy-code.github.io/franchise-os-web/account.html';
-  var phone = '', sent = false, note = '', busy = false;
+  // Jack 2026-12-01 (Q&A): one box (phone, email or address) + a 4-digit PIN; this device stays signed in a year; "Forgot PIN / first
+  // time" falls back to the text code (0891) or the emailed link (0594), then the account page asks them to pick a PIN. Every "no" reads
+  // the same, so the page never tells anyone whether something is on file. PIN sign-in is off until customer_pin_login_enabled (2790).
+  var KEEP = 'thm_account', YEAR = 365 * 864e5;
+  var mode = 'pin', ident = '', phone = '', note = '', busy = false;
   var s = document.getElementById('ret-s'), btns = document.getElementById('ret-btns'), noteEl = document.getElementById('ret-note');
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function post(body) { return fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
+  function kept() { try { var k = JSON.parse(localStorage.getItem(KEEP) || 'null'); return k && k.t && k.until > Date.now() ? k : null; } catch (e) { return null; } }
+  function keep(t, first) { try { localStorage.setItem(KEEP, JSON.stringify({ t: t, until: Date.now() + YEAR, first: first || '' })); } catch (e) {} }
+  function go(t, extra) { window.top.location.href = ACCOUNT + '?t=' + encodeURIComponent(t) + (extra || ''); }
+  function toBooking() { var w = document.querySelector('#tw2 .w2[data-w="2"]'); if (w) w.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   function render() {
-    if (!sent) {
-      s.innerHTML = "I'm already a customer. My phone number is <input class=\"ret-in\" id=\"ret-phone\" type=\"tel\" inputmode=\"tel\" autocomplete=\"tel\" maxlength=\"14\" placeholder=\"(763) 555-0123\" aria-label=\"Phone number\" value=\"" + esc(phone) + "\">.";
-      btns.innerHTML = '<button type="button" class="btn-y" id="ret-send">Text me a code →</button>';
-      noteEl.textContent = note || 'We text a 6-digit code to the number on your account. Then you can change, skip or reschedule a clean.';
+    var k = kept();
+    if (mode === 'pin' && k) { // this device is already signed in: one tap
+      s.textContent = 'Welcome back' + (k.first ? ', ' + k.first : '') + '. Your account is one tap away.';
+      btns.innerHTML = '<button type="button" class="ret-back" id="ret-out">Not you? Sign out</button><button type="button" class="btn-y" id="ret-open">Open my account →</button>';
+      noteEl.textContent = 'Change a day, skip a clean or book another.';
+      document.getElementById('ret-open').onclick = function () { go(k.t); };
+      document.getElementById('ret-out').onclick = function () { try { localStorage.removeItem(KEEP); } catch (e) {} render(); };
+      return;
+    }
+    if (mode === 'pin') {
+      s.innerHTML = "I'm already a customer. My phone, email or address is <input class=\"ret-in ret-id\" id=\"ret-id\" type=\"text\" autocomplete=\"username\" maxlength=\"120\" placeholder=\"(763) 555-0123\" aria-label=\"Phone, email or address\" value=\"" + esc(ident) + "\"> and my PIN is <input class=\"ret-in ret-code\" id=\"ret-pin\" type=\"password\" inputmode=\"numeric\" autocomplete=\"current-password\" maxlength=\"4\" placeholder=\"••••\" aria-label=\"4-digit PIN\">.";
+      btns.innerHTML = '<button type="button" class="ret-back" id="ret-forgot">Forgot PIN or first time?</button><button type="button" class="btn-y" id="ret-go">Open my account →</button>';
+      noteEl.innerHTML = note || 'Then change a day, skip a clean or book another.';
+      var idEl = document.getElementById('ret-id'), pinEl = document.getElementById('ret-pin');
+      var go1 = function () {
+        ident = idEl.value.trim(); var pin = pinEl.value.replace(/\D/g, '');
+        if (!ident) { note = 'Type your phone, email or street address.'; return render(); }
+        if (pin.length !== 4) { note = 'Your PIN is 4 numbers.'; return render(); }
+        if (busy) return; busy = true; note = '';
+        post({ action: 'pin_login', ident: ident, pin: pin }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); }).then(function (x) {
+          busy = false;
+          if (x.ok && x.d && x.d.t) { keep(x.d.t); go(x.d.t); return; }
+          note = x.d && x.d.error === 'slow_down' ? 'Too many tries. Wait a few minutes and try again.'
+            : 'That did not match. Check it and try again, or tap <b>Forgot PIN</b>. New here? <button type="button" class="tw2-oa" id="ret-new">Book your first clean ↑</button>';
+          render();
+        }).catch(function () { busy = false; note = 'We could not check that right now. Try again in a minute.'; render(); });
+      };
+      document.getElementById('ret-go').onclick = go1;
+      [idEl, pinEl].forEach(function (el) { el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go1(); } }); });
+      pinEl.addEventListener('input', function () { pinEl.value = pinEl.value.replace(/\D/g, '').slice(0, 4); if (pinEl.value.length === 4 && idEl.value.trim()) go1(); });
+      document.getElementById('ret-forgot').onclick = function () { mode = 'phone'; note = ''; render(); };
+      var nb = document.getElementById('ret-new'); if (nb) nb.onclick = toBooking;
+      return;
+    }
+    if (mode === 'phone') {
+      s.innerHTML = "Text a code to my phone, <input class=\"ret-in\" id=\"ret-phone\" type=\"tel\" inputmode=\"tel\" autocomplete=\"tel\" maxlength=\"14\" placeholder=\"(763) 555-0123\" aria-label=\"Phone number\" value=\"" + esc(phone) + "\">.";
+      btns.innerHTML = '<button type="button" class="ret-back" id="ret-back">Back</button><button type="button" class="btn-y" id="ret-send">Text me a code →</button>';
+      noteEl.textContent = note || 'We text a 6-digit code to the number on your account. Then you pick a new 4-digit PIN.';
       var inp = document.getElementById('ret-phone');
       var send = function () {
         var d = inp.value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
         if (d.length !== 10) { phone = inp.value; note = 'Enter the 10-digit phone number on your account.'; return render(); }
         if (busy) return; busy = true; phone = d; note = '';
-        post({ action: 'login_code_send', phone: d }).then(function () { busy = false; sent = true; render(); })
+        post({ action: 'login_code_send', phone: d }).then(function () { busy = false; mode = 'code'; render(); })
           .catch(function () { busy = false; note = 'We could not send a code right now. Try again in a minute.'; render(); });
       };
       document.getElementById('ret-send').onclick = send;
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+      document.getElementById('ret-back').onclick = function () { mode = 'pin'; note = ''; render(); };
       return;
     }
     var shown = '(' + phone.slice(0, 3) + ') ' + phone.slice(3, 6) + '-' + phone.slice(6);
@@ -2323,57 +2363,17 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
       if (busy) return; busy = true;
       post({ action: 'login_code_check', phone: phone, code: c }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); }).then(function (x) {
         busy = false;
-        if (x.ok && x.d && x.d.t) { window.top.location.href = ACCOUNT + '?t=' + encodeURIComponent(x.d.t); return; }
+        if (x.ok && x.d && x.d.t) { keep(x.d.t); go(x.d.t, '&pin=new'); return; }
         note = x.d && x.d.error === 'slow_down' ? 'Too many tries. Wait a few minutes and try again.' : 'That code did not match. Check the text and try again.';
         render();
       }).catch(function () { busy = false; note = 'We could not check the code right now. Try again in a minute.'; render(); });
     };
     document.getElementById('ret-check').onclick = check;
     code.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); check(); } });
-    document.getElementById('ret-back').onclick = function () { sent = false; note = ''; render(); };
+    document.getElementById('ret-back').onclick = function () { mode = 'phone'; note = ''; render(); };
     code.focus();
   }
   render();
-})();
-
-// Help bubbles (Jack's mark 2026-11-28: "little yellow bubbles that pop up ... a simple guiding thing that shows them how to book").
-// One at a time, in the page flow just above the card or row holding the part they point at (Jack 2026-12-01: never on top of the words).
-// "Next" moves on; the x closes them all. Once closed they stay closed in this browser.
-(function () {
-  var KEY = 'thm_book_tips_done';
-  try { if (localStorage.getItem(KEY)) return; } catch (e) { /* no storage: show them */ }
-  // at = what the arrow points at; before = the card or row the bubble goes above.
-  var STEPS = [
-    { at: '#tw2 .w2[data-w="2"] .pick', before: '#tw2 .w2[data-w="2"]', say: 'Tap the blue words to pick your clean, your home and a start time.' },
-    { at: '#tw2 [data-book]', before: '#tw2 .w2[data-w="2"] > .row', say: 'Your price shows here. When it looks right, tap Book this clean.' },
-    { at: '#ret-phone, #ret-code', before: '#ret', say: 'Been here before? Type your phone number and we text you a code to open your account.' }
-  ];
-  var i = 0, tip = null;
-  function done() { if (tip) tip.remove(); tip = null; try { localStorage.setItem(KEY, '1'); } catch (e) {} window.removeEventListener('resize', place); }
-  function place() { // slide the bubble along its line so the arrow sits under the start of the target
-    if (!tip) return;
-    var t = document.querySelector(STEPS[i].at); if (!t) return done();
-    tip.style.marginLeft = '0px';
-    var base = tip.getBoundingClientRect().left, par = tip.parentNode, pr = par.getBoundingClientRect();
-    var right = pr.right - parseFloat(getComputedStyle(par).paddingRight || 0); // stay inside the card's padding
-    var r = t.getBoundingClientRect(), w = tip.offsetWidth;
-    var x = Math.max(0, Math.min(r.left - base - 16, right - base - w));
-    tip.style.marginLeft = x + 'px';
-    tip.style.setProperty('--ax', Math.max(14, Math.min(w - 30, r.left - base + Math.min(r.width / 2, 40) - x - 8)) + 'px');
-  }
-  function show() {
-    if (tip) tip.remove(); tip = null;
-    var before = i < STEPS.length && document.querySelector(STEPS[i].before);
-    if (!before || !document.querySelector(STEPS[i].at)) return done();
-    tip = document.createElement('div'); tip.className = 'tw-tip'; tip.setAttribute('role', 'status');
-    tip.innerHTML = '<button type="button" class="tw-tip-x" aria-label="Close the tips">×</button><p></p><div class="tw-tip-row"><span class="tw-tip-n">' + (i + 1) + ' of ' + STEPS.length + '</span><button type="button" class="tw-tip-go">' + (i + 1 < STEPS.length ? 'Next' : 'Got it') + '</button></div>';
-    tip.querySelector('p').textContent = STEPS[i].say;
-    tip.querySelector('.tw-tip-x').onclick = done;
-    tip.querySelector('.tw-tip-go').onclick = function () { i += 1; show(); if (tip && tip.scrollIntoView) tip.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
-    before.parentNode.insertBefore(tip, before); place();
-  }
-  window.addEventListener('resize', place);
-  setTimeout(show, 1200);
 })();
 </script>
 
