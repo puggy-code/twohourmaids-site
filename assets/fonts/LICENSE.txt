@@ -1,2 +1,4 @@
 Poppins (Indian Type Foundry) and Inter (Rasmus Andersson): SIL Open Font License 1.1, https://openfontlicense.org
 Latin subsets of the Google Fonts releases, self-hosted by twohourmaids.com.
+
+League Spartan (league-spartan-700.woff): SIL Open Font License 1.1, The League of Moveable Type. Added 2026-12-03.
