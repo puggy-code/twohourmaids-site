@@ -2199,7 +2199,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     $('tw2-range').classList.toggle('on', c.week === 'custom');
     var SVC_ROWS = [['checklist', 'Checklist Clean', 'Every room, top to bottom, with a room-by-room checklist. Priced by the size of your home.'],
       ['two_hour', 'Two Hour Clean', 'A team of two for two focused hours: kitchen, bathrooms and floors first, then a quick tidy and dust.'],
-      ['four_hour', 'Four Hour Detail Clean', 'Four hours on your list, ranked by you. Our highest level of clean.']];
+      ['four_hour', 'Four Hour Home Detailing', 'Four hours on your list, ranked by you. Our highest level of clean.']];
     $('tw2-svcs').innerHTML = SVC_ROWS.map(function (v) {
       return '<label class="r"><input type="radio" name="tw2-svc" value="' + v[0] + '"' + (s.svc === v[0] ? ' checked' : '') + '><span>' + v[1] + '</span><button type="button" class="info" data-info="' + v[0] + '" aria-label="About the ' + v[1] + '">i</button><span class="rp">' + money(priceOf(Object.assign({}, s, { svc: v[0] }))) + '</span></label><div class="svc-blurb" data-blurb="' + v[0] + '">' + v[2] + '</div>';
     }).join('');
@@ -6451,10 +6451,10 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     if (showTime) {
       var h = Math.floor(q.minutes / 60), m = q.minutes % 60;
       est.textContent = "Estimated time: about " + (h ? h + " h " : "") + (m ? m + " min" : "").trim();
-      // Past two and a half hours this is really a Four Hour Detailing, and we say so.
+      // Past two and a half hours this is really a Four Hour Home Detailing, and we say so.
       if (q.minutes > 150 && !firstVisitOnly()) {
         hint.hidden = false;
-        hint.innerHTML = "That is a lot for one visit. A <b>Four Hour Detailing</b> (starts at 9:00 AM, two sessions back to back with a free break) fits this better. <a href=\"#\" id=\"bw-switch-detailing\">See the Four Hour Detailing</a>";
+        hint.innerHTML = "That is a lot for one visit. A <b>Four Hour Home Detailing</b> (starts at 9:00 AM, two sessions back to back with a free break) fits this better. <a href=\"#\" id=\"bw-switch-detailing\">See the Four Hour Home Detailing</a>";
         document.getElementById("bw-switch-detailing").addEventListener("click", function (e) {
           e.preventDefault();
           var b = document.querySelector('[data-service="four_hour"]');
