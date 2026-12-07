@@ -42,25 +42,52 @@
 </header>
 <main id="main">
 <section class="sec"><div class="wrap center">
+  <div id="card-ask">
+    <p class="lead-in">Enter the mobile number on your account. Next, you will add your card on Stripe, our payment processor.</p>
+    <form class="partner-form" id="card-form" method="post" action="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/save-card" style="margin:0 auto;text-align:left">
+      <label for="card-phone">Mobile number</label>
+      <input id="card-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(612) 555-0123" required>
+      <p class="note" id="card-phone-again" hidden>Please enter a 10-digit mobile number.</p>
+      <button class="btn" type="submit">Continue</button>
+    </form>
+    <p class="note">We never see your card number, and nothing is charged now. We charge your card after each cleaning is done.</p>
+  </div>
   <div id="card-go" hidden>
     <p class="lead-in">Taking you to our secure card page.</p>
     <div class="ctas center"><a class="btn" id="card-link" href="/card" rel="nofollow">Continue</a></div>
     <p class="note">You enter your card on Stripe, our payment processor. We never see the number, and nothing is charged now.</p>
   </div>
-  <div id="card-bad" hidden>
-    <p class="lead-in">This link is missing its code.</p>
-    <p>Please call or <a href="sms:+17632306795">text</a> us at <a href="tel:+17632306795">(763) 230-6795</a> and we will send you a new one.</p>
+  <div id="card-saved" hidden>
+    <p class="lead-in">Thank you. Your card is saved.</p>
+    <p>We charge it after each cleaning is done. Questions? Call or <a href="sms:+17632306795">text</a> us at <a href="tel:+17632306795">(763) 230-6795</a>.</p>
+  </div>
+  <div id="card-not-saved" hidden>
+    <p class="lead-in">Your card was not saved.</p>
+    <p>Please <a href="/card">try again</a>, or call or <a href="sms:+17632306795">text</a> us at <a href="tel:+17632306795">(763) 230-6795</a>.</p>
   </div>
   <noscript><p class="lead-in">Please call or text (763) 230-6795 and we will help you save your card.</p></noscript>
 </div></section>
 <script>(function(){
-var m=/[?&#]t=([0-9a-fA-F]{32})(?:[&#]|$)/.exec(location.search+location.hash);
-if(!m){document.getElementById('card-bad').hidden=false;return;}
-var to="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/save-card?t="+m[1].toLowerCase();
-document.getElementById('card-link').href=to;
-document.getElementById('card-go').hidden=false;
-try{history.replaceState(null,'',location.pathname);}catch(e){}
-location.replace(to);
+var q=location.search+location.hash, show=function(id){document.getElementById('card-ask').hidden=true;document.getElementById(id).hidden=false;};
+var m=/[?&#]t=([0-9a-fA-F]{32})(?:[&#]|$)/.exec(q);
+if(m){
+  var to="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/save-card?t="+m[1].toLowerCase();
+  document.getElementById('card-link').href=to;
+  show('card-go');
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  location.replace(to);
+  return;
+}
+if(/[?&]saved=1(&|$)/.test(q)){show('card-saved');return;}
+if(/[?&]saved=0(&|$)/.test(q)){show('card-not-saved');return;}
+if(/[?&]phone=again(&|$)/.test(q))document.getElementById('card-phone-again').hidden=false;
+var f=document.getElementById('card-form');
+f.addEventListener('submit',function(e){
+  var d=document.getElementById('card-phone').value.replace(/[^0-9]/g,'');
+  if(d.length===11&&d.charAt(0)==='1')d=d.slice(1);
+  if(d.length!==10){e.preventDefault();document.getElementById('card-phone-again').hidden=false;return;}
+  f.querySelector('button').disabled=true;
+});
 })();</script>
 </main>
 <footer class="foot">
