@@ -3360,7 +3360,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     
     <div class="bw-know" aria-label="Good to know">
       <div class="bw-know-i"><b>Photo report</b><span>After every visit: rooms done, photos, who came, and a PDF to keep.</span></div>
-      <div class="bw-know-i"><b>Arrival promise</b><span>An arrival window, 20 minutes either side. Pick 9:00, 12:00 or 2:30.</span></div>
+      <div class="bw-know-i"><b>Arrival promise</b><span>An arrival window, 20 minutes either side. Pick 9:00, 12:00 or 2:40.</span></div>
       <div class="bw-know-i"><b>Quick answers</b><span>Do I need to be home? No. Contract? Never. Supplies? We bring them.</span></div>
       <div class="bw-know-i"><b>Our promise</b><span>We promise excellence, not perfection. If something's off, tell us in your report.</span></div>
     </div>
@@ -3933,14 +3933,14 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       ["White Bear Lake",["55110"]]
     ],
 
-    // The three daily times (Jack, 2026-11-23: 9:00, 12:00, 2:30, each +/- 20 minutes; were 9:00 / 11:40 / 2:40 +/- 15), the same as
+    // The three daily times (Jack, 2026-11-23: 9:00, 12:00, 2:40, each +/- 20 minutes; were 9:00 / 11:40 / 2:40 +/- 15), the same as
     // supabase/functions/_shared/slots.ts. A day the server can predict (booking-availability `arrivals`, 2010, off until switched on)
     // shows a narrower window next to the time.
     // Availability is counted per team on the server (slot_board, migration 0274): a time is open while any team is free for it.
     SLOTS: [
       { key: "0900", label: "9:00 AM",  appointmentType: "Morning",   window: "8:40–9:20 AM" },
       { key: "1200", label: "12:00 PM", appointmentType: "Midday",    window: "11:40 AM–12:20 PM" },
-      { key: "1430", label: "2:30 PM",  appointmentType: "Afternoon", window: "2:10–2:50 PM" }
+      { key: "1430", label: "2:40 PM",  appointmentType: "Afternoon", window: "2:20–3:00 PM" }
     ],
 
     // How long a picked time is held while the customer fills in details and pays (Jack: "a countdown timer from 10 minutes").
