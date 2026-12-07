@@ -7987,7 +7987,10 @@ body.qz-gone #fb.fb-center { transform: none !important; }
           ev.reject();
           return;
         }
-        ev.resolve({ shippingRates: [{ id: "home", displayName: "Address of the home we clean", amount: 0 }] });
+        var resolveWith = { shippingRates: [{ id: "home", displayName: "Address of the home we clean", amount: 0 }] };
+        var planAsk = applePayPlanRequest(selectedFrequency, priceForFrequency(selectedFrequency), document.getElementById("bw-recurring-consent-text").textContent);
+        if (planAsk) resolveWith.applePay = planAsk;
+        ev.resolve(resolveWith);
       });
       ece.on("shippingaddresschange", function (ev) {
         var zip = String((ev.address && ev.address.postal_code) || "").slice(0, 5);
@@ -8016,6 +8019,25 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       });
       ece.mount("#bw-ece");
     } catch (e) { box.hidden = true; }
+  }
+  // Apple Pay merchant token for plans (Jack 2026-12-06, "fix it": Alex B.'s card stopped working when he changed phones). By itself Apple
+  // Pay saves a card tied to one phone (a device token); later charges we start on it fail once that phone is gone. Asking Apple Pay
+  // for a recurring payment makes it save a merchant token instead: tied to the person's Apple account, it keeps working on a new
+  // phone, and Stripe updates it when the bank sends a new card. The sheet also shows the customer the plan's price and how often it is
+  // charged, with the plan agreement they ticked. Banks that do not offer merchant tokens still give a phone-tied card (Stripe falls back on its own). One-time cleans are
+  // paid in full now and ask for nothing more. Null when there is nothing to ask for.
+  var APPLE_PAY_PLAN_EVERY = { weekly: 7, every_other_week: 14, every_4_weeks: 28, every_6_weeks: 42 };
+  function applePayPlanRequest(freq, visitCents, agreement) {
+    var days = APPLE_PAY_PLAN_EVERY[freq], cents = Math.round(Number(visitCents));
+    if (!days || !(cents > 0)) return null;
+    var ask = { recurringPaymentRequest: {
+      paymentDescription: "Two Hour Maids cleaning plan",
+      managementURL: "https://www.twohourmaids.com/card",
+      regularBilling: { amount: cents, label: "Each cleaning on your plan", recurringPaymentIntervalUnit: "day", recurringPaymentIntervalCount: days }
+    } };
+    var a = String(agreement || "").trim();
+    if (a) ask.recurringPaymentRequest.billingAgreement = a.slice(0, 500);
+    return ask;
   }
   function setField(id, v) { var el = document.getElementById(id); if (el && v) el.value = String(v).trim(); }
   // The plan as three chips with their price (the booking page's dial stays on the full flow); they set the same hidden select.
