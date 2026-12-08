@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Projects · Two Hour Maids</title>
+<!-- Projects workspace (module agent-projects, migration 3070; Claude for Jack, 2026-12-08). Every Claude session's work: goal, status, Jack's decisions,
+     PRs, switches, open items and the handoff for the next agent. Owner and managers; uses the manager page's sign-in. ?demo=1 shows sample data.
+     Read-only: agents write through the agent-projects edge function (bridge-os team/bos_projects.py). Nothing here sends anything. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; font-size: 14px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 2px; } h2 { font-size: 15px; margin: 14px 0 6px; } .sub { color: #5E6776; margin: 0 0 12px; }
+  a { color: #0b3a6e; }
+  .card { background: #fff; border: 1px solid #e3e7ee; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eef1f5; vertical-align: top; }
+  th { font-size: 12px; color: #5E6776; font-weight: 600; } tr.p { cursor: pointer; } tr.p:hover { background: #f5f7fa; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: #eef1f5; color: #334; white-space: nowrap; }
+  .waiting_jack { background: #fdf1e1; color: #8a4b00; } .active { background: #e7eefa; color: #0b3a6e; } .done { background: #e3f2e8; color: #1b6b3a; } .parked { background: #eef1f5; color: #5E6776; }
+  .n { color: #5E6776; } .num { text-align: right; } .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+  button { font: inherit; border-radius: 8px; padding: 5px 10px; border: 1px solid #c9d1dc; background: #fff; cursor: pointer; } button.on { background: #0b3a6e; color: #fff; border-color: #0b3a6e; }
+  input[type=search] { font: inherit; padding: 6px 10px; border: 1px solid #c9d1dc; border-radius: 8px; min-width: 240px; }
+  pre { white-space: pre-wrap; font: inherit; background: #f5f7fa; border-radius: 8px; padding: 10px 12px; margin: 4px 0 0; }
+  ul { margin: 4px 0; padding-left: 18px; } li { margin: 3px 0; } .q { color: #5E6776; font-size: 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Projects</h1>
+  <p class="sub">Each Claude session's work, saved for the next agent. <a href="library.html">Library</a> has every piece of the system, its history and the SOPs.</p>
+  <div id="view" class="card">Loading...</div>
+</main>
+<script>
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var DEMO = new URLSearchParams(location.search).get("demo") === "1";
+  var LABEL = { waiting_jack: "Waiting on Jack", active: "Active", done: "Done", parked: "Parked" };
+  var sb = null, all = [], filter = "all", text = "";
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function pill(s) { return '<span class="pill ' + esc(s) + '">' + esc(LABEL[s] || s) + "</span>"; }
+  function day(t) { return t ? String(t).slice(0, 10) : ""; }
+  function prLink(r) {
+    var repo = String(r.repo || ""); var full = repo.indexOf("/") > 0 ? repo : "puggy-code/" + repo;
+    return '<a href="https://github.com/' + esc(full) + "/pull/" + esc(r.number) + '" target="_blank" rel="noopener">' + esc(repo) + " #" + esc(r.number) + "</a>";
+  }
+  function rpc(name, args) {
+    if (DEMO) return Promise.resolve(demo(name, args));
+    return sb.rpc(name, args || {}).then(function (r) { if (r.error) throw r.error; return r.data; });
+  }
+
+  function list() {
+    var counts = { all: all.length }; all.forEach(function (p) { counts[p.status] = (counts[p.status] || 0) + 1; });
+    var tabs = ["all", "waiting_jack", "active", "parked", "done"].map(function (k) {
+      return '<button class="' + (filter === k ? "on" : "") + '" data-f="' + k + '">' + (k === "all" ? "All" : LABEL[k]) + " " + (counts[k] || 0) + "</button>";
+    }).join("");
+    var t = text.toLowerCase();
+    var rows = all.filter(function (p) {
+      return (filter === "all" || p.status === filter) && (!t || (p.name + " " + p.slug + " " + (p.goal || "") + " " + (p.next_action || "")).toLowerCase().indexOf(t) >= 0);
+    }).map(function (p) {
+      return '<tr class="p" data-s="' + esc(p.slug) + '"><td><b>' + esc(p.name) + '</b><div class="q">' + esc(p.slug) + "</div></td><td>" + pill(p.status) + "</td><td>" + esc(p.next_action || "") +
+        '</td><td class="num">' + esc(p.open_items) + '</td><td class="num hide-sm">' + esc(p.open_prs) + '</td><td class="hide-sm n">' + day(p.updated_at) + "</td></tr>";
+    }).join("");
+    $("view").innerHTML = '<div class="tabs">' + tabs + ' <input type="search" id="q" placeholder="Search projects" value="' + esc(text) + '"></div>' +
+      "<table><tr><th>Project</th><th>Status</th><th>Next action</th><th class=num>Open items</th><th class='num hide-sm'>Open PRs</th><th class=hide-sm>Updated</th></tr>" +
+      (rows || '<tr><td colspan=6 class="n">No projects here yet.</td></tr>') + "</table>";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function (b) { b.onclick = function () { filter = b.getAttribute("data-f"); list(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll("tr.p"), function (r) { r.onclick = function () { location.hash = "p=" + r.getAttribute("data-s"); }; });
+    var q = $("q"); q.oninput = function () { text = q.value; var pos = q.selectionStart; list(); var n = $("q"); n.focus(); n.setSelectionRange(pos, pos); };
+  }
+
+  function detail(slug) {
+    $("view").textContent = "Loading...";
+    rpc("project_detail", { p_slug: slug }).then(function (d) {
+      if (!d) { $("view").innerHTML = 'Not found. <a href="#">All projects</a>'; return; }
+      var p = d.project;
+      var sec = function (title, items, fn) { return "<h2>" + title + "</h2>" + (items && items.length ? "<ul>" + items.map(fn).join("") + "</ul>" : '<p class="n">None.</p>'); };
+      var h = '<p><a href="#">All projects</a></p><h1>' + esc(p.name) + "</h1>" + '<p class="sub">' + pill(p.status) + " &nbsp;" + esc(p.owner || "") +
+        (p.session_ids && p.session_ids.length ? " &nbsp;<span class=q>sessions: " + p.session_ids.map(esc).join(", ") + "</span>" : "") + "</p>" +
+        "<h2>Goal</h2><p>" + esc(p.goal || "") + "</p><h2>Next action</h2><p><b>" + esc(p.next_action || "None") + "</b></p>" +
+        "<h2>Handoff for the next agent</h2>" + (d.handoff ? "<pre>" + esc(d.handoff.text) + '</pre><p class="q">' + day(d.handoff.at) + " " + esc(d.handoff.party || "") + "</p>" : '<p class="n">None yet.</p>') +
+        '<div class="grid"><div>' +
+        sec("Open items", d.open_items, function (o) { return "<li>" + esc(o.what) + (o.blocked_on ? ' <span class="q">blocked on ' + esc(o.blocked_on) + "</span>" : "") + "</li>"; }) +
+        sec("Pull requests", d.prs, function (r) { return "<li>" + prLink(r) + " " + pill(r.state) + " " + esc(r.title || "") + "</li>"; }) +
+        sec("Switches", d.switches, function (s) { return "<li><b>" + esc(s.name) + "</b>: " + esc(s.state) + (s.note ? ' <span class="q">' + esc(s.note) + "</span>" : "") + "</li>"; }) +
+        "</div><div>" +
+        sec("Jack's decisions", d.decisions, function (x) { return '<li>"' + esc(x.text) + '" <span class="q">' + esc(x.decided_on) + "</span></li>"; }) +
+        sec("Done items", d.done_items, function (o) { return '<li class="n">' + esc(o.what) + "</li>"; }) +
+        "</div></div>" +
+        sec("History (newest first, never edited)", d.entries, function (e) {
+          var b = e.body || {}, s = b.text || b.what || b.title || (b.name ? b.name + ": " + b.state : "") || (b.repo ? b.repo + " #" + b.number + " " + b.state : "") || (b.status ? b.status + " / " + (b.next_action || "") : "");
+          return '<li><span class="q">' + day(e.at) + " " + esc(e.kind) + " " + esc(e.party || "") + "</span> " + esc(String(s).slice(0, 300)) + "</li>";
+        });
+      $("view").innerHTML = h;
+    }).catch(function (e) { $("view").textContent = "Could not load: " + (e.message || e); });
+  }
+
+  function route() {
+    var m = /^#p=(.+)$/.exec(location.hash);
+    if (m) return detail(decodeURIComponent(m[1]));
+    rpc("projects_board").then(function (d) { all = d || []; list(); }).catch(function (e) { $("view").textContent = "Could not load: " + (e.message || e); });
+  }
+  window.onhashchange = route;
+
+  function demo(name) {
+    if (name === "projects_board") return [
+      { slug: "send-safety", name: "Send safety", status: "waiting_jack", next_action: "Jack: OK switching the daily cap from shadow to enforce", open_items: 1, open_prs: 0, updated_at: "2026-12-08" },
+      { slug: "sample-done", name: "Sample finished project", status: "done", next_action: "None", open_items: 0, open_prs: 0, updated_at: "2026-12-07" }];
+    return { project: { slug: "send-safety", name: "Send safety", status: "waiting_jack", owner: "Claude session sample", goal: "One gate in front of every text.", next_action: "Jack: OK enforce", session_ids: ["local_sample"] },
+      handoff: { text: "Gate is live in shadow. Nothing is held yet.", at: "2026-12-08", party: "claude" }, open_items: [{ what: "Switch to enforce", blocked_on: "Jack" }],
+      prs: [{ repo: "franchise-os", number: 1, state: "merged", title: "Send gate" }], switches: [{ name: "sms_cap_mode", state: "shadow" }],
+      decisions: [{ text: "sample words", decided_on: "2026-12-08" }], done_items: [], entries: [] };
+  }
+
+  if (DEMO) route();
+  else if (!window.supabase) $("view").textContent = "Could not load. Check your connection and reload.";
+  else {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (s) {
+      if (s.data && s.data.session) return route();
+      var cc = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } });
+      return cc.auth.getSession().then(function (t) {
+        if (t.data && t.data.session) { sb = cc; return route(); }
+        $("view").innerHTML = 'Sign in on the <a href="manager.html">manager page</a> or <a href="channels.html">Channel Control</a> first, then come back.';
+      });
+    });
+  }
+</script>
+</body>
+</html>

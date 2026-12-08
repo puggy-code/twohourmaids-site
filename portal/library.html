@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Library · Two Hour Maids</title>
+<!-- The FOS library (module fos-library, migration 3071; Claude for Jack, 2026-12-08). Every piece of Franchise OS, bridge-os, marketing and the site:
+     what it is, first started, last launched, every committed change, research, locked attributes, Jack's decisions, Q&As, and the SOPs and documents
+     that link to each other with [[slug]]. One search over all of it. Owner and managers; uses the manager page's sign-in. ?demo=1 shows sample data.
+     Read-only: agents write through the agent-projects edge function (bridge-os team/bos_projects.py). Nothing is ever edited or deleted: a change is a new entry. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; font-size: 14px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 2px; } h2 { font-size: 15px; margin: 14px 0 6px; } h3 { font-size: 14px; margin: 12px 0 4px; } .sub { color: #5E6776; margin: 0 0 12px; }
+  a { color: #0b3a6e; }
+  .card { background: #fff; border: 1px solid #e3e7ee; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  input[type=search] { font: inherit; padding: 7px 10px; border: 1px solid #c9d1dc; border-radius: 8px; flex: 1; min-width: 220px; }
+  button { font: inherit; border-radius: 8px; padding: 6px 10px; border: 1px solid #c9d1dc; background: #fff; cursor: pointer; } button.on { background: #0b3a6e; color: #fff; border-color: #0b3a6e; }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #eef1f5; vertical-align: top; }
+  th { font-size: 12px; color: #5E6776; font-weight: 600; } .num { text-align: right; } .n, .q { color: #5E6776; } .q { font-size: 12px; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: #eef1f5; color: #334; white-space: nowrap; }
+  .live { background: #e3f2e8; color: #1b6b3a; } .shadow, .building { background: #e7eefa; color: #0b3a6e; } .off, .idea { background: #fdf1e1; color: #8a4b00; } .retired { color: #5E6776; }
+  .lock { border-left: 3px solid #0b3a6e; padding: 4px 8px; margin: 4px 0; background: #f5f7fa; }
+  .ev { padding: 5px 0; border-bottom: 1px solid #eef1f5; } .ev b { font-weight: 600; }
+  .doc { line-height: 1.5; } .doc pre { white-space: pre-wrap; background: #f5f7fa; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .doc code { background: #f5f7fa; padding: 0 3px; border-radius: 4px; } .doc table td, .doc table th { border: 1px solid #e3e7ee; }
+  mark, b.hl { background: #fff2b3; font-weight: inherit; }
+  @media (max-width: 760px) { .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Library</h1>
+  <p class="sub">Every piece of the system, its history, locked rules, Q&amp;As and SOPs. <a href="projects.html">Projects</a> has each Claude session's work.</p>
+  <div class="bar"><input type="search" id="q" placeholder="Search everything: a piece, a rule, a question, an SOP"><button id="go">Search</button></div>
+  <div class="bar" id="tabs"></div>
+  <div id="view" class="card">Loading...</div>
+</main>
+<script>
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var DEMO = new URLSearchParams(location.search).get("demo") === "1";
+  var KIND = { change: "Change", launch: "Launch", research: "Research", lock: "Locked", unlock: "Unlocked", decision: "Jack decided", qa: "Q&A", note: "Note", status: "Status" };
+  var sb = null, idx = null, tab = "pieces", sys = "all";
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function day(t) { return t ? String(t).slice(0, 10) : ""; }
+  function pill(s) { return '<span class="pill ' + esc(s) + '">' + esc(s) + "</span>"; }
+  function rpc(name, args) {
+    if (DEMO) return Promise.resolve(demo(name, args));
+    return sb.rpc(name, args || {}).then(function (r) { if (r.error) throw r.error; return r.data; });
+  }
+  function fail(e) { $("view").textContent = "Could not load: " + (e.message || e); }
+  // A link to a piece or a doc by slug: docs win when both exist.
+  function slugLink(s) {
+    s = String(s).toLowerCase();
+    var isDoc = idx && idx.docs.some(function (d) { return d.slug === s; });
+    return '<a href="#' + (isDoc ? "d=" : "c=") + encodeURIComponent(s) + '">' + esc(s) + "</a>";
+  }
+  // Small, safe markdown: escape first, then headings, lists, code, bold, links, [[slug]] links and tables.
+  function md(src) {
+    var out = [], inCode = false, list = null, rows = [];
+    function flushList() { if (list) { out.push("</" + list + ">"); list = null; } }
+    function flushTable() { if (rows.length) { out.push("<table>" + rows.join("") + "</table>"); rows = []; } }
+    function inline(t) {
+      return esc(t).replace(/\[\[([a-z0-9][a-z0-9._-]{1,119})\]\]/gi, function (_, s) { return slugLink(s); })
+        .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+        .replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+    }
+    String(src || "").split("\n").forEach(function (line) {
+      if (/^```/.test(line)) { flushList(); flushTable(); out.push(inCode ? "</pre>" : "<pre>"); inCode = !inCode; return; }
+      if (inCode) { out.push(esc(line) + "\n"); return; }
+      var m;
+      if (/^\s*\|.*\|\s*$/.test(line)) { flushList(); if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) return; rows.push("<tr>" + line.trim().slice(1, -1).split("|").map(function (c) { return "<td>" + inline(c.trim()) + "</td>"; }).join("") + "</tr>"); return; }
+      flushTable();
+      if ((m = /^(#{1,4})\s+(.*)$/.exec(line))) { flushList(); var n = Math.min(4, m[1].length + 1); out.push("<h" + n + ">" + inline(m[2]) + "</h" + n + ">"); return; }
+      if ((m = /^\s*[-*]\s+(.*)$/.exec(line))) { if (list !== "ul") { flushList(); out.push("<ul>"); list = "ul"; } out.push("<li>" + inline(m[1]) + "</li>"); return; }
+      if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(line))) { if (list !== "ol") { flushList(); out.push("<ol>"); list = "ol"; } out.push("<li>" + inline(m[1]) + "</li>"); return; }
+      flushList();
+      if (line.trim()) out.push("<p>" + inline(line) + "</p>");
+    });
+    flushList(); flushTable(); if (inCode) out.push("</pre>");
+    return out.join("");
+  }
+
+  function tabs() {
+    $("tabs").innerHTML = [["pieces", "Pieces"], ["docs", "SOPs and documents"]].map(function (t) {
+      return '<button class="' + (tab === t[0] && !/^#[cds]=/.test(location.hash) ? "on" : "") + '" data-t="' + t[0] + '">' + t[1] + (idx ? " " + (t[0] === "pieces" ? idx.components.length : idx.docs.length) : "") + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (b) { b.onclick = function () { tab = b.getAttribute("data-t"); location.hash = ""; route(); }; });
+  }
+
+  function pieces() {
+    var systems = ["all"]; idx.components.forEach(function (c) { if (systems.indexOf(c.system) < 0) systems.push(c.system); });
+    var rows = idx.components.filter(function (c) { return sys === "all" || c.system === sys; }).map(function (c) {
+      return '<tr><td><a href="#c=' + encodeURIComponent(c.slug) + '"><b>' + esc(c.name) + '</b></a><div class="q">' + esc(c.slug) + "</div></td><td>" + esc(c.system) + '</td><td class="hide-sm">' + esc(c.area || "") +
+        "</td><td>" + pill(c.status) + '</td><td class="hide-sm">' + day(c.first_started) + '</td><td class="hide-sm">' + day(c.last_launched) +
+        '</td><td class="num">' + c.changes + '</td><td class="num">' + c.locks + '</td><td class="num hide-sm">' + c.qa + '</td><td class="num hide-sm">' + c.research + "</td></tr>";
+    }).join("");
+    $("view").innerHTML = '<div class="bar">' + systems.map(function (s) { return '<button class="' + (sys === s ? "on" : "") + '" data-s="' + esc(s) + '">' + esc(s === "all" ? "All systems" : s) + "</button>"; }).join("") + "</div>" +
+      "<table><tr><th>Piece</th><th>System</th><th class=hide-sm>Area</th><th>Status</th><th class=hide-sm>First started</th><th class=hide-sm>Last launched</th><th class=num>Changes</th><th class=num>Locked</th><th class='num hide-sm'>Q&amp;A</th><th class='num hide-sm'>Research</th></tr>" +
+      (rows || '<tr><td colspan=10 class="n">Nothing here yet.</td></tr>') + "</table>";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-s]"), function (b) { b.onclick = function () { sys = b.getAttribute("data-s"); pieces(); }; });
+  }
+
+  function docs() {
+    var by = {}; idx.docs.forEach(function (d) { (by[d.kind] = by[d.kind] || []).push(d); });
+    $("view").innerHTML = Object.keys(by).sort().map(function (k) {
+      return "<h2>" + esc(k.toUpperCase() === "SOP" ? "SOPs" : k.charAt(0).toUpperCase() + k.slice(1)) + " (" + by[k].length + ")</h2><ul>" + by[k].map(function (d) {
+        return '<li><a href="#d=' + encodeURIComponent(d.slug) + '">' + esc(d.title) + '</a> <span class="q">v' + d.version + " " + day(d.updated_at) + (d.components.length ? " · " + d.components.map(esc).join(", ") : "") + "</span></li>";
+      }).join("") + "</ul>";
+    }).join("") || '<p class="n">No documents yet.</p>';
+  }
+
+  function evText(e) {
+    var b = e.body || {};
+    if (e.kind === "qa") return "<b>Q:</b> " + esc(b.question) + "<br><b>A:</b> " + esc(b.answer);
+    if (e.kind === "decision") return '"' + esc(b.text) + '"';
+    if (e.kind === "lock" || e.kind === "unlock") return "<b>" + esc(e.key) + "</b>" + (b.value ? ": " + esc(b.value) : "") + (b.why ? ' <span class="q">' + esc(b.why) + "</span>" : "");
+    return esc(e.title || "") + (b.text ? '<div class="q">' + esc(String(b.text).slice(0, 600)) + "</div>" : "") + (b.summary ? '<div class="q">' + esc(String(b.summary).slice(0, 600)) + "</div>" : "");
+  }
+  function src(s) { if (!s) return ""; return /^https?:/.test(s) ? ' <a class="q" href="' + esc(s) + '" target="_blank" rel="noopener">source</a>' : ' <span class="q">' + esc(s) + "</span>"; }
+
+  function component(slug) {
+    rpc("library_component", { p_slug: slug }).then(function (d) {
+      if (!d) { $("view").innerHTML = "Not found."; return; }
+      var c = d.component, evs = d.events || [];
+      var group = function (kinds, title) {
+        var xs = evs.filter(function (e) { return kinds.indexOf(e.kind) >= 0; });
+        return xs.length ? "<h2>" + title + " (" + xs.length + ")</h2>" + xs.map(function (e) { return '<div class="ev"><span class="q">' + esc(day(e.occurred_on || e.at)) + " " + esc(KIND[e.kind] || e.kind) + "</span> " + evText(e) + src(e.source) + "</div>"; }).join("") : "";
+      };
+      $("view").innerHTML = "<h1>" + esc(c.name) + '</h1><p class="sub">' + esc(c.slug) + " · " + esc(c.system) + " · " + esc(c.kind) + (c.area ? " · " + esc(c.area) : "") + " · " + pill(c.status) + "</p>" +
+        "<p>" + esc(c.purpose || "") + "</p>" +
+        "<table><tr><th>First started</th><th>Last launched</th><th>Owner</th></tr><tr><td>" + day(c.first_started) + "</td><td>" + day(c.last_launched) + "</td><td>" + esc(c.owner || "") + "</td></tr></table>" +
+        "<h2>Locked</h2>" + ((d.locked || []).length ? d.locked.map(function (l) { return '<div class="lock"><b>' + esc(l.key) + "</b>" + (l.value ? ": " + esc(l.value) : "") + (l.jack_words ? '<div>"' + esc(l.jack_words) + '"</div>' : "") + (l.why ? '<div class="q">' + esc(l.why) + "</div>" : "") + '<div class="q">' + day(l.at) + "</div></div>"; }).join("") : '<p class="n">Nothing locked.</p>') +
+        "<h2>Documents</h2>" + ((d.docs || []).length ? "<ul>" + d.docs.map(function (x) { return '<li><a href="#d=' + encodeURIComponent(x.slug) + '">' + esc(x.title) + '</a> <span class="q">' + esc(x.kind) + "</span></li>"; }).join("") + "</ul>" : '<p class="n">None.</p>') +
+        "<h2>Linked pieces</h2><p>" + ((d.links || []).concat(d.linked_from || []).filter(function (v, i, a) { return a.indexOf(v) === i; }).map(slugLink).join(", ") || '<span class="n">None.</span>') + "</p>" +
+        (c.files && c.files.length ? '<h2>Files</h2><p class="q">' + c.files.map(esc).join("<br>") + "</p>" : "") +
+        (c.tables && c.tables.length ? '<h2>Tables</h2><p class="q">' + c.tables.map(esc).join(", ") + "</p>" : "") +
+        group(["decision"], "Jack's decisions") + group(["qa"], "Questions and answers") + group(["research"], "Research") +
+        group(["launch"], "Launches") + group(["change"], "Committed changes") + group(["note", "status", "unlock"], "Notes");
+    }).catch(fail);
+  }
+
+  function doc(slug, v) {
+    rpc("library_doc", { p_slug: slug, p_version: v || null }).then(function (d) {
+      if (!d) { $("view").innerHTML = "Not found."; return; }
+      var x = d.version || {};
+      $("view").innerHTML = '<p class="sub">' + esc(d.doc.kind) + " · version " + esc(x.version) + " of " + esc(d.doc.current_version) + " · " + day(x.at) + (d.doc.source_path ? " · " + esc(d.doc.source_path) : "") + "</p>" +
+        (d.doc.components.length ? '<p class="q">Pieces: ' + d.doc.components.map(slugLink).join(", ") + "</p>" : "") +
+        '<div class="doc"><h1>' + esc(x.title) + "</h1>" + md(x.body) + "</div>" +
+        "<h2>Linked from</h2><p>" + ((d.backlinks || []).map(function (b) { return '<a href="#d=' + encodeURIComponent(b.slug) + '">' + esc(b.title) + "</a>"; }).join(", ") || '<span class="n">Nothing yet.</span>') + "</p>" +
+        "<h2>Versions</h2><ul>" + (d.versions || []).map(function (y) { return '<li><a href="#d=' + encodeURIComponent(d.doc.slug) + "&v=" + y.version + '">v' + y.version + '</a> <span class="q">' + day(y.at) + " " + esc(y.party || "") + " " + esc(y.summary || "") + "</span></li>"; }).join("") + "</ul>";
+    }).catch(fail);
+  }
+
+  function search(q) {
+    $("q").value = q;
+    rpc("library_search", { p_q: q }).then(function (hits) {
+      hits = hits || [];
+      $("view").innerHTML = "<h2>" + hits.length + " results for " + esc(q) + "</h2>" + hits.map(function (h) {
+        var href = h.type === "doc" ? "#d=" + encodeURIComponent(h.slug) : "#c=" + encodeURIComponent(h.component || h.slug);
+        var snip = esc(h.snippet || "").replace(/&lt;b&gt;/g, '<b class="hl">').replace(/&lt;\/b&gt;/g, "</b>");
+        return '<div class="ev"><span class="q">' + esc(h.type === "event" ? (KIND[h.kind] || h.kind) : h.type === "doc" ? "Doc · " + h.kind : "Piece") + '</span> <a href="' + href + '">' + esc(h.title) + "</a>" +
+          (h.type === "event" ? ' <span class="q">in ' + esc(h.component) + "</span>" : "") + '<div class="q">' + snip + "</div></div>";
+      }).join("");
+    }).catch(fail);
+  }
+
+  function route() {
+    var h = location.hash, m;
+    var go = function () {
+      tabs();
+      if ((m = /^#c=([^&]+)/.exec(h))) return component(decodeURIComponent(m[1]));
+      if ((m = /^#d=([^&]+)(?:&v=(\d+))?/.exec(h))) return doc(decodeURIComponent(m[1]), m[2] ? Number(m[2]) : null);
+      if ((m = /^#s=(.+)$/.exec(h))) return search(decodeURIComponent(m[1]));
+      return tab === "docs" ? docs() : pieces();
+    };
+    if (idx) return go();
+    rpc("library_index").then(function (d) { idx = d || { components: [], docs: [] }; go(); }).catch(fail);
+  }
+  window.onhashchange = route;
+  $("go").onclick = function () { var q = $("q").value.trim(); if (q) location.hash = "s=" + encodeURIComponent(q); };
+  $("q").onkeydown = function (e) { if (e.key === "Enter") $("go").onclick(); };
+
+  function demo(name) {
+    if (name === "library_index") return { components: [{ slug: "send-gate", name: "Send gate", kind: "module", system: "franchise-os", area: "messaging", status: "shadow", first_started: "2026-12-08", last_launched: "2026-12-08", changes: 3, locks: 1, qa: 1, research: 0 }],
+      docs: [{ slug: "sop-send-gate", title: "How the send gate works", kind: "sop", components: ["send-gate"], version: 1, updated_at: "2026-12-08" }] };
+    if (name === "library_component") return { component: { slug: "send-gate", name: "Send gate", kind: "module", system: "franchise-os", area: "messaging", status: "shadow", purpose: "One gate in front of every text.", first_started: "2026-12-08", last_launched: "2026-12-08", files: [], tables: ["outbox_holds"] },
+      locked: [{ key: "daily cap", value: "2 automatic texts per phone per day", why: "sample" }], events: [{ kind: "qa", body: { question: "Does Emily count?", answer: "Not when replying." }, occurred_on: "2026-12-08" }], docs: [], links: [], linked_from: [] };
+    if (name === "library_doc") return { doc: { slug: "sop-send-gate", kind: "sop", current_version: 1, components: ["send-gate"] }, version: { version: 1, title: "How the send gate works", body: "# Steps\n- See [[send-gate]]\n- **Never** delete a held text." }, versions: [{ version: 1 }], backlinks: [] };
+    return [{ type: "component", kind: "module", slug: "send-gate", title: "Send gate", component: "send-gate", snippet: "One <b>gate</b> in front of every text." }];
+  }
+
+  if (DEMO) route();
+  else if (!window.supabase) $("view").textContent = "Could not load. Check your connection and reload.";
+  else {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (s) {
+      if (s.data && s.data.session) return route();
+      var cc = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } });
+      return cc.auth.getSession().then(function (t) {
+        if (t.data && t.data.session) { sb = cc; return route(); }
+        $("view").innerHTML = 'Sign in on the <a href="manager.html">manager page</a> or <a href="channels.html">Channel Control</a> first, then come back.';
+      });
+    });
+  }
+</script>
+</body>
+</html>
