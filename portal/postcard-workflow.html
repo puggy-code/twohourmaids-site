@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Postcards · Two Hour Maids</title>
+<!-- Postcard workflow (module postcard-workflow; Jack 2026-12-03: bring the scattered postcard work into one place).
+     Seven stages, Picks -> Rules -> Draft designs -> You approve -> Print proof -> Mail batch -> Results, each with its status, the next
+     action and a link to the tool that already does the work (Postcard Picker, design rules, Review Hub, Print center, Control board).
+     Read-only: it calls control_board() and hub_design_counts() and nothing else. Nothing prints, mails, sends or switches on from here.
+     Cards trim to 5.5 x 4.2 in. Owner and managers (the Review Hub numbers are owner only). ?demo=1 shows sample data. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="postcard-workflow-core.js"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: #5E6776; font-size: 14px; margin: 0 0 16px; }
+  .rail { display: flex; gap: 4px; margin: 0 0 16px; flex-wrap: wrap; }
+  .rail a { flex: 1; min-width: 88px; text-align: center; font-size: 12px; padding: 8px 4px; border-radius: 8px; background: #fff; color: #5E6776; text-decoration: none; border: 1px solid #e2e6ec; }
+  .rail a.done { background: #E8F4EC; color: #157347; border-color: #CFE7D7; }
+  .rail a.cur { background: #0A47A8; color: #fff; border-color: #0A47A8; font-weight: 600; }
+  .card { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(16,21,30,.06); border-left: 4px solid #e2e6ec; }
+  .card.done { border-left-color: #2E9E5B; } .card.ready { border-left-color: #0A47A8; } .card.going { border-left-color: #E0B100; } .card.later { border-left-color: #c9ced6; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .num { color: #5E6776; font-size: 13px; margin-right: 6px; } .title { font-size: 17px; font-weight: 600; }
+  .pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+  .pill.done { background: #E8F4EC; color: #157347; } .pill.ready { background: #E6EEFB; color: #0A47A8; }
+  .pill.going { background: #FFF6D6; color: #6B5300; } .pill.later { background: #EEF0F3; color: #5E6776; }
+  .blurb { color: #3A4250; font-size: 14px; margin: 6px 0 8px; }
+  .next { font-size: 15px; margin: 0 0 8px; } .next b { color: #0A47A8; }
+  ul.rows { margin: 0 0 8px; padding-left: 18px; font-size: 13px; color: #5E6776; } ul.rows li { margin: 2px 0; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .links a, .links span { font-size: 14px; padding: 7px 11px; border-radius: 9px; border: 1px solid #d5dae2; background: #fff; color: #0A47A8; text-decoration: none; }
+  .links span { color: #5E6776; }
+  .note { color: #5E6776; } .foot { color: #5E6776; font-size: 13px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Postcards</h1>
+  <p class="sub" id="sub">From your photo picks to mailed cards, one step at a time.</p>
+  <nav class="rail" id="rail"></nav>
+  <div id="list"><p class="note">Loading…</p></div>
+  <p class="foot">Cards trim to 5.5 x 4.2 in. This page only shows where things stand: nothing prints, mails or texts from here, and every switch stays off until you turn it on.</p>
+</main>
+<script>
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var PW = window.PostcardWorkflow, q = new URLSearchParams(location.search);
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function safeHref(h) { return /^(https:\/\/|\/|[a-z-]+\.html)/.test(h) ? h : ""; }
+  function render(board, counts) {
+    var stages = PW.build(board, counts), done = stages.filter(function (s) { return s.status === "done"; }).length;
+    document.getElementById("sub").textContent = done + " of " + stages.length + " steps done. Up next: " + stages.filter(function (s) { return s.key === stages.current; })[0].title + ".";
+    document.getElementById("rail").innerHTML = stages.map(function (s, i) {
+      return "<a href=\"#" + s.key + "\" class=\"" + (s.key === stages.current ? "cur" : s.status === "done" ? "done" : "") + "\">" + (i + 1) + ". " + esc(s.title) + "</a>";
+    }).join("");
+    document.getElementById("list").innerHTML = stages.map(function (s, i) {
+      return "<section class=\"card " + s.status + "\" id=\"" + s.key + "\"><div class=\"head\"><div><span class=\"num\">" + (i + 1) + "</span><span class=\"title\">" + esc(s.title) + "</span></div>" +
+        "<span class=\"pill " + s.status + "\">" + esc(s.statusLabel) + "</span></div>" +
+        "<p class=\"blurb\">" + esc(s.blurb) + "</p><p class=\"next\"><b>Next:</b> " + esc(s.next) + "</p>" +
+        (s.notes.length ? "<ul class=\"rows\">" + s.notes.map(function (n) { return "<li>" + esc(n.name) + ": " + esc(n.status) + (n.note ? ". " + esc(n.note) : "") + (n.held ? " (held until go-live)" : "") + "</li>"; }).join("") + "</ul>" : "") +
+        "<div class=\"links\">" + s.links.map(function (l) { var h = safeHref(l.href); return h ? "<a href=\"" + esc(h) + "\" target=\"_blank\" rel=\"noopener\">" + esc(l.label) + "</a>" : "<span>" + esc(l.label) + "</span>"; }).join("") + "</div></section>";
+    }).join("");
+  }
+  function fail(m) { document.getElementById("list").innerHTML = "<p class=\"note\">" + m + "</p>"; }
+  var DEMO_BOARD = [
+    { kind: "item", key: "postcard:value_driver_review", name: "Postcard words: value-driver review", readiness: "built", readiness_note: "Your keeps from 2026-11-30 are recorded." },
+    { kind: "item", key: "postcard:design_rounds", name: "Postcard design rounds (Postcard Picker)", readiness: "built", readiness_note: "Rounds 1-5 done 2026-11-30." },
+    { kind: "item", key: "postcard:lead_picking", name: "Postcard lead picking", readiness: "needs_work", readiness_note: "On bridge-os PR #148 (open)." },
+    { kind: "item", key: "postcard:tabloid_dry_run", name: "Postcard 11x17 dry-run sheet", readiness: "needs_work", readiness_note: "Needs work until bridge-os PR #148 merges." },
+    { kind: "item", key: "postcard:record_print", name: "Postcard record + print (one sheet)", readiness: "needs_work", readiness_note: "Each sheet waits for your go." },
+    { kind: "item", key: "postcard:scan_page", name: "Postcard scan page per building", readiness: "needs_work", readiness_note: "Being built.", held: true },
+    { kind: "item", key: "postcard:cta_tracking", name: "Postcard scans by call to action", readiness: "unbuilt", readiness_note: "Counts by version not built yet." }
+  ];
+  var DEMO_COUNTS = [{ kind: "postcard", group_label: "Round 5", total: 40, love: 6, keep: 9, skip: 13, unrated: 12 }];
+  if (!PW) { fail("Could not load. Reload the page."); }
+  else if (q.get("demo") === "1") { render(DEMO_BOARD, DEMO_COUNTS); }
+  else if (!window.supabase) { fail("Could not load. Check your connection and reload."); }
+  else {
+    var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (s) {
+      if (!s.data || !s.data.session) return fail('Sign in on the <a href="manager.html">manager page</a> first, then come back.');
+      return Promise.all([sb.rpc("control_board"), sb.rpc("hub_design_counts")]).then(function (r) {
+        if (r[0].error) return fail(/Managers only/.test(r[0].error.message) ? "This page is for the owner and managers." : "Could not load: " + esc(r[0].error.message));
+        render(r[0].data || [], r[1].error ? null : (r[1].data || []));
+      });
+    });
+  }
+</script>
+</body>
+</html>

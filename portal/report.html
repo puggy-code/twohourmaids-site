@@ -1,0 +1,2145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,noarchive">
+<title>Your clean report</title>
+<!--
+  Customer-facing clean report, in three stages:
+
+      1. RATE   — the report is withheld until the customer rates the clean.
+                  The gate is enforced by the job-report function, not here, so
+                  it cannot be skipped by opening devtools.
+      2. REPORT — room by room, photos, and a PDF they can keep.
+      3. REFER  — name a friend, get them a gift card, code printed on the PDF.
+
+  Host this next to review.html and booking-widget.html and link to it as:
+      https://<your-host>/report.html?t=<token>
+
+  The page is static on purpose: Supabase rewrites text/html from the default
+  functions domain to text/plain (anti-phishing), so an edge function cannot serve
+  it. See supabase/functions/job-report/index.ts.
+
+  The token in the URL is the only credential. Nothing here needs a Supabase key.
+-->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: #f6f5fb; color: #15121f; margin: 0; padding: 20px 16px 48px; line-height: 1.5;
+  }
+  .wrap { max-width: 620px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 18px; padding: 22px; margin: 0 0 16px; }
+  h1 { font-size: 25px; margin: 0 0 4px; letter-spacing: -.2px; }
+  h2 { font-size: 13px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: .6px; color: #6b6880; }
+  h3 { font-size: 12px; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .6px; color: #004aad; }
+  h3:first-child { margin-top: 0; }
+  p { color: #6b6880; margin: 0 0 14px; }
+  .meta { margin: 0; font-size: 15px; }
+  .crew { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .who { background: #f6f5fb; border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 14px; }
+  .summary { display: flex; align-items: baseline; gap: 8px; }
+  .big { font-size: 34px; font-weight: 800; letter-spacing: -1px; }
+  .bar { height: 8px; border-radius: 999px; background: #e6e3f0; overflow: hidden; margin-top: 10px; }
+  .bar > i { display: block; height: 8px; background: #004aad; border-radius: 999px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid #f1eff7; font-size: 16px; align-items: flex-start; }
+  li:last-child { border-bottom: 0; }
+  .tick { color: #16a34a; font-weight: 900; flex: none; width: 18px; }
+  .na { color: #b9b6c6; font-weight: 900; flex: none; width: 18px; }
+  .na-text { color: #9c99ab; }
+  .reason { display: block; color: #9c99ab; font-size: 13px; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; color: #9c99ab; margin-top: 4px; }
+  img { width: 100%; border-radius: 12px; display: block; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  @media (max-width: 460px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .btn, button {
+    display: block; width: 100%; background: #004aad; color: #fff; text-decoration: none; border: 0;
+    border-radius: 12px; padding: 15px; font-size: 17px; font-weight: 700; text-align: center;
+    font-family: inherit; cursor: pointer;
+  }
+  button[disabled] { opacity: .5; cursor: default; }
+  .ghost { background: #f6f5fb; color: #003882; }
+  .foot { text-align: center; color: #9c99ab; font-size: 13px; margin-top: 22px; }
+
+  /* Rating gate */
+  .rate { margin: 14px 0; }
+  .rate-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .rate-top span { color: #004aad; font-weight: 700; font-size: 13px; }
+  .rs { width: 100%; accent-color: #004aad; }
+  .rate-scale { display: flex; justify-content: space-between; font-size: 11px; color: #6b7280; }
+  .rc { width: 100%; box-sizing: border-box; margin-top: 6px; }
+  .chk { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; font-size: 14px; }
+  .policy { font-size: 12.5px; color: #6b7280; border-left: 3px solid #e5e7eb; padding: 4px 10px; margin: 14px 0 0; }
+  #rcnote { width: 100%; box-sizing: border-box; min-height: 70px; margin: 8px 0; }
+  .btn { display: inline-block; background: #004aad; color: #fff; text-decoration: none; padding: 12px 18px; border-radius: 10px; font-weight: 700; margin-top: 10px; }
+  .superrow { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; font-size: 15px; color: #3b0764; background: #f3e8ff; border-radius: 10px; padding: 10px 12px; }
+  .superrow[hidden] { display: none; }
+  .stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 6px; margin: 4px 0 18px; }
+  .stars input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .stars label { font-size: 42px; line-height: 1; cursor: pointer; color: #d1d5db; transition: color .12s; }
+  .stars input:checked ~ label,
+  .stars label:hover,
+  .stars label:hover ~ label { color: #f59e0b; }
+  .stars input:focus-visible + label { outline: 2px solid #004aad; outline-offset: 3px; border-radius: 4px; }
+  .rated { color: #f59e0b; font-size: 20px; letter-spacing: 2px; }
+
+  /* Referral */
+  input[type=text], input[type=tel], input[type=email], textarea {
+    width: 100%; border: 1px solid #e6e3f0; border-radius: 12px; padding: 12px;
+    font-size: 16px; font-family: inherit; color: #15121f; background: #fff; margin-bottom: 10px;
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  .gift {
+    background: linear-gradient(135deg, #004aad, #003882); color: #fff;
+    border-radius: 16px; padding: 20px; text-align: center;
+  }
+  .gift .amt { font-size: 40px; font-weight: 800; letter-spacing: -1px; }
+  .gift .code {
+    display: inline-block; background: rgba(255,255,255,.18); border-radius: 10px;
+    padding: 8px 18px; font-size: 22px; font-weight: 800; letter-spacing: 3px; margin-top: 10px;
+  }
+  .gift p { color: rgba(255,255,255,.85); margin: 6px 0 0; }
+  .err { color: #dc2626; font-weight: 700; margin-top: 10px; }
+  /* Something wasn't cleaned? (migration 0330) */
+  .miss-room { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: #004aad; margin: 16px 0 4px; font-weight: 700; }
+  .miss-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #f1eff7; font-size: 16px; }
+  .miss-item input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: #004aad; }
+  .miss-done { color: #15121f; margin: 0; }
+  /* Customer survey (migration 0659) */
+  .q { font-weight: 700; color: #15121f; margin: 0 0 6px; }
+  .scale { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+  .scale button { padding: 10px 0; font-size: 15px; background: #f6f5fb; color: #15121f; border-radius: 8px; }
+  .scale button.on { background: #004aad; color: #fff; }
+  .scale-ends { display: flex; justify-content: space-between; font-size: 12px; color: #9c99ab; margin: 4px 0 18px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+  .chips label { background: #f6f5fb; border-radius: 999px; padding: 8px 14px; font-size: 15px; cursor: pointer; }
+  .chips label.on { background: #004aad; color: #fff; }
+  .chips input { position: absolute; opacity: 0; width: 0; height: 0; }
+  /* 2026-11-12: a property manager's report wears the staff app's look (pm-portal.html): blue gradient, frosted white tiles. */
+  body.pm { background: #f7faff linear-gradient(to bottom, #004aad 0, #1a5ec3 120px, #4a80d8 220px, #8fb3ec 320px, #cfe0f8 440px, #eaf1fc 600px, #f7faff 900px) no-repeat; color: #10151E; }
+  body.pm .card { background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); border: 1px solid rgba(255,255,255,.7); box-shadow: 0 6px 24px rgba(0,40,110,.10); border-radius: 20px; padding: 18px; }
+  body.pm .hero { color: #fff; padding: 6px 4px 16px; } body.pm .hero h1 { color: #fff; } body.pm .hero .meta { color: rgba(255,255,255,.92); }
+  body.pm .brand { font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: rgba(255,255,255,.85); margin: 0 0 6px; }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ba figure { margin: 0; } .ba img, .ba .none { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 12px; background: rgba(16,21,30,.06); display: block; }
+  .ba figcaption { font-size: 12px; color: #3B4452; text-align: center; margin-top: 4px; }
+  .found { padding: 8px 0; border-bottom: 1px solid rgba(16,21,30,.08); } .found:last-child { border-bottom: 0; }
+  .ring { --p: 0; width: 76px; height: 76px; border-radius: 50%; flex: 0 0 76px; background: conic-gradient(#004aad calc(var(--p) * 1%), rgba(0,74,173,.12) 0); display: flex; align-items: center; justify-content: center; }
+  .ring b { width: 60px; height: 60px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .plan-top { display: flex; gap: 14px; align-items: center; }
+  details.more { background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.7); border-radius: 16px; padding: 12px 16px; margin: 0 0 16px; }
+  details.more > summary { cursor: pointer; font-weight: 700; }
+  .howgo details.hgrow { border-top: 1px solid rgba(16,21,30,.12); padding: 12px 0; }
+  .howgo details.hgrow > summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; }
+  .howgo details.hgrow > summary::-webkit-details-marker { display: none; }
+  .howgo details.hgrow > summary::after { content: '›'; color: #9c99ab; font-size: 20px; line-height: 1; } .howgo details.hgrow[open] > summary::after { transform: rotate(90deg); }
+  .pm-actions { margin-top: 10px; } body.pm .pm-actions .ghost { display: inline-block; width: auto; margin: 0 6px 0 0; background: rgba(255,255,255,.9); color: #004aad; border: 0; border-radius: 10px; padding: 8px 14px; font-weight: 700; }
+  h3.fg-our_damage { color: #b91c1c; } h3.fg-pre_existing { color: #92400e; }
+  table.sum { width: 100%; border-collapse: collapse; font-size: 14px; } table.sum td { padding: 8px 0; border-bottom: 1px solid rgba(16,21,30,.08); } table.sum td:last-child { text-align: right; font-weight: 700; }
+  @media print { body.pm { background: #fff !important; padding: 0; } body.pm .card { background: #fff !important; box-shadow: none !important; border: 1px solid #ddd !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; break-inside: avoid; } body.pm .hero, body.pm .hero h1, body.pm .hero .meta { color: #10151E !important; } body.pm .brand { color: #004aad !important; } .pm-actions, video { display: none !important; } }
+  /* ---- Unlock screen (Jack, 2026-12-03, LOCKED: leads/report-designs/residential-gate-final.html). Blue full screen, yellow stars. */
+  body.gate { background: #0047ab; }
+  .ug { min-height: calc(100vh - 72px); max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; }
+  .ug-top { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+  .ug-top img { height: 52px; } .ug-top span { font-size: 12px; opacity: .75; }
+  .ug h1 { color: #fff; font-size: 30px; line-height: 1.15; margin: 0 0 18px; }
+  .ug-stars { display: flex; justify-content: center; gap: 6px; }
+  .ug-stars button { background: none; border: 0; padding: 0; margin: 0; width: auto; cursor: pointer; line-height: 0; border-radius: 8px; }
+  .ug-stars button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .ug-stars svg path { fill: none; stroke: #ffe600; stroke-width: 2; stroke-linejoin: round; }
+  .ug-stars button.on svg path { fill: #ffe600; }
+  .ug-word { font-weight: 700; font-size: 22px; color: #ffe600; margin: 10px 0 0; min-height: 30px; }
+  .ug-better { width: 100%; margin-top: 14px; text-align: left; }
+  .ug-better label { display: block; font-weight: 600; font-size: 15px; margin: 0 0 6px; color: #fff; }
+  .ug-better textarea { background: #fff; color: #111; min-height: 84px; }
+  .ug-better small { display: block; color: #c9d8f1; font-size: 12px; }
+  .ug-btn { display: block; width: 100%; border: 0; border-radius: 999px; padding: 15px 0; font-weight: 700; font-size: 17px; margin-top: auto; background: rgba(255,255,255,.2); color: rgba(255,255,255,.67); cursor: default; }
+  .ug-btn.on { background: #ffe600; color: #0047ab; cursor: pointer; }
+  .ug-hint { font-size: 13px; color: #c9d8f1; margin: 10px 0 0; }
+  .ug .err { color: #ffe600; }
+  /* ---- Page 2 (Jack, 2026-12-03): the before/after contact sheet (LOCKED: gen_res_p2.py L2) and the five tiles. */
+  .p2 { margin: 0 0 16px; }
+  .cs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  @media (max-width: 520px) { .cs { grid-template-columns: 1fr; } }
+  .cs-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .cs-ph { position: relative; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: #dfe9f8; }
+  .cs-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cs-ph em { position: absolute; left: 6px; top: 6px; font-style: normal; font-weight: 700; font-size: 11px; border-radius: 999px; padding: 2px 9px; }
+  .cs-ph em.before { background: #0047ab; color: #fff; } .cs-ph em.after { background: #ffe600; color: #0047ab; }
+  .cs-cap { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 12px; }
+  .cs-cap b { color: #0047ab; } .cs-cap span { color: #4a5b6c; text-align: right; }
+  .p2-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .p2-tiles .wide { grid-column: 1 / -1; }
+  @media (max-width: 520px) { .p2-tiles { grid-template-columns: 1fr; } }
+  .p2-t { border: 2px solid #0047ab; border-radius: 14px; padding: 14px; background: #fff; color: #111; }
+  .p2-t.lead { background: #fff3a3; }
+  .p2-t b.tt { display: block; color: #0047ab; font-size: 17px; line-height: 1.25; }
+  .p2-t .tl { display: block; color: #4a5b6c; font-size: 14px; margin: 3px 0 10px; }
+  .p2-t .tb { display: inline-block; background: #0047ab; color: #fff; border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 700; font-size: 14px; text-decoration: none; width: auto; margin: 0; cursor: pointer; }
+  .p2-t .panel { margin-top: 12px; }
+  .p2-dots { display: flex; gap: 5px; align-items: center; margin: 0 0 8px; }
+  .p2-dots i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid #0047ab; }
+  .p2-dots i.f { background: #0047ab; }
+  .p2-dots span { margin-left: 6px; font-size: 13px; color: #0047ab; font-weight: 600; }
+  .p2-t .small { font-size: 12.5px; color: #4a5b6c; margin: 6px 0 0; }
+  /* ---- The compact phone report (Jack, 2026-12-03, APPROVED: leads/report-designs/residential-compact.html). About two phone screens,
+     details behind taps. Everything is scoped under .cp so the older page styles (li, button, img, h2, .grid) do not leak in. */
+  body.compact { background: #fff; padding: 0 0 24px; }
+  body.compact .wrap { max-width: 440px; }
+  .cp { color: #111; line-height: 1.35; }
+  .cp p { color: inherit; margin: 0; }
+  /* The header (Jack, 2026-12-03, LOCKED: residential-phone-eb-e5.html): wordmark top left, report number top right, a big centered headline
+     (no customer name) with a yellow underline, the date + address, then the yellow 3-number strip. */
+  .cp .top { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; }
+  .cp .top img { width: auto; height: 46px; background: #0047ab; padding: 6px 9px; border-radius: 9px; display: block; }
+  .cp .top span { font-size: 11.5px; color: #4a5b6c; }
+  .cp .hero1 { padding: 6px 18px 20px; text-align: center; }
+  .cp .hero1 h1 { font-size: 52px; line-height: .98; color: #0047ab; margin: 8px 0 10px; font-weight: 800; letter-spacing: 0; border-bottom: 8px solid #ffe600; padding-bottom: 10px; display: inline-block; }
+  .cp .hero1 h1.mid { font-size: 44px; } .cp .hero1 h1.sm { font-size: 38px; }
+  .cp .hero1 p { margin: 0; color: #4a5b6c; font-size: 14px; }
+  .cp .sum { display: grid; grid-template-columns: repeat(3, 1fr); background: #ffe600; text-align: center; }
+  .cp .sum div { padding: 12px 2px; } .cp .sum div + div { border-left: 1px solid #0047ab33; }
+  .cp .sum b { display: block; font-size: 20px; color: #0047ab; line-height: 1.1; } .cp .sum span { font-size: 12px; color: #0047ab; }
+  .cp main { padding: 0 12px 6px; }
+  .cp .attn { border: 2px solid #0047ab; border-radius: 14px; padding: 8px 12px; margin-top: 10px; }
+  .cp .ah { font-weight: 700; font-size: 14px; color: #0047ab; } .cp .ah b { font-size: 20px; margin-right: 4px; }
+  .cp .ai { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 5px 0; border-top: 1px solid #e3eaf4; }
+  .cp .ai svg { width: 22px; height: 22px; } .cp .ai svg, .cp .ai svg * { stroke: #0047ab; } .cp .ai b { font-size: 14px; } .cp .ai small { font-size: 11.5px; color: #4a5b6c; }
+  .cp h2 { font-size: 17px; color: #0047ab; margin: 16px 0 6px; display: flex; justify-content: space-between; align-items: baseline; text-transform: none; letter-spacing: 0; }
+  .cp h2 small { font-weight: 500; font-size: 11.5px; color: #4a5b6c; }
+  .cp .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 4px; } .cp .cols span { font-weight: 600; font-size: 11.5px; color: #4a5b6c; }
+  .cp .rg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: start; } .cp .rg.ex2 { margin-top: 6px; }
+  .cp details.rt { border: 1.5px solid #0047ab; border-radius: 12px; background: #fff; overflow: hidden; }
+  .cp details.rt summary { height: 62px; list-style: none; cursor: pointer; display: grid; grid-template-columns: 22px 1fr; gap: 0 6px; align-items: center; align-content: center; padding: 0 10px; }
+  .cp details.rt summary::-webkit-details-marker { display: none; }
+  .cp details.rt .ck { grid-row: 1 / 3; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #ffe600; }
+  .cp details.rt .ck svg { width: 12px; height: 12px; }
+  .cp details.rt summary b { font-size: 15px; color: #0047ab; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cp details.rt summary span { font-size: 12px; color: #4a5b6c; white-space: nowrap; }
+  .cp details.rt[open] summary { background: #0047ab; } .cp details.rt[open] summary b { color: #ffe600; } .cp details.rt[open] summary span { color: #fff; }
+  .cp .more { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: 78vh; overflow: auto; background: #fff; border-radius: 22px 22px 0 0; padding: 16px 16px 22px; box-shadow: 0 -12px 40px #0047ab40; max-width: 440px; margin: 0 auto; }
+  .cp .shade { position: fixed; inset: 0; background: #0b1d3a66; z-index: 15; }
+  .cp .more .sh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 3px solid #ffe600; padding-bottom: 6px; margin-bottom: 4px; padding-right: 116px; }
+  .cp .more .sh b { font-size: 20px; color: #0047ab; } .cp .more .sh span { font-size: 12.5px; color: #4a5b6c; }
+  .cp .more .stp { position: absolute; right: 14px; top: 10px; transform: rotate(-8deg); opacity: .92; }
+  .cp .more .cnt { margin: 6px 0 4px; font-size: 12px; font-weight: 600; color: #0047ab; }
+  .cp .more ul { list-style: none; margin: 0; padding: 0; }
+  .cp .more li { display: block; padding: 6px 0; border: 0; border-top: 1px solid #e3eaf4; font-size: 14px; }
+  .cp .more li b { display: flex; gap: 6px; align-items: center; font-size: 14px; } .cp .more li span { display: block; font-size: 13px; color: #2a3a4c; margin-left: 20px; }
+  .cp .more li.no b { color: #8796aa; }
+  .cp .more .x { display: block; width: 100%; text-align: center; margin-top: 12px; font-weight: 700; background: #0047ab; color: #fff; border: 0; border-radius: 999px; padding: 11px; cursor: pointer; }
+  .cp .swipe { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 12px; margin: 0 -12px; padding: 0 12px 4px; scrollbar-width: none; }
+  .cp .swipe::-webkit-scrollbar { display: none; }
+  .cp .pc { flex: 0 0 84%; scroll-snap-align: start; } .cp .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .cp .im { position: relative; height: 200px; border-radius: 10px; background: center / cover #e8eef6; }
+  .cp .im em { position: absolute; left: 6px; top: 6px; font-style: normal; font-weight: 700; font-size: 10.5px; border-radius: 999px; padding: 1px 8px; }
+  .cp .im em.b { background: #0047ab; color: #fff; } .cp .im em.a { background: #ffe600; color: #0047ab; }
+  .cp .pc > b { display: block; font-size: 13px; color: #0047ab; margin-top: 4px; } .cp .pc > span { display: block; font-size: 11.5px; color: #4a5b6c; }
+  .cp .nx { display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center; border: 2px solid #0047ab; border-radius: 14px; padding: 8px 10px; margin-top: 14px; }
+  .cp .nx.nopay { grid-template-columns: 46px 1fr; }
+  .cp .cal { border-radius: 8px; overflow: hidden; text-align: center; border: 1px solid #dfe6ee; }
+  .cp .cal .m { background: #0047ab; color: #ffe600; font-weight: 700; font-size: 9.5px; } .cp .cal .d { font-weight: 700; font-size: 20px; color: #0047ab; line-height: 1.25; }
+  .cp .nx small { display: block; font-size: 11px; color: #4a5b6c; } .cp .nx b { display: block; font-size: 14.5px; color: #0047ab; } .cp .nx span { font-size: 11.5px; color: #4a5b6c; }
+  .cp .pd { text-align: right; border-left: 3px solid #ffe600; padding-left: 8px; } .cp .pd b { font-size: 14px; } .cp .pd span { display: block; }
+  .cp .gift { margin-top: 12px; background: #fff3a3; border-radius: 14px; border: 2px solid #0047ab; }
+  .cp .gift .gs { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; }
+  .cp .gift .gs b { display: block; font-size: 15px; color: #0047ab; } .cp .gift .gs span { font-size: 12px; color: #111; }
+  .cp .gift .gs button { flex: none; width: auto; margin: 0; font-weight: 700; font-size: 13px; background: #0047ab; color: #fff; border: 0; border-radius: 999px; padding: 7px 14px; }
+  .cp .gift form, .cp .gift .gsaved { padding: 0 12px 12px; } .cp .gift .gsaved { color: #0047ab; font-weight: 600; font-size: 13px; }
+  .cp .dots { display: flex; gap: 4px; margin-bottom: 4px; } .cp .dots i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #0047ab; } .cp .dots i.f { background: #0047ab; }
+  .cp .gift label { display: block; font-size: 12px; font-weight: 600; color: #0047ab; margin-top: 8px; }
+  .cp .gift input { display: block; width: 100%; margin: 3px 0 0; border: 1.5px solid #0047ab; border-radius: 10px; padding: 10px; font-size: 16px; }
+  .cp .gift form button { margin-top: 10px; border-radius: 999px; background: #0047ab; }
+  .cp .gift .small { font-size: 12px; color: #4a5b6c; margin-top: 6px; }
+  .cp .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .cp .btns a, .cp .btns button { display: block; width: 100%; margin: 0; text-align: center; font-weight: 600; font-size: 14px; color: #0047ab; background: #fff; border: 1.5px solid #0047ab; border-radius: 12px; padding: 14px 4px; text-decoration: none; cursor: pointer; }
+  .cp .btns a:first-child { background: #0047ab; color: #fff; }
+  .cp .panel { border: 1.5px solid #0047ab; border-radius: 12px; padding: 12px; margin-top: 8px; }
+  .cp .panel h2 { margin-top: 0; }
+  .cp .ok { color: #0047ab; font-weight: 600; font-size: 14px; margin-top: 8px; }
+  .cp details.morev { margin-top: 16px; border-top: 1px solid #e3eaf4; padding-top: 8px; }
+  .cp details.morev > summary { cursor: pointer; font-weight: 600; color: #0047ab; font-size: 14px; padding: 6px 0; }
+  .cp details.morev .card { padding: 14px 0; border-radius: 0; }
+  .cp footer { text-align: center; font-size: 11.5px; color: #0047ab; background: #ffe600; padding: 9px; margin-top: 12px; font-weight: 600; }
+  /* Wired pieces (2860): the one glowing tile, the 5-star Google card, friends, next time, the team. Cobalt + yellow only. */
+  .cp .glow { box-shadow: 0 0 0 3px #ffe600, 0 0 14px rgba(255, 230, 0, .7); }
+  .ug.gcard { background: #fff; color: #0047ab; text-align: center; animation: gcIn .35s ease-out; }
+  .ug.gcard b { display: block; font-size: 22px; line-height: 1.3; margin: 18vh 0 10px; }
+  .ug.gcard p { color: #333; margin: 0 0 24px; }
+  .ug.gcard .ug-btn { display: inline-block; text-decoration: none; }
+  .ug.gcard .gcno { display: block; margin: 16px auto 0; background: none; border: 0; color: #0047ab; font-size: 15px; text-decoration: underline; }
+  @keyframes gcIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .ug.gcard { animation: none; } }
+  .cp .fr { display: flex; gap: 6px; margin: 6px 0; } .cp .fr input { flex: 1; min-width: 0; }
+  .cp .whoq { font-size: 13px; font-weight: 600; color: #0047ab; margin: 4px 0; } .cp .whos { display: flex; gap: 6px; margin-bottom: 6px; }
+  .cp .who { flex: 1; border: 2px solid #0047ab; background: #fff; color: #0047ab; border-radius: 8px; padding: 6px; } .cp .who.on { background: #0047ab; color: #ffe600; }
+  .cp .link { background: none; border: 0; color: #0047ab; padding: 4px 0; }
+  .cp .nt { display: block; margin-top: 12px; } .cp .nt textarea { width: 100%; box-sizing: border-box; min-height: 64px; margin: 6px 0; }
+  .cp .team { margin-top: 12px; } .cp .team > span { display: block; font-size: 13px; color: #555; margin-bottom: 6px; }
+  .cp .mem summary { display: flex; align-items: center; gap: 10px; padding: 6px 0; cursor: pointer; list-style: none; }
+  .cp .mem summary img, .cp .mem summary i { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #0047ab; color: #ffe600; font-style: normal; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .cp .memb p { margin: 2px 0 6px 50px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="card"><p>Loading your report…</p></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
+<script src="report-phone-lock.js"></script>
+<script>
+  // ---- configure this once, to match your Supabase project ----------------
+  var SUPABASE_URL = 'https://isbhlmihbibdnajvicrj.supabase.co';
+  // ------------------------------------------------------------------------
+
+  var FN = SUPABASE_URL + '/functions/v1';
+  var root = document.getElementById('root');
+  var token = (new URLSearchParams(location.search).get('t') || '').trim();
+  // Demo mode (?demo=1, for walkthroughs and screenshots, like account.html): fake data, every call answered here, nothing reaches the
+  // server. &gate=1 shows the rating gate first; &pm=1 a property manager's report.
+  if (new URLSearchParams(location.search).get('demo') === '1') (function () {
+    var q = new URLSearchParams(location.search), gate = q.get('gate') === '1', pm = q.get('pm') === '1';
+    var y = new Date(Date.now() - 86400000), ymd = y.getFullYear() + '-' + ('0' + (y.getMonth() + 1)).slice(-2) + '-' + ('0' + y.getDate()).slice(-2);
+    var t = function (label, done, reason) { return { label: label, done: done !== false, reason: reason || null }; };
+    var D = {
+      gated: gate, rating: gate ? null : 5,
+      job: { service_label: pm ? 'Turnover clean' : 'Checklist Clean', scheduled_date: ymd, checklist_tier: pm ? null : 'basic', rotational: false, pm_report: pm, status: 'completed' },
+      crew: ['Tatiana', 'Maria'],
+      tasks: { completed: 11, total: 12, rooms: [
+        { room: 'Kitchen', tasks: [t('Counters and backsplash wiped'), t('Sink scrubbed and shined'), t('Outside of appliances'), t('Floor vacuumed and mopped')] },
+        { room: 'Bathroom', tasks: [t('Toilet, tub and shower'), t('Mirror and vanity'), t('Floor mopped')] },
+        { room: 'Bedrooms and living areas', tasks: [t('Dusted reachable surfaces'), t('Beds made'), t('Floors vacuumed'), t('Mirrors and glass'), t('Under the bed', false, 'Storage boxes under the bed')] }] },
+      extras: pm ? [] : ['cleaned inside the fridge'], requests: pm ? [] : [{ number: 1, text: 'Unscented spray in the nursery', status: 'done', done_at: null }],
+      final_touch: 'Towels folded and the throw pillows set on the couch', we_fixed: null,
+      photos: { before: [], after: [] }, videos: [], org: { name: 'Two Hour Maids', three_rs_video_url: null }, portal_token: null,
+      review_ask: pm ? null : { text: 'Glad it went well! A Google review helps a small local team more than anything.', url: 'https://www.google.com/search?q=Two+Hour+Maids' },
+      referral: { gift_cents: 3300, made: [] }, kudos: '', feedback: { can_report_issue: true, issues_reported: 0 },
+      missed: pm ? null : { can_claim: true, claim: null, items: [{ id: 'm1', room: 'Kitchen', label: 'Inside the microwave' }, { id: 'm2', room: 'Bathroom', label: 'Shower glass' }] },
+      survey: pm ? null : { done: false, gift_cents: 1000, questions: [{ kind: 'scale', prompt: 'How likely are you to recommend us to a friend?' }, { kind: 'text', prompt: 'What could we do better?' }] },
+      page2: pm ? null : { photo_pairs: [['Kitchen', 'sink', 'Daisy'], ['Kitchen', 'counters', 'Daisy'], ['Bathroom', 'toilet', 'Hadhabiya'], ['Bathroom', 'shower', 'Hadhabiya']].map(function (x, i) {
+        var img = function (c) { return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><rect width="4" height="3" fill="' + c + '"/></svg>'); };
+        return { room: x[0], shot: x[1], before: { url: img('#b9a58a'), taken_at: new Date(new Date(y.getFullYear(), y.getMonth(), y.getDate()).getTime() + (9 * 60 + 4 + i * 6) * 60000).toISOString() }, after: { url: img('#e8eef6'), taken_at: new Date(new Date(y.getFullYear(), y.getMonth(), y.getDate()).getTime() + (9 * 60 + 50 + i * 6) * 60000).toISOString(), by: x[2] } };
+      }), tiles: ['review', 'nextdoor', 'refer', 'gift', 'feedback'], buy_six: { filled: 6, earned: true }, gift_registered: null, review_link_set: true, nextdoor_link_set: false,
+        wiring: { glow: 'google', slots: [{ key: 'google' }], gift: { eligible: true, to_go: 0 }, team: [
+          { id: 'h', name: 'Hadhabiya Morke', first: 'Hadhabiya', photo_url: null, since: '2025-06-01', bio: 'Two years with us.', likes: 'Coffee and long walks', fun_fact: null, cleans: 212, rating: 4.9 },
+          { id: 'd', name: 'Daisy E', first: 'Daisy', photo_url: null, since: '2025-09-01', bio: null, likes: null, fun_fact: 'Speaks three languages', cleans: 2, rating: null }] },
+        compact: (function () {
+          var at = function (h, m) { return new Date(new Date(y.getFullYear(), y.getMonth(), y.getDate()).getTime() + (h * 60 + m) * 60000).toISOString(); };
+          var it = function (l, how) { return { label: l, method: how || null, done: true }; };
+          var room = function (name, by, h, m, items) { return { room: name, by: by, done_at: at(h, m), items: items }; };
+          return { first_name: 'Molly', headline: { line: 'All done!', size: 'big' }, report_no: '0123', street: '6008 W 99th St', arrived_at: at(9, 2), locked_at: at(11, 6), finished_at: at(11, 5),
+            attention: [{ text: 'Cracked tile by the tub', room: 'Master bath', kind: 'tile' }, { text: 'Loose cabinet door', room: 'Kitchen', kind: 'hinge' }],
+            rooms: { columns: ['Hadhabiya', 'Daisy'],
+              left: [room('Kitchen', 'Hadhabiya', 9, 48, [it('Microwave', 'Steamed with a hot, wet rag, then wiped and dried.'), it('Counters', 'A wet rag with a few drops of dish soap, then dried.'), it('Sink', 'Scrubbed with Bar Keepers Friend, rinsed and dried.')]),
+                room('Living room', 'Hadhabiya', 10, 12, [it('Furniture dusted', 'Microfiber, spray on the cloth, never the wood.')]), room('Master bed', 'Hadhabiya', 10, 31, [it('Bed made', 'Fresh sheets, tucked and squared.')]), room('Side room', 'Hadhabiya', 10, 44, [it('Dusted', 'Top down, dry before wet.')])],
+              right: [room('Master bath', 'Daisy', 9, 55, [it('Shower', 'Soap-scrubbed, rinsed down, hair out of the drain.'), it('Mirror', 'Alcohol spray and a glass polishing cloth, checked from two angles.')]),
+                room('Bathroom 2', 'Daisy', 10, 20, [it('Toilet bowl', 'Bar Keepers Friend and a soaped brush.')]), room('Bedroom 2', 'Daisy', 10, 35, [it('Dusted', 'Top down, dry before wet.')]), room('Side room 2', 'Daisy', 10, 50, [it('Baseboards', 'Wiped by hand with a damp microfiber.')])] },
+            detailing: room('Detailing', null, 10, 40, [it('Cleaned inside the fridge')]), special: room('Special request', null, 10, 52, [it('Unscented spray in the nursery')]),
+            floors: [room('Vacuum and sweep', 'Daisy', 11, 1, [it('Carpets vacuumed', 'Every carpet and rug, edges first.'), it('Hard floors swept', 'Corners, under the table and behind doors.')]), room('Mop', 'Hadhabiya', 11, 4, [it('Hard floors mopped', 'A damp mop, wrung well so floors dry in minutes.')])],
+            next_visit: { date: '2026-12-17', start_time: '11:40:00', service_label: 'Checklist Clean' }, paid_cents: 23383 };
+        })() },
+      home_detail: null, pm: pm ? { kind: 'turnover', found: [], plan: { done: 3, total: 12, focus: ['Hallway carpets'], target_date: null } } : null, review_token: '0123456789abcdef0123456789abcdee', activity: [], ideas: [], rooms: [], progress: { done: 7, total: 7 }
+    };
+    token = '0123456789abcdef0123456789abcdef';
+    var real = window.fetch.bind(window);
+    window.fetch = function (url, opt) {
+      if (String(url).indexOf('/functions/v1/') < 0) return real(url, opt);
+      var get = !opt || !opt.method || opt.method === 'GET';
+      // &gate=1: the unlock screen first (Jack, 2026-12-03); a star and Open my report then open the whole report.
+      if (get) { var d = JSON.parse(JSON.stringify(D)); if (gate && !window.__rated) { d = { gated: true, review_token: D.review_token, report_no: '0123', org: D.org, job: D.job }; } else if (window.__rated) { d.rating = window.__rated; delete d.gated; } return Promise.resolve(new Response(JSON.stringify(d), { headers: { 'content-type': 'application/json' } })); }
+      try { var pb = JSON.parse((opt && opt.body) || '{}'); if (pb.action === 'rate') return Promise.resolve(new Response(JSON.stringify({ ok: true, show_google_card: pb.rating === 5 }), { headers: { 'content-type': 'application/json' } })); if (pb.action === 'special_request') return Promise.resolve(new Response(JSON.stringify({ ok: true, reply: 'Great, we\u2019ll put that on the list for your next Two Hour Clean.' }), { headers: { 'content-type': 'application/json' } })); if (pb.action === 'refer_friends') return Promise.resolve(new Response(JSON.stringify({ ok: true, added: pb.friends.length }), { headers: { 'content-type': 'application/json' } })); } catch (e) { /* not JSON */ }
+      if (/submit-review/.test(String(url))) { try { window.__rated = JSON.parse(opt.body).rating || 5; } catch (e) { window.__rated = 5; } }
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json' } }));
+    };
+  })();
+  var DATA = null;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function card(inner) { return '<div class="card">' + inner + '</div>'; }
+  // The line under the date: the checklist level (a retired Extra / Deluxe) and the Rotating Detail Plan, never a repeat of the title.
+  function headLine(d) {
+    var j = d.job || {}, parts = [];
+    if (j.checklist_tier === 'extra' || j.checklist_tier === 'deluxe') parts.push((j.checklist_tier === 'extra' ? 'Extra ' : 'Deluxe ') + 'Checklist Clean');
+    if (j.rotational) parts.push((d.home_detail && d.home_detail.product_name) || 'Rotating Detail Plan');
+    parts = parts.filter(function (p) { return p !== j.service_label; });
+    return parts.length ? '<p class="meta">' + esc(parts.join(' · ')) + '</p>' : '';
+  }
+  // "How did it go?" (Jack, 2026-11-18): kudos, the quick questions, something missed and the issue report sit in one box as folded rows
+  // instead of four boxes. Each block keeps its own ids and wiring; only its card becomes a row.
+  function hg(html) { return html ? '<div data-hg="1">' + html + '</div>' : ''; }
+  function groupHowItWent() {
+    var parts = Array.prototype.slice.call(root.querySelectorAll('[data-hg]'));
+    if (!parts.length) return;
+    var box = document.createElement('div'); box.className = 'card howgo';
+    box.innerHTML = '<h2>How did it go?</h2>';
+    parts[0].parentNode.insertBefore(box, parts[0]);
+    parts.forEach(function (w) {
+      var c = w.querySelector('.card'); if (!c) { w.remove(); return; }
+      var h = c.querySelector('h2'), row = document.createElement('details'); row.className = 'hgrow';
+      var s = document.createElement('summary'); s.textContent = h ? h.textContent : 'More'; row.appendChild(s);
+      if (h) h.remove();
+      while (c.firstChild) row.appendChild(c.firstChild);
+      box.appendChild(row); w.remove();
+    });
+  }
+  function money(cents) { return '$' + Math.round((cents || 0) / 100); }
+
+  function expired() {
+    root.innerHTML = card('<h1>Link expired</h1><p>This report link is no longer valid.</p>');
+  }
+
+  function prettyDate(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-').map(Number);
+    if (!p[0]) return iso;
+    // Built in UTC so the date does not slide a day in the viewer's timezone.
+    return new Date(Date.UTC(p[0], p[1] - 1, p[2])).toLocaleDateString('en-US', {
+      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+    });
+  }
+
+  // ---------------------------------------------------------------- stage 1
+  // The unlock screen (Jack, 2026-12-03, LOCKED: leads/report-designs/residential-gate-final.html). The server withholds the whole report
+  // until a rating exists, so this screen is the only thing a customer can reach first, like a password page on a locked document.
+  // Every rating opens the same report: there is no 5-star logic anywhere. A low rating (under 4) also offers an optional note to the owner.
+  var RATING_WORDS = ['Poor', 'Fair', 'Good', 'Great', 'Excellent'];
+  var STAR_SVG = '<svg viewBox="0 0 24 24" width="48" height="48" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3 6.2 20.4l1.2-6.5L2.6 9.4l6.5-.8z"/></svg>';
+  // Save the rating, then (5 stars, no review yet) the Google card, then the report. Shared by the locked screen and the older one.
+  function afterRating(d, picked, note) {
+    return fetch(FN + '/submit-review', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ t: d.review_token, rating: picked })
+    })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      // The rating is saved on the report (2860); the answer says whether the 5-star Google card comes first.
+      .then(function () { return tilesPost({ action: 'rate', rating: picked }).catch(function () { return {}; }); })
+      .then(function (rr) {
+        // The optional note: to the owner only. The report opens whether or not it sends.
+        var sent = note.length >= 2 ? tilesPost({ action: 'feedback', body: note }).catch(function () {}) : null;
+        return Promise.resolve(sent).then(function () { return rr; });
+      })
+      // 5 stars and no Google review yet: the screen stays blue and goes straight into the Google card, never a glimpse of the report
+      // (Jack, 2026-12-03, locked). Under 5 stars: straight to the report.
+      .then(function (rr) { return rr && rr.show_google_card ? (lkOk() ? lockedGoogleCard() : googleCard(d)) : null; })
+      // Re-fetch rather than assume: the report is built server-side and the gate has only just opened.
+      .then(function () { document.body.classList.remove('gate'); window.scrollTo(0, 0); return load(); });
+  }
+  // The locked phone report's own screens draw in a shadow root with the lock's CSS (report-phone-lock.js).
+  function lkOk() { return !!(LK && document.head.attachShadow); }
+  function lkShell(inner) {
+    lockFonts();
+    root.innerHTML = '<div id="lkhost"></div>';
+    var sr = document.getElementById('lkhost').attachShadow({ mode: 'open' });
+    sr.innerHTML = '<style>' + LK.css + LK_EXTRA + '</style><div class="lkr">' + inner + '</div>';
+    return sr;
+  }
+  var LK_EXTRA = '.lk-msg{font-size:13px;color:#0047ab;margin:8px 0 0;text-align:center}.lk-msg.err{color:#b91c1c}#gate .lk-msg.err{color:#ffe600}' +
+    '.lk-better{width:min(320px,86vw);margin:0 auto 12px;text-align:left;color:#fff;font-family:Inter,system-ui,sans-serif}.lk-better label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}' +
+    '.lk-better textarea{width:100%;min-height:70px;border:0;border-radius:12px;padding:10px;font:15px Inter,system-ui,sans-serif;box-sizing:border-box}.lk-better small{display:block;font-size:12px;opacity:.85;margin-top:4px}';
+  // The rating screen from the 9:41 PM lock: "How was your cleaning?". Same rules as before: every rating opens the same report, and a
+  // rating of 3 or less offers an optional note to the owner.
+  function renderLockedGate(d) {
+    document.body.classList.add('gate');
+    var stars = [1, 2, 3, 4, 5].map(function (n) {
+      return '<button type="button" data-n="' + n + '" aria-label="' + n + ' star' + (n > 1 ? 's' : '') + ': ' + RATING_WORDS[n - 1] + '">' + LK.icons.star + '</button>';
+    }).join('');
+    var sr = lkShell('<div id="gate"><div class="gtop"><img src="report-wordmark.png" alt="' + esc(d.org.name) + '"><span>' + (d.report_no ? 'Report ' + esc(d.report_no) : '') + '</span></div>' +
+      '<h1>How was your cleaning?</h1><div class="stars" role="group" aria-label="How was your cleaning?">' + stars + '</div><p class="word" aria-live="polite">&nbsp;</p>' +
+      '<div class="lk-better" id="better" hidden><label for="btext">What could we do better?</label><textarea id="btext" maxlength="2000"></textarea><small>Optional. It goes straight to the owner.</small></div>' +
+      '<button type="button" id="open" disabled>Open my report</button><p class="hint">Tap a star to open it</p><p class="lk-msg err" id="err" hidden></p></div>');
+    var picked = 0, go = sr.getElementById('open'), err = sr.getElementById('err');
+    var btns = [].slice.call(sr.querySelectorAll('.stars button'));
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        picked = Number(b.getAttribute('data-n'));
+        btns.forEach(function (x) { x.classList.toggle('on', Number(x.getAttribute('data-n')) <= picked); });
+        sr.querySelector('.word').textContent = RATING_WORDS[picked - 1];
+        sr.getElementById('better').hidden = picked > 3;
+        go.disabled = false;
+        sr.querySelector('.hint').innerHTML = '&nbsp;';
+      });
+    });
+    go.addEventListener('click', function () {
+      if (!picked) return;
+      err.hidden = true; go.disabled = true; go.textContent = 'One moment...';
+      afterRating(d, picked, picked <= 3 ? sr.getElementById('btext').value.trim() : '').catch(function () {
+        go.disabled = false; go.textContent = 'Open my report';
+        err.hidden = false; err.textContent = 'That did not send. Please try again.';
+      });
+    });
+  }
+  // The full-screen Google card from the lock (5 stars, no review yet). Resolves on the review link or Not now.
+  function lockedGoogleCard() {
+    return new Promise(function (done) {
+      var sr = lkShell('<div class="zr-full on" id="zrFull"><div class="zr-fin"><i class="zr-g big">' + LK.icons.googleBig + '</i>' +
+        '<b>Would you leave us a Google review for a $10 credit off this cleaning?</b><a class="zr-go" id="gcgo" href="' + esc(TILES_FN + '?go=review&t=' + token) + '" target="_blank" rel="noopener">Leave a Google review</a></div>' +
+        '<a class="zr-no fs" id="gcno">Not now</a></div>');
+      sr.getElementById('gcgo').addEventListener('click', function () { setTimeout(done, 300); });
+      sr.getElementById('gcno').addEventListener('click', function () { tilesPost({ action: 'google_dismiss' }).catch(function () {}).then(done); });
+    });
+  }
+  function renderGate(d) {
+    if (lkOk()) return renderLockedGate(d);
+    document.body.classList.add('gate');
+    var stars = [1, 2, 3, 4, 5].map(function (n) {
+      return '<button type="button" class="ugs" data-n="' + n + '" aria-label="' + n + ' star' + (n > 1 ? 's' : '') + ': ' + RATING_WORDS[n - 1] + '">' + STAR_SVG + '</button>';
+    }).join('');
+    root.innerHTML = '<div class="ug">' +
+      '<div class="ug-top"><img src="report-wordmark.png" alt="' + esc(d.org.name) + '"><span>' + (d.report_no ? 'Report ' + esc(d.report_no) : '') + '</span></div>' +
+      '<h1>How have your cleanings been lately?</h1>' +
+      '<div class="ug-stars" role="group" aria-label="How have your cleanings been lately?">' + stars + '</div>' +
+      '<p class="ug-word" id="ugword" aria-live="polite">&nbsp;</p>' +
+      '<div class="ug-better" id="ugbetter" hidden><label for="ugtext">What could we do better?</label>' +
+      '<textarea id="ugtext" maxlength="2000"></textarea><small>Optional. It goes straight to the owner.</small></div>' +
+      '<button type="button" class="ug-btn" id="go" disabled>Open my report</button>' +
+      '<p class="ug-hint" id="ughint">Tap a star to open it</p><div class="err" id="err" hidden></div></div>';
+
+    var picked = 0, go = document.getElementById('go'), err = document.getElementById('err');
+    var btns = [].slice.call(root.querySelectorAll('.ugs'));
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        picked = Number(b.getAttribute('data-n'));
+        btns.forEach(function (x) { x.classList.toggle('on', Number(x.getAttribute('data-n')) <= picked); });
+        document.getElementById('ugword').textContent = RATING_WORDS[picked - 1];
+        document.getElementById('ugbetter').hidden = picked > 3;
+        go.disabled = false; go.classList.add('on');
+        // After a star is tapped nothing shows under the button (Jack, 2026-12-03).
+        document.getElementById('ughint').hidden = true;
+      });
+    });
+    go.addEventListener('click', function () {
+      if (!picked) return;
+      err.hidden = true; go.disabled = true; go.textContent = 'One moment...';
+      var note = picked <= 3 ? document.getElementById('ugtext').value.trim() : '';
+      afterRating(d, picked, note)
+        .catch(function () {
+          go.disabled = false; go.textContent = 'Open my report';
+          err.hidden = false; err.textContent = 'That did not send. Please try again.';
+        });
+    });
+  }
+
+  // The full-screen Google card (Jack, 2026-12-03, locked copy). Resolves when they tap the review link or Not now.
+  function googleCard(d) {
+    return new Promise(function (done) {
+      root.innerHTML = '<div class="ug gcard"><b>Would you leave us a Google review for a $10 credit off this cleaning?</b>' +
+        '<p>It takes 30 seconds and helps neighbors find us.</p>' +
+        '<a class="ug-btn on" id="gcgo" href="' + esc(TILES_FN + '?go=review&t=' + token) + '" target="_blank" rel="noopener">Leave a Google review</a>' +
+        '<button type="button" class="gcno" id="gcno">Not now</button></div>';
+      document.getElementById('gcgo').addEventListener('click', function () { setTimeout(done, 300); });
+      document.getElementById('gcno').addEventListener('click', function () {
+        tilesPost({ action: 'google_dismiss' }).catch(function () {}).then(done);
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- stage 2
+  function photoBlock(label, items) {
+    if (!items || !items.length) return '';
+    return '<h3>' + esc(label) + '</h3><div class="grid">' + items.map(function (p) {
+      return '<figure><img src="' + esc(p.url) + '" alt="' + esc(label) + '">' +
+             (p.room ? '<figcaption>' + esc(p.room) + '</figcaption>' : '') + '</figure>';
+    }).join('') + '</div>';
+  }
+
+  // ---- Sharing with friends (Jack, 2026-10-10). The customer names up to six friends; we write each note in their own voice from the wording that
+  // works best; THEY send it from THEIR OWN phone (this page only opens their texting app). We never text the friend and never save a friend's number.
+  var REF_ASK = (new URLSearchParams(location.search)).get('a') || '';
+  var REF_PHONES = {}; // kept only in this page's memory, never sent to us
+
+  // The review ask (0591): after the first clean, and once more after the next one. Every customer; the wording is the company's own.
+  function reviewAskBlock(d) {
+    if (!d.review_ask || !d.review_ask.url) return '';
+    return card('<p style="font-size:16px">' + esc(d.review_ask.text) + '</p>' +
+      '<p><a class="btn" href="' + esc(d.review_ask.url) + '" target="_blank" rel="noopener">Leave a review</a></p>');
+  }
+
+  // ---------------------------------------------------------------- page 2 (Jack, 2026-12-03, round 2)
+  // "How was today's cleaning?" opens the before and after photos (the server sends no photo URLs until then). No 5-star logic: after
+  // rating, every customer sees the same five tiles. Every tile link carries the report token. Nothing here texts anyone: the gift saves
+  // the friend's name and phone on our server and the customer tells their friend; Refer a neighbor opens the customer's own texting app.
+  var TILES_FN = FN + '/report-tiles';
+  function tilesPost(body) {
+    body.t = token;
+    return fetch(TILES_FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
+  }
+  function logTap(ev) { tilesPost({ action: 'event', event: ev }).catch(function () {}); }
+  function clockTime(iso, tz) {
+    if (!iso) return '';
+    try { return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz || undefined }); } catch (e) { return ''; }
+  }
+  // The contact sheet (Jack's lock, 2026-12-03, gen_res_p2.py L2): before/after pairs, two across. "Kitchen · sink" on the left,
+  // "Before 9:04 AM · checked by Daisy 9:50 AM" on the right. Before = blue pill, After = yellow pill.
+  function contactSheet(d) {
+    var pairs = (d.page2 && d.page2.photo_pairs) || [], tz = d.org && d.org.timezone;
+    if (!pairs.length) return '';
+    var ph = function (x, tag) {
+      return '<div class="cs-ph">' + (x ? '<img src="' + esc(x.url) + '" alt="' + tag + '" loading="lazy">' : '') + '<em class="' + tag.toLowerCase() + '">' + tag + '</em></div>';
+    };
+    return card('<h2>Before and after</h2><div class="cs">' + pairs.map(function (p) {
+      var right = [];
+      if (p.before && p.before.taken_at) right.push('Before ' + clockTime(p.before.taken_at, tz));
+      if (p.after && p.after.by) right.push('checked by ' + p.after.by + (p.after.taken_at ? ' ' + clockTime(p.after.taken_at, tz) : ''));
+      else if (p.after && p.after.taken_at) right.push('After ' + clockTime(p.after.taken_at, tz));
+      return '<div class="cs-pr"><div class="cs-two">' + ph(p.before, 'Before') + ph(p.after, 'After') + '</div>' +
+        '<div class="cs-cap"><b>' + esc(p.room) + (p.shot ? ' &middot; ' + esc(String(p.shot).toLowerCase()) : '') + '</b><span>' + esc(right.join(' · ')) + '</span></div></div>';
+    }).join('') + '</div>');
+  }
+  function p2Tiles(d) {
+    var p = d.page2, b6 = p.buy_six || { filled: 0, earned: false }, gave = p.gift_registered;
+    var link = function (go) { return esc(TILES_FN + '?go=' + go + '&t=' + token); };
+    var w = p.wiring || { glow: 'google', slots: [] }, swap = !!(w.slots && w.slots[0] && w.slots[0].key === 'gift_swap');
+    var glow = function (k) { return w.glow === k ? ' class="glow"' : ''; };
+    var dots = ''; for (var i = 0; i < 6; i++) dots += '<i' + (i < b6.filled ? ' class="f"' : '') + '></i>';
+    var progress = b6.earned ? 'You earned a free clean to give' : b6.filled + ' of 6 cleans: your 6th earns a free clean to give';
+    var T = {
+      gift: '<div class="p2-t wide' + (b6.earned ? ' lead' : '') + '" id="t-gift"><b class="tt">Buy Six, Gift One</b><span class="tl">Who would you like to gift your free clean to?</span>' +
+        '<div class="p2-dots">' + dots + '<span>' + esc(progress) + '</span></div>' +
+        '<p id="giftsaved" class="ok"' + (gave ? '>Saved: your free clean is set aside for ' + esc(gave.friend_name) + '.' : ' hidden>') + '</p>' +
+        '<button type="button" class="tb" id="giftopen">' + (gave ? 'Change my gift' : 'Register my gift') + '</button>' +
+        '<form class="panel" id="giftform" hidden><input type="text" name="friend_name" placeholder="Friend&rsquo;s name" maxlength="80" autocomplete="off">' +
+        '<input type="tel" name="friend_phone" placeholder="Friend&rsquo;s phone" autocomplete="off">' +
+        '<button type="submit" id="giftgo">Register my gift</button><div class="err" id="gifterr" hidden></div>' +
+        '<p class="small">We save their name and number so the gift is ready when they book. We never text them: the gift comes from you.</p></form></div>',
+      review: '<div class="p2-t' + (d.review_ask ? ' lead' : '') + '"><b class="tt">Leave a Google review</b><span class="tl">One tap opens Google. It helps neighbors find us.</span>' +
+        '<a class="tb" href="' + link('review') + '" target="_blank" rel="noopener">Write a review</a></div>',
+      nextdoor: '<div class="p2-t"><b class="tt">Recommend us on Nextdoor</b><span class="tl">Your neighbors read Nextdoor first.</span>' +
+        '<a class="tb" href="' + link('nextdoor') + '" target="_blank" rel="noopener">Recommend</a></div>',
+      refer: '<div class="p2-t" id="t-refer"><b class="tt">Refer a neighbor</b><span class="tl">Know someone who would love a clean home? Send them our way.</span>' +
+        '<button type="button" class="tb" id="referopen">Refer someone</button><div class="panel" id="referpanel" hidden>' + referralBlock(d).replace(/^<div class="card">|<\/div>$/g, '') + '</div></div>',
+      feedback: '<div class="p2-t" id="t-feedback"><b class="tt">How can we do better?</b><span class="tl">Tell us anything. It goes straight to the owner.</span>' +
+        '<button type="button" class="tb" id="fbopen">Send feedback</button><div class="panel" id="fbpanel" hidden>' +
+        '<textarea id="fbtext" maxlength="2000" placeholder="What could we do better?"></textarea><button type="button" id="fbgo">Send to the owner</button>' +
+        '<div class="err" id="fberr" hidden></div></div><p id="fbok" class="ok" hidden></p></div>'
+    };
+    var order = (p.tiles && p.tiles.length ? p.tiles : ['review', 'nextdoor', 'refer', 'gift', 'feedback']).slice();
+    // The gift sits on top, full width (design style 1); the other four in a grid below.
+    order.sort(function (a, b) { return (a === 'gift' ? -1 : 0) - (b === 'gift' ? -1 : 0); });
+    return '<div class="p2-tiles">' + order.map(function (k) { return T[k] || ''; }).join('') + '</div>';
+  }
+  // Page 2: the contact sheet (or the older photo grid when the server sent no pairs), the walkthrough videos, then the five tiles.
+  // ---------------------------------------------------------------- the compact phone report (Jack, 2026-12-03, APPROVED)
+  // leads/report-designs/residential-compact.html: about two phone screens with everything closed; details behind taps. The emailed PDF
+  // stays the Letter design. Rooms in two columns (one per cleaner), each "Done 9:48 AM"; a tap opens a bottom panel with the items, how
+  // we cleaned each one and the green "Cleaned by" stamp. Detailing, Special request, Vacuum and sweep, Mop in one 2x2 grid. Then the photo swipe,
+  // next visit + paid, Buy Six Gift One and the 2x2 buttons. Everything the older page had sits under "More from this visit".
+  var CP_CK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#0047ab" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var CP_ICON = {
+    tile: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/><path d="M14 4l-2.5 4 3 2-3 4" stroke-width="2.4"/></svg>',
+    hinge: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="10" height="18" rx="1.5"/><path d="M14 7h4M14 17h4"/><circle cx="18" cy="7" r="1.6"/><circle cx="18" cy="17" r="1.6"/></svg>',
+    other: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>'
+  };
+  function cpStamp(name, time) {
+    var t = function (x, y, size, w) { return '<text x="60" y="' + y + '" text-anchor="middle" font-family="Poppins, Arial, sans-serif" font-weight="' + w + '" font-size="' + size + '" fill="#178a43" letter-spacing="1.2">' + esc(x) + '</text>'; };
+    return '<span class="stp"><svg viewBox="0 0 120 50" width="108" height="45"><rect x="2" y="2" width="116" height="46" rx="5" fill="none" stroke="#178a43" stroke-width="3"/>' +
+      '<rect x="6" y="6" width="108" height="38" rx="3" fill="none" stroke="#178a43" stroke-width="1"/>' + t('CLEANED BY', 14, 7, 700) + t(String(name || 'OUR TEAM').toUpperCase(), 29, 14, 800) + t(time || '', 41, 7.2, 600) + '</svg></span>';
+  }
+  function cpTile(r, tz, showWho) {
+    if (!r) return '<div></div>';
+    var when = clockTime(r.done_at, tz);
+    var sub = showWho ? [r.by, when].filter(Boolean).join(' · ') : (when ? 'Done ' + when : 'Done');
+    var done = (r.items || []).filter(function (i) { return i.done; }).length, all = (r.items || []).length;
+    var rows = (r.items || []).map(function (i) {
+      return '<li' + (i.done ? '' : ' class="no"') + '><b>' + (i.done ? CP_CK : '') + esc(i.label) + '</b>' + (i.method ? '<span>' + esc(i.method) + '</span>' : '') + '</li>';
+    }).join('');
+    return '<details class="rt"><summary><i class="ck">' + CP_CK + '</i><b>' + esc(r.room) + '</b><span>' + esc(sub) + '</span></summary>' +
+      '<div class="more" role="dialog" aria-label="' + esc(r.room) + '"><div class="sh"><b>' + esc(r.room) + '</b><span>' + esc(r.by ? 'Cleaned by ' + r.by + (when ? ' · ' + when : '') : (when ? 'Done ' + when : '')) + '</span></div>' +
+      cpStamp(r.by, when) + '<p class="cnt">' + (done === all ? all + ' item' + (all === 1 ? '' : 's') + ', all done' : done + ' of ' + all + ' done') + '</p><ul>' + rows + '</ul>' +
+      '<button type="button" class="x">Close</button></div></details>';
+  }
+  function cpRooms(c, tz) {
+    var g = c.rooms || { columns: [], left: [], right: [] }, n = Math.max(g.left.length, g.right.length), grid = '';
+    for (var i = 0; i < n; i++) grid += cpTile(g.left[i], tz) + cpTile(g.right[i], tz);
+    // Detailing, Special request, Vacuum and sweep, Mop: one even 2x2 grid of same-size tiles (Jack, 2026-12-03).
+    var ex = [c.detailing, c.special].concat(c.floors || []).filter(Boolean).map(function (r) { return cpTile(r, tz, true); }).join('');
+    if (!grid && !ex) return '';
+    return '<h2>Your rooms <small>Tap a room for what we did and how</small></h2>' +
+      (g.columns.length ? '<div class="cols">' + g.columns.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="rg">' + grid + '</div>' + (ex ? '<div class="rg ex2">' + ex + '</div>' : '');
+  }
+  function cpPhotos(d) {
+    var pairs = (d.page2 && d.page2.photo_pairs) || [];
+    if (!pairs.length) return '';
+    var im = function (x, cls, tag) { return '<div class="im" style="background-image:url(&quot;' + esc(x ? x.url : '') + '&quot;)"><em class="' + cls + '">' + tag + '</em></div>'; };
+    return '<h2>Before and after <small>Swipe for all ' + pairs.length + '</small></h2><div class="swipe">' + pairs.map(function (p) {
+      return '<div class="pc"><div class="two">' + im(p.before, 'b', 'Before') + im(p.after, 'a', 'After') + '</div><b>' + esc(p.room) + (p.shot ? ' &middot; ' + esc(String(p.shot).toLowerCase()) : '') + '</b></div>';
+    }).join('') + '</div>';
+  }
+  function cpNext(c, tz) {
+    var nv = c.next_visit, paid = c.paid_cents;
+    if (!nv && !paid) return '';
+    var dt = nv ? new Date(nv.date + 'T12:00:00Z') : null;
+    var cal = dt ? '<div class="cal"><div class="m">' + dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase() + '</div><div class="d">' + dt.getUTCDate() + '</div></div>' : '<div></div>';
+    var hm = nv && nv.start_time ? (function (t) { var p = String(t).split(':').map(Number), h = p[0] % 12 || 12; return ' · ' + h + ':' + ('0' + (p[1] || 0)).slice(-2) + (p[0] < 12 ? ' AM' : ' PM'); })(nv.start_time) : '';
+    var mid = nv ? '<div><small>Next visit</small><b>' + esc(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + hm) + '</b><span>' + esc(nv.service_label || '') + '</span></div>' : '<div><small>This visit</small><b>Thank you</b></div>';
+    return '<div class="nx' + (paid ? '' : ' nopay') + '">' + cal + mid + (paid ? '<div class="pd"><b>$' + (paid / 100).toFixed(2) + '</b><span>Paid</span></div>' : '') + '</div>';
+  }
+  function cpAsks(d) {
+    var p = d.page2, b6 = p.buy_six || { filled: 0, earned: false }, gave = p.gift_registered;
+    var link = function (go) { return esc(TILES_FN + '?go=' + go + '&t=' + token); };
+    var w = p.wiring || { glow: 'google', slots: [] }, swap = !!(w.slots && w.slots[0] && w.slots[0].key === 'gift_swap');
+    var glow = function (k) { return w.glow === k ? ' class="glow"' : ''; };
+    var dots = ''; for (var i = 0; i < 6; i++) dots += '<i' + (i < b6.filled ? ' class="f"' : '') + '></i>';
+    var line = gave ? 'Saved for ' + gave.friend_name + '.' : b6.earned ? 'You earned a free clean. Who should get it?' : b6.filled + ' of 6 cleans. Your 6th earns a free clean to give.';
+    return '<div class="gift' + (w.glow === 'gift' ? ' glow' : '') + '" id="t-gift"><div class="gs"><div><b>Buy Six, Gift One</b><span>' + esc(line) + '</span></div><button type="button" id="giftopen">' + (gave ? 'Change' : 'Gift it') + '</button></div>' +
+      '<p id="giftsaved" class="gsaved" hidden></p>' +
+      '<form id="giftform" hidden><div class="dots">' + dots + '</div><p style="font-size:13px;font-weight:600;color:#0047ab">Who would you like to gift your free clean to?</p>' +
+      '<label>Friend&rsquo;s name<input type="text" name="friend_name" placeholder="First and last name" maxlength="80" autocomplete="off"></label>' +
+      '<label>Friend&rsquo;s phone<input type="tel" name="friend_phone" placeholder="(612) 555-0123" inputmode="tel" autocomplete="off"></label>' +
+      '<button type="submit" id="giftgo">Register my gift</button><div class="err" id="gifterr" hidden></div>' +
+      '<p class="small">We save their name and number so the gift is ready when they book. We never text them: the gift comes from you.</p></form></div>' +
+      // The ONE glowing tile (Google review, then gift, then Want $33 off?) and the Google swap after a review or 3 dismissals (2860).
+      '<div class="btns">' + (swap ? '<button type="button" id="giftswap"' + glow('gift') + '>Gift a free cleaning to a friend</button>'
+        : '<a href="' + link('review') + '" target="_blank" rel="noopener"' + glow('google') + '>Google review</a>') +
+      '<a href="' + link('nextdoor') + '" target="_blank" rel="noopener">Nextdoor</a>' +
+      '<button type="button" id="referopen"' + glow('refer') + '>Want $33 off?</button><button type="button" id="fbopen">How can we do better?</button></div>' +
+      '<div class="panel" id="referpanel" hidden>' + friendsForm() + referralBlock(d).replace(/^<div class="card">|<\/div>$/g, '') + '</div>' +
+      // Feedback (spec item 12, locked box): "Who is this about?" each cleaner on this visit, or Both; the note goes on their profiles.
+      '<div class="panel" id="fbpanel" hidden>' + fbWho(w.team || []) + '<textarea id="fbtext" maxlength="2000" placeholder="Tell us what we missed or could do better"></textarea><button type="button" id="fbgo">Send feedback</button>' +
+      '<div class="err" id="fberr" hidden></div></div><p id="fbok" class="ok" hidden></p>';
+  }
+  // "Want $33 off?" (Jack, 2026-12-03): any number of friends, name + phone. Stored on our server; the text from our number is written and
+  // HELD until the cutover and a manager's approval (2860). Nothing is sent from this page.
+  function fbWho(team) {
+    if (!team.length) return '';
+    var ids = team.map(function (t) { return t.id; }).join(',');
+    var b = function (label, v, on) { return '<button type="button" class="who' + (on ? ' on' : '') + '" data-ids="' + esc(v) + '">' + esc(label) + '</button>'; };
+    return '<p class="whoq">Who is this about?</p><div class="whos">' + team.map(function (t) { return b(t.first || t.name, t.id, false); }).join('') +
+      (team.length > 1 ? b('Both', ids, true) : '') + '</div>';
+  }
+  function friendsForm() {
+    var row = '<div class="fr"><input type="text" class="frn" placeholder="Friend&rsquo;s name" maxlength="80" autocomplete="off"><input type="tel" class="frp" placeholder="(612) 555-0123" inputmode="tel" autocomplete="off"></div>';
+    return '<div id="friends"><p style="font-size:13px;font-weight:600;color:#0047ab">Want $33 off? Give friends $33 off their first cleaning.</p><div id="frrows">' + row + '</div>' +
+      '<button type="button" class="link" id="fradd">+ Add another friend</button><button type="button" id="frgo">Send my friends $33 off</button>' +
+      '<div class="err" id="frerr" hidden></div><p class="ok" id="frok" hidden></p></div>';
+  }
+  // Special request for next time, a note to the team, and "Get to know your team" (2860).
+  function cpNextTime(d) {
+    var team = (d.page2.wiring && d.page2.wiring.team) || [];
+    var cards = team.length ? '<div class="team"><b>Get to know your team</b><span>The cleaners who came today.</span>' + team.map(function (t) {
+      var ini = esc(String(t.name || '').split(/\s+/).map(function (x) { return x.charAt(0); }).join('').slice(0, 2).toUpperCase());
+      var bits = [t.bio, t.likes ? 'Likes: ' + t.likes : '', t.fun_fact ? 'Fun fact: ' + t.fun_fact : '',
+        t.cleans ? t.cleans + ' cleans' + (t.rating ? ' &middot; ' + esc(t.rating) + ' stars' : '') : ''].filter(Boolean);
+      return '<details class="mem"><summary>' + (t.photo_url ? '<img src="' + esc(t.photo_url) + '" alt="">' : '<i>' + ini + '</i>') + '<b>' + esc(t.name) + '</b></summary>' +
+        '<div class="memb">' + bits.map(function (x) { return '<p>' + (x.indexOf('&middot;') > 0 ? x : esc(x)) + '</p>'; }).join('') + '</div></details>';
+    }).join('') + '</div>' : '';
+    return '<div class="panel nt"><b>Special request for next time</b><textarea id="srtext" maxlength="300" placeholder="Anything you\'d like extra attention on?"></textarea>' +
+      '<button type="button" id="srgo">Yes, add it</button><p class="ok" id="srok" hidden></p><div class="err" id="srerr" hidden></div></div>' + cards +
+      '<div class="panel nt"><b>Leave a note to the staff for next time</b><textarea id="tmtext" maxlength="1000"></textarea>' +
+      '<button type="button" id="tmgo">Send the note</button><small>It reaches your team in our app before your next visit.</small><p class="ok" id="tmok" hidden></p><div class="err" id="tmerr" hidden></div></div>';
+  }
+  function wireNextTime() {
+    function send(btnId, boxId, okId, errId, body, okText, label) {
+      var b = document.getElementById(btnId); if (!b) return;
+      b.addEventListener('click', function () {
+        var v = document.getElementById(boxId).value.trim(), err = document.getElementById(errId), ok = document.getElementById(okId);
+        if (v.length < 2) { err.hidden = false; err.textContent = 'Please write a few words.'; return; }
+        err.hidden = true; b.disabled = true; b.textContent = 'Saving...';
+        tilesPost(body(v)).then(function (r) {
+          b.disabled = false; b.textContent = label;
+          if (!r.ok) { err.hidden = false; err.textContent = r.error === 'no_next_visit' ? 'Your next visit is not booked yet, so we could not add it.' : 'That did not save. Please try again.'; return; }
+          ok.hidden = false; ok.textContent = okText(r); document.getElementById(boxId).value = '';
+        }).catch(function () { b.disabled = false; b.textContent = label; err.hidden = false; err.textContent = 'That did not save. Please try again.'; });
+      });
+    }
+    send('srgo', 'srtext', 'srok', 'srerr', function (v) { return { action: 'special_request', text: v }; }, function (r) { return r.reply; }, 'Yes, add it');
+    send('tmgo', 'tmtext', 'tmok', 'tmerr', function (v) { return { action: 'team_note', body: v }; }, function () { return 'Thank you. Your team will see it before your next visit.'; }, 'Send the note');
+    var add = document.getElementById('fradd'), rows = document.getElementById('frrows'), go = document.getElementById('frgo');
+    if (add) add.addEventListener('click', function () { rows.insertAdjacentHTML('beforeend', rows.firstElementChild.outerHTML); rows.lastElementChild.querySelectorAll('input').forEach(function (i) { i.value = ''; }); });
+    if (go) go.addEventListener('click', function () {
+      var friends = [].slice.call(rows.querySelectorAll('.fr')).map(function (r) { return { name: r.querySelector('.frn').value.trim(), phone: r.querySelector('.frp').value.trim() }; })
+        .filter(function (f) { return f.name || f.phone; });
+      var err = document.getElementById('frerr'), ok = document.getElementById('frok');
+      if (!friends.length) { err.hidden = false; err.textContent = 'Please add a friend\'s name and phone.'; return; }
+      err.hidden = true; go.disabled = true; go.textContent = 'Saving...';
+      tilesPost({ action: 'refer_friends', friends: friends }).then(function (r) {
+        go.disabled = false; go.textContent = 'Send my friends $33 off';
+        if (!r.ok) { err.hidden = false; err.textContent = 'Please check the names and phone numbers.'; return; }
+        ok.hidden = false; ok.textContent = 'Saved. Your $33 off is ready for ' + r.added + (r.added === 1 ? ' friend.' : ' friends.');
+      }).catch(function () { go.disabled = false; go.textContent = 'Send my friends $33 off'; err.hidden = false; err.textContent = 'That did not save. Please try again.'; });
+    });
+    var sw = document.getElementById('giftswap');
+    if (sw) sw.addEventListener('click', function () { var g = document.getElementById('t-gift'); if (g) g.scrollIntoView({ behavior: 'smooth' }); var o = document.getElementById('giftopen'); if (o) o.click(); });
+  }
+  function compactHtml(d, moreHtml) {
+    var c = d.page2.compact, tz = d.org && d.org.timezone, nItems = d.tasks ? d.tasks.completed + '/' + d.tasks.total : '';
+    // The header (Jack, 2026-12-03, LOCKED): the rotating headline the server picked for this visit.
+    // No customer name in the headline (Jack, 2026-12-03, final): just the phrase.
+    var hd = c.headline || { line: 'All done!', size: 'big' };
+    var h1 = esc(hd.line);
+    var when = d.job.scheduled_date ? new Date(d.job.scheduled_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+    var head = '<header class="top"><img src="report-wordmark.png" alt="' + esc(d.org.name) + '"><span>' + (c.report_no ? 'Report ' + esc(c.report_no) : '') + '</span></header>' +
+      '<section class="hero1"><h1 class="hl ' + esc(hd.size || 'big') + '">' + h1 + '</h1><p>' + esc([when, c.street].filter(Boolean).join(' · ')) + '</p></section>' +
+      '<div class="sum"><div><b>' + esc(clockTime(c.arrived_at, tz).replace(/ [AP]M$/, '') || '-') + '</b><span>Arrived</span></div><div><b>' + esc(nItems) + '</b><span>Items done</span></div>' +
+      (c.locked_at ? '<div><b>' + esc(clockTime(c.locked_at, tz).replace(/ [AP]M$/, '')) + '</b><span>Door locked</span></div>' : '<div><b>' + esc(clockTime(c.finished_at, tz).replace(/ [AP]M$/, '') || '-') + '</b><span>Finished</span></div>') + '</div>';
+    var at = c.attention || [];
+    var attn = at.length ? '<div class="attn"><div class="ah"><b>' + at.length + '</b>need' + (at.length === 1 ? 's' : '') + ' your attention</div>' + at.map(function (a) {
+      return '<div class="ai">' + (CP_ICON[a.kind] || CP_ICON.other) + '<b>' + esc(a.text) + '</b><small>' + esc(a.room) + '</small></div>';
+    }).join('') + '</div>' : '';
+    return '<div class="cp">' + head + '<main>' + attn + cpRooms(c, tz) + cpPhotos(d) + cpNext(c, tz) + cpAsks(d) + cpNextTime(d) +
+      '<details class="morev"><summary>More from this visit</summary>' + moreHtml + '</details></main><footer>' + esc(d.org.name) + ' &middot; (763) 230-6795</footer></div>';
+  }
+  function wireCompact() {
+    // One room panel open at a time, with a shade behind it; Close, the shade or Escape closes it. The grid stays in place.
+    var tiles = [].slice.call(root.querySelectorAll('.cp details.rt')), shade = null;
+    function closeAll() { tiles.forEach(function (t) { t.open = false; }); }
+    tiles.forEach(function (t) {
+      t.addEventListener('toggle', function () {
+        if (t.open) { tiles.forEach(function (o) { if (o !== t) o.open = false; }); if (!shade) { shade = document.createElement('div'); shade.className = 'shade'; shade.addEventListener('click', closeAll); root.querySelector('.cp').appendChild(shade); } }
+        else if (!tiles.some(function (o) { return o.open; }) && shade) { shade.remove(); shade = null; }
+      });
+      t.querySelector('.x').addEventListener('click', function () { t.open = false; });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
+  }
+  // ---------------------------------------------------------------- the LOCKED phone report (Jack, 2026-12-03, 9:41 PM)
+  // docs/report-designs/residential-phone-LOCKED-2026-12-03-v2.html (+ -v2-after-google.html once a review is in), the design REPORT-BUILD-SPEC
+  // names for the customer portal; Jack 2026-12-06: "make sure the phone version is on there too, the one that goes to customers".
+  // The look (CSS + icons) comes byte for byte from the lock through report-phone-lock.js (scripts/report/build-phone-lock.cjs) and draws in
+  // a shadow root, so the older page's styles and the lock's never touch. Every piece is fed by the same job-report data and saves through
+  // report-tiles, as the compact page did; nothing here texts anyone. The older page's parts stay under "More from this visit".
+  var LK = (typeof window !== 'undefined' && window.REPORT_PHONE_LOCK) || null;
+  function lkHm(iso, tz) { return clockTime(iso, tz).replace(/ [AP]M$/, ''); }
+  function lkWho(r, cols) { return r.by || (cols.length > 1 ? 'Both' : (cols[0] || '')); }
+  function lkPanel(r, tz, cols) {
+    var when = clockTime(r.done_at, tz), who = lkWho(r, cols), items = r.items || [];
+    var done = items.filter(function (i) { return i.done; }).length, all = items.length;
+    var rows = items.map(function (i) {
+      return '<li' + (i.done ? '' : ' class="no"') + '><b>' + (i.done ? LK.icons.check : '') + esc(i.label) + '</b>' + (i.method ? '<span>' + esc(i.method) + '</span>' : '') + '</li>';
+    }).join('');
+    return '<div class="more"><div class="sh"><b>' + esc(r.room) + '</b><span>' + esc([who, when].filter(Boolean).join(' · ')) + '</span></div>' +
+      cpStamp(who, when) + '<p class="cnt">' + (done === all ? all + ' item' + (all === 1 ? '' : 's') + ', all done' : done + ' of ' + all + ' done') + '</p><ul>' + rows + '</ul>' +
+      '<a class="x">Close</a></div>';
+  }
+  function lkRoom(r, tz, cols) {
+    return '<details class="rd mt"><summary><b>' + esc(r.room) + '</b><span>' + esc(clockTime(r.done_at, tz)) + '</span></summary>' + lkPanel(r, tz, cols) + '</details>';
+  }
+  function lkExtra(r, tz, cols) {
+    return '<details class="rd xt blue s7"><summary><b>' + esc(r.room) + '</b><small class="tp s7">Tap to see &rsaquo;</small></summary>' + lkPanel(r, tz, cols) + '</details>';
+  }
+  // Before and after: one tab per area (kitchens together, bathrooms together; the lock's CSS has four tabs), a slider per pair.
+  function lkPhotos(d) {
+    var pairs = ((d.page2 && d.page2.photo_pairs) || []).filter(function (p) { return p.before && p.after; });
+    if (!pairs.length) return '';
+    var tabs = [], by = {};
+    pairs.forEach(function (p) {
+      var k = /bath/i.test(p.room) ? 'Bathroom' : /kitchen/i.test(p.room) ? 'Kitchen' : String(p.room || 'Photos');
+      if (!by[k]) { if (tabs.length >= 4) return; by[k] = []; tabs.push(k); }
+      by[k].push(p);
+    });
+    var url = function (x) { return 'background-image:url(&quot;' + esc(x.url) + '&quot;)'; };
+    var heads = tabs.map(function (k, i) { return '<input type="radio" name="pvt" id="pvt' + i + '"' + (i ? '' : ' checked') + '><label for="pvt' + i + '">' + esc(k) + '</label>'; }).join('');
+    var panes = tabs.map(function (k, i) {
+      return '<div class="pvpane p' + i + '">' + by[k].map(function (p) {
+        return '<div class="pvsl"><div class="pvsw" style="' + url(p.after) + '"><div class="pvsb" style="' + url(p.before) + '"></div><i class="pvbar"></i><em class="b">Before</em><em class="a">After</em></div>' +
+          '<input type="range" min="0" max="100" value="50" aria-label="Slide to compare"><p class="pvc"><b>' + esc(p.room) + (p.shot ? ' &middot; ' + esc(String(p.shot).toLowerCase()) : '') + '</b></p></div>';
+      }).join('') + '</div>';
+    }).join('');
+    return '<hr class="bl"><h2 class="c">Before and after</h2><div class="pvtabs rt">' + heads + '<div class="pvpanes">' + panes + '</div></div><p class="pvhint">Slide to compare</p>';
+  }
+  function lkNext(d, c) {
+    var nv = c.next_visit, paid = c.paid_cents > 0;
+    if (!nv && !paid) return '';
+    var dt = new Date((nv ? nv.date : d.job.scheduled_date) + 'T12:00:00Z');
+    var hm = nv && nv.start_time ? (function (t) { var p = String(t).split(':').map(Number), h = p[0] % 12 || 12; return h + ':' + ('0' + (p[1] || 0)).slice(-2) + (p[0] < 12 ? ' AM' : ' PM'); })(nv.start_time) : '';
+    var mt = nv ? '<b>' + esc(dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })) + '</b><span>Next visit' + (hm ? ' &middot; ' + esc(hm) : '') + '</span>'
+      : '<b>Thank you</b><span>This visit</span>';
+    return '<div class="o-m o-wide"><i class="o-ai o-cal o-lg"><small>' + esc(dt.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase()) + '</small><b>' + dt.getUTCDate() + '</b></i>' +
+      '<div class="o-mt">' + mt + '</div>' + (paid ? '<em class="o-tag">Paid</em>' : '') + '</div>';
+  }
+  // "Cleaned your kitchen, living room, master bed and side room." Two or more bathrooms read "bathrooms", as in the lock.
+  function lkCleaned(first, c) {
+    var g = c.rooms || { left: [], right: [] };
+    var names = g.left.concat(g.right).filter(function (r) { return r && r.by && first && r.by.toLowerCase() === String(first).toLowerCase(); }).map(function (r) { return r.room; });
+    var baths = names.filter(function (n) { return /bath/i.test(n); });
+    if (baths.length > 1) { var at = names.indexOf(baths[0]); names = names.filter(function (n) { return !/bath/i.test(n); }); names.splice(at, 0, 'bathrooms'); }
+    names = names.map(function (n) { return n === 'bathrooms' ? n : n.charAt(0).toLowerCase() + n.slice(1); });
+    if (!names.length) return '';
+    return 'Cleaned your ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) + '.';
+  }
+  function lkInitials(name) { return String(name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase(); }
+  function lockedHtml(d) {
+    var c = d.page2.compact, p = d.page2, tz = d.org && d.org.timezone, I = LK.icons;
+    var w = p.wiring || { glow: 'google', slots: [], team: [] }, team = w.team || [];
+    var swap = !!(w.slots && w.slots[0] && w.slots[0].key === 'gift_swap');
+    var cols = (c.rooms && c.rooms.columns) || [];
+    var g = c.rooms || { left: [], right: [] };
+    var when = d.job.scheduled_date ? new Date(d.job.scheduled_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+    var hd = c.headline || { line: 'All done!', size: 'big' };
+    var link = function (go) { return esc(TILES_FN + '?go=' + go + '&t=' + token); };
+    var act = function (k) { return w.glow === k ? ' zt-act' : ''; };
+    var stars = [-52, -26, 0, 26, 52].map(function (x, i) { return '<i class="zt-star" aria-hidden="true" style="--x:' + x + 'px;--y:' + [-34, -42, -50, -42, -34][i] + 'px;animation-delay:' + (i * 0.12).toFixed(2) + 's"></i>'; }).join('');
+    var refer = '<a class="o-m o-sq zt-refer' + act('refer') + '" data-need="refer" data-lk="rfOpen"><i class="o-ai o-ref o-lg">' + I.refer + '</i><b class="zt-h">Want $33 off?</b></a>';
+    var nextdoor = '<a class="o-m o-sq" href="' + link('nextdoor') + '" target="_blank" rel="noopener"><i class="o-ai o-nd o-lg">' + I.nextdoor + '</i><span>Nextdoor</span></a>';
+    var feedback = '<a class="o-m o-sq" data-lk="fbOpen"><i class="o-ai o-bub o-lg">' + I.bubble + '</i><span>Feedback</span></a>';
+    var tiles = swap
+      ? refer + nextdoor + '<a class="o-m o-sq' + act('gift') + '" data-need="gift" data-lk="toGift"><i class="o-ai o-gift o-lg">' + I.gift + '</i><span>Gift a free cleaning to a friend</span></a>' + feedback
+      : '<a class="o-m o-sq' + act('google') + '" data-need="google" href="' + link('review') + '" target="_blank" rel="noopener"><i class="o-ai o-g o-lg">' + I.google + '</i><span>Google review</span>' + stars + '</a>' + nextdoor + refer + feedback;
+    var gave = p.gift_registered;
+    var gift = '<div class="o-mcard o-gc' + (w.glow === 'gift' ? ' zt-act' : '') + '" id="gift"><i class="o-ai o-gift o-lg">' + I.gift + '</i><b>Gift a cleaning to a friend?</b>' +
+      '<details class="zt-info"><summary>Register a friend for <strong>Buy Six, Gift One</strong><i>i</i></summary><p>After your 6th cleaning, you get one free cleaning to gift to a friend. Register them now and we&#8217;ll save it for them.</p></details>' +
+      '<div class="o-mf"><label><span>Name</span><input id="gfN" placeholder="Friend&#8217;s name" maxlength="80" autocomplete="off"></label><label><span>Phone</span><input id="gfP" placeholder="(612) 555-0123" inputmode="tel" autocomplete="off"></label></div>' +
+      '<a class="o-mbtn" id="gfGo">Register my friend</a><p class="lk-msg" id="gfMsg"' + (gave ? '>Saved: your free clean is set aside for ' + esc(gave.friend_name) + '.' : ' hidden>') + '</p>' +
+      '<div class="zt-man" aria-hidden="true">' + I.man + '<div class="zt-say">Hey, I want a free cleaning!</div></div></div>';
+    var sr = '<div class="o-mcard zt-sr" id="sr"><i class="o-ai o-ref o-lg zt-wand">' + I.wand + '</i><b>Do you have any special requests for next time?</b>' +
+      '<div class="zt-s1"><textarea id="srText" maxlength="300" placeholder="Here&#8217;s what I dream of for next time..."></textarea><a class="o-mbtn" id="srGo">Yes, add it</a></div>' +
+      '<div class="zt-s3"><p id="srDone"></p><a class="zt-link" id="srUp" href="https://twohourmaids.com/book?plan=checklist" target="_blank" rel="noopener">See the Checklist Clean</a></div></div>';
+    var mem = team.map(function (t, i) {
+      var av = t.photo_url ? '<i class="zt-av" style="background:url(&quot;' + esc(t.photo_url) + '&quot;) center/cover;color:transparent">' + esc(lkInitials(t.name)) + '</i>' : '<i class="zt-av">' + esc(lkInitials(t.name)) + '</i>';
+      var line = lkCleaned(t.first, c);
+      return '<div class="zt-mem">' + av + '<div class="zt-mi"><b>' + esc(t.name) + '</b>' + (line ? '<small>' + esc(line) + '</small>' : '') +
+        '<a class="zt-nb" data-lk="pfOpen" data-i="' + i + '">Get to know ' + esc(t.first || t.name) + '</a></div></div>';
+    }).join('');
+    var teamCard = team.length ? '<div class="o-mcard zt-team"><b class="zt-tt">Get to know your team</b><span>The cleaners who came today.</span>' + mem + '<p class="zt-ph">Photos come from each cleaner&#8217;s onboarding.</p></div>' : '';
+    var at = c.attention || [];
+    var worth = at.length ? '<hr class="bl"><h2 class="c">Worth a look</h2><div class="alist">' + at.map(function (a) { return '<div class="al"><b>' + esc(a.text) + '</b><span>' + esc(a.room || '') + '</span></div>'; }).join('') + '</div>' : '';
+    var rooms = '';
+    if (g.left.length || g.right.length) {
+      rooms = '<h2 class="c">Here&#8217;s everything we cleaned:</h2><div class="mw v5 chk c52 std"><div class="mh2"><span>' + esc(cols[0] || '') + '</span><i></i><span>' + esc(cols[1] || '') + '</span></div><hr class="bl nm">' +
+        '<div class="mg"><div class="L">' + g.left.filter(Boolean).map(function (r) { return lkRoom(r, tz, cols); }).join('') + '</div><i class="spine"></i>' +
+        '<div class="R">' + g.right.filter(Boolean).map(function (r) { return lkRoom(r, tz, cols); }).join('') + '</div></div></div>';
+    }
+    var ex = [c.detailing, c.special].concat(c.floors || []).filter(Boolean);
+    var extras = ex.length ? '<hr class="bl"><h2 class="c">Extra detailing</h2><div class="xg blue">' + ex.map(function (r) { return lkExtra(r, tz, cols); }).join('') + '</div>' : '';
+    var chips = team.map(function (t) { return '<a data-ids="' + esc(t.id) + '">' + esc(t.first || t.name) + '</a>'; }).join('') +
+      (team.length > 1 ? '<a class="on" data-ids="' + esc(team.map(function (t) { return t.id; }).join(',')) + '">Both</a>' : '');
+    var rfRow = '<div class="o-mf zt-fr"><label><span>Name</span><input class="zt-n" placeholder="Friend&#8217;s name" maxlength="80" autocomplete="off"></label><label><span>Phone</span><input class="zt-p" placeholder="(612) 555-0123" inputmode="tel" autocomplete="off"></label></div>';
+    var pops = '<div class="zr-fl f1"><a class="zr-x" data-lk="zrHide">&times;</a><i class="zr-g">' + I.googleSmall + '</i><b>Would you leave us a Google review for a $10 credit off this cleaning?</b><span>It takes 30 seconds and helps neighbors find us.</span><a class="zr-go" href="' + link('review') + '" target="_blank" rel="noopener">Leave a review</a></div>' +
+      '<div class="zt-dim" id="rfDim"></div>' +
+      '<div class="zt-pop" id="rfPop"><i class="o-ai o-ref o-lg">' + I.refer + '</i><b>Want $33 off?</b><span>Refer a friend. $33 off for you and them.</span>' +
+      ('contacts' in navigator && 'select' in navigator.contacts ? '<a class="zt-ct" data-lk="rfContacts">' + I.contacts + 'Choose from my contacts</a>' : '') +
+      '<div id="rfRows">' + rfRow + '</div><a class="zt-add" data-lk="rfAdd">+ Add another friend</a><div class="zt-prev"><small>We&#8217;ll text each friend:</small><p id="rfMsg"></p></div>' +
+      '<a class="o-mbtn" id="rfGo">Send my $33 gifts</a><p class="lk-msg" id="rfErr" hidden></p><p class="zt-ok" id="rfOk">Thanks! You&#8217;ll get $33 off for every friend who books.</p><a class="zt-cl" data-lk="close">Close</a></div>' +
+      '<div class="zt-pop" id="fbPop"><b class="zt-pt2">How can we do better?</b>' + (chips ? '<span class="zt-sub">Who is this about?</span><div class="zt-chips">' + chips + '</div>' : '') +
+      '<textarea id="fbX" class="zt-ta2" maxlength="2000" placeholder="Tell us what we missed or could do better"></textarea><a class="o-mbtn" id="fbGo">Send feedback</a><p class="lk-msg" id="fbErr" hidden></p>' +
+      '<p class="zt-ok" id="fbOk">Thank you. A manager will read this before your next visit.</p><a class="zt-cl" data-lk="close">Close</a></div>' +
+      '<div class="zt-pop zt-pf" id="pfPop"><a class="zt-x" data-lk="close" aria-label="Close">&times;</a><i class="zt-av big" id="pfAv"></i><b id="pfN"></b><span id="pfS"></span>' +
+      '<div class="zt-stats"><div><b id="pfC"></b><small>cleans done</small></div><div><b id="pfR"></b><small>average rating</small></div></div><p id="pfB" class="zt-bio"></p>' +
+      '<div class="zt-fact" id="pfFw"><small>Fun fact</small><p id="pfF"></p></div><div class="zt-fact" id="pfLw"><small>Likes to</small><p id="pfL"></p></div></div>' +
+      '<div class="zt-pop" id="tmPop"><b id="tmT">Leave a note for next time</b><textarea id="tmX" class="zt-ta2" maxlength="1000" placeholder="Thank you for... / Next time could you..."></textarea><a class="o-mbtn" id="tmGo">Send</a>' +
+      '<p class="lk-msg" id="tmErr" hidden></p><p class="zt-ok" id="tmOk">Sent to your team through our app. They will see it before your next visit.</p><a class="zt-cl" data-lk="close">Close</a></div>';
+    return '<style>' + LK.css + LK_EXTRA + '</style><div class="lkr"><div class="wrap">' +
+      '<header class="top"><img class="wm" src="report-wordmark.png" alt="' + esc(d.org.name) + '"><span>' + (c.report_no ? 'Report ' + esc(c.report_no) : '') + '</span></header>' +
+      '<section class="hero1 ctr"><h1 class="hl ' + esc(hd.size || 'big') + '">' + esc(hd.line) + '</h1><p>' + esc([when, c.street].filter(Boolean).join(' · ')) + '</p></section>' +
+      '<div class="sum blocks"><div><b>' + esc(lkHm(c.arrived_at, tz) || '-') + '</b><span>Arrived</span></div><div><b>' + esc(d.tasks ? d.tasks.completed + '/' + d.tasks.total : '-') + '</b><span>Items done</span></div>' +
+      (c.locked_at ? '<div><b>' + esc(lkHm(c.locked_at, tz)) + '</b><span>Door locked</span></div>' : '<div><b>' + esc(lkHm(c.finished_at, tz) || '-') + '</b><span>Finished</span></div>') + '</div>' +
+      '<main>' + rooms + extras + lkPhotos(d) +
+      '<section class="o-mac"><div class="o-cc">' + lkNext(d, c) + tiles + '</div>' + gift + sr + teamCard + '</section>' +
+      '<section class="zt-dyk" id="didyouknow"><h2 class="c">Did you know?</h2><div class="zt-f"><b>Every night</b><span>All of our equipment is sanitized every night.</span></div>' +
+      '<div class="zt-f"><b>Every morning</b><span>We start every day with a fresh, clean vacuum.</span></div><div class="zt-f"><b>Every cleaner</b><span>Trained in our own training system, answering about 1,000 questions before cleaning a home.</span></div></section>' +
+      worth + '<div class="zt-end"><a class="o-mbtn zt-leave" data-lk="tmOpen">Leave a note to the staff for next time</a><small>It reaches your team in our app before your next visit.</small></div>' +
+      '</main></div>' + pops + '</div>';
+  }
+  function wireLocked(host, d) {
+    var sr = host.shadowRoot, lkr = sr.querySelector('.lkr'), $ = function (id) { return sr.getElementById(id); };
+    var c = d.page2.compact, w = d.page2.wiring || {}, team = w.team || [];
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var swap = !!(w.slots && w.slots[0] && w.slots[0].key === 'gift_swap');
+    // Room and extra panels: one open at a time; Close, a tap on the shade or Escape closes it.
+    var panels = [].slice.call(sr.querySelectorAll('details.rd'));
+    function closePanels() { panels.forEach(function (x) { x.open = false; }); }
+    panels.forEach(function (x) {
+      x.addEventListener('toggle', function () { if (x.open) panels.forEach(function (o) { if (o !== x) o.open = false; }); });
+      x.querySelector('.x').addEventListener('click', function () { x.open = false; });
+    });
+    lkr.addEventListener('click', function (e) { if (e.target === lkr) closePanels(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closePanels(); closePop(); } });
+    [].slice.call(sr.querySelectorAll('.pvsl input[type=range]')).forEach(function (r) {
+      r.addEventListener('input', function () { r.previousElementSibling.style.setProperty('--x', r.value + '%'); });
+    });
+    // Pop-ups: the lock's state classes sit on the report's root.
+    var POPS = ['rf-on', 'rf-sent', 'fb-on', 'fb-sent', 'pf-on', 'tm-on', 'tm-sent'];
+    function closePop() { POPS.forEach(function (k) { lkr.classList.remove(k); }); }
+    function openPop(k, ev) { closePop(); lkr.classList.add(k); if (ev) logTap(ev); }
+    $('rfDim').addEventListener('click', closePop);
+    function msg(el, text, bad) { el.hidden = !text; el.textContent = text || ''; el.classList.toggle('err', !!bad); }
+    function first(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
+    function rfPrev() {
+      var n = (sr.querySelector('#rfRows .zt-n') || {}).value || 'Sam';
+      $('rfMsg').textContent = 'Hi ' + first(n) + '! ' + (first(c.first_name) || 'Your friend') + ' sent you $33 off your first cleaning with Two Hour Maids. Want to grab it? twohourmaids.com/r/' + (c.report_no || '');
+    }
+    function rfAdd(name, tel) {
+      var box = $('rfRows'), row = [].slice.call(box.querySelectorAll('.zt-fr')).filter(function (r) { return !r.querySelector('.zt-n').value; })[0];
+      if (!row || name === undefined) { box.insertAdjacentHTML('beforeend', box.firstElementChild.outerHTML); row = box.lastElementChild; row.querySelectorAll('input').forEach(function (i) { i.value = ''; }); }
+      if (name !== undefined) { row.querySelector('.zt-n').value = name; row.querySelector('.zt-p').value = tel || ''; }
+      rfPrev();
+    }
+    $('rfRows').addEventListener('input', rfPrev);
+    var people = function (k) { return team[Number(k)]; };
+    var ACT = {
+      rfOpen: function () { openPop('rf-on', 'tap_refer'); rfPrev(); },
+      fbOpen: function () { openPop('fb-on', 'tap_feedback'); },
+      tmOpen: function () { openPop('tm-on'); },
+      close: closePop,
+      rfAdd: function () { rfAdd(); },
+      rfContacts: function () {
+        navigator.contacts.select(['name', 'tel'], { multiple: true }).then(function (list) {
+          (list || []).forEach(function (x) { rfAdd((x.name || [''])[0], (x.tel || [''])[0]); });
+        }).catch(function () {});
+      },
+      toGift: function () { $('gift').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); logTap('tap_gift'); },
+      zrHide: function () { sr.querySelector('.zr-fl').classList.remove('on'); tilesPost({ action: 'google_dismiss' }).catch(function () {}); },
+      pfOpen: function (el) {
+        var t = people(el.getAttribute('data-i')); if (!t) return;
+        $('pfAv').textContent = lkInitials(t.name);
+        if (t.photo_url) $('pfAv').setAttribute('style', 'background:url("' + String(t.photo_url).replace(/"/g, '%22') + '") center/cover;color:transparent');
+        $('pfN').textContent = t.name;
+        $('pfS').textContent = t.since ? 'With Two Hour Maids since ' + String(t.since).slice(0, 4) : '';
+        $('pfC').textContent = t.cleans || 0;
+        $('pfR').textContent = t.rating ? Number(t.rating).toFixed(1) + ' ★' : 'New';
+        $('pfB').textContent = t.bio || '';
+        $('pfF').textContent = t.fun_fact || ''; $('pfFw').hidden = !t.fun_fact;
+        $('pfL').textContent = t.likes || ''; $('pfLw').hidden = !t.likes;
+        openPop('pf-on');
+      }
+    };
+    sr.addEventListener('click', function (e) {
+      var el = e.target.closest && e.target.closest('[data-lk]');
+      if (el && ACT[el.getAttribute('data-lk')]) { e.preventDefault(); ACT[el.getAttribute('data-lk')](el); }
+    });
+    // Save buttons: each goes through report-tiles, as before. Nothing is texted from this page.
+    function saving(btn, on, label) { btn.style.pointerEvents = on ? 'none' : ''; btn.style.opacity = on ? '.6' : ''; if (label) btn.textContent = label; }
+    $('rfGo').addEventListener('click', function () {
+      var b = this, friends = [].slice.call(sr.querySelectorAll('#rfRows .zt-fr')).map(function (r) { return { name: r.querySelector('.zt-n').value.trim(), phone: r.querySelector('.zt-p').value.trim() }; })
+        .filter(function (f) { return f.name || f.phone; });
+      if (!friends.length) return msg($('rfErr'), 'Please add a friend’s name and phone.', true);
+      msg($('rfErr'), ''); saving(b, true, 'Saving...');
+      tilesPost({ action: 'refer_friends', friends: friends }).then(function (r) {
+        saving(b, false, 'Send my $33 gifts');
+        if (!r.ok) return msg($('rfErr'), 'Please check the names and phone numbers.', true);
+        lkr.classList.add('rf-sent');
+      }).catch(function () { saving(b, false, 'Send my $33 gifts'); msg($('rfErr'), 'That did not save. Please try again.', true); });
+    });
+    [].slice.call(sr.querySelectorAll('.zt-chips a')).forEach(function (a, _, all) {
+      a.addEventListener('click', function () { all.forEach(function (x) { x.classList.toggle('on', x === a); }); });
+    });
+    $('fbGo').addEventListener('click', function () {
+      var b = this, t = $('fbX').value.trim();
+      if (t.length < 2) return msg($('fbErr'), 'Please write a few words.', true);
+      var pick = sr.querySelector('.zt-chips a.on') || sr.querySelector('.zt-chips a');
+      var about = pick ? String(pick.getAttribute('data-ids') || '').split(',').filter(Boolean) : [];
+      msg($('fbErr'), ''); saving(b, true, 'Sending...');
+      tilesPost({ action: 'feedback', body: t, about: about }).then(function (r) {
+        saving(b, false, 'Send feedback');
+        if (!r.ok) throw new Error('x');
+        lkr.classList.add('fb-sent');
+      }).catch(function () { saving(b, false, 'Send feedback'); msg($('fbErr'), 'That did not send. Please try again.', true); });
+    });
+    $('tmGo').addEventListener('click', function () {
+      var b = this, t = $('tmX').value.trim();
+      if (t.length < 2) return msg($('tmErr'), 'Please write a few words.', true);
+      msg($('tmErr'), ''); saving(b, true, 'Sending...');
+      tilesPost({ action: 'team_note', body: t }).then(function (r) {
+        saving(b, false, 'Send');
+        if (!r.ok) return msg($('tmErr'), r.error === 'no_next_visit' ? 'Your next visit is not booked yet, so we could not send it.' : 'That did not send. Please try again.', true);
+        lkr.classList.add('tm-sent');
+      }).catch(function () { saving(b, false, 'Send'); msg($('tmErr'), 'That did not send. Please try again.', true); });
+    });
+    $('srGo').addEventListener('click', function () {
+      var b = this, t = $('srText').value.trim(), box = $('sr');
+      if (t.length < 2) { $('srText').focus(); return; }
+      saving(b, true, 'Saving...');
+      tilesPost({ action: 'special_request', text: t }).then(function (r) {
+        saving(b, false, 'Yes, add it');
+        box.className = 'o-mcard zt-sr st3' + (r.kind === 'checklist' ? ' big' : '');
+        $('srDone').textContent = r.ok ? r.reply : r.error === 'no_next_visit' ? 'Your next visit is not booked yet, so we could not add it.' : 'That did not save. Please try again.';
+      }).catch(function () { saving(b, false, 'Yes, add it'); box.className = 'o-mcard zt-sr st3'; $('srDone').textContent = 'That did not save. Please try again.'; });
+    });
+    // Buy Six, Gift One: confetti once a name is typed (front end only), then the friend is saved on our server. We never text them.
+    function burst() {
+      var gc = $('gift'); if (!gc || reduce) return;
+      var ic = gc.querySelector('.o-ai'), a = ic.getBoundingClientRect(), bb = gc.getBoundingClientRect(), C = ['#0047ab', '#ffe600', '#5b8bd6'];
+      ic.classList.remove('pop'); void ic.offsetWidth; ic.classList.add('pop');
+      for (var i = 0; i < 14; i++) {
+        var e = document.createElement('i'), t = i / 14 * Math.PI * 2;
+        e.className = 'zt-cf'; e.style.background = C[i % 3]; e.style.left = (a.left - bb.left + a.width / 2) + 'px'; e.style.top = (a.top - bb.top + a.height / 2) + 'px';
+        e.style.setProperty('--x', Math.cos(t) * 110 + 'px'); e.style.setProperty('--y', Math.sin(t) * 80 - 30 + 'px'); e.style.setProperty('--r', i * 50 + 'deg');
+        gc.appendChild(e); (function (x) { setTimeout(function () { x.remove(); }, 1200); })(e);
+      }
+    }
+    $('gfN').addEventListener('change', function () { if (this.value.trim()) burst(); });
+    $('gfGo').addEventListener('click', function () {
+      var b = this, name = $('gfN').value.trim(), phone = $('gfP').value.trim();
+      if (!name) return msg($('gfMsg'), 'Please add your friend’s name.', true);
+      if (phone.replace(/\D/g, '').length < 10) return msg($('gfMsg'), 'Please add your friend’s phone number.', true);
+      saving(b, true, 'Saving...'); logTap('tap_gift');
+      tilesPost({ action: 'gift', friend_name: name, friend_phone: phone }).then(function (r) {
+        saving(b, false, 'Register my friend');
+        if (!r.ok) return msg($('gfMsg'), r.error === 'bad_phone' ? 'That phone number does not look right.' : 'That did not save. Please try again.', true);
+        msg($('gfMsg'), 'Saved: your free clean is set aside for ' + (r.friend_name || name) + '.'); $('gfN').value = ''; $('gfP').value = ''; burst();
+      }).catch(function () { saving(b, false, 'Register my friend'); msg($('gfMsg'), 'That did not save. Please try again.', true); });
+    });
+    // The header numbers count up once (the lock's ztCount).
+    (function () {
+      var bs = [].slice.call(sr.querySelectorAll('.sum.blocks b')); if (!bs.length || reduce) return;
+      var P = bs.map(function (b) { var t = b.textContent; if (t.indexOf('/') > 0) { var s = t.split('/'); return { f: 1, v: +s[0], d: s[1] }; } var m = t.match(/(\d+):(\d+)/); return m ? { v: +m[1] * 60 + +m[2] } : null; });
+      var t0 = performance.now();
+      (function step(now) {
+        var k = Math.min(1, (now - t0) / 1400), e = 1 - Math.pow(1 - k, 3);
+        bs.forEach(function (b, i) { var q = P[i]; if (!q) return; if (q.f) b.textContent = Math.round(q.v * e) + '/' + q.d; else { var m = Math.round(q.v * e); b.textContent = Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); } });
+        if (k < 1) requestAnimationFrame(step);
+      })(t0);
+    })();
+    // The small Google reminder (spec flow 3): once, only after 25 s on the report and a scroll back up, only while no review is in.
+    if (!swap) {
+      var t0 = Date.now(), last = window.scrollY, fl = sr.querySelector('.zr-fl');
+      var onS = function () { var y = window.scrollY; if (Date.now() - t0 >= 25000 && y < last - 30) { fl.classList.add('on'); window.removeEventListener('scroll', onS); } last = y; };
+      window.addEventListener('scroll', onS, { passive: true });
+    }
+  }
+  function lockFonts() {
+    if (!LK || !LK.fonts || document.getElementById('lkfonts')) return;
+    var l = document.createElement('link'); l.id = 'lkfonts'; l.rel = 'stylesheet'; l.href = LK.fonts; document.head.appendChild(l);
+  }
+
+  function page2Block(d, photos, videos) {
+    return '<div class="p2" id="page2">' + (contactSheet(d) || photos) + videos + card('<h2>Thank you for choosing us</h2>' + p2Tiles(d)) + '</div>';
+  }
+  function wirePage2(d) {
+    var p = d.page2; if (!p) return;
+    function opener(btnId, panelId, ev) {
+      var btn = document.getElementById(btnId), panel = document.getElementById(panelId), logged = false;
+      if (!btn || !panel) return;
+      btn.addEventListener('click', function () { panel.hidden = !panel.hidden; if (!logged) { logged = true; logTap(ev); } });
+    }
+    opener('referopen', 'referpanel', 'tap_refer');
+    opener('giftopen', 'giftform', 'tap_gift');
+    opener('fbopen', 'fbpanel', 'tap_feedback');
+    var gf = document.getElementById('giftform'), gerr = document.getElementById('gifterr'), ggo = document.getElementById('giftgo');
+    gf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = gf.friend_name.value.trim(), phone = gf.friend_phone.value.trim();
+      if (!name) { gerr.hidden = false; gerr.textContent = 'Please add your friend\'s name.'; return; }
+      if (phone.replace(/\D/g, '').length < 10) { gerr.hidden = false; gerr.textContent = 'Please add your friend\'s phone number.'; return; }
+      gerr.hidden = true; ggo.disabled = true; ggo.textContent = 'Saving...';
+      tilesPost({ action: 'gift', friend_name: name, friend_phone: phone }).then(function (r) {
+        ggo.disabled = false; ggo.textContent = 'Register my gift';
+        if (!r.ok) { gerr.hidden = false; gerr.textContent = r.error === 'bad_phone' ? 'That phone number does not look right.' : 'That did not save. Please try again.'; return; }
+        var saved = document.getElementById('giftsaved');
+        saved.hidden = false; saved.textContent = 'Saved: your free clean is set aside for ' + (r.friend_name || name) + '.';
+        gf.hidden = true; gf.reset(); document.getElementById('giftopen').textContent = 'Change my gift';
+      }).catch(function () { ggo.disabled = false; ggo.textContent = 'Register my gift'; gerr.hidden = false; gerr.textContent = 'That did not save. Please try again.'; });
+    });
+    var fgo = document.getElementById('fbgo'), ferr = document.getElementById('fberr');
+    fgo.addEventListener('click', function () {
+      var t = document.getElementById('fbtext').value.trim();
+      if (t.length < 2) { ferr.hidden = false; ferr.textContent = 'Please write a few words.'; return; }
+      ferr.hidden = true; fgo.disabled = true; fgo.textContent = 'Sending...';
+      var pick = document.querySelector('.whos .who.on') || document.querySelector('.whos .who');
+      var about = pick ? String(pick.getAttribute('data-ids') || '').split(',').filter(Boolean) : [];
+      tilesPost({ action: 'feedback', body: t, about: about }).then(function (r) {
+        if (!r.ok) throw new Error('x');
+        document.getElementById('fbpanel').hidden = true; document.getElementById('fbopen').hidden = true;
+        var ok = document.getElementById('fbok'); ok.hidden = false; ok.textContent = 'Thank you. A manager will read this before your next visit.';
+      }).catch(function () { fgo.disabled = false; fgo.textContent = 'Send feedback'; ferr.hidden = false; ferr.textContent = 'That did not send. Please try again.'; });
+    });
+    [].slice.call(document.querySelectorAll('.whos .who')).forEach(function (b, _, all) {
+      b.addEventListener('click', function () { all.forEach(function (x) { x.classList.toggle('on', x === b); }); });
+    });
+  }
+
+  function referralBlock(d) {
+    var amount = money(d.referral.gift_cents);
+    return card(
+      '<h2>Know someone who could use a hand?</h2>' +
+      '<p>Send a friend, neighbor or coworker a note from your own phone. They get ' + esc(amount) + ' off their first clean, and if any of them books, your next clean is free.</p>' +
+      '<div id="reflist"></div>' +
+      '<form id="rf">' +
+      '<input type="text" name="friend_name" placeholder="Their first name" required maxlength="60">' +
+      '<input type="tel" name="friend_phone" placeholder="Their mobile number (optional)">' +
+      '<p style="font-size:13px;margin:0">The number only addresses the text in YOUR messaging app. We never save it and we never text them.</p>' +
+      '<button type="submit" id="rgo">Write the note</button>' +
+      '<div class="err" id="rerr" hidden></div></form>' +
+      '<p id="refleft" style="font-size:13px"></p>'
+    );
+  }
+
+  function refCard(r, phone) {
+    var h = '<div class="gift" data-code="' + esc(r.code) + '"><p><b>' + esc(r.friend_name) + '</b> · code <b>' + esc(r.code) + '</b></p>' +
+      '<textarea class="refmsg" rows="5">' + esc(r.message || '') + '</textarea>' +
+      '<a class="btn refsend" href="#">' + (phone ? 'Open my texting app' : 'Open my texting app to choose them') + '</a>' +
+      (r.shared ? '<p style="font-size:13px">Opened on your phone before.</p>' : '') + '</div>';
+    return h;
+  }
+
+  function wireReferral(d) {
+    var rf = document.getElementById('rf');
+    if (!rf) return;
+    var list = document.getElementById('reflist'), left = document.getElementById('refleft');
+    var go = document.getElementById('rgo'), err = document.getElementById('rerr');
+    var max = 6, count = 0;
+
+    function api(body) {
+      body.t = token; if (REF_ASK) body.a = REF_ASK;
+      return fetch(FN + '/submit-referral', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().catch(function () { return {}; }); });
+    }
+    function sync() {
+      left.textContent = count >= max ? 'That is the most you can add for this clean.' : 'You can add ' + (max - count) + ' more.';
+      rf.hidden = count >= max;
+    }
+    function addCard(r) {
+      var wrap = document.createElement('div');
+      wrap.innerHTML = refCard(r, REF_PHONES[r.code]);
+      var el = wrap.firstChild;
+      list.appendChild(el);
+      el.querySelector('.refsend').addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var msg = el.querySelector('.refmsg').value;
+        var to = REF_PHONES[r.code] || '';
+        api({ action: 'shared', code: r.code });
+        // Opens THEIR texting app with the note filled in. Nothing is sent from here.
+        location.href = 'sms:' + to.replace(/[^0-9+]/g, '') + '?&body=' + encodeURIComponent(msg);
+      });
+    }
+
+    api({ action: 'start' }).then(function (res) {
+      if (res.ok) { max = res.max || 6; (res.referrals || []).forEach(function (r) { count++; addCard(r); }); }
+      sync();
+    });
+
+    rf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = rf.friend_name.value.trim();
+      var phone = rf.friend_phone.value.trim();
+      if (!name) { err.hidden = false; err.textContent = 'Please add their first name.'; return; }
+      err.hidden = true; go.disabled = true; go.textContent = 'Writing…';
+      api({ action: 'add', friend_name: name }).then(function (res) {
+        go.disabled = false; go.textContent = 'Write the note';
+        if (!res.ok) {
+          err.hidden = false;
+          err.textContent = res.error === 'limit_reached' ? 'That is the most you can add for this clean.' : res.error === 'already_added' ? 'You already added them.' : 'That did not work. Please try again.';
+          return;
+        }
+        if (phone) REF_PHONES[res.referral.code] = phone;
+        count++; addCard(res.referral); rf.reset(); sync();
+      }).catch(function () { go.disabled = false; go.textContent = 'Write the note'; err.hidden = false; err.textContent = 'That did not work. Please try again.'; });
+    });
+  }
+
+  // ---------------------------------------------------------------- room grading, photos, re-clean (migration 0104)
+  var TEXT_NUMBER = ''; // the business text number, digits with country code, for the "text us to book" button. Leave empty to hide it.
+  var SCORE_WORDS = ['', 'Needs work', 'Okay', 'Good', 'Great', 'Perfect'];
+
+  // ---------------------------------------------------------------- the customer survey (migration 0659)
+  // Three questions from the 3rd clean on. Finishing earns the same thank-you card whatever the answers: never tied to the rating or a review.
+  function giftCardHtml(cents, code) {
+    return '<div class="gift"><div class="amt">' + money(cents) + '</div><div class="code">' + esc(code) + '</div><p>Your gift card. We will take it off your next clean.</p></div>';
+  }
+
+  function surveyBlock(d) {
+    var s = d.survey;
+    if (!s) return '';
+    if (s.done) return card('<h2>Your gift card</h2>' + giftCardHtml(s.balance_cents, s.code));
+    var html = '<h2>' + (s.gift_cents > 0 ? '3 quick questions, ' + money(s.gift_cents) + ' gift card' : '3 quick questions') + '</h2>';
+    (s.questions || []).forEach(function (q) {
+      html += '<p class="q">' + esc(q.prompt) + (q.kind === 'text' ? ' <span style="font-weight:400;color:#9c99ab">(optional)</span>' : '') + '</p>';
+      if (q.kind === 'scale') {
+        var b = '';
+        for (var n = 0; n <= 10; n++) b += '<button type="button" data-v="' + n + '">' + n + '</button>';
+        html += '<div class="scale" id="svscale">' + b + '</div><div class="scale-ends"><span>Not likely</span><span>Very likely</span></div>';
+      } else if (q.kind === 'choice') {
+        html += '<div class="chips" id="svchips">' + (q.choices || []).map(function (c) {
+          return '<label><input type="checkbox" value="' + esc(c) + '"><span>' + esc(c) + '</span></label>';
+        }).join('') + '</div>';
+      } else {
+        html += '<textarea id="svtext" maxlength="1000"></textarea>';
+      }
+    });
+    return card('<div id="svbox">' + html + '<button id="svgo" type="button" disabled>Send</button><div class="err" id="sverr" hidden></div></div>');
+  }
+
+  function wireSurvey() {
+    var box = document.getElementById('svbox');
+    if (!box) return;
+    var score = null;
+    var go = document.getElementById('svgo');
+    var scaleBtns = [].slice.call(box.querySelectorAll('#svscale button'));
+    var boxes = [].slice.call(box.querySelectorAll('#svchips input'));
+    function picks() { return boxes.filter(function (i) { return i.checked; }).map(function (i) { return i.value; }); }
+    function sync() { go.disabled = score === null || picks().length === 0; }
+    function failed() {
+      var err = document.getElementById('sverr');
+      err.textContent = 'That did not send. Please try again.'; err.hidden = false; go.textContent = 'Send'; sync();
+    }
+    scaleBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        score = Number(b.getAttribute('data-v'));
+        scaleBtns.forEach(function (x) { x.classList.toggle('on', x === b); });
+        sync();
+      });
+    });
+    boxes.forEach(function (i) {
+      i.addEventListener('change', function () { i.parentNode.classList.toggle('on', i.checked); sync(); });
+    });
+    go.addEventListener('click', function () {
+      document.getElementById('sverr').hidden = true;
+      go.disabled = true; go.textContent = 'Sending…';
+      var t = document.getElementById('svtext');
+      post({ action: 'survey', answers: { '1': score, '2': picks(), '3': t ? t.value : '' } }).then(function (r) {
+        if (r.ok && r.gift_status === 'awarded' && r.code) { box.innerHTML = '<h2>Thank you</h2>' + giftCardHtml(r.gift_cents, r.code); return; }
+        if (r.ok) {
+          box.innerHTML = '<h2>Thank you</h2><p>Your answers help us get better.' + (r.gift_status === 'cap_reached' ? ' This month’s thank-you cards are all given out.' : '') + '</p>';
+          return;
+        }
+        if (r.error === 'already_done') { box.innerHTML = '<h2>Thank you</h2><p>You already answered.</p>'; return; }
+        failed();
+      }).catch(failed);
+    });
+  }
+
+  function post(body) {
+    body.t = token;
+    return fetch(FN + '/customer-feedback', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'bad_response' }; }); });
+  }
+
+  // ---- Customer Kudos (Jack, 2026-11-14): a few kind words for the team. They get it right away; it is never posted anywhere. ----
+  var KUDOS_THANKS = 'Thank you! Your team got your kudos.';
+  // Tip, optional (Jack #1770): the customer's own page (sign in with their phone) takes tips; the report only links there.
+  function tipUrl() { try { return new URL('account.html', location.href).href.split('?')[0]; } catch (e) { return 'account.html'; } }
+  function tipBlock(d) {
+    var who = d.crew && d.crew.length ? d.crew.join(' and ') : 'the team';
+    return card('<h2>Leave a tip</h2><p>Optional. Tips go to ' + esc(who) + ' in full.</p><a class="ghost" href="' + esc(tipUrl()) + '">Tip on your page</a>');
+  }
+  function kudosBlock(d) {
+    var had = d.kudos || '';
+    return card('<h2>Customer Kudos</h2><p>Anything the team did that you loved? They read every one.</p>' +
+      '<textarea id="kudostext" maxlength="500" placeholder="Loved how the towels were folded!">' + esc(had) + '</textarea>' +
+      '<button id="kudosgo" type="button">' + (had ? 'Update my kudos' : 'Send kudos') + '</button>' +
+      '<div class="err" id="kudoserr" hidden></div><p id="kudosok" class="ok"' + (had ? '>' + KUDOS_THANKS : ' hidden>') + '</p>');
+  }
+  function wireKudos(d) {
+    var go = document.getElementById('kudosgo');
+    if (!go) return;
+    go.addEventListener('click', function () {
+      var t = document.getElementById('kudostext').value.trim();
+      var err = document.getElementById('kudoserr'), ok = document.getElementById('kudosok');
+      err.hidden = true;
+      if (t.length < 2) { err.textContent = 'Write a few words first.'; err.hidden = false; return; }
+      go.disabled = true;
+      var fail = function () { go.disabled = false; err.textContent = 'Could not send. Please try again.'; err.hidden = false; };
+      post({ action: 'kudos', note: t }).then(function (r) {
+        if (!r.ok) return fail();
+        go.disabled = false;
+        d.kudos = t;
+        ok.textContent = KUDOS_THANKS; ok.hidden = false;
+        go.textContent = 'Update my kudos';
+      }, fail);
+    });
+  }
+
+  // ---- "Did everything go well?" (any service). Yes closes it with thanks; No asks what went wrong, with optional photos. ----
+  var ISSUE_OPTIONS = [
+    ['missed_area', 'Something was missed or not clean'],
+    ['damage', 'Something was damaged or broken'],
+    ['timing', 'Arrival time or how long it took'],
+    ['behavior', 'How the team acted'],
+    ['products', 'Products, smells or pets'],
+    ['other', 'Something else']
+  ];
+
+  function issueBlock(d) {
+    var f = d.feedback;
+    if (!f || !f.can_report_issue) return '';
+    var left = Math.max(0, 3 - (f.issues_reported || 0));
+    if (left === 0) return card('<h2>Thank you</h2><p>We have your reports and a person is reviewing them.</p>');
+    var opts = ISSUE_OPTIONS.map(function (o, i) { return '<label class="chk"><input type="radio" name="issuecat" value="' + o[0] + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(o[1]) + '</label>'; }).join('');
+    return card(
+      '<h2>Did everything go well?</h2>' +
+      '<div id="issueask"><button id="issueyes" type="button">Yes, all good</button> <button id="issueno" type="button" style="background:#fff;color:#0a47a8;border:1px solid #0a47a8">Something went wrong</button></div>' +
+      '<div id="issueform" hidden><p>We are sorry. Tell us what happened so we can make it right. A person reads every report.</p>' + opts +
+      '<textarea id="issuetext" maxlength="1000" placeholder="What happened?"></textarea>' +
+      '<button id="issuego" type="button">Send</button><div class="err" id="issueerr" hidden></div></div>' +
+      '<p id="issuedone" class="ok" hidden></p>' +
+      '<p style="font-size:13px;margin-top:10px">You can add photos in the feedback section below.</p>'
+    );
+  }
+
+  function wireIssue(d) {
+    var yes = document.getElementById('issueyes'), no = document.getElementById('issueno');
+    if (!yes) return;
+    var form = document.getElementById('issueform'), ask = document.getElementById('issueask'), done = document.getElementById('issuedone');
+    yes.addEventListener('click', function () { ask.hidden = true; done.hidden = false; done.textContent = 'Wonderful, thank you! We are glad it went well.'; });
+    no.addEventListener('click', function () { ask.hidden = true; form.hidden = false; });
+    document.getElementById('issuego').addEventListener('click', function () {
+      var cat = (document.querySelector('input[name=issuecat]:checked') || {}).value;
+      var text = document.getElementById('issuetext').value.trim();
+      var err = document.getElementById('issueerr'), btn = document.getElementById('issuego');
+      if (text.length < 3) { err.hidden = false; err.textContent = 'Please tell us what happened.'; return; }
+      btn.disabled = true; btn.textContent = 'Sending…'; err.hidden = true;
+      post({ action: 'issue', category: cat, description: text }).then(function (r) {
+        if (r.ok) { form.hidden = true; done.hidden = false; done.textContent = 'Thank you for telling us. A person will review this and contact you.'; return; }
+        btn.disabled = false; btn.textContent = 'Send'; err.hidden = false;
+        err.textContent = r.error === 'too_many' ? 'We already have your reports for this clean.' : 'That did not send. Please try again.';
+      });
+    });
+  }
+
+  // ---- "Something wasn't cleaned?" (migration 0330). Tick what was missed, within 48 hours; a person checks the team's photos and texts back.
+  function missedBlock(d) {
+    var m = d.missed;
+    if (!m) return '';
+    if (m.claim) {
+      var msg = m.claim.status === 'open'
+        ? 'We have your note. We are checking the team’s photos and will text you.'
+        : (m.claim.reply || (m.claim.status === 'added_free' ? 'Added to your next clean, free.' : m.claim.status === 'priority_noted' ? 'Thank you. It is a priority on your next clean.' : 'Thank you for telling us.'));
+      return card('<h2>Something wasn&rsquo;t cleaned?</h2><p class="miss-done">' + esc(msg) + '</p>');
+    }
+    if (!m.can_claim) return '';
+    var groups = {}, order = [];
+    m.items.forEach(function (it) {
+      var k = it.room || 'Other';
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(it);
+    });
+    var list = order.map(function (k) {
+      return '<div class="miss-room">' + esc(k) + '</div>' + groups[k].map(function (it) {
+        return '<label class="miss-item"><input type="checkbox" class="missbox" value="' + esc(it.id) + '"><span>' + esc(it.label) + '</span></label>';
+      }).join('');
+    }).join('');
+    return card(
+      '<h2>Something wasn&rsquo;t cleaned?</h2>' +
+      (m.triage ? '<p class="miss-done">This was your first clean, a triage clean: we were learning your home. Tell us what we missed and we will make it a priority next time.</p>' : '') +
+      '<div id="missask"><p>Tell us within 48 hours and we will make it right.</p><button class="ghost" id="missopen" type="button">Pick what was missed</button></div>' +
+      '<div id="missform" hidden><p>Tick what was missed.</p>' + list +
+      '<textarea id="missnote" maxlength="1000" placeholder="Anything to add? (optional)" style="margin-top:14px"></textarea>' +
+      '<input type="file" id="missph" accept="image/*" multiple style="margin-bottom:12px">' +
+      '<button id="missgo" type="button">Send</button><div class="err" id="misserr" hidden></div></div>' +
+      '<p id="missok" class="miss-done" hidden></p>'
+    );
+  }
+
+  function wireMissed(d) {
+    var open = document.getElementById('missopen');
+    if (!open) return;
+    open.addEventListener('click', function () { document.getElementById('missask').hidden = true; document.getElementById('missform').hidden = false; });
+    document.getElementById('missgo').addEventListener('click', function () {
+      var ids = [].slice.call(document.querySelectorAll('.missbox')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+      var err = document.getElementById('misserr'), btn = document.getElementById('missgo');
+      if (!ids.length) { err.hidden = false; err.textContent = 'Tick at least one item.'; return; }
+      var files = [].slice.call(document.getElementById('missph').files || []).slice(0, 3);
+      btn.disabled = true; btn.textContent = 'Sending…'; err.hidden = true;
+      var paths = [];
+      files.reduce(function (p, file) {
+        return p.then(function () {
+          return post({ action: 'upload_url', content_type: file.type || 'image/jpeg' }).then(function (u) {
+            if (!u.ok) return; // a photo that cannot go up never blocks the note
+            var fd = new FormData(); fd.append('cacheControl', '3600'); fd.append('', file);
+            return fetch(u.signed_url, { method: 'PUT', body: fd }).then(function (r) {
+              if (!r.ok) return;
+              return post({ action: 'photo', path: u.path, caption: 'Missed' }).then(function (ph) { if (ph.ok) paths.push(u.path); });
+            });
+          }).catch(function () {});
+        });
+      }, Promise.resolve()).then(function () {
+        return post({ action: 'missed', items: ids, note: document.getElementById('missnote').value, photo_paths: paths });
+      }).then(function (r) {
+        if (r.ok || r.error === 'already_sent') {
+          document.getElementById('missform').hidden = true;
+          var ok = document.getElementById('missok'); ok.hidden = false;
+          ok.textContent = r.reply || 'Thank you. We have your note and will text you.';
+          return;
+        }
+        btn.disabled = false; btn.textContent = 'Send'; err.hidden = false;
+        err.textContent = r.error === 'too_late' ? 'It has been more than 48 hours. Please text us instead.' : 'That did not send. Please try again.';
+      });
+    });
+  }
+
+  function feedbackBlock(d) {
+    var f = d.feedback;
+    if (!f || !f.rooms || !f.rooms.length) return '';
+    var existing = {};
+    (f.ratings || []).forEach(function (r) { existing[r.room] = r; });
+    var rows = f.rooms.map(function (room, i) {
+      var cur = existing[room];
+      var v = cur ? cur.score : 3;
+      return '<div class="rate"><div class="rate-top"><b>' + esc(room) + '</b><span id="rw' + i + '">' + (cur ? SCORE_WORDS[v] : 'Slide to grade') + '</span></div>' +
+        '<input type="range" class="rs" min="1" max="5" step="1" value="' + v + '" data-room="' + esc(room) + '" data-i="' + i + '"' + (cur ? '' : ' data-untouched="1"') + '>' +
+        '<div class="rate-scale"><span>Needs work</span><span>Perfect</span></div>' +
+        '<input type="text" class="rc" maxlength="500" data-room="' + esc(room) + '" placeholder="Anything about this room? (optional)" value="' + esc((cur && cur.comment) || '') + '"></div>';
+    }).join('');
+    var policy = f.policy_text ? '<p class="policy">' + esc(f.policy_text) + '</p>' : '';
+    return card(
+      '<h2>How did each room turn out?</h2><p>Slide each room from <b>Needs work</b> to <b>Perfect</b>. It tells our team exactly where to improve.</p>' + rows +
+      '<h3>Show us what you wanted cleaned</h3><p>Add up to ' + Math.max(0, 6 - (f.photos || 0)) + ' photos of anything you wanted cleaned or that was missed.</p>' +
+      '<input type="file" id="fph" accept="image/*" multiple>' +
+      '<button id="fgo">Send my feedback</button><div class="err" id="ferr" hidden></div><p id="fok" class="ok" hidden></p>' + policy + '<div id="rcbox"></div><div id="adbox">' + additionBlock(d) + '</div>'
+    );
+  }
+
+  function recleanBlock(d, lowRooms) {
+    var f = d.feedback;
+    if (!f) return '';
+    if (f.reclean && (f.reclean.status === 'open' || f.reclean.status === 'scheduled')) {
+      return '<h3>Your re-clean request</h3><p>Status: <b>' + esc(f.reclean.status) + '</b>. A member of our team will be in touch.</p>';
+    }
+    if (!f.can_reclean || !lowRooms.length) return '';
+    var boxes = lowRooms.map(function (r, i) { return '<label class="chk"><input type="checkbox" class="rcroom" value="' + esc(r) + '" checked> ' + esc(r) + '</label>'; }).join('');
+    return '<h3>Ask us to make it right</h3><p>Tell us what to revisit. We review every request; it is not automatic.</p>' + feeNote(f) + boxes +
+      '<textarea id="rcnote" maxlength="1000" placeholder="What should we look at?"></textarea>' +
+      (f.can_ask_refund ? '<label class="chk"><input type="checkbox" id="rcrefund"> I would like to be considered for a refund of the part that was missed</label>' : '') +
+      '<button id="rcgo">Request a re-clean</button><div class="err" id="rcerr" hidden></div>';
+  }
+
+  // The first request on a clean is free; each one after is $50. Said before they send it.
+  function feeNote(f) {
+    if (f.next_request_free) return '<p class="policy"><b>Your first request for this clean is free.</b> Each additional request is ' + money(f.next_request_fee_cents || 5000) + '.</p>';
+    return '<p class="policy"><b>This request is ' + money(f.next_request_fee_cents || 5000) + '</b> (the first one was free). We will confirm with you before anything is billed.</p>';
+  }
+
+  // Ask for something to be added to the checklist (Checklist Clean only; the same free-then-$50 rule).
+  function additionBlock(d) {
+    var f = d.feedback;
+    if (!f || !f.can_reclean) return '';
+    if (f.addition && (f.addition.status === 'open' || f.addition.status === 'scheduled')) {
+      return '<h3>Your add-on request</h3><p>Status: <b>' + esc(f.addition.status) + '</b>. A member of our team will be in touch.</p>';
+    }
+    return '<h3>Want something added to your checklist?</h3><p>Tell us what to add or do differently next time. Add photos in the section above if it helps.</p>' + feeNote(f) +
+      '<textarea id="adnote" maxlength="1000" placeholder="What should we add?"></textarea>' +
+      '<button id="adgo">Send my request</button><div class="err" id="aderr" hidden></div>';
+  }
+
+  function wireAddition(d) {
+    var b = document.getElementById('adgo');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var note = document.getElementById('adnote').value.trim();
+      var err = document.getElementById('aderr');
+      if (note.length < 3) { err.hidden = false; err.textContent = 'Tell us what to add.'; return; }
+      b.disabled = true; b.textContent = 'Sending…'; err.hidden = true;
+      post({ action: 'reclean', kind: 'addition', rooms: [], note: note }).then(function (r) {
+        if (r.ok) { document.getElementById('adbox').innerHTML = '<h3>Request received</h3><p>Thank you. ' + (r.free ? 'This one is free. ' : 'It is ' + money(r.fee_cents) + '. ') + 'A member of our team will review it and contact you.</p>'; return; }
+        b.disabled = false; b.textContent = 'Send my request'; err.hidden = false;
+        err.textContent = r.error === 'already_requested' ? 'You already have an open request for this clean.' : r.error === 'window_closed' ? 'The window to send requests for this clean has passed.' : 'That did not send. Please try again.';
+      });
+    });
+  }
+
+  function wireFeedback(d) {
+    var f = d.feedback;
+    if (!f || !f.rooms || !f.rooms.length) return;
+    var go = document.getElementById('fgo');
+    if (!go) return;
+    var sliders = [].slice.call(document.querySelectorAll('.rs'));
+    sliders.forEach(function (sl) {
+      sl.addEventListener('input', function () {
+        sl.removeAttribute('data-untouched');
+        document.getElementById('rw' + sl.getAttribute('data-i')).textContent = SCORE_WORDS[Number(sl.value)];
+      });
+    });
+    // Low rooms already graded on an earlier visit still offer the re-clean form.
+    var already = (f.ratings || []).filter(function (r) { return r.score <= 2; }).map(function (r) { return r.room; });
+    if (already.length) { document.getElementById('rcbox').innerHTML = recleanBlock(d, already); wireReclean(d); }
+    wireAddition(d);
+
+    go.addEventListener('click', function () {
+      var err = document.getElementById('ferr'), ok = document.getElementById('fok');
+      err.hidden = true; ok.hidden = true;
+      var rows = sliders.filter(function (sl) { return !sl.hasAttribute('data-untouched'); }).map(function (sl) {
+        var c = document.querySelector('.rc[data-room="' + sl.getAttribute('data-room').replace(/"/g, '\\"') + '"]');
+        return { room: sl.getAttribute('data-room'), score: Number(sl.value), comment: c ? c.value : '' };
+      });
+      var files = [].slice.call(document.getElementById('fph').files || []).slice(0, Math.max(0, 6 - (f.photos || 0)));
+      if (!rows.length && !files.length) { err.hidden = false; err.textContent = 'Slide at least one room, or add a photo.'; return; }
+      go.disabled = true; go.textContent = 'Sending…';
+      var chain = Promise.resolve({ ok: true, low_rooms: [] });
+      if (rows.length) chain = post({ action: 'ratings', rooms: rows });
+      chain.then(function (res) {
+        if (!res.ok) throw new Error('ratings');
+        var low = res.low_rooms || [];
+        return files.reduce(function (p, file) {
+          return p.then(function () {
+            return post({ action: 'upload_url', content_type: file.type || 'image/jpeg' }).then(function (u) {
+              if (!u.ok) throw new Error('upload');
+              var fd = new FormData(); fd.append('cacheControl', '3600'); fd.append('', file);
+              return fetch(u.signed_url, { method: 'PUT', body: fd }).then(function (r) {
+                if (!r.ok) throw new Error('upload');
+                return post({ action: 'photo', path: u.path, caption: '' });
+              });
+            });
+          });
+        }, Promise.resolve()).then(function () { return low; });
+      }).then(function (low) {
+        go.textContent = 'Send my feedback'; go.disabled = false;
+        ok.hidden = false; ok.textContent = 'Thank you. Your feedback went straight to our team.';
+        document.getElementById('rcbox').innerHTML = recleanBlock(d, low.length ? low : already);
+        wireReclean(d);
+      }).catch(function () {
+        go.disabled = false; go.textContent = 'Send my feedback';
+        err.hidden = false; err.textContent = 'That did not all send. Please try again.';
+      });
+    });
+  }
+
+  function wireReclean(d) {
+    var b = document.getElementById('rcgo');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var rooms = [].slice.call(document.querySelectorAll('.rcroom')).filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+      var err = document.getElementById('rcerr');
+      if (!rooms.length) { err.hidden = false; err.textContent = 'Pick at least one room.'; return; }
+      b.disabled = true; b.textContent = 'Sending…'; err.hidden = true;
+      post({ action: 'reclean', kind: 'reclean', rooms: rooms, note: document.getElementById('rcnote').value, wants_refund: !!(document.getElementById('rcrefund') && document.getElementById('rcrefund').checked) })
+        .then(function (r) {
+          if (r.ok) { document.getElementById('rcbox').innerHTML = '<h3>Request received</h3><p>Thank you. ' + (r.free ? 'This one is free. ' : 'It is ' + money(r.fee_cents) + '. ') + 'A member of our team will review it and contact you.</p>'; return; }
+          b.disabled = false; b.textContent = 'Request a re-clean'; err.hidden = false;
+          err.textContent = r.error === 'already_requested' ? 'You already sent a request for this clean.' : r.error === 'window_closed' ? 'The window to request a re-clean for this clean has passed.' : r.policy_text || 'That did not send. Please try again.';
+        });
+    });
+  }
+
+  function ideasBlock(d) {
+    if (!d.ideas || !d.ideas.length) return '';
+    var total = d.ideas.reduce(function (s, i) { return s + (i.minutes || 0); }, 0);
+    var list = d.ideas.map(function (i) {
+      return '<li><span class="tick">&#9733;</span><span>' + esc(i.label) + (i.minutes ? ' <span class="na-text">(about ' + i.minutes + ' min)</span>' : '') +
+        (i.photos && i.photos.length ? '<div class="grid">' + i.photos.map(function (u) { return '<figure><img src="' + esc(u) + '" alt=""></figure>'; }).join('') + '</div>' : '') + '</span></li>';
+    }).join('');
+    var cta = TEXT_NUMBER
+      ? '<a class="btn" href="sms:' + esc(TEXT_NUMBER) + '?&body=' + encodeURIComponent('Hi! I would like to book a Four Hour Home Detailing.') + '">Text us to book a Four Hour Home Detailing</a>'
+      : '';
+    return card(
+      '<h2>Ideas from your cleaners</h2><p>While cleaning, your team noticed a few things a Four Hour Home Detailing could take care of' + (total ? ' (about ' + total + ' minutes in all)' : '') + '. The Four Hour Home Detailing runs 9:00 AM to 1:30 PM: a standard clean, a free half hour, then a detailing session.</p><ul>' + list + '</ul>' + cta
+    );
+  }
+
+  // "Special request #1: Wipe the mailboxes — done 2:41 PM" (migration 0308; same as reportLine() in src/lib/commercialModules.ts).
+  // English only. Never a price: the function sends none.
+  function requestTime(iso) {
+    try { return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function requestLine(r) {
+    var name = (r.number ? 'Special request #' + r.number + ': ' : '') + String(r.text || '');
+    return r.status === 'done' ? name + (r.done_at ? ' — done ' + requestTime(r.done_at) : ' — done') : name;
+  }
+
+  // Your home's detail status (the Rotating Detail Plan): each room group's last detailed date, the next Focus room, and the one-tap offer
+  // after Catch-Up Clean B. The name is the owner's setting (organizations.rotation_product_name), never typed here.
+  function homeDetailBlock(d) {
+    var h = d.home_detail;
+    if (!h || !h.enabled) return '';
+    var name = esc(h.product_name || '');
+    var rows = (h.zones || []).map(function (z) {
+      return '<li><span class="tick">' + (z.last_detailed ? '&#10003;' : '&mdash;') + '</span><span>' + esc(z.label) + ': ' +
+        (z.last_detailed ? 'detailed ' + esc(prettyDate(z.last_detailed)) : 'not yet') + '</span></li>';
+    }).join('');
+    var next = '';
+    if (h.status === 'active' && h.next_focus) {
+      var nz = (h.zones || []).filter(function (z) { return z.n === h.next_focus; })[0];
+      next = nz ? '<p><strong>Next Focus room:</strong> ' + esc(nz.label) + '</p>' : '';
+    } else if (h.catch_up_next) {
+      next = '<p>Your first 2 cleans are Catch-Up Cleans. We get your home up to speed. We promise excellence, not perfection.</p>';
+    }
+    var offer = '';
+    if (h.offer && d.portal_token) {
+      offer = '<p>Your home is caught up. Add the ' + name + '.</p><p>One room gets extra detail every visit.</p><button class="ghost" id="rotReq">Add the ' + name + '</button><p id="rotMsg" class="meta"></p>';
+    } else if (h.status === 'requested') {
+      offer = '<p class="meta">Thank you. We got your request for the ' + name + '. We will confirm it soon.</p>';
+    }
+    return card('<h2>Your home&rsquo;s detail status</h2>' + (rows ? '<ul>' + rows + '</ul>' : '') + next + offer);
+  }
+  function wireRotation(d) {
+    var b = document.getElementById('rotReq');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      b.disabled = true;
+      fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: d.portal_token, action: 'rotation_request' }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { document.getElementById('rotMsg').textContent = j && j.ok ? 'Thank you. We will confirm soon.' : 'We could not save that. Please try again later.'; if (!(j && j.ok)) b.disabled = false; })
+        .catch(function () { document.getElementById('rotMsg').textContent = 'We could not save that. Please try again later.'; b.disabled = false; });
+    });
+  }
+
+  // ---- A property manager's report (Jack, 2026-11-12): the staff app's look on the phone, a clean page when printed, and the same as a PDF.
+  // Before and after by room, what the crew found in clear groups, the Elevation Plan, every item we cleaned, then a summary table. No rating, no referral.
+  var PM_KIND = { turnover: 'Turnover cleaning report', common_area: 'Common area cleaning report', office: 'Office cleaning report' };
+  function pmWhere(p) { return [p.unit ? 'Unit ' + p.unit : '', p.building || ''].filter(function (x) { return x; }).join(' · '); }
+  function pmCleaned(d) {
+    return (d.tasks.rooms || []).map(function (r) {
+      var done = r.tasks.filter(function (t) { return t.done; });
+      return done.length ? { room: r.room, items: done.map(function (t) { return t.label; }) } : null;
+    }).filter(function (x) { return x; });
+  }
+  // The building's numbered requests with the time each was done (keychain or by hand), and the lock-up check with its photo.
+  function pmRequestsCard(d) {
+    var rs = d.requests || [];
+    if (!rs.length) return '';
+    return card('<h2>Your requests</h2><ul>' + rs.map(function (r) {
+      return r.status === 'done'
+        ? '<li><span class="tick">&#10003;</span><span>' + esc(requestLine(r)) + '</span></li>'
+        : '<li><span class="na">&mdash;</span><span class="na-text">' + esc(requestLine(r)) + '<span class="reason">' +
+          (r.status === 'could_not' ? 'Not done this visit. We do it on the next visit or sooner, at no charge.' : 'Not marked done this visit. We do it on the next visit or sooner, at no charge.') + '</span></span></li>';
+    }).join('') + '</ul>');
+  }
+  function pmLockupCard(p) {
+    var l = p.lockup;
+    if (!l) return '';
+    return card('<h2>Locked up</h2><p class="meta">Checked ' + esc(requestTime(l.done_at)) + ' before the crew left</p><ul>' +
+      (l.items || []).map(function (t) { return '<li><span class="tick">&#10003;</span><span>' + esc(t) + '</span></li>'; }).join('') + '</ul>' +
+      (l.photo ? '<div class="grid"><figure><img src="' + esc(l.photo) + '" alt="Locked door"><figcaption>Locked door</figcaption></figure></div>' : ''));
+  }
+  function pmRequestsDone(d) { var rs = d.requests || []; return rs.filter(function (r) { return r.status === 'done'; }).length + ' of ' + rs.length; }
+
+  function renderPm(d) {
+    var p = d.pm || {};
+    document.body.className = 'pm';
+    var where = pmWhere(p);
+    var head = '<div class="hero"><p class="brand">Facilities by Two Hour Maids</p><h1>' + esc(PM_KIND[p.kind] || 'Cleaning report') + '</h1>' +
+      '<p class="meta">' + esc([where, prettyDate(d.job.scheduled_date)].filter(function (x) { return x; }).join(' · ')) + '</p>' +
+      (d.crew.length ? '<p class="meta">Cleaned by ' + esc(d.crew.join(' and ')) + '</p>' : '') +
+      '<div class="pm-actions"><button type="button" class="ghost" id="pm-print">Print</button> <button type="button" class="ghost" id="pdf">Download PDF</button></div></div>';
+    var rooms = [], pick = {};
+    ['before', 'after'].forEach(function (k) {
+      (d.photos[k] || []).forEach(function (ph) { var r = ph.room || 'Other'; if (!pick[r]) { pick[r] = { before: [], after: [] }; rooms.push(r); } pick[r][k].push(ph.url); });
+    });
+    var ba = rooms.length ? card('<h2>Before and after</h2>' + rooms.map(function (r) {
+      var b = pick[r].before[0], a = pick[r].after[0];
+      return '<h3>' + esc(r) + '</h3><div class="ba">' +
+        '<figure>' + (b ? '<img src="' + esc(b) + '" alt="' + esc(r) + ' before">' : '<div class="none"></div>') + '<figcaption>Before</figcaption></figure>' +
+        '<figure>' + (a ? '<img src="' + esc(a) + '" alt="' + esc(r) + ' after">' : '<div class="none"></div>') + '<figcaption>After</figcaption></figure></div>';
+    }).join('')) : '';
+    var groups = p.found || [];
+    var found = groups.length ? card('<h2>What the crew found</h2>' + groups.map(function (g) {
+      return '<h3 class="fg fg-' + esc(g.group) + '">' + esc(g.label) + '</h3>' + g.items.map(function (f) {
+        return '<div class="found"><div>' + (f.room ? '<b>' + esc(f.room) + ':</b> ' : '') + esc(f.text) + '</div>' + (f.status ? '<div class="meta">' + esc(f.status) + '</div>' : '') +
+          ((f.photos || []).length ? '<div class="grid">' + f.photos.map(function (u) { return '<figure><img src="' + esc(u) + '" alt=""></figure>'; }).join('') + '</div>' : '') + '</div>';
+      }).join('');
+    }).join('')) : card('<h2>What the crew found</h2><p>Nothing to report: no damage, nothing left behind.</p>');
+    var plan = '';
+    if (p.plan && p.plan.total) {
+      var pc = Math.round(100 * p.plan.done / p.plan.total);
+      plan = card('<div class="plan-top"><div class="ring" style="--p:' + pc + '"><b>' + pc + '%</b></div><div><h2 style="margin:0">Property Elevation Plan</h2><div><b>' + p.plan.done + ' of ' + p.plan.total + ' done</b></div>' +
+        (p.plan.target_date ? '<p class="meta">Expected done by ' + esc(prettyDate(p.plan.target_date)) + '</p>' : '') + '</div></div>' +
+        (p.plan.focus && p.plan.focus.length ? '<p class="meta" style="margin-top:10px">Next: ' + esc(p.plan.focus.join(', ')) + '</p>' : ''));
+    }
+    var cleaned = pmCleaned(d);
+    var what = card('<h2>What we cleaned</h2>' + (cleaned.length ? cleaned.map(function (r) {
+      return '<h3>' + esc(r.room) + '</h3><ul>' + r.items.map(function (t) { return '<li><span class="tick">&#10003;</span><span>' + esc(t) + '</span></li>'; }).join('') + '</ul>';
+    }).join('') : '<p>No checklist was recorded for this visit.</p>'));
+    var vids = (d.videos || []).filter(function (v) { return v.url; });
+    var videos = vids.length ? card('<h2>Videos</h2>' + vids.map(function (v) {
+      return '<h3>' + (v.kind === 'before' ? 'Before' : 'After') + '</h3><video controls playsinline preload="metadata" src="' + esc(v.url) + '" style="width:100%;border-radius:12px;background:#000"></video>';
+    }).join('')) : '';
+    var count = function (g) { var x = groups.filter(function (y) { return y.group === g; })[0]; return x ? x.items.length : 0; };
+    var summary = card('<h2>Summary</h2><table class="sum">' +
+      '<tr><td>Checklist items done</td><td>' + d.tasks.completed + ' of ' + d.tasks.total + '</td></tr>' +
+      '<tr><td>Rooms photographed</td><td>' + rooms.length + '</td></tr>' +
+      '<tr><td>Damage that was already there</td><td>' + count('pre_existing') + '</td></tr>' +
+      '<tr><td>Damage our team caused</td><td>' + count('our_damage') + '</td></tr>' +
+      '<tr><td>Maintenance needed</td><td>' + count('maintenance') + '</td></tr>' +
+      '<tr><td>Items left behind</td><td>' + count('left_behind') + '</td></tr>' +
+      '<tr><td>Running low</td><td>' + count('running_low') + '</td></tr>' +
+      ((d.requests || []).length ? '<tr><td>Your requests done</td><td>' + pmRequestsDone(d) + '</td></tr>' : '') +
+      (p.lockup ? '<tr><td>Locked up</td><td>' + esc(requestTime(p.lockup.done_at)) + '</td></tr>' : '') +
+      (p.plan && p.plan.total ? '<tr><td>Elevation Plan</td><td>' + p.plan.done + ' of ' + p.plan.total + '</td></tr>' : '') + '</table>');
+    root.innerHTML = head + ba + pmRequestsCard(d) + found + plan + what + pmLockupCard(p) + videos + summary + '<p class="foot">Facilities by Two Hour Maids</p>';
+    document.title = (PM_KIND[p.kind] || 'Cleaning report') + (where ? ': ' + where : '');
+    document.getElementById('pdf').addEventListener('click', function () { buildPmPdf(d, this); });
+    document.getElementById('pm-print').addEventListener('click', function () { window.print(); });
+  }
+
+  // The PDF a property manager keeps or forwards: letter size, the same parts in the same order, photos two to a row.
+  function buildPmPdf(d, btn) {
+    if (!window.jspdf) { alert('Could not build the PDF. Please try again.'); return; }
+    var p = d.pm || {}, label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Building…';
+    var shots = d.photos.before.concat(d.photos.after);
+    (p.found || []).forEach(function (g) { g.items.forEach(function (f) { (f.photos || []).forEach(function (u) { shots.push({ url: u }); }); }); });
+    if (p.lockup && p.lockup.photo) shots.push({ url: p.lockup.photo });
+    Promise.all(shots.map(function (s) { return asDataUrl(s.url); })).then(function (datas) {
+      var img = {}; shots.forEach(function (s, i) { if (datas[i]) img[s.url] = datas[i]; });
+      var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
+      var W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 48, y = M;
+      var clean = function (s) { return String(s || '').replace(/[—–]/g, '-').replace(/·/g, '-'); };
+      function room(h) { if (y + h > H - M) { doc.addPage(); y = M; } }
+      function heading(t) { room(30); y += 6; doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(0, 74, 173); doc.text(clean(t).toUpperCase(), M, y); y += 14; doc.setTextColor(16, 21, 30); }
+      function line(t, bold) { doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(10); doc.splitTextToSize(clean(t), W - 2 * M).forEach(function (l) { room(14); doc.text(l, M, y); y += 13; }); }
+      function pics(urls) {
+        var w = (W - 2 * M - 12) / 2, h = w * 0.75;
+        for (var i = 0; i < urls.length; i += 2) {
+          room(h + 10);
+          [urls[i], urls[i + 1]].forEach(function (u, k) { if (u && img[u]) { try { doc.addImage(img[u], 'JPEG', M + k * (w + 12), y, w, h); } catch (e) { /* skip one bad photo */ } } });
+          y += h + 10;
+        }
+      }
+      doc.setFont('helvetica', 'bold').setFontSize(9).setTextColor(0, 74, 173); doc.text('FACILITIES BY TWO HOUR MAIDS', M, y); y += 22;
+      doc.setFontSize(20).setTextColor(16, 21, 30); doc.text(clean(PM_KIND[p.kind] || 'Cleaning report'), M, y); y += 18;
+      doc.setFont('helvetica', 'normal').setFontSize(11).setTextColor(59, 68, 82);
+      doc.text(clean([pmWhere(p), prettyDate(d.job.scheduled_date)].filter(function (x) { return x; }).join(' - ')), M, y); y += 14;
+      if (d.crew.length) { doc.text('Cleaned by ' + d.crew.join(' and '), M, y); y += 14; }
+      var byRoom = {}, order = [];
+      ['before', 'after'].forEach(function (k) { (d.photos[k] || []).forEach(function (ph) { var r = ph.room || 'Other'; if (!byRoom[r]) { byRoom[r] = {}; order.push(r); } if (!byRoom[r][k]) byRoom[r][k] = ph.url; }); });
+      if (order.length) { heading('Before and after'); order.forEach(function (r) { line(r + ' (before, after)', true); pics([byRoom[r].before, byRoom[r].after]); }); }
+      if ((d.requests || []).length) {
+        heading('Your requests');
+        d.requests.forEach(function (r) { line((r.status === 'done' ? '[x] ' : '[ ] ') + requestLine(r) + (r.status === 'done' ? '' : ' (we do it on the next visit or sooner, at no charge)')); });
+      }
+      heading('What the crew found');
+      if (!(p.found || []).length) line('Nothing to report: no damage, nothing left behind.');
+      (p.found || []).forEach(function (g) { line(g.label, true); g.items.forEach(function (f) { line('- ' + (f.room ? f.room + ': ' : '') + f.text + (f.status ? ' (' + f.status + ')' : '')); if ((f.photos || []).length) pics(f.photos); }); });
+      if (p.plan && p.plan.total) { heading('Property Elevation Plan'); line(p.plan.done + ' of ' + p.plan.total + ' done' + (p.plan.target_date ? ', expected done by ' + prettyDate(p.plan.target_date) : '')); if ((p.plan.focus || []).length) line('Next: ' + p.plan.focus.join(', ')); }
+      heading('What we cleaned');
+      pmCleaned(d).forEach(function (r) { line(r.room, true); r.items.forEach(function (t) { line('[x] ' + t); }); });
+      if (p.lockup) {
+        heading('Locked up');
+        line('Checked ' + requestTime(p.lockup.done_at) + ' before the crew left');
+        (p.lockup.items || []).forEach(function (t) { line('[x] ' + t); });
+        if (p.lockup.photo) pics([p.lockup.photo]);
+      }
+      heading('Summary');
+      var count = function (g) { var x = (p.found || []).filter(function (z) { return z.group === g; })[0]; return x ? x.items.length : 0; };
+      var sumRows = [['Checklist items done', d.tasks.completed + ' of ' + d.tasks.total], ['Damage that was already there', count('pre_existing')], ['Damage our team caused', count('our_damage')], ['Maintenance needed', count('maintenance')], ['Items left behind', count('left_behind')], ['Running low', count('running_low')]];
+      if ((d.requests || []).length) sumRows.push(['Your requests done', pmRequestsDone(d)]);
+      if (p.lockup) sumRows.push(['Locked up', requestTime(p.lockup.done_at)]);
+      sumRows
+        .forEach(function (r) { room(16); doc.setFont('helvetica', 'normal').setFontSize(10); doc.text(String(r[0]), M, y); doc.text(String(r[1]), W - M, y, { align: 'right' }); y += 15; });
+      doc.save(clean((PM_KIND[p.kind] || 'Cleaning report') + ' ' + (p.unit || p.building || '') + ' ' + d.job.scheduled_date).trim().replace(/\s+/g, '-') + '.pdf');
+      btn.disabled = false; btn.textContent = label;
+    }).catch(function () { btn.disabled = false; btn.textContent = label; alert('Could not build the PDF. Please try again.'); });
+  }
+
+  function render(d) {
+    DATA = d;
+    var pct = d.tasks.total ? Math.round((d.tasks.completed / d.tasks.total) * 100) : 0;
+
+    var head = card(
+      '<h1>' + esc(d.job.service_label || 'Your cleaning') + '</h1>' +
+      '<p class="meta">' + esc(prettyDate(d.job.scheduled_date)) + '</p>' +
+      headLine(d) +
+      (d.rating ? '<p class="rated">' + '★'.repeat(d.rating) + '</p>' : '') +
+      (d.crew.length
+        ? '<div class="crew">' + d.crew.map(function (n) { return '<span class="who">' + esc(n) + '</span>'; }).join('') + '</div>'
+        : '')
+    );
+
+    var summary = card(
+      '<h2>What we did</h2>' +
+      '<div class="summary"><span class="big">' + d.tasks.completed + '</span>' +
+      '<span>of ' + d.tasks.total + ' tasks completed</span></div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div>'
+    );
+
+    var extrasCard = (d.extras && d.extras.length)
+      ? card('<h2>Extras we did for you</h2><ul>' + d.extras.map(function (x) { return '<li>We also ' + esc(x) + '</li>'; }).join('') + '</ul>')
+      : '';
+
+    var requestsCard = (d.requests && d.requests.length)
+      ? card('<h2>Your special requests</h2><ul>' + d.requests.map(function (r) {
+          return r.status === 'done'
+            ? '<li><span class="tick">&#10003;</span><span>' + esc(requestLine(r)) + '</span></li>'
+            : r.status === 'could_not'
+              ? '<li><span class="na">&mdash;</span><span class="na-text">' + esc(requestLine(r)) + '<span class="reason">We ran out of time for this one. We will make it right.</span></span></li>'
+              : '<li><span class="na">&mdash;</span><span class="na-text">' + esc(requestLine(r)) + '<span class="reason">Not marked complete.</span></span></li>';
+        }).join('') + '</ul>')
+      : '';
+
+    var list = d.tasks.rooms.length
+      ? d.tasks.rooms.map(function (r) {
+          return '<h3>' + esc(r.room) + '</h3><ul>' + r.tasks.map(function (t) {
+            return t.done
+              ? '<li><span class="tick">&#10003;</span><span>' + esc(t.label) + '</span></li>'
+              : '<li><span class="na">&mdash;</span><span class="na-text">' + esc(t.label) +
+                (t.reason ? '<span class="reason">Not applicable &mdash; ' + esc(t.reason) + '</span>' : '') +
+                '</span></li>';
+          }).join('') + '</ul>';
+        }).join('')
+      : '<p>No task list was recorded for this visit.</p>';
+    // Final Touch (opq-0129): one line under the task list.
+    if (d.final_touch) list += '<p class="final-touch"><span class="tick">&#10003;</span> ' + esc(d.final_touch) + '</p>';
+    if (d.we_fixed) list += '<p class="final-touch"><span class="tick">&#10003;</span> ' + esc(d.we_fixed) + '</p>';
+
+    if (d.pm) { renderPm(d); return; }
+    var photos = (d.photos.before.length || d.photos.after.length)
+      ? card('<h2>Photos</h2>' + photoBlock('Before', d.photos.before) + photoBlock('After', d.photos.after))
+      : '';
+
+    // Walkthrough videos (2026-10-13): the team's before and after video of the home, newest of each.
+    var vids = (d.videos || []).filter(function (v) { return v.url; });
+    var videos = vids.length
+      ? card('<h2>Walkthrough</h2><p>Your team filmed the home before and after.</p>' + vids.map(function (v) {
+          return '<h3>' + (v.kind === 'before' ? 'Before' : 'After') + '</h3>' +
+                 '<video controls playsinline preload="metadata" src="' + esc(v.url) + '" style="width:100%;border-radius:12px;background:#000"></video>';
+        }).join(''))
+      : '';
+
+    var pdf = card(
+      '<h2>Keep a copy</h2>' +
+      '<p>A one-page PDF with everything above, including your gift code.</p>' +
+      '<button class="ghost" id="pdf">Download PDF</button>'
+    );
+
+    // A property manager's report has no referral gift and no star rating.
+    var pm = !!(d.job && d.job.pm_report);
+    // Page 2 (2026-12-03): the rating, the photos and the five tiles together. An older job-report without page2 keeps the old layout.
+    var p2 = !pm && d.page2;
+    // The compact phone report (Jack, 2026-12-03, approved) when the server sends it; everything the older page had goes under "More".
+    if (p2 && d.page2.compact) {
+      document.body.classList.add('compact');
+      var moreHtml = requestsCard + extrasCard + card(list) + homeDetailBlock(d) + hg(kudosBlock(d)) + tipBlock(d) + hg(surveyBlock(d)) + hg(missedBlock(d)) + hg(issueBlock(d)) +
+        feedbackBlock(d) + ideasBlock(d) + videos + pdf +
+        (d.portal_token ? card('<h2>Your account</h2><p>Your records, photos, invoices and a direct line to us, all in one place that stays yours.</p><a class="btn" href="account.html?t=' + esc(d.portal_token) + '">Open your account</a>') : '');
+      // Jack's LOCKED phone report (2026-12-03, 9:41 PM) when its look file loaded; the approved compact page stays as the fallback.
+      if (lkOk()) {
+        lockFonts();
+        root.innerHTML = '<div id="lkhost"></div><div class="cp"><main><details class="morev"><summary>More from this visit</summary>' + moreHtml + '</details></main></div>';
+        var host = document.getElementById('lkhost');
+        host.attachShadow({ mode: 'open' }).innerHTML = lockedHtml(d);
+        document.title = d.org.name + ' — your clean report';
+        groupHowItWent(); wireRotation(d); wireMissed(d); wireIssue(d); wireFeedback(d); wireSurvey(); wireKudos(d); wireLocked(host, d);
+        document.getElementById('pdf').addEventListener('click', function () { buildPdf(d, this); });
+        return;
+      }
+      root.innerHTML = compactHtml(d, moreHtml);
+      document.title = d.org.name + ' — your clean report';
+      groupHowItWent(); wireRotation(d); wirePage2(d); wireReferral(d); wireMissed(d); wireIssue(d); wireFeedback(d); wireSurvey(); wireKudos(d); wireCompact(); wireNextTime();
+      document.getElementById('pdf').addEventListener('click', function () { buildPdf(d, this); });
+      return;
+    }
+    root.innerHTML = head + summary + (p2 ? '' : reviewAskBlock(d)) + requestsCard + extrasCard + card(list) + (pm ? '' : homeDetailBlock(d)) + (pm ? '' : hg(kudosBlock(d)) + tipBlock(d) + hg(surveyBlock(d)) + hg(missedBlock(d)) + hg(issueBlock(d))) + (pm ? '' : feedbackBlock(d)) + (pm ? '' : ideasBlock(d)) + (p2 ? page2Block(d, photos, videos) : photos + videos + (pm ? '' : referralBlock(d))) + pdf +
+      (d.portal_token ? card('<h2>Your account</h2><p>Your records, photos, invoices and a direct line to us, all in one place that stays yours.</p><a class="btn" href="account.html?t=' + esc(d.portal_token) + '">Open your account</a>') : '') +
+      (!pm && d.org.three_rs_video_url && /^https:\/\//i.test(d.org.three_rs_video_url) ? card('<h2>One minute: referrals, reviews and recurring</h2><p>Three easy ways to get the most from us.</p><a class="btn" href="' + esc(d.org.three_rs_video_url) + '" target="_blank" rel="noopener">Watch the video</a>') : '') +
+      '<p class="foot">' + esc(d.org.name) + '</p>';
+
+    document.title = d.org.name + ' — your clean report';
+    if (!pm) { groupHowItWent(); wireRotation(d); wirePage2(d); wireReferral(d); wireMissed(d); wireIssue(d); wireFeedback(d); wireSurvey(); wireKudos(d); }
+    document.getElementById('pdf').addEventListener('click', function () { buildPdf(d, this); });
+  }
+
+  // ---------------------------------------------------------------- the PDF
+  /**
+   * Photos are fetched and inlined as data URLs. A photo that will not load is
+   * skipped rather than failing the whole document — a signed URL can expire, and
+   * a report without one picture still beats no report.
+   */
+  function asDataUrl(url) {
+    return fetch(url)
+      .then(function (r) { return r.ok ? r.blob() : Promise.reject(r.status); })
+      .then(function (b) {
+        return new Promise(function (resolve, reject) {
+          var fr = new FileReader();
+          fr.onload = function () { resolve(fr.result); };
+          fr.onerror = reject;
+          fr.readAsDataURL(b);
+        });
+      })
+      .catch(function () { return null; });
+  }
+
+  function buildPdf(d, btn) {
+    if (!window.jspdf) { alert('Could not build the PDF. Please try again.'); return; }
+    var label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Building…';
+
+    var shots = d.photos.before.concat(d.photos.after);
+    Promise.all(shots.map(function (p) { return asDataUrl(p.url); })).then(function (datas) {
+      var imgs = {};
+      shots.forEach(function (p, i) { if (datas[i]) imgs[p.url] = datas[i]; });
+
+      var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
+      var W = doc.internal.pageSize.getWidth();
+      var H = doc.internal.pageSize.getHeight();
+      var M = 48;
+      var y = M;
+
+      function room(forY) {
+        // Start a new page when the next block will not fit.
+        if (y + forY > H - M) { doc.addPage(); y = M; }
+      }
+      function rule() {
+        doc.setDrawColor(230, 227, 240);
+        doc.line(M, y, W - M, y);
+        y += 16;
+      }
+
+      // Header
+      doc.setTextColor(21, 18, 31);
+      doc.setFont('helvetica', 'bold').setFontSize(22);
+      doc.text(String(d.job.service_label || 'Your cleaning'), M, y);
+      y += 22;
+      doc.setFont('helvetica', 'normal').setFontSize(11).setTextColor(107, 104, 128);
+      doc.text(prettyDate(d.job.scheduled_date), M, y);
+      y += 14;
+      if (d.crew.length) { doc.text('Cleaned by ' + d.crew.join(', '), M, y); y += 14; }
+      if (d.rating) {
+        doc.setTextColor(245, 158, 11).setFont('helvetica', 'bold');
+        doc.text('★'.repeat(d.rating) + ' (' + d.rating + ' of 5)', M, y);
+        y += 16;
+      }
+      y += 4;
+      rule();
+
+      // Summary
+      doc.setTextColor(21, 18, 31).setFont('helvetica', 'bold').setFontSize(13);
+      doc.text(d.tasks.completed + ' of ' + d.tasks.total + ' tasks completed', M, y);
+      y += 22;
+
+      // Special requests, numbered, with the time each was done
+      if (d.requests && d.requests.length) {
+        room(40);
+        doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(124, 58, 237);
+        doc.text('SPECIAL REQUESTS', M, y);
+        y += 14;
+        doc.setFont('helvetica', 'normal').setFontSize(10);
+        d.requests.forEach(function (r) {
+          room(16);
+          // jsPDF's built-in fonts have no em dash; a plain dash reads the same.
+          var line = requestLine(r).replace(/—/g, '-');
+          if (r.status === 'done') { doc.setTextColor(22, 163, 74); doc.text('v', M, y); doc.setTextColor(21, 18, 31); }
+          else { doc.setTextColor(156, 153, 171); doc.text('-', M, y); line += r.status === 'could_not' ? '  (we ran out of time; we will make it right)' : '  (not marked complete)'; }
+          doc.text(doc.splitTextToSize(line, W - M * 2 - 14), M + 14, y);
+          y += 14 * Math.max(1, doc.splitTextToSize(line, W - M * 2 - 14).length);
+        });
+        y += 8;
+      }
+
+      // Checklist, room by room
+      d.tasks.rooms.forEach(function (r) {
+        room(40);
+        doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(124, 58, 237);
+        doc.text(String(r.room).toUpperCase(), M, y);
+        y += 14;
+        doc.setFont('helvetica', 'normal').setFontSize(10);
+        r.tasks.forEach(function (t) {
+          room(16);
+          if (t.done) {
+            doc.setTextColor(22, 163, 74);
+            doc.text('v', M, y);
+            doc.setTextColor(21, 18, 31);
+            doc.text(String(t.label), M + 14, y);
+          } else {
+            doc.setTextColor(156, 153, 171);
+            doc.text('-', M, y);
+            doc.text(String(t.label) + (t.reason ? '  (not applicable: ' + t.reason + ')' : ''), M + 14, y);
+          }
+          y += 14;
+        });
+        y += 8;
+      });
+
+      // Photos, three across
+      function photoRow(title, list) {
+        var usable = list.filter(function (p) { return imgs[p.url]; });
+        if (!usable.length) return;
+        var gap = 12;
+        var w = (W - M * 2 - gap * 2) / 3;
+        var h = w * 0.75;
+        room(h + 40);
+        doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(124, 58, 237);
+        doc.text(title.toUpperCase(), M, y);
+        y += 12;
+        usable.slice(0, 3).forEach(function (p, i) {
+          var x = M + i * (w + gap);
+          try {
+            doc.addImage(imgs[p.url], 'JPEG', x, y, w, h);
+          } catch (e) { /* a corrupt image must not take the document down */ }
+          if (p.room) {
+            doc.setFont('helvetica', 'normal').setFontSize(8).setTextColor(156, 153, 171);
+            doc.text(String(p.room), x, y + h + 10);
+          }
+        });
+        y += h + 26;
+      }
+      photoRow('Before', d.photos.before);
+      photoRow('After', d.photos.after);
+
+      // Customer Kudos (Jack, 2026-11-14): what they wrote, or where to write it.
+      if (!(d.job && d.job.pm_report)) {
+        room(70);
+        y += 6;
+        doc.setFont('helvetica', 'bold').setFontSize(10).setTextColor(0, 74, 173);
+        doc.text('CUSTOMER KUDOS', M, y);
+        y += 15;
+        doc.setFont('helvetica', d.kudos ? 'bold' : 'normal').setFontSize(11).setTextColor(21, 18, 31);
+        var kLines = doc.splitTextToSize(d.kudos ? '"' + String(d.kudos).replace(/[‘’]/g, "'").replace(/[“”]/g, '"') + '"' : 'Loved something about this clean? Leave Customer Kudos for your team on your report page:', W - M * 2);
+        kLines.forEach(function (l) { room(15); doc.text(l, M, y); y += 15; });
+        if (!d.kudos) { doc.setTextColor(0, 74, 173).setFontSize(9); doc.textWithLink(String(location.href).slice(0, 110), M, y, { url: location.href }); y += 14; }
+        y += 8;
+      }
+
+      // Gift card
+      if (d.referral.made) {
+        room(110);
+        doc.setFillColor(124, 58, 237);
+        doc.roundedRect(M, y, W - M * 2, 96, 12, 12, 'F');
+        doc.setTextColor(255, 255, 255).setFont('helvetica', 'bold').setFontSize(26);
+        doc.text(money(d.referral.made.gift_cents), W / 2, y + 34, { align: 'center' });
+        doc.setFontSize(11).setFont('helvetica', 'normal');
+        doc.text('for ' + d.referral.made.friend_name, W / 2, y + 52, { align: 'center' });
+        doc.setFont('helvetica', 'bold').setFontSize(18);
+        doc.text(d.referral.made.code, W / 2, y + 78, { align: 'center' });
+        y += 112;
+      }
+
+      // Tip, optional (Jack #1770, handwritten "Tip on the PDF Report as an option"): one line with the link to the customer's page,
+      // where they sign in and tip. Never on a property manager's report. No amounts, no pressure.
+      if (!(d.job && d.job.pm_report)) {
+        room(40);
+        doc.setFont('helvetica', 'bold').setFontSize(11).setTextColor(21, 18, 31);
+        doc.text('Want to thank ' + (d.crew.length ? d.crew.join(' and ') : 'the team') + '? A tip is optional.', M, y);
+        y += 14;
+        doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(0, 74, 173);
+        doc.textWithLink('Leave a tip on your page: ' + tipUrl(), M, y, { url: tipUrl() });
+        y += 20;
+      }
+
+      room(24);
+      doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(156, 153, 171);
+      doc.text(String(d.org.name), W / 2, H - 30, { align: 'center' });
+
+      doc.save('clean-report-' + (d.job.scheduled_date || 'report') + '.pdf');
+      btn.disabled = false;
+      btn.textContent = label;
+    });
+  }
+
+  // ---------------------------------------------------------------- bootstrap
+  // ?live=1 -- the progress bar a customer can watch while the team works. Counts only, no photos, no gate.
+  var LIVE = new URLSearchParams(location.search).get('live') === '1';
+  function renderLive(d) {
+    var pct = d.progress.total ? Math.round((d.progress.done / d.progress.total) * 100) : 0;
+    var status = d.job.status === 'completed' ? 'All done!' : d.job.status === 'in_progress' ? 'Your team is working' : d.job.status === 'on_the_way' ? 'Your team is on the way' : 'Scheduled';
+    root.innerHTML = card(
+      '<h1>' + esc(d.job.service_label || 'Your cleaning') + '</h1>' +
+      '<p class="meta">' + esc(status) + '</p>' +
+      '<div class="summary"><span class="big">' + pct + '%</span><span>' + d.progress.done + ' of ' + d.progress.total + ' tasks</span></div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+      (d.rooms && d.rooms.length ? '<h2>Room by room</h2><ul class="feed">' + d.rooms.map(function (r) { return '<li>' + (r.state === 'done' ? '&#10003; ' : r.state === 'in_progress' ? '&#9679; ' : '&#9675; ') + esc(r.room) + ' <span class="meta">' + (r.state === 'done' ? 'done' : r.state === 'in_progress' ? 'in progress' : 'coming up') + '</span></li>'; }).join('') + '</ul>' : '') +
+      (d.activity && d.activity.length ? '<h2>Happening now</h2><ul class="feed">' + d.activity.map(function (a) { return '<li>' + esc(a.text) + ' <span class="meta">' + esc(new Date(a.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) + '</span></li>'; }).join('') + '</ul>' : '') +
+      (d.requests.total ? '<p class="meta">Your special requests: ' + d.requests.done + ' of ' + d.requests.total + ' done</p>' : '') +
+      (d.job.status === 'completed' ? '<p>Your full report is on its way by text.</p>' : '<p class="meta">This page updates by itself.</p>')
+    );
+    document.title = d.org.name + ' — live progress';
+    if (d.job.status !== 'completed') setTimeout(loadLive, 20000);
+  }
+  function loadLive() {
+    return fetch(FN + '/job-report?live=1&t=' + encodeURIComponent(token))
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(renderLive)
+      .catch(expired);
+  }
+
+  function load() {
+    if (LIVE) return loadLive();
+    return fetch(FN + '/job-report?t=' + encodeURIComponent(token))
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (d) { (d.gated ? renderGate : render)(d); })
+      .catch(expired);
+  }
+
+  if (!/^[0-9a-f]{32}$/.test(token)) expired();
+  else load();
+</script>
+</body>
+</html>

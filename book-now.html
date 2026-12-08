@@ -2412,7 +2412,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
 <script>
 (function () {
   var FN = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/customer-portal';
-  var ACCOUNT = 'https://puggy-code.github.io/franchise-os-web/account.html';
+  var ACCOUNT = 'https://www.twohourmaids.com/portal/account.html';
   // Jack 2026-12-01 (Q&A): one box (phone, email or address) + a 4-digit PIN; this device stays signed in a year; "Forgot PIN / first
   // time" falls back to the text code (0891) or the emailed link (0594), then the account page asks them to pick a PIN. Every "no" reads
   // the same, so the page never tells anyone whether something is on file. PIN sign-in is off until customer_pin_login_enabled (2790).
@@ -3754,7 +3754,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
           <li><b>Ammonia</b> Stovetop and range hood only; ask and we skip it</li>
         </ul>
         <p class="bw-menu-small"><b>Never:</b> oil-soap floor cleaners, silicone stainless sprays, acidic or alkaline floor products, perfumes or fragrances.</p>
-        <a class="bw-products-link" href="https://puggy-code.github.io/franchise-os-web/products.html" target="_blank" rel="noopener">See every product and why</a>
+        <a class="bw-products-link" href="https://www.twohourmaids.com/portal/products.html" target="_blank" rel="noopener">See every product and why</a>
       </div>
     </details>
 
@@ -4626,7 +4626,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   // "I'm already a customer. My phone number is ___." -> a text code to the number on file (customer-portal login_code_send; the answer
   // never says whether the phone is a customer, and it is rate-limited) -> "The code we texted is ___." -> their account page opens.
   // Phone and code only, never a lookup by name, email or address. Off until the franchise switches customer_login_enabled on.
-  var ACCOUNT_PAGE = "https://puggy-code.github.io/franchise-os-web/account.html";
+  var ACCOUNT_PAGE = "https://www.twohourmaids.com/portal/account.html";
   var retPhone = "", retSent = false, retNote = "";
   function renderReturning() {
     var box = document.getElementById("bw-ret");

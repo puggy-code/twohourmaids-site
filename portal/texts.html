@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Texts · Two Hour Maids</title>
+<!-- Are texts going out? (Jack 2026-11-26: "No, log only": no test copies on a phone; read them here instead. Web + desktop only.)
+     One read, messaging_health() (2410, managers only): test mode, the approved-texts switch, problems the failure watch sees,
+     last 7 days of texts by status, top errors, and the last 100 texts and emails test mode held back (what would have gone out).
+     Read-only: turning a switch on stays Jack's word. Uses the manager page's sign-in. ?demo=1 shows sample data. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
+  main { max-width: 980px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 18px 0 8px; } .sub { color: #5E6776; font-size: 14px; margin: 0 0 14px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .card { background: #fff; border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(16,21,30,.06); }
+  .k { font-size: 12px; color: #5E6776; margin-bottom: 4px; } .v { font-size: 18px; font-weight: 600; }
+  .notice { background: #fff8db; border: 1px solid #f0d97a; border-radius: 12px; padding: 12px 14px; margin: 12px 0; font-size: 15px; }
+  .ok { background: #e6f4ea; border-color: #b7dfc3; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef0f4; font-size: 14px; vertical-align: top; }
+  th { background: #f0f3f8; font-weight: 600; } td.when { white-space: nowrap; color: #5E6776; } td.body { white-space: pre-wrap; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #eef0f4; color: #5E6776; }
+  .pill.live { background: #e6f4ea; color: #157347; } .note { color: #5E6776; }
+  @media (max-width: 640px) { td.who, th.who { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Texts</h1>
+  <p class="sub">Are texts reaching people? What test mode held back. Read-only: tell Claude which switch to change.</p>
+  <div id="out"><p class="note">Loading…</p></div>
+</main>
+<script>
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var q = new URLSearchParams(location.search);
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function when(t) { if (!t) return "never"; var d = new Date(t); return d.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  function card(k, v) { return "<div class=\"card\"><div class=\"k\">" + esc(k) + "</div><div class=\"v\">" + v + "</div></div>"; }
+  var ACTION = { redirected: "Held (went to test phone)", sent_live: "Went out for real", blocked: "Blocked" };
+  function render(h) {
+    var s = h.sms_7d || {}, html = "";
+    var problems = h.problems || [];
+    if (problems.length) html += problems.map(function (p) { return "<div class=\"notice\"><b>" + esc(p.label) + "</b>" + (p.detail ? "<br><span class=\"note\">" + esc(p.detail) + "</span>" : "") + "</div>"; }).join("");
+    else html += "<div class=\"notice ok\">No texting problems right now.</div>";
+    html += "<div class=\"cards\">" +
+      card("Test mode", h.test_mode ? "On" + (h.test_mode_since ? " since " + esc(new Date(h.test_mode_since).toLocaleDateString([], { month: "short", day: "numeric" })) : "") : "Off") +
+      card("Test phone", h.test_phone_last4 ? "…" + esc(h.test_phone_last4) : "none") +
+      card("Approved texts go out", h.approved_texts_on ? "<span class=\"pill live\">On</span>" : "<span class=\"pill\">Off</span>") +
+      card("Staff texts live", h.staff_live ? "<span class=\"pill live\">On</span>" : "<span class=\"pill\">Off</span>") +
+      card("Texts sent, 7 days", String(s.sent || 0)) +
+      card("Texts failed, 7 days", String(s.failed || 0)) +
+      card("Last text sent", esc(when(h.last_sent_at))) + "</div>";
+    var errs = h.errors_7d || [];
+    if (errs.length) html += "<h2>Why texts failed (7 days)</h2><table><thead><tr><th>Reason</th><th>Count</th></tr></thead><tbody>" +
+      errs.map(function (e) { return "<tr><td>" + esc(e.error) + "</td><td>" + esc(e.count) + "</td></tr>"; }).join("") + "</tbody></table>";
+    var held = h.held || [];
+    html += "<h2>Held back by test mode (last " + held.length + ")</h2>";
+    html += held.length ? "<table><thead><tr><th>When</th><th class=\"who\">For</th><th>What happened</th><th>Message</th></tr></thead><tbody>" +
+      held.map(function (m) {
+        return "<tr><td class=\"when\">" + esc(when(m.at)) + "</td><td class=\"who\">" + esc(m.who || m.to || "?") + "</td><td>" +
+          "<span class=\"pill" + (m.action === "sent_live" ? " live" : "") + "\">" + esc(ACTION[m.action] || m.action) + "</span>" +
+          (m.type === "email" ? " <span class=\"note\">email</span>" : "") + "</td><td class=\"body\">" + esc(m.body) + "</td></tr>";
+      }).join("") + "</tbody></table>" : "<p class=\"note\">Nothing held.</p>";
+    document.getElementById("out").innerHTML = html;
+  }
+  function fail(m) { document.getElementById("out").innerHTML = "<p class=\"note\">" + m + "</p>"; }
+  if (q.get("demo") === "1") {
+    render({ test_mode: true, test_mode_since: "2026-10-13T05:04:48Z", test_phone_last4: "9124", staff_live: false, approved_texts_on: false,
+      problems: [{ label: "Test mode is on and the test phone texted STOP: no text reaches anyone. Texts page.", detail: "Twilio 400 21610: Attempt to send to unsubscribed recipient" }],
+      sms_7d: { failed: 19 }, last_sent_at: "2026-11-19T18:28:01Z", errors_7d: [{ error: "Twilio 400 21610: Attempt to send to unsubscribed recipient", count: 19 }],
+      held: [{ at: "2026-11-26T18:30:00Z", type: "sms", action: "redirected", who: "Annie · customer", to: "+16125550100", body: "Hi Annie, this is Two Hour Maids. Your team is running a little behind." }] });
+  } else if (!window.supabase) { fail("Could not load. Check your connection and reload."); }
+  else {
+    var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (r) {
+      if (!r.data || !r.data.session) return fail('Sign in on the <a href="manager.html">manager page</a> first, then come back.');
+      return sb.rpc("messaging_health").then(function (x) {
+        if (x.error) return fail(/managers only/.test(x.error.message) ? "This page is for managers." : "Could not load: " + esc(x.error.message));
+        render(x.data || {});
+      });
+    });
+  }
+</script>
+</body>
+</html>

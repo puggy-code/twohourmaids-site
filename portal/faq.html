@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Questions about Two Hour Maids</title>
+<meta name="description" content="Plain answers about our crews, our supplies, our prices and how booking works.">
+<!--
+  Customer FAQ (2026-10-21; 20 answers 2026-11-02, WEBSITE-PAGES-2026-11-02.md, the same copy as on the Zing site). Static and mobile
+  first, no scripts, loads in one request. Plain words (fifth grade level) and only claims the company can stand behind (DIFFERENTIATORS.md
+  Appendix A: "insured" and "background checks for every new hire" until workers' comp and checks of current staff are on record).
+  English only (public page). The website (scripts/build-site.cjs) builds its FAQ page and FAQPage data from the <details> below, and
+  fails if a number here no longer matches the code: the $40 half hour (housePrice.ts), the 48 hours and $50 (feeRules.ts), the 2
+  special requests (twoHourRules.ts), every 6th clean (loyalty.ts). Links to the website use its full address, so they also work here.
+-->
+<style>
+  :root { --brand: #0A47A8; --ink: #10151E; --muted: #4B5563; --bg: #F4F5F7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Arial, sans-serif; line-height: 1.55; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 56px; }
+  h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.5px; }
+  .lead { color: var(--muted); font-size: 17px; margin: 0 0 18px; }
+  details { background: #fff; border-radius: 16px; padding: 4px 18px; margin: 0 0 10px; }
+  summary { cursor: pointer; font-weight: 700; font-size: 17px; padding: 14px 0; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; float: right; color: var(--brand); font-size: 22px; }
+  details[open] summary::after { content: "\2013"; }
+  details p { margin: 0 0 14px; color: var(--muted); font-size: 16px; }
+  .cta { display: block; text-align: center; background: var(--brand); color: #fff; text-decoration: none; font-weight: 800; border-radius: 999px; padding: 16px; margin-top: 22px; font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Questions? Here are the answers.</h1>
+  <p class="lead">We send a team of two to clean your home, when it works for you. Here is what people ask us most.</p>
+
+  <details open><summary>Who comes to my home?</summary>
+    <p>A team of two of our own employees, trained by us. Every new hire gets a background check, and we are insured.</p></details>
+
+  <details><summary>What do you use to clean and sanitize?</summary>
+    <p>Each team brings its own kit, with fresh rags, gloves and masks for every home. We use:</p>
+    <ul><li>Clorox Free &amp; Clear disinfectant</li><li>70% isopropyl alcohol</li><li>A neutral pH floor cleaner, safe on all floors</li><li>Bar Keepers Friend, for spot cleaning and polishing</li><li>Dawn dish soap</li><li>Our own vacuum, broom, mop and all supplies</li></ul></details>
+
+  <details><summary>Are all of your cleans two-hour cleans?</summary>
+    <p>No. The <strong>Two Hour Clean</strong> is 2 people for 2 hours. They do the kitchen, 2 to 3 baths and floors, then dust the bedrooms.</p>
+    <p>The <strong>Checklist Clean</strong> is not timed. We set it by the number of rooms in your home.</p>
+    <p><strong>Four Hour Home Detailing</strong> is four hours.</p></details>
+
+  <details><summary>Can I add extras to a Two Hour Clean?</summary>
+    <p>No extras. Tell us the one or two things that matter most, and the team starts there. For more, pick the Checklist Clean.</p></details>
+
+
+  <details><summary>Is there anything you don't do?</summary>
+    <p>Yes. On our regular cleans, we don't:</p>
+    <ul><li>Dust TVs or costly electronics</li><li>Dust knickknacks</li><li>Wash dishes</li><li>Wash or fold clothes. Clothes on the floor get bagged, hotel style.</li><li>Clean inside appliances, like fridges, dishwashers, washers or the garbage disposal</li><li>Move heavy appliances to clean behind or under them</li><li>Clean cabinets, radiators, air vents, range hoods or skylights</li><li>Clean walls, doors or painted surfaces</li><li>Clean fine jewelry, antiques or china cabinets</li><li>Clean mold, smoke stains, biohazards or very heavy mess</li><li>Clean grills, garbage bins, siding, sidewalks or garages</li><li>Take out old stains</li><li>Do move-out cleans for homes. Property managers can book turnover cleans.</li></ul>
+    <p>On Four Hour Home Detailing, you can ask for fridges, cabinets and knickknacks. Carpet, air duct, car and window cleaning come back in the spring.</p></details>
+
+  <details><summary>How much does it cost?</summary>
+    <p>The <strong>Two Hour Clean</strong> starts at $189 plus tax on a repeat plan, or $222 one time.</p>
+    <p>The <strong>Checklist Clean</strong> starts at $222. The price depends on your home size.</p>
+    <p><strong>Four Hour Home Detailing</strong> is $378. You tell us what is important to you. We start with those things, then clean your home for four hours.</p>
+    <p>You see your price, with taxes and fees, before you book.</p></details>
+
+  <details><summary>Do I have to sign up for a plan?</summary>
+    <p>No. Book once, or as often as you like. Repeat cleans cost a little less, and you can stop any time.</p></details>
+
+  <details><summary>When can you come?</summary>
+    <p>Our start times are:</p>
+    <ul><li><strong>9:00 AM</strong></li><li><strong>12:00 PM</strong></li><li><strong>2:40 PM</strong></li></ul>
+    <p>Each start time has a 40-minute arrival window, 20 minutes either way. We offer same-day cleans when a team is free.</p></details>
+
+  <details><summary>What happens on my first Checklist Clean?</summary>
+    <p>Your first Checklist Clean is a Catch-Up Clean. We go through every room in the house. We are not held to two hours. We try to do a full house clean with our standard checklist.</p></details>
+
+  <details><summary>What are Catch-Up Cleans?</summary>
+    <p>Your first two visits are Catch-Up Cleans. So is any clean after six weeks without one from us.</p>
+    <p>On a Catch-Up Clean, we don't promise to reach every room. We don't promise it will look perfect.</p>
+    <p>Re-cleans and refunds are for repeat customers. We book every clean before we see your home. If we haven't seen it in six weeks, it likely needs a Catch-Up Clean.</p></details>
+
+
+  <details><summary>Do I need to be home?</summary>
+    <p>No. Leave us a key or a door code. Only the team on your job gets it.</p></details>
+
+  <details><summary>What about my pets?</summary>
+    <p>Please have them in a crate or a closed room while the team cleans.</p></details>
+
+  <details><summary>What if I need to cancel or reschedule?</summary>
+    <p>Cancel, skip or reschedule more than 48 hours ahead for free. Inside 48 hours, the fee is $50. Moving a clean within the same week is free, and so is moving a new customer's first clean once. We also waive it for an illness once a year, one late skip a year, and loyal customers. If the team cannot get in within 30 minutes, after 2 texts and a call, the visit is a lockout. A fee of 30% of the visit may apply. We waive it for a real emergency.</p></details>
+
+  <details><summary>Is my home safe with you?</summary>
+    <p>Yes. We are insured, and every new hire gets a background check. Need proof of insurance? Just ask.</p></details>
+
+  <details><summary>What if I am not happy?</summary>
+    <p>Not happy? Tell us within 24 hours and we&#39;ll make it right. On a Checklist Clean, a room on your checklist may not be right. Then we can come back to fix it, or refund that part. The Two Hour Clean is a set two-hour service with no re-cleans or refunds. On Four Hour Home Detailing, tell us within 48 hours and we will review it.</p></details>
+
+  <details><summary>Do I need to tip?</summary>
+    <p>Tips are optional and go 100% to your team. We pay the card fee.</p></details>
+
+  <details><summary>How does Buy six, gift one work?</summary>
+    <p>Every 6th clean earns a free clean to give a friend, automatically, forever.</p></details>
+
+  <details><summary>Where do you work?</summary>
+    <p>Everywhere within 30 minutes of downtown Minneapolis. Type your ZIP code on the booking page to see open times.</p></details>
+
+  <details><summary>Do you clean offices and other businesses?</summary>
+    <p>Yes. Facilities by Two Hour Maids cleans offices, stores, gyms, schools, churches and more. Start with a free walkthrough: see <a href="https://www.twohourmaids.com/facilities">Facilities by Two Hour Maids</a>.</p></details>
+
+  <details><summary>I manage rental properties. Can you help?</summary>
+    <p>Yes. Book unit turnovers by text and track them in a private portal. See <a href="https://www.twohourmaids.com/property-managers">Property Manager Portal</a>.</p></details>
+
+  <a class="cta" href="booking-widget.html">Book now</a>
+</div>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Who comes to my home?","acceptedAnswer":{"@type":"Answer","text":"A team of two of our own employees, trained by us. Every new hire gets a background check, and we are insured."}},
+{"@type":"Question","name":"What do you use to clean and sanitize?","acceptedAnswer":{"@type":"Answer","text":"Each team brings its own kit, with fresh rags, gloves and masks for every home. We use: Clorox Free & Clear disinfectant. 70% isopropyl alcohol. A neutral pH floor cleaner, safe on all floors. Bar Keepers Friend, for spot cleaning and polishing. Dawn dish soap. Our own vacuum, broom, mop and all supplies."}},
+{"@type":"Question","name":"Are all of your cleans two-hour cleans?","acceptedAnswer":{"@type":"Answer","text":"No. The Two Hour Clean is 2 people for 2 hours. They do the kitchen, 2 to 3 baths and floors, then dust the bedrooms. The Checklist Clean is not timed. We set it by the number of rooms in your home. Four Hour Home Detailing is four hours."}},
+{"@type":"Question","name":"Can I add extras to a Two Hour Clean?","acceptedAnswer":{"@type":"Answer","text":"No extras. Tell us the one or two things that matter most, and the team starts there. For more, pick the Checklist Clean."}},
+{"@type":"Question","name":"Is there anything you don't do?","acceptedAnswer":{"@type":"Answer","text":"Yes. On our regular cleans, we don't: Dust TVs or costly electronics. Dust knickknacks. Wash dishes. Wash or fold clothes. Clothes on the floor get bagged, hotel style. Clean inside appliances, like fridges, dishwashers, washers or the garbage disposal. Move heavy appliances to clean behind or under them. Clean cabinets, radiators, air vents, range hoods or skylights. Clean walls, doors or painted surfaces. Clean fine jewelry, antiques or china cabinets. Clean mold, smoke stains, biohazards or very heavy mess. Clean grills, garbage bins, siding, sidewalks or garages. Take out old stains. Do move-out cleans for homes. Property managers can book turnover cleans. On Four Hour Home Detailing, you can ask for fridges, cabinets and knickknacks. Carpet, air duct, car and window cleaning come back in the spring."}},
+{"@type":"Question","name":"How much does it cost?","acceptedAnswer":{"@type":"Answer","text":"The Two Hour Clean starts at $189 plus tax on a repeat plan, or $222 one time. The Checklist Clean starts at $222. The price depends on your home size. Four Hour Home Detailing is $378. You tell us what is important to you. We start with those things, then clean your home for four hours. You see your price, with taxes and fees, before you book."}},
+{"@type":"Question","name":"Do I have to sign up for a plan?","acceptedAnswer":{"@type":"Answer","text":"No. Book once, or as often as you like. Repeat cleans cost a little less, and you can stop any time."}},
+{"@type":"Question","name":"When can you come?","acceptedAnswer":{"@type":"Answer","text":"Our start times are: 9:00 AM. 12:00 PM. 2:40 PM. Each start time has a 40-minute arrival window, 20 minutes either way. We offer same-day cleans when a team is free."}},
+{"@type":"Question","name":"What happens on my first Checklist Clean?","acceptedAnswer":{"@type":"Answer","text":"Your first Checklist Clean is a Catch-Up Clean. We go through every room in the house. We are not held to two hours. We try to do a full house clean with our standard checklist."}},
+{"@type":"Question","name":"What are Catch-Up Cleans?","acceptedAnswer":{"@type":"Answer","text":"Your first two visits are Catch-Up Cleans. So is any clean after six weeks without one from us. On a Catch-Up Clean, we don't promise to reach every room. We don't promise it will look perfect. Re-cleans and refunds are for repeat customers. We book every clean before we see your home. If we haven't seen it in six weeks, it likely needs a Catch-Up Clean."}},
+{"@type":"Question","name":"Do I need to be home?","acceptedAnswer":{"@type":"Answer","text":"No. Leave us a key or a door code. Only the team on your job gets it."}},
+{"@type":"Question","name":"What about my pets?","acceptedAnswer":{"@type":"Answer","text":"Please have them in a crate or a closed room while the team cleans."}},
+{"@type":"Question","name":"What if I need to cancel or reschedule?","acceptedAnswer":{"@type":"Answer","text":"Cancel, skip or reschedule more than 48 hours ahead for free. Inside 48 hours, the fee is $50. Moving a clean within the same week is free, and so is moving a new customer's first clean once. We also waive it for an illness once a year, one late skip a year, and loyal customers. If the team cannot get in within 30 minutes, after 2 texts and a call, the visit is a lockout. A fee of 30% of the visit may apply. We waive it for a real emergency."}},
+{"@type":"Question","name":"Is my home safe with you?","acceptedAnswer":{"@type":"Answer","text":"Yes. We are insured, and every new hire gets a background check. Need proof of insurance? Just ask."}},
+{"@type":"Question","name":"What if I am not happy?","acceptedAnswer":{"@type":"Answer","text":"Not happy? Tell us within 24 hours and we'll make it right. On a Checklist Clean, a room on your checklist may not be right. Then we can come back to fix it, or refund that part. The Two Hour Clean is a set two-hour service with no re-cleans or refunds. On Four Hour Home Detailing, tell us within 48 hours and we will review it."}},
+{"@type":"Question","name":"Do I need to tip?","acceptedAnswer":{"@type":"Answer","text":"Tips are optional and go 100% to your team. We pay the card fee."}},
+{"@type":"Question","name":"How does Buy six, gift one work?","acceptedAnswer":{"@type":"Answer","text":"Every 6th clean earns a free clean to give a friend, automatically, forever."}},
+{"@type":"Question","name":"Where do you work?","acceptedAnswer":{"@type":"Answer","text":"Everywhere within 30 minutes of downtown Minneapolis. Type your ZIP code on the booking page to see open times."}},
+{"@type":"Question","name":"Do you clean offices and other businesses?","acceptedAnswer":{"@type":"Answer","text":"Yes. Facilities by Two Hour Maids cleans offices, stores, gyms, schools, churches and more. Start with a free walkthrough: see Facilities by Two Hour Maids."}},
+{"@type":"Question","name":"I manage rental properties. Can you help?","acceptedAnswer":{"@type":"Answer","text":"Yes. Book unit turnovers by text and track them in a private portal. See Property Manager Portal."}}
+]}
+</script>
+<!-- Meta Pixel: consent-aware, off until the pixel ID is set in pixel.js (PAID-ADS.md) -->
+<script src="pixel.js" defer></script>
+</body>
+</html>

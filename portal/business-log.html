@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Business log · Two Hour Maids</title>
+<!-- D17 (Jack-approved queue, 2026-11-27): the screen for the central business log (migration 0999). Agents write to it; this page
+     lets a person read it. Manager web page (Jack 2026-11-26: web + desktop, not the phone app). Read only: one call to
+     business_log_feed() (security invoker, so RLS applies: owner sees all, a manager sees everything not hq_only). Nothing is sent.
+     Layout follows design-previews/business-log.html (day headers, kind chips, "Needs a person" flag). The group() block below is a
+     copy of groupBusinessLogByDay in src/lib/businessLog.ts; jest (businessLogPage.test.ts) checks the two agree.
+     Uses the manager page's sign-in (same saved session). ?demo=1 shows sample lines. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: #5E6776; font-size: 14px; margin: 0 0 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip { border: 1px solid #d5dde9; background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 13px; cursor: pointer; font: inherit; font-size: 13px; }
+  .chip.on { background: #0A47A8; border-color: #0A47A8; color: #fff; }
+  .day { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #5E6776; margin: 16px 0 6px; }
+  .card { background: #fff; border: 1px solid #e3e7ee; border-radius: 12px; padding: 2px 14px; }
+  .line { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid #eef1f5; font-size: 15px; line-height: 1.4; }
+  .line:first-child { border-top: 0; }
+  .time { color: #5E6776; font-size: 13px; padding-top: 2px; }
+  .kind { font-size: 11px; font-weight: 700; color: #0A47A8; text-transform: uppercase; letter-spacing: .04em; }
+  .src { color: #5E6776; font-size: 12px; margin-left: 6px; }
+  .flag { display: inline-block; font-size: 11px; font-weight: 700; color: #8A5A00; background: #FFF4DC; border-radius: 6px; padding: 0 6px; margin-left: 6px; }
+  .note { color: #5E6776; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Business log</h1>
+  <p class="sub">Everything that came in and every action Emily or an agent took, newest first. Read only: nothing is sent from this page.</p>
+  <div class="chips" id="chips"></div>
+  <div id="out"><div class="card"><p class="note">Loading…</p></div></div>
+  <p class="note"><button class="chip" id="more" hidden>Show the last 7 days</button></p>
+</main>
+<script>
+  // ---- group: keep in step with groupBusinessLogByDay in src/lib/businessLog.ts (jest checks) ----
+  function group(lines) {
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i], day = l.day || String(l.at || "").slice(0, 10), g = out.length ? out[out.length - 1] : null;
+      if (!g || g.day !== day) { g = { day: day, lines: [], needsPerson: 0 }; out.push(g); }
+      g.lines.push(l);
+      if (l.needs_person) g.needsPerson += 1;
+    }
+    return out;
+  }
+  // ---- end group ----
+
+  var LABELS = { lead: "Lead", text: "Text", missed_call: "Missed call", booking: "Booking", review: "Review", payment: "Payment",
+    deposit: "Deposit", emily_reply: "Emily", handback: "Needs a person", agent_action: "Agent", note: "Note" };
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var all = [], kind = "", days = 1;
+
+  function dayLabel(d) {
+    var t = new Date(d + "T12:00:00");
+    return isNaN(t) ? d : t.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+  }
+  function timeLabel(at) { var t = new Date(at); return isNaN(t) ? "" : t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+
+  function chips() {
+    var box = $("chips"); box.innerHTML = "";
+    [["", "All"]].concat(Object.keys(LABELS).map(function (k) { return [k, LABELS[k]]; })).forEach(function (c) {
+      var b = el("button", "chip" + (kind === c[0] ? " on" : ""), c[1]);
+      b.type = "button"; b.onclick = function () { kind = c[0]; chips(); show(); };
+      box.appendChild(b);
+    });
+  }
+  function show() {
+    var out = $("out"); out.innerHTML = "";
+    var lines = kind ? all.filter(function (l) { return l.kind === kind; }) : all;
+    if (!lines.length) { var c = el("div", "card"); c.appendChild(el("p", "note", "Nothing here for the last " + (days === 1 ? "day" : days + " days") + ".")); out.appendChild(c); return; }
+    group(lines).forEach(function (g) {
+      out.appendChild(el("div", "day", dayLabel(g.day) + (g.needsPerson ? " · " + g.needsPerson + " need a person" : "")));
+      var card = el("div", "card");
+      g.lines.forEach(function (l) {
+        var row = el("div", "line"), body = el("div");
+        row.appendChild(el("div", "time", timeLabel(l.at)));
+        var head = el("div"); head.appendChild(el("span", "kind", LABELS[l.kind] || l.kind));
+        if (l.source) head.appendChild(el("span", "src", l.source));
+        if (l.needs_person && l.kind !== "handback") head.appendChild(el("span", "flag", "Needs a person"));
+        body.appendChild(head); body.appendChild(el("div", "", l.summary || ""));
+        row.appendChild(body); card.appendChild(row);
+      });
+      out.appendChild(card);
+    });
+  }
+  function fail(html) { $("out").innerHTML = '<div class="card"><p class="note">' + html + "</p></div>"; }
+
+  var q = new URLSearchParams(location.search);
+  chips();
+  if (q.get("demo") === "1") {
+    var now = Date.now(), d0 = new Date(now).toISOString().slice(0, 10), d1 = new Date(now - 86400000).toISOString().slice(0, 10);
+    all = [
+      { id: "1", at: new Date(now - 600000).toISOString(), day: d0, kind: "lead", source: "Website", summary: "New lead: 2 bed 1 bath, Edina, asked about every two weeks.", needs_person: false },
+      { id: "2", at: new Date(now - 1800000).toISOString(), day: d0, kind: "emily_reply", source: "Emily", summary: "Replied with the price and three open times.", needs_person: false },
+      { id: "3", at: new Date(now - 3600000).toISOString(), day: d0, kind: "handback", source: "Emily", summary: "Customer asked about a refund for last visit.", needs_person: true },
+      { id: "4", at: new Date(now - 90000000).toISOString(), day: d1, kind: "missed_call", source: "Main line", summary: "Missed call, texted back.", needs_person: false },
+    ];
+    show();
+  } else if (!window.supabase) { fail("Could not load. Check your connection and reload."); }
+  else {
+    var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    var load = function () {
+      var since = new Date(Date.now() - days * 86400000).toISOString();
+      return sb.rpc("business_log_feed", { p_since: since, p_kinds: null, p_limit: 1000 }).then(function (r) {
+        if (r.error) return fail("Could not load: " + String(r.error.message).replace(/[<>&]/g, ""));
+        all = r.data || []; show();
+        $("more").hidden = days !== 1;
+      });
+    };
+    $("more").onclick = function () { days = 7; load(); };
+    sb.auth.getSession().then(function (s) {
+      if (!s.data || !s.data.session) return fail('Sign in on the <a href="manager.html">manager page</a> first, then come back.');
+      return load();
+    });
+  }
+</script>
+</body>
+</html>

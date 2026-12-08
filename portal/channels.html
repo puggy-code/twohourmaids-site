@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Channel Control · Two Hour Maids</title>
+<!--
+  CHANNEL CONTROL (Jack 2026-11-19): the unified marketing + hiring dashboard. One switchboard for every marketing and hiring channel,
+  shared by Franchise OS, the Two Hour Maids app, Puggy OS (the Mac) and the websites (migrations 1560-1562).
+    Marketing / Hiring   every channel by category: an on/off switch, a level slider (0-100) and a weekly budget dial, with its KPIs
+    Outreach             the lead sequence, email days and holds, pilot + launch, this week's plan, the outreach switches (from the Mac)
+    Emily texts          (owner only, 2026-11-25) Emily's text sequences: reorder, edit words/timing/reply rules, versions. Sends OFF.
+    Emily                the phone + text agent: line, what she answers, her auto-replies, last 7 days. "Calls people: Off" is shown,
+                         never a control (Jack 2026-11-19: Emily answers, she does not call people)
+    Ideas                ideas, workflows, agents, specs and plans from the last 7 weeks, by category (the Mac syncs them nightly)
+    Review Hub           the ranked open asks; the hub itself stays the ONE Review Hub (claude.ai), this tab links to it
+    Go-live              (2780, 2026-12-01) go-live sequences in order: flips with undo, gates, checks, holds; copy one per acquisition
+    Log                  every switch / slider / dial move (append-only)
+  Jack's picks (2026-11-19): a slider sets a level and the dial a weekly budget; anything that spends money or texts/calls a person
+  still goes to his Approve inbox. Switches change only through set_channel (owner only, logged). Managers see it read-only.
+  Everything goes through RLS with the publishable anon key. No service_role key, ever.
+  ?demo=1 runs on fake data in this browser only (nothing is saved). ?demo=1&role=manager shows the read-only view.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  /* Executive command-center look (2026-11-21): summary strip first, one decision area (the budget mixer), drill-down below.
+     Brand blue #004AAD + yellow #FFED00. Neutral, never red: up = blue, down = grey. */
+  :root {
+    --bg: #F4F6FA; --panel: #FFFFFF; --panel-2: #F7F9FC; --ink: #0A1628; --ink-2: #3A475C; --muted: #6E7A8F; --line: #E4E9F1; --line-2: #EEF2F7;
+    --blue: #004AAD; --blue-2: #2563EB; --blue-soft: #EAF1FF; --green: #0E8A5F; --green-soft: #E5F5EE; --yellow: #FFED00; --amber-soft: #FFF7D1;
+    --off: #CBD3E0; --navy: #071A3A; --navy-2: #0C2552;
+    --shadow: 0 1px 2px rgba(10,22,40,.05), 0 10px 30px -18px rgba(10,22,40,.25);
+    --r: 16px; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #070D19; --panel: #0E1728; --panel-2: #121D32; --ink: #EAF0FA; --ink-2: #B8C3D6; --muted: #8592A8; --line: #1E2A41; --line-2: #18233A;
+    --blue: #5B8CFF; --blue-2: #7FA6FF; --blue-soft: #15264A; --green: #3CCB8E; --green-soft: #10291F; --amber-soft: #2A2410; --off: #34405A;
+    --navy: #050B17; --navy-2: #0B1B3D; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 30px -18px rgba(0,0,0,.7); color-scheme: dark; } }
+  :root[data-theme="dark"] {
+    --bg: #070D19; --panel: #0E1728; --panel-2: #121D32; --ink: #EAF0FA; --ink-2: #B8C3D6; --muted: #8592A8; --line: #1E2A41; --line-2: #18233A;
+    --blue: #5B8CFF; --blue-2: #7FA6FF; --blue-soft: #15264A; --green: #3CCB8E; --green-soft: #10291F; --amber-soft: #2A2410; --off: #34405A;
+    --navy: #050B17; --navy-2: #0B1B3D; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 30px -18px rgba(0,0,0,.7); color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased;
+    font-feature-settings: "tnum" 1, "cv11" 1; font-size: 14.5px; line-height: 1.45; }
+  .num, .tile b, .big b, h1, .mix-total b { font-family: "Inter Tight", "Inter", sans-serif; letter-spacing: -.02em; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--blue-2); }
+  [hidden] { display: none !important; }
+
+  /* masthead */
+  .mast { background: radial-gradient(1200px 300px at 85% -40%, rgba(37,99,235,.55), transparent 60%), linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
+    color: #fff; padding: 18px 0 64px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+  .top { display: flex; align-items: center; gap: 14px; }
+  .logo { width: 34px; height: 34px; border-radius: 10px; background: var(--yellow); color: #071A3A; display: grid; place-items: center; font-weight: 800; font-size: 13px; letter-spacing: -.5px; flex: none; }
+  .brand { font-weight: 600; font-size: 13px; letter-spacing: .08em; opacity: .75; }
+  .brand h1 { margin: 1px 0 0; font-size: 21px; font-weight: 700; letter-spacing: -.02em; opacity: 1; color: #fff; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; background: rgba(255,255,255,.1); border-radius: 999px; padding: 4px 10px; margin-left: 6px; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 0 3px rgba(74,222,128,.25); }
+  .who { margin-left: auto; text-align: right; font-size: 13px; opacity: .85; display: flex; align-items: center; gap: 10px; }
+  .who button { border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); color: #fff; border-radius: 10px; padding: 6px 12px; font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 22px; }
+  .tile { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.11); border-radius: 14px; padding: 14px 14px 12px; backdrop-filter: blur(6px); min-width: 0; }
+  .tile span { font-size: 12px; opacity: .72; display: block; }
+  .tile b { display: block; font-size: 27px; font-weight: 600; margin: 4px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile small { font-size: 12px; opacity: .78; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .up { color: #7FB2FF; } .flat { opacity: .8; }
+  .spark { display: block; margin-top: 6px; width: 100%; height: 26px; }
+  .spark path.l { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tile .spark path.l { stroke: #7FB2FF; } .tile .spark path.a { fill: rgba(127,178,255,.16); }
+  .card .spark path.l { stroke: var(--blue); } .card .spark path.a { fill: color-mix(in srgb, var(--blue) 12%, transparent); }
+  .ch-trend { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--muted); }
+  .ch-trend .spark { width: 140px; height: 22px; margin: 0; flex: none; }
+  .plan { font-size: 12.5px; color: var(--muted); margin: -6px 0 12px; }
+  @media (max-width: 1100px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); gap: 8px; } .tile b { font-size: 22px; } .tile small { white-space: normal; } .who .nm { display: none; } }
+
+  .body { margin-top: -44px; padding-bottom: 80px; }
+  .tabs { display: flex; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 4px; box-shadow: var(--shadow);
+    overflow-x: auto; scrollbar-width: none; margin-bottom: 16px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 1 0 auto; border: 0; background: none; border-radius: 10px; min-height: 40px; padding: 0 14px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+  .tab.is-on { background: var(--blue); color: #fff; }
+  .ch-prof { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-2); margin-top: 6px; }
+  .ch-prof .ch-st { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 700; margin-right: 6px; background: #eef0f4; color: #3c4350; }
+  .ch-prof .st-live { background: #e6f4ea; color: #157347; } .ch-prof .st-idea { background: #FFED00; color: #10151E; } .ch-prof .st-partly_built { background: #fde9dc; color: #a2470d; }
+  .ch-dialm { margin-top: 2px; }
+  .ch-spend b { font-weight: 650; } .ch-over { color: #a2470d; background: var(--amber-soft); border-radius: 6px; padding: 0 4px; }
+  .tab .n { font-weight: 500; opacity: .7; margin-left: 5px; font-size: 12px; }
+
+  /* overview grid */
+  .ov { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .c8 { grid-column: span 8; } .c4 { grid-column: span 4; } .c6 { grid-column: span 6; } .c12 { grid-column: span 12; }
+  @media (max-width: 980px) { .c8, .c4, .c6 { grid-column: span 12; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); min-width: 0; }
+  .pad { padding: 18px 20px; }
+  .card h3 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+  .hd { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .hd .sub { color: var(--muted); font-size: 12.5px; }
+  .hd .r { margin-left: auto; }
+
+  /* budget mixer */
+  .mix-total { display: flex; align-items: flex-end; gap: 22px; flex-wrap: wrap; margin-bottom: 14px; }
+  .mix-total div span { display: block; font-size: 12px; color: var(--muted); }
+  .mix-total b { font-size: 30px; font-weight: 650; }
+  .mix-total em { font-style: normal; font-size: 13px; color: var(--muted); margin-left: 4px; }
+  .stack { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--line-2); margin-bottom: 8px; }
+  .stack i { display: block; height: 100%; transition: flex-basis .25s ease; min-width: 2px; }
+  .stack i + i { box-shadow: inset 2px 0 0 var(--panel); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin-bottom: 12px; }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; background: var(--c); margin-right: 6px; vertical-align: -1px; }
+  .mrow { display: grid; grid-template-columns: 44px minmax(120px, 1.1fr) minmax(140px, 2fr) 92px 46px; gap: 12px; align-items: center; padding: 10px 2px; border-top: 1px solid var(--line-2); }
+  .mrow .nm { font-weight: 600; font-size: 14px; line-height: 1.25; }
+  .mrow .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .mrow .amt { text-align: right; font-weight: 600; }
+  .mrow .amt input { width: 84px; text-align: right; border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px; padding: 5px 7px; font-weight: 600; }
+  .mrow .pct { text-align: right; color: var(--muted); font-size: 12.5px; }
+  .mrow .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 6px; background: var(--c); }
+  @media (max-width: 640px) { .mrow { grid-template-columns: 44px 1fr 92px; grid-template-areas: "sw nm amt" "sl sl sl"; row-gap: 4px; } .mrow .sw { grid-area: sw; } .mrow .nm { grid-area: nm; } .mrow .amt { grid-area: amt; } .mrow .sl { grid-area: sl; } .mrow .pct { display: none; } }
+  .addrow { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  .addrow select { flex: 1 1 220px; min-width: 0; max-width: 100%; min-height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 0 10px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; border-radius: 999px; padding: 4px 10px; background: var(--panel-2); color: var(--ink-2); border: 1px solid var(--line); }
+  .pill.ok { background: var(--green-soft); color: var(--green); border-color: transparent; }
+
+  /* charts */
+  .bars { display: grid; gap: 9px; }
+  .brow { display: grid; grid-template-columns: minmax(100px, 180px) 1fr 112px; gap: 12px; align-items: center; font-size: 13px; }
+  .brow .lb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+  .brow .tr { height: 22px; background: var(--line-2); border-radius: 6px; position: relative; overflow: hidden; }
+  .brow .tr i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--blue), var(--blue-2)); border-radius: 6px; }
+  .brow .tr u { position: absolute; inset: 0 auto 0 0; background: var(--yellow); border-radius: 6px; opacity: .95; text-decoration: none; }
+  .brow .v { text-align: right; font-weight: 600; }
+  .brow .v small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .donut { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .donut svg { flex: none; }
+  .dl { display: grid; gap: 7px; font-size: 13px; flex: 1 1 140px; }
+  .dl div { display: flex; gap: 8px; align-items: center; }
+  .dl div b { margin-left: auto; font-weight: 600; }
+  .dl i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .cov { display: grid; gap: 10px; }
+  .cov div { font-size: 13px; }
+  .cov .t { display: flex; justify-content: space-between; color: var(--ink-2); margin-bottom: 4px; }
+  .cov .t b { color: var(--ink); }
+  .cov .g { display: flex; gap: 3px; }
+  .cov .g i { flex: 1; height: 8px; border-radius: 3px; background: var(--line); }
+  .cov .g i.on { background: var(--blue); }
+  .moves div { padding: 9px 0; border-top: 1px solid var(--line-2); font-size: 13px; display: flex; gap: 10px; }
+  .moves div:first-child { border-top: 0; }
+  .moves .w { margin-left: auto; color: var(--muted); white-space: nowrap; font-size: 12px; }
+  .callout { background: var(--amber-soft); border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--ink-2); }
+
+  /* channel lists */
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .search { flex: 1 1 220px; min-height: 40px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; background: var(--panel); }
+  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 13px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); text-decoration: none; }
+  .chip.is-on { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+  .note { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+  h2.cat { font-size: 13px; font-weight: 650; text-transform: none; margin: 22px 2px 10px; color: var(--ink-2); display: flex; align-items: baseline; gap: 8px; }
+  h2.cat span { font-weight: 500; color: var(--muted); font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+  @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+  .ch { padding: 16px; display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; transition: border-color .2s, box-shadow .2s; position: relative; }
+  .ch.is-on { border-color: color-mix(in srgb, var(--blue) 35%, var(--line)); }
+  .ch.is-on::before { content: ""; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0; background: var(--blue); }
+  .ch-name { font-weight: 650; font-size: 15px; line-height: 1.25; }
+  .ch-blurb { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .ch-agent { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .ch-ctl { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 96px; gap: 12px; align-items: center; }
+  .ch-kpi { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+  .k { background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 8px; padding: 3px 8px; font-size: 12px; color: var(--ink-2); }
+  .k b { color: var(--ink); }
+  .saved { font-size: 12px; color: var(--green); min-height: 16px; grid-column: 1 / -1; margin-top: -6px; }
+
+  /* switch */
+  .sw { width: 44px; height: 26px; border-radius: 999px; border: 0; background: var(--off); position: relative; transition: background .2s; flex: none; padding: 0; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 3px rgba(10,22,40,.3); transition: transform .2s; }
+  .sw[aria-checked="true"] { background: var(--blue); }
+  .sw[aria-checked="true"]::after { transform: translateX(18px); }
+  .sw:disabled { cursor: default; opacity: .6; }
+  .sw:focus-visible, .dial:focus-visible, input[type=range]:focus-visible { outline: 3px solid color-mix(in srgb, var(--blue) 45%, transparent); outline-offset: 2px; }
+
+  /* sliders */
+  .lv label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .lv label b { color: var(--ink); font-size: 13px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; margin: 0; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--blue) var(--p, 0%), var(--line) var(--p, 0%)); }
+  input[type=range]::-moz-range-track { height: 6px; border-radius: 999px; background: var(--line); }
+  input[type=range]::-moz-range-progress { height: 6px; border-radius: 999px; background: var(--blue); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; margin-top: -8px;
+    border: 2px solid var(--blue); box-shadow: 0 2px 6px rgba(10,22,40,.25); }
+  input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--blue); }
+  input[type=range]:disabled { opacity: .6; }
+  .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding: 0 2px; }
+
+  /* dial */
+  .dial { width: 96px; height: 96px; touch-action: none; border-radius: 50%; position: relative; user-select: none; -webkit-user-select: none; }
+  .dial svg { display: block; }
+  .dial .v { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+  .dial .v b { font-size: 15px; font-family: "Inter Tight", sans-serif; }
+  .dial .v span { font-size: 10px; color: var(--muted); }
+  .dial[aria-disabled="true"] { opacity: .6; }
+
+  /* panels */
+  .stackp > .card { margin-bottom: 12px; }
+  .seq { display: flex; flex-wrap: wrap; gap: 6px; }
+  .step { background: var(--blue-soft); color: var(--blue); border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
+  .step i { font-style: normal; font-weight: 500; color: var(--ink-2); margin-left: 4px; }
+  .rows { display: grid; grid-template-columns: 180px 1fr; gap: 7px 12px; font-size: 14px; }
+  .rows dt { color: var(--muted); }
+  .rows dd { margin: 0; }
+  @media (max-width: 520px) { .rows { grid-template-columns: 1fr; } .rows dd { margin-bottom: 6px; } }
+  .state { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 600; background: var(--panel-2); color: var(--ink-2); border: 1px solid var(--line); }
+  .state.on { background: var(--green-soft); color: var(--green); border-color: transparent; }
+  pre.plan { white-space: pre-wrap; font: inherit; font-size: 14px; background: var(--panel-2); border-radius: 12px; padding: 10px 12px; margin: 8px 0 0; }
+  .big { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .big div { background: var(--panel-2); border-radius: 12px; padding: 12px; text-align: center; }
+  .big b { display: block; font-size: 24px; font-weight: 600; }
+  .big span { font-size: 12px; color: var(--muted); }
+  details.grp { margin-bottom: 8px; }
+  details.grp > summary { list-style: none; cursor: pointer; padding: 13px 16px; display: flex; gap: 8px; align-items: center; font-weight: 600; }
+  details.grp > summary::-webkit-details-marker { display: none; }
+  details.grp > summary .c { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 13px; }
+  .items { border-top: 1px solid var(--line); }
+  .it { padding: 9px 16px; border-bottom: 1px solid var(--line-2); font-size: 14px; display: grid; grid-template-columns: 78px 1fr; gap: 8px; }
+  .it:last-child { border-bottom: 0; }
+  .kind { font-size: 11px; font-weight: 600; text-transform: capitalize; color: var(--blue); background: var(--blue-soft); border-radius: 6px; padding: 2px 6px; align-self: start; text-align: center; }
+  .it small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .more { width: 100%; border: 0; background: none; padding: 10px; color: var(--blue-2); font-weight: 600; }
+  .hubbtn { display: inline-flex; align-items: center; gap: 8px; background: var(--blue); color: #fff; text-decoration: none; border-radius: 12px; padding: 11px 18px; font-weight: 650; }
+  .empty { padding: 22px; color: var(--muted); text-align: center; }
+  .log { font-size: 14px; }
+  .log div { padding: 9px 16px; border-bottom: 1px solid var(--line-2); }
+  .demo { background: rgba(255,237,0,.16); color: #FFF6A6; border-radius: 10px; padding: 6px 12px; font-size: 12.5px; margin-top: 14px; display: inline-block; }
+
+  /* sign in */
+  .signin-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(900px 400px at 80% 0%, rgba(37,99,235,.5), transparent 60%), linear-gradient(160deg, #071A3A, #0C2552); }
+  .hero { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 22px; padding: 28px 24px 24px; color: #fff; width: 100%; max-width: 420px; backdrop-filter: blur(8px); }
+  .hero h1 { font-size: 26px; font-weight: 700; margin: 14px 0 4px; letter-spacing: -.02em; }
+  .hero p { margin: 0 0 16px; opacity: .8; }
+  .hero label { display: block; font-weight: 600; font-size: 13px; margin: 10px 0 4px; }
+  .hero input { width: 100%; border: 0; border-radius: 12px; min-height: 46px; padding: 0 14px; color: #0A1628; background: #fff; }
+  .hero .go { width: 100%; margin-top: 18px; min-height: 48px; border: 0; border-radius: 12px; background: var(--yellow); color: #0A1628; font-weight: 700; }
+  .err { margin-top: 10px; background: rgba(255,255,255,.12); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="signin-wrap" class="signin-wrap" hidden>
+  <form id="signin" class="hero" novalidate>
+    <div class="logo">2HM</div>
+    <h1>Channel Control</h1>
+    <p>Every marketing and hiring channel, its numbers and its budget, in one place. Sign in with your app phone and PIN.</p>
+    <label>Phone<input id="si-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(612) 555-0100"></label>
+    <label>PIN<input id="si-pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="••••"></label>
+    <div id="si-err" class="err" hidden></div>
+    <button class="go" id="si-go" type="submit">Sign in</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="mast">
+    <div class="wrap">
+      <div class="top">
+        <div class="logo">2HM</div>
+        <div class="brand">TWO HOUR MAIDS<h1>Channel Control <span class="live" id="live"><i></i>Loading</span></h1></div>
+        <div class="who"><span class="nm" id="who"></span><button id="signout" type="button">Sign out</button></div>
+      </div>
+      <div id="demo-note" class="demo" hidden>Demo: sample numbers, nothing is saved.</div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </header>
+  <main class="wrap body">
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="tab is-on" data-tab="overview" role="tab">Overview</button>
+      <button class="tab" data-tab="marketing" role="tab">Marketing<span class="n" id="n-marketing"></span></button>
+      <button class="tab" data-tab="hiring" role="tab">Hiring<span class="n" id="n-hiring"></span></button>
+      <button class="tab" data-tab="outreach" role="tab">Outreach</button>
+      <button class="tab" data-tab="emily" role="tab">Emily</button>
+      <button class="tab" data-tab="emilytexts" role="tab" id="tab-emilytexts" hidden>Emily texts</button>
+      <button class="tab" data-tab="ideas" role="tab">Ideas &amp; workflows<span class="n" id="n-ideas"></span></button>
+      <button class="tab" data-tab="hub" role="tab">Review Hub<span class="n" id="n-hub"></span></button>
+      <button class="tab" data-tab="execute" role="tab" id="tab-execute" hidden>Execute</button>
+      <button class="tab" data-tab="week" role="tab" id="tab-week" hidden>This week</button>
+      <button class="tab" data-tab="field" role="tab" id="tab-field" hidden>Field</button>
+      <button class="tab" data-tab="leads" role="tab" id="tab-leads" hidden>Lead sources</button>
+      <button class="tab" data-tab="golive" role="tab" id="tab-golive" hidden>Go-live</button>
+      <button class="tab" data-tab="controls" role="tab" id="tab-controls" hidden>Control board</button>
+      <button class="tab" data-tab="backoffice" role="tab" id="tab-backoffice" hidden>Back office</button>
+      <button class="tab" data-tab="comms" role="tab" id="tab-comms" hidden>Communications</button>
+      <button class="tab" data-tab="log" role="tab">Log</button>
+    </div>
+    <section data-pane="overview"></section>
+    <section data-pane="marketing" hidden></section>
+    <section data-pane="hiring" hidden></section>
+    <section data-pane="outreach" class="stackp" hidden></section>
+    <section data-pane="emily" class="stackp" hidden></section>
+    <section data-pane="emilytexts" hidden></section>
+    <section data-pane="ideas" hidden></section>
+    <section data-pane="hub" class="stackp" hidden></section>
+    <section data-pane="execute" hidden></section>
+    <section data-pane="week" hidden></section>
+    <section data-pane="field" hidden></section>
+    <section data-pane="leads" hidden></section>
+    <section data-pane="golive" hidden></section>
+    <section data-pane="controls" hidden></section>
+    <section data-pane="backoffice" hidden></section>
+    <section data-pane="comms" hidden></section>
+    <section data-pane="log" hidden></section>
+  </main>
+</div>
+
+<!-- Rules check before a channel is turned on (Jack 2026-11-22 #1075). Same list as src/lib/channelRules.ts; a test keeps them equal. -->
+<script id="channel-rules" type="application/json">{"kinds":{"lead_texts":"texts","winback_texts":"texts","speed_to_lead":"texts","hiring_blast":"texts","recurring_upsell":"texts","callie_ai":"texts","cold_calling":"calls","cold_email":"email","winback_email":"email","newsletter":"email","meta_ads":"ads","google_ads":"ads","bing_ads":"ads","google_lsa":"ads","nextdoor_ads":"ads","pinterest_ads":"ads","reddit_ads":"ads","tiktok_ads":"ads","youtube_ads":"ads","linkedin_ads":"ads","streaming_tv":"ads","indeed":"hiring_ads","ziprecruiter":"hiring_ads","glassdoor":"hiring_ads","snagajob":"hiring_ads","craigslist_jobs":"hiring_ads","facebook_jobs":"hiring_ads","google_jobs":"hiring_ads","nextdoor_jobs":"hiring_ads","instagram_hiring":"hiring_ads","postcards":"mail","letters":"mail","facility_postcards":"mail","clover_mail":"mail","door_hangers":"mail"},"rules":{"texts":["Only numbers that agreed to texts from us (consent on file).","Every text can be stopped: STOP and HELP work, and STOP is honored right away.","The sending number is registered for business texting (10DLC).","Quiet hours: nothing before 8 AM or after 9 PM their time.","The do-not-contact list is checked first.","Texts go through the outbox and your Approve inbox."],"calls":["Numbers are checked against the national Do Not Call list and our do-not-contact list.","Calls only between 8 AM and 9 PM their time.","Caller ID shows our real number.","No recorded or AI voice calls to cell phones without written consent.","If a call is recorded, the caller says so at the start.","Only the approved call script."],"email":["A real From name and an honest subject line.","Our mailing address (535 Sandhill Drive) in every email.","A working unsubscribe link, honored within 10 business days.","SPF, DKIM and DMARC are set on the sending domain.","The do-not-contact list is checked first."],"ads":["Only approved words and pictures (no \"two maids\"; real photos).","Claims are true: insured, prices pre-tax, no promises we cannot keep.","The weekly budget cap is set before it runs.","The landing page and phone number are the live ones."],"hiring_ads":["The job ad is filed as an employment ad (no age, gender or ZIP-only targeting).","Pay range is the real one on the job post.","Equal opportunity employer line is in the ad.","W-2 job, 18+, no fee to apply."],"mail":["Our return address (535 Sandhill Drive) is on it.","Postage or the permit mark is right for the mail type.","Only approved words and pictures (no \"two maids\").","The reply phone line and QR code are the live ones."]},"labels":{"texts":"Texts","calls":"Calls","email":"Email","ads":"Ads","hiring_ads":"Job ads","mail":"Mail"}}</script>
+<!-- Emily texts (Jack 2026-11-25): the owner's editor for Emily's text sequences. Owner only; sends stay OFF (emily_sequence_sends_on = 0). -->
+<script src="emily-texts.js"></script>
+<script src="back-office-tab.js"></script>
+<script src="control-board-tab.js"></script>
+<script src="go-live-tab.js"></script>
+<script src="field-week-tab.js"></script>
+<!-- Field hub (2026-11-30): the field team in one place (decisions, places, people, pay); same data as the app's Field hub. -->
+<script src="field-tab.js"></script>
+<script src="seo-ai-panel.js"></script>
+<!-- Communications (2531, owner only): email/text sequences and templates, ad copy, Twilio numbers and health, inbound messages. -->
+<script src="comms-tab.js"></script>
+<!-- Execute (2026-11-30): what you control here vs what is still to be built, and who carries out each channel. Reads live functions only. -->
+<script src="execute-tab.js"></script>
+<script src="lead-sources-tab.js"></script>
+<!-- Ad budgets on a Google / Meta channel card (2580/2581): live budget, approval card, spend read back, caps, owner setup. Shows only once ad-budgets-panel.js is published next to this page. -->
+<script src="ad-budgets-panel.js"></script>
+<script>
+  // Rules check (Jack 2026-11-22 #1075): before a texting, calling, email, ad or mail channel goes ON, show its legal and opt-out checks.
+  var CHANNEL_RULES = (function () { try { return JSON.parse(document.getElementById("channel-rules").textContent); } catch (e) { return { kinds: {}, rules: {}, labels: {} }; } })();
+  function rulesText(key) {
+    var k = CHANNEL_RULES.kinds[key]; if (!k) return null;
+    return "Rules check (" + CHANNEL_RULES.labels[k] + "):\n" + CHANNEL_RULES.rules[k].map(function (r) { return "\u2022 " + r; }).join("\n");
+  }
+  function rulesOk(c) { var t = rulesText(c.key); return !t || window.confirm("Turn on " + c.name + "?\n\n" + t + "\n\nAnything that spends, texts or calls still waits in your Approve inbox."); }
+(function () {
+  "use strict";
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var AUTH_EMAIL_DOMAIN = "staff.franchise-os.local"; // src/lib/auth.ts
+  var HUB_URL = "https://claude.ai/artifact/4YCSEh41jE75KfMCVrApvo";
+  var DIAL_MAX = 500000, DIAL_STEP = 2500; // $5,000 a week, $25 steps (the database allows up to $20,000)
+  var params = new URLSearchParams(location.search);
+  var DEMO = params.get("demo") === "1";
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function digits(s) { return String(s || "").replace(/\D/g, ""); }
+  function normalizePhone(input) { var d = digits(input); if (d.length === 10) return "+1" + d; if (d.length === 11 && d[0] === "1") return "+" + d; return "+" + d; }
+  function money(c) { var d = Math.round((c || 0) / 100); return "$" + d.toLocaleString("en-US"); }
+  function num(n) { return Number(n || 0).toLocaleString("en-US"); }
+  function lvlWord(v) { return v <= 0 ? "Off" : v < 34 ? "Low" : v < 67 ? "Medium" : v < 100 ? "High" : "Full"; }
+  function when(iso) { if (!iso) return ""; var d = new Date(iso); return isNaN(d) ? String(iso) : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
+  function dateOnly(s) { if (!s) return ""; var d = new Date(String(s).slice(0, 10) + "T12:00:00"); return isNaN(d) ? s : d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); }
+
+  // ------------------------------------------------------------------ data access
+  function liveApi() {
+    var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } });
+    function ok(r) { if (r.error) throw r.error; return r.data; }
+    function all(table, cols, order) {
+      var out = [], size = 1000;
+      function page(from) {
+        return sb.from(table).select(cols).order(order).range(from, from + size - 1).then(ok).then(function (rows) {
+          out = out.concat(rows);
+          return rows.length === size && out.length < 20000 ? page(from + size) : out;
+        });
+      }
+      return page(0);
+    }
+    return {
+      session: function () { return sb.auth.getSession().then(function (r) { return r.data.session; }); },
+      signIn: function (phone, pin) {
+        return sb.auth.signInWithPassword({ email: normalizePhone(phone).replace("+", "") + "@" + AUTH_EMAIL_DOMAIN, password: "pin-" + pin })
+          .then(function (r) { if (r.error) throw new Error("Phone number or PIN is incorrect."); });
+      },
+      signOut: function () { return sb.auth.signOut(); },
+      sb: sb, // Emily texts (emily-texts.js) reads its own tables through the same signed-in client
+      me: function (uid) { return sb.from("profiles").select("id, full_name, role").eq("id", uid).maybeSingle().then(ok); },
+      channels: function () { return sb.from("channel_control").select("*").order("sort").then(ok); },
+      // Through channel_kpis_mine() (1885, live; M264): the channel_kpis view sums job money, which no signed-in user may select since 0310,
+      // so reading the view directly failed for everyone. The function returns this franchise's rows to the owner and managers only.
+      kpis: function () { return sb.rpc("channel_kpis_mine").then(ok); },
+      // 2490: each channel's profile (who runs it, status, what the dial means) and budget vs spend. Optional: fails quietly until applied.
+      board: function () { return sb.rpc("marketing_channel_board").then(ok); },
+      // 2531: spend in the last 7 and 28 days against the budget, and what actually obeys the switch (channel_backends). Optional until applied.
+      spend: function () { return sb.rpc("channel_spend_board").then(ok); },
+      spendTotals: function () { return sb.rpc("channel_spend_totals").then(ok); },
+      // 2620/2625: the Mac jobs that obey a channel (units and spend this week) and whether the Mac's reports are arriving. Optional.
+      macJobs: function () { return sb.rpc("mac_channel_jobs_board").then(ok); },
+      macWatch: function () { return sb.rpc("mac_jobs_report_watch").then(ok); },
+      weeks: function () { return sb.from("channel_kpi_weeks").select("key, week, leads, spend_cents, bookings, revenue_cents, applicants, calls").order("week").then(ok); },
+      items: function () { return all("channel_items", "ext_id, area, category, channel_key, kind, title, detail, source, link, made_on, status, rank", "ext_id"); },
+      // Emily's after-call form (emily_calls, reason 'job'): only the date, language and area are read, for counts. No names or numbers.
+      jobCalls: function () {
+        var since = new Date(Date.now() - 28 * 864e5).toISOString();
+        return sb.from("emily_calls").select("started_at, language, area:answers->>area").eq("reason", "job").gte("started_at", since).limit(2000).then(ok);
+      },
+      changes: function () { return sb.from("channel_control_changes").select("channel_key, before, after, changed_at").order("changed_at", { ascending: false }).limit(80).then(ok); },
+      setChannel: function (key, v) {
+        return sb.rpc("set_channel", { p_key: key, p_enabled: v.enabled, p_level: v.level, p_weekly_budget_cents: v.weekly_budget_cents }).then(ok);
+      },
+      // The switches behind a channel (app and Mac levers, 2490). Turning a channel OFF offers to turn these off too (launch dry run 2026-11-30).
+      levers: function () { return sb.rpc("channel_levers_board").then(ok); },
+      setLever: function (ch, lever, on) { return sb.rpc("set_channel_lever", { p_channel: ch, p_lever: lever, p_on: on }).then(ok); },
+      macStatus: function () {
+        return sb.rpc("request_marketing_status").then(ok).then(function (jid) {
+          var tries = 0;
+          function poll() {
+            return sb.from("bridge_jobs").select("status, result, error, finished_at").eq("id", jid).maybeSingle().then(ok).then(function (j) {
+              if (j && j.status === "done") return j.result && j.result.ok === false ? Promise.reject(new Error(j.result.message || "The Mac said no.")) : j.result;
+              if (j && (j.status === "failed" || j.status === "cancelled")) throw new Error("The Mac couldn't answer just now.");
+              if (++tries > 20) throw new Error("The Mac hasn't picked this up yet. It answers when it's online; try again in a minute.");
+              return new Promise(function (res) { setTimeout(res, 3000); }).then(poll);
+            });
+          }
+          return poll();
+        });
+      }
+    };
+  }
+
+  function demoApi() {
+    var role = params.get("role") || "hq_admin";
+    var mk = function (key, area, category, name, blurb, enabled, level, budget, agent) {
+      return { key: key, area: area, category: category, name: name, blurb: blurb, enabled: enabled, level: level, weekly_budget_cents: budget, agent: agent || "", kpis: [] };
+    };
+    var chans = [
+      mk("google_ads", "marketing", "Paid search", "Google Ads (search)", "Search ads for cleaning near me", false, 0, 0, "channel 1 session"),
+      mk("google_lsa", "marketing", "Paid search", "Google Local Services Ads", "Google Guaranteed pay-per-lead", true, 30, 7500),
+      mk("meta_ads", "marketing", "Paid social", "Meta ads (Facebook + Instagram)", "Hyper-local video ads loop, $600 cap", true, 60, 15000, "bos_meta_campaign"),
+      mk("google_business", "marketing", "Local & maps", "Google Business Profile", "Posts, photos, Q&A, hours", true, 60, 0, "GBP pipeline"),
+      mk("angi", "marketing", "Lead platforms", "Angi", "Auto-reply rules: recurring, 23 ZIPs, 10/mo", true, 40, 5000, "Angi auto-reply + Emily"),
+      mk("cold_email", "marketing", "Email", "Cold email (B2B)", "Instantly, 20 domains, Emily signs; pilot list", true, 40, 0, "bos_cadence"),
+      mk("cold_calling", "marketing", "Phone & text", "Cold calling", "Dialer off: no calling people", false, 0, 0, "autodialer"),
+      mk("emily_inbound", "marketing", "Phone & text", "Emily answers calls + texts", "Inbound only, never outbound", true, 100, 0, "Emily phone agent"),
+      mk("facility_postcards", "marketing", "Direct mail & print", "Facility postcards (B2B)", "5.5x4.2 permit cards, starts Dec 1", true, 40, 20000, "fac_cadence"),
+      mk("yard_signs", "marketing", "Guerrilla & street", "Yard signs", "Sign at every clean", true, 30, 2500),
+      mk("customer_referral", "marketing", "Referral & partners", "Customer referrals (buy six, give one)", "Referral ask after great cleans", true, 60, 0),
+      mk("indeed", "hiring", "Job boards", "Indeed", "Sponsored + free posts", true, 50, 7500, "hiring run"),
+      mk("careers_page", "hiring", "Website hiring", "Careers page (join / apply)", "join.html + apply.html + Big 5", true, 100, 0, "apply flow"),
+      mk("employee_referral", "hiring", "Referrals", "Staff referral bonus", "Crew refers a friend", false, 0, 0)
+    ];
+    var demoLevers = [
+      { channel_key: "meta_ads", lever_key: "meta_campaign_live", kind: "mac_switch", label: "Mac Meta campaign builder", settable: true, state: "on" },
+      { channel_key: "google_business", lever_key: "machine_gbp_on", kind: "mac_switch", label: "iPhone A posts approved profile updates", settable: true, state: "on" },
+      { channel_key: "cold_email", lever_key: "cadence_on", kind: "mac_switch", label: "Weekly mailing plan (outreach cadence)", settable: true, state: "on" },
+      { channel_key: "customer_referral", lever_key: "referral_ask_enabled", kind: "org_switch", label: "Referral ask text", settable: true, state: "on" },
+      { channel_key: "angi", lever_key: "angi_budget", kind: "outside", label: "Monthly cap set inside Angi", settable: false, state: "" }];
+    var kp = chans.map(function (c, i) { return { key: c.key, leads7: c.enabled ? (i % 5) + 1 : 0, leads28: c.enabled ? (i % 5) * 4 + 3 : 0, spend28_cents: c.weekly_budget_cents * 3,
+      bookings28: c.enabled ? i % 3 : 0, revenue28_cents: c.enabled ? (i % 3) * 18900 : 0, reach28: 0, extra28: c.area === "hiring" ? { applicants: 9, hires: 1 } : {} }; });
+    var items = [];
+    ["Paid social", "Direct mail & print", "Guerrilla: Hook", "Commercial & B2B", "Field marketing hiring"].forEach(function (cat, ci) {
+      for (var n = 0; n < 6 + ci * 3; n++) items.push({ ext_id: cat + n, area: cat.indexOf("hiring") >= 0 ? "hiring" : "marketing", category: cat, kind: ["idea", "agent", "spec", "workflow", "plan"][n % 5],
+        title: "Sample " + cat.toLowerCase() + " item " + (n + 1), source: "demo", made_on: "2026-11-" + String(10 + (n % 9)), status: "", detail: "" });
+    });
+    for (var r = 1; r <= 8; r++) items.push({ ext_id: "ask" + r, area: "marketing", category: "Review Hub", kind: "review_ask", title: "Sample hub ask " + r, rank: r, link: HUB_URL, source: "demo", made_on: "2026-11-19" });
+    var changes = [{ channel_key: "meta_ads", before: { enabled: false, level: 0, weekly_budget_cents: 0 }, after: { enabled: true, level: 40, weekly_budget_cents: 15000 }, changed_at: new Date().toISOString() }];
+    var delay = function (v) { return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(v === undefined ? null : v))); }, 120); }); };
+    return {
+      session: function () { return delay({ user: { id: "demo" } }); },
+      signIn: function () { return delay(); }, signOut: function () { return delay(); },
+      me: function () { return delay({ id: "demo", full_name: role === "manager" ? "Demo Manager" : "Demo Owner", role: role }); },
+      channels: function () { return delay(chans); }, kpis: function () { return delay(kp); }, items: function () { return delay(items); },
+      board: function () { return delay(chans.map(function (c, i) { return { key: c.key, status: ["live", "built_off", "partly_built", "idea"][i % 4], runner: ["field_agent", "va", "mac", "jack"][i % 4], dial_meaning: "Up: more each week. Back: fewer.", spent28_cents: i % 3 ? 0 : 12000, budget28_cents: (c.weekly_budget_cents || 0) * 4, gaps: "" }; })); },
+      spend: function () { return delay(chans.map(function (c, i) { var s7 = i % 3 ? 0 : Math.round(c.weekly_budget_cents * (i % 2 ? 1.2 : 0.6));
+        return { key: c.key, weekly_budget_cents: c.weekly_budget_cents, budget28_cents: c.weekly_budget_cents * 4, spend7_cents: s7, spend28_cents: s7 * 3, over7: s7 > c.weekly_budget_cents && s7 > 0,
+          backend: ["mac_gated", "weekly_command", "mac_own_switch", "app_switch"][i % 4], obeys_switch: ["Mac job skips itself when off.", "Off = not on the This week list.", "Mac setting; the channel switch is not read.", "Its own app switch."][i % 4],
+          needs: i % 4 === 2 ? ["mac"] : [], wired: "" }; })); },
+      macJobs: function () { return delay([{ job: "cold_email", channel_key: "cold_email", label: "Cold email (daily card + sequence sends)", unit: "emails",
+        enabled: true, level: 40, weekly_budget_cents: 0, units_target_week: 240, units_week: 36, spend_week_cents: 0, mac_switches: ["cadence_on"], last_status: "awaiting_approval" }]); },
+      macWatch: function () { return delay([{ status: "ok", detail: "The Mac reported 12:30 PM.", fails_in_row: 0 }]); },
+      spendTotals: function () { return delay({ books7_cents: 41000, books28_cents: 164000, channels7_cents: 30000, channels28_cents: 120000, unclaimed28_cents: 44000, books_account: "6000 Advertising and lead fees" }); },
+      weeks: function () {
+        var out = [], mon = new Date(); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+        chans.forEach(function (c, i) { if (!c.enabled) return; for (var w = 11; w >= 0; w--) { var d = new Date(mon - w * 7 * 864e5);
+          out.push({ key: c.key, week: d.toISOString().slice(0, 10), leads: c.area === "marketing" ? Math.max(0, Math.round(3 + 2 * Math.sin(w + i) + (11 - w) / 3)) : 0,
+            spend_cents: c.weekly_budget_cents, bookings: (w + i) % 3 === 0 ? 1 : 0, revenue_cents: (w + i) % 3 === 0 ? 18900 : 0, applicants: c.area === "hiring" ? 2 + (w % 3) : 0, calls: 0 }); } });
+        return delay(out);
+      },
+      changes: function () { return delay(changes); },
+      jobCalls: function () {
+        var now = Date.now();
+        return delay([0, 1, 2, 5, 9, 12, 20].map(function (d, i) { return { started_at: new Date(now - d * 864e5).toISOString(), language: i % 3 ? "en" : "es", area: ["Richfield", "Bloomington", "Minneapolis"][i % 3] }; }));
+      },
+      setChannel: function (key, v) { var c = chans.filter(function (x) { return x.key === key; })[0]; Object.assign(c, v); return delay(c); },
+      levers: function () { return delay(demoLevers); },
+      setLever: function (ch, lever, on) { demoLevers.forEach(function (l) { if (l.lever_key === lever) l.state = l.kind === "mac_switch" ? "queued" : on ? "on" : "off"; });
+        return delay(demoLevers.filter(function (l) { return l.lever_key === lever; })[0].state); },
+      macStatus: function () {
+        return delay({ outreach: { sequence: [{ day: 0, channel: "email", label: "Day 0: Email" }, { day: 1, channel: "call", label: "Day 1: Call" }, { day: 2, channel: "postcard", label: "Day 2: Postcard" },
+            { day: 3, channel: "ad", label: "Day 3: Building ad" }, { day: 7, channel: "email", label: "Day 7: Email" }, { day: 12, channel: "letter", label: "Day 12: Letter" }],
+          then: "a postcard every month, up to 11 more", email_days: "Tue-Thu", email_window: "08:00-11:30 Central", pilot: { first: "2026-12-15", last: "2026-12-17", per_inbox_per_day: 5 },
+          launch: "2027-01-05", email_holds: [{ from: "2026-11-25", to: "2026-11-30" }], email_cap_today: 0,
+          this_week: { week: "2026-11-16", status: "draft", plan: "Week of 2026-11-16: 23 building ads, 150 emails, 22 postcards." },
+          channels: { dialer_bridge_on: { label: "Autodialer", on: false }, cadence_on: { label: "Daily call lists and the weekly plan", on: false },
+            text_ok_bridge_on: { label: "Follow-up texts after a call", on: true }, emily_outbound_calls_on: { label: "Emily calling people", on: false } } },
+          emily: { line: "763-230-6795", answering: true, answers: ["Phone calls", "Texts", "Email replies from interested leads"], email_replies_on: true, follow_up_texts_on: true,
+            outbound_calls_on: false, last_7_days: { calls: 16, texts: 3, booked: 0, spanish: 0 }, last_contact: "2026-11-17T18:58:32" } });
+      }
+    };
+  }
+
+  var api = DEMO ? demoApi() : liveApi();
+  var S = { me: null, canEdit: false, chans: [], kpi: {}, items: null, changes: null, mac: null, macErr: "", tab: "overview",
+            mfilter: "all", hfilter: "all", q: "", iq: "", ikind: "all", iarea: "all", timers: {} };
+
+  // ------------------------------------------------------------------ boot
+  function start() {
+    return api.session().then(function (s) {
+      if (!s) { $("signin-wrap").hidden = false; $("app").hidden = true; return; }
+      return api.me(s.user.id).then(function (me) {
+        if (!me || (me.role !== "hq_admin" && me.role !== "manager")) { $("signin-wrap").hidden = false; fail("This page is for the owner and managers."); return api.signOut(); }
+        S.me = me; S.canEdit = me.role === "hq_admin";
+        $("tab-golive").hidden = !window.GoLiveTab; // go-live sequences (2780, Jack 2026-12-01): owner flips in order, managers read
+        $("tab-controls").hidden = !window.ControlBoardTab; // owner + managers (switches owner only); Jack 2026-11-28
+        $("tab-execute").hidden = !window.ExecuteTab; // owner + managers; Run now is owner only (request_mac_machine_run checks)
+        $("tab-field").hidden = !window.FieldTab; // field hub: owner approves wording and sets prices; managers read
+        $("tab-week").hidden = !window.FieldWeekTab; // this week's field-marketing plan from the dials (2490); owner + managers, read-only
+        $("tab-leads").hidden = !window.LeadSourcesTab; // lead sources + untagged customers (2600/2601); owner edits, managers tag customers
+        $("tab-backoffice").hidden = !window.BackOfficeTab; // owner + managers; hidden until back-office-tab.js is published next to this page (Jack 2026-11-26)
+        $("tab-comms").hidden = !S.canEdit || !window.CommsTab; // owner only (2531): drafts for Jack, pause only, read-only inbox
+        $("tab-emilytexts").hidden = !S.canEdit || !window.EmilyTexts; // owner only; hidden until emily-texts.js is published next to this page
+        $("signin-wrap").hidden = true; $("app").hidden = false; $("demo-note").hidden = !DEMO;
+        $("who").textContent = (me.full_name || "") + (S.canEdit ? "" : " · view only");
+        return loadData().then(function () {
+          render();
+          setInterval(function () { if (!document.hidden && !S.mixing && !Object.keys(S.timers).some(function (k) { return S.timers[k]; })) loadData().then(function () { if (S.tab === "overview") refreshOverviewCharts(); }); }, 300000);
+          api.items().then(function (it) { S.items = it; renderCounts(); if (S.tab === "ideas" || S.tab === "hub") render(); })
+            .catch(function () { S.items = []; renderCounts(); });
+        });
+      });
+    }).catch(function (e) { fail(e.message || String(e)); });
+  }
+  function loadData() {
+    return Promise.all([api.channels(), api.kpis(), api.weeks().catch(function () { return []; }), api.board().catch(function () { return []; }),
+                        api.spend().catch(function () { return []; }), api.spendTotals().catch(function () { return null; }),
+                        api.macJobs().catch(function () { return []; }), api.macWatch().catch(function () { return []; })]).then(function (r) {
+      var keep = {}; (S.chans || []).forEach(function (c) { keep[c.key] = c; });
+      S.chans = r[0].map(function (c) { var old = keep[c.key]; if (old) { Object.assign(old, c); return old; } return c; });
+      S.chans.forEach(function (c) { c._serverOn = !!c.enabled; });
+      S.kpi = {}; r[1].forEach(function (k) { S.kpi[k.key] = k; });
+      S.weeks = {}; r[2].forEach(function (w) { (S.weeks[w.key] = S.weeks[w.key] || {})[w.week] = w; });
+      S.board = {}; (r[3] || []).forEach(function (b) { S.board[b.key] = b; });
+      S.spend = {}; (r[4] || []).forEach(function (x) { S.spend[x.key] = x; }); S.spendTotals = r[5];
+      S.macJobs = {}; (r[6] || []).forEach(function (j) { (S.macJobs[j.channel_key] = S.macJobs[j.channel_key] || []).push(j); });
+      S.macWatch = (r[7] || [])[0] || null;
+      S.loadedAt = new Date();
+      $("live").innerHTML = "<i></i>" + (DEMO ? "Demo" : "Updated " + S.loadedAt.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }));
+      renderStats();
+    });
+  }
+  // weekly series (last 12 Mondays) for one channel, or summed over channels; field = leads | bookings | revenue_cents | applicants | calls
+  function mondays() { var out = [], m = new Date(); m.setHours(12, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+    for (var w = 11; w >= 0; w--) out.push(new Date(m - w * 7 * 864e5).toISOString().slice(0, 10)); return out; }
+  function series(keys, field) {
+    return mondays().map(function (d) { return keys.reduce(function (s, k) { var w = (S.weeks || {})[k]; return s + Number((w && w[d] && w[d][field]) || 0); }, 0); });
+  }
+  function spark(vals, label) {
+    var max = Math.max.apply(null, vals), n = vals.length;
+    if (!max) return "";
+    var pts = vals.map(function (v, i) { return [(i / (n - 1)) * 100, 24 - (v / max) * 20]; });
+    var line = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+    return '<svg class="spark" viewBox="0 0 100 26" preserveAspectRatio="none" role="img" aria-label="' + esc(label) + ": " + vals.join(", ") + '">' +
+      '<path class="a" d="' + line + ' L100 26 L0 26 Z"/><path class="l" d="' + line + '" vector-effect="non-scaling-stroke"/></svg>';
+  }
+  function fail(msg) { $("si-err").hidden = !msg; $("si-err").textContent = msg || ""; }
+
+  $("signin").addEventListener("submit", function (ev) {
+    ev.preventDefault(); fail("");
+    var phone = $("si-phone").value, pin = $("si-pin").value.trim();
+    if (digits(phone).length < 10) return fail("Enter your 10-digit phone.");
+    if (!/^\d{4}$/.test(pin)) return fail("PIN is 4 digits.");
+    $("si-go").disabled = true;
+    api.signIn(phone, pin).then(start).catch(function (e) { fail(e.message); }).then(function () { $("si-go").disabled = false; });
+  });
+  $("signout").addEventListener("click", function () { api.signOut().then(function () { location.reload(); }); });
+  $("tabs").addEventListener("click", function (ev) {
+    var t = ev.target.closest(".tab"); if (!t) return;
+    S.tab = t.getAttribute("data-tab");
+    document.querySelectorAll(".tab").forEach(function (x) { x.classList.toggle("is-on", x === t); });
+    document.querySelectorAll("[data-pane]").forEach(function (p) { p.hidden = p.getAttribute("data-pane") !== S.tab; });
+    try { localStorage.setItem("chc-tab", S.tab); } catch (e) { /* private window */ }
+    render();
+  });
+
+  // ------------------------------------------------------------------ header
+  function totals() {
+    var t = { on: 0, mOn: 0, hOn: 0, mAll: 0, hAll: 0, budget: 0, funded: 0, leads7: 0, leads28: 0, book28: 0, rev28: 0, spend28: 0, apps28: 0 };
+    S.chans.forEach(function (c) {
+      var k = S.kpi[c.key] || {}, ex = k.extra28 || {};
+      if (c.area === "marketing") { t.mAll++; if (c.enabled) t.mOn++; } else { t.hAll++; if (c.enabled) t.hOn++; }
+      if (c.enabled) { t.on++; t.budget += c.weekly_budget_cents || 0; if (c.weekly_budget_cents) t.funded++; }
+      if (c.area === "marketing") { t.leads7 += Number(k.leads7 || 0); t.leads28 += Number(k.leads28 || 0); t.book28 += Number(k.bookings28 || 0); t.rev28 += Number(k.revenue28_cents || 0); }
+      var sp = (S.spend || {})[c.key]; // 2531: the board's spend (stream, Lead spend, This week log) when it is there
+      t.spend28 += sp ? Number(sp.spend28_cents || 0) : Number(k.spend28_cents || 0); t.apps28 += Number(ex.applicants || 0);
+    });
+    return t;
+  }
+  function renderStats() {
+    var t = totals(), avg = t.leads28 / 4, d = t.leads7 - avg;
+    var trend = !t.leads28 ? '<small class="flat">No leads counted yet</small>' : d >= 0.5 ? '<small class="up">▲ ' + num(Math.round(d)) + " over the 4-week average</small>"
+      : d <= -0.5 ? '<small class="flat">▼ ' + num(Math.round(-d)) + " under the 4-week average</small>" : '<small class="flat">Level with the 4-week average</small>';
+    function tile(label, val, sub, sp) { return '<div class="tile"><span>' + label + "</span><b>" + val + "</b>" + sub + (sp || "") + "</div>"; }
+    var mk = S.chans.filter(function (c) { return c.area === "marketing"; }).map(function (c) { return c.key; });
+    var hk = S.chans.filter(function (c) { return c.area === "hiring"; }).map(function (c) { return c.key; });
+    $("stats").innerHTML =
+      tile("Weekly budget dialed in", money(t.budget), "<small>≈ " + money(t.budget * 52 / 12) + " a month · " + t.funded + " funded</small>") +
+      tile("Leads · last 7 days", num(t.leads7), trend, spark(series(mk, "leads"), "Leads a week, last 12 weeks")) +
+      tile("Booked · last 28 days", num(t.book28), "<small>website + tracked channels</small>", spark(series(mk, "bookings"), "Bookings a week, last 12 weeks")) +
+      tile("Revenue · last 28 days", money(t.rev28), "<small>from booked visits</small>", spark(series(mk, "revenue_cents"), "Revenue a week, last 12 weeks")) +
+      tile("Cost per lead · 28 days", t.spend28 && t.leads28 ? money(t.spend28 / t.leads28) : "—", "<small>" + (t.spend28 ? money(t.spend28) + " spent" : "Spend feeds come next") + booksGap() + "</small>") +
+      tile("Channels on", num(t.on), "<small>of " + S.chans.length + " · " + t.mOn + " marketing · " + t.hOn + " hiring</small>");
+    renderCounts();
+    if (S.tab === "overview" && !S.mixing) { var pane = document.querySelector('[data-pane="overview"]'); if (pane && pane.firstChild) refreshOverviewCharts(); }
+  }
+  // 2531: the books' advertising (account 6000) next to what the channels claimed. The gap is spend no channel has recorded yet.
+  function booksGap() {
+    var x = S.spendTotals; if (!x || !Number(x.books28_cents)) return "";
+    return " · books " + money(x.books28_cents) + (Number(x.unclaimed28_cents) ? ", " + money(x.unclaimed28_cents) + " not on a channel" : "");
+  }
+  function renderCounts() {
+    var cnt = function (a) { var all = S.chans.filter(function (c) { return c.area === a; }); return all.filter(function (c) { return c.enabled; }).length + "/" + all.length; };
+    $("n-marketing").textContent = cnt("marketing"); $("n-hiring").textContent = cnt("hiring");
+    if (S.items) {
+      $("n-ideas").textContent = num(S.items.filter(function (i) { return i.kind !== "review_ask"; }).length);
+      $("n-hub").textContent = num(S.items.filter(function (i) { return i.kind === "review_ask"; }).length);
+    }
+  }
+
+  function render() {
+    if (!S.me) return;
+    var pane = document.querySelector('[data-pane="' + S.tab + '"]');
+    if (S.tab === "overview") renderOverview(pane);
+    else if (S.tab === "marketing" || S.tab === "hiring") {
+      renderChannels(pane, S.tab);
+      // Search & AI first on the Marketing tab (website-seo module, 2026-11-30): website score, today's SEO plan, Google, AI assistants.
+      if (S.tab === "marketing" && window.SeoAiPanel) window.SeoAiPanel.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    }
+    else if (S.tab === "outreach" || S.tab === "emily") renderMac(pane, S.tab);
+    else if (S.tab === "emilytexts" && window.EmilyTexts) window.EmilyTexts.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    else if (S.tab === "ideas") renderIdeas(pane);
+    else if (S.tab === "hub") renderHub(pane);
+    else if (S.tab === "execute" && window.ExecuteTab) window.ExecuteTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit, openChannel: openChannel });
+    else if (S.tab === "field" && window.FieldTab) window.FieldTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    else if (S.tab === "week" && window.FieldWeekTab) window.FieldWeekTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    else if (S.tab === "leads" && window.LeadSourcesTab) window.LeadSourcesTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    else if (S.tab === "golive" && window.GoLiveTab) window.GoLiveTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    else if (S.tab === "controls" && window.ControlBoardTab) window.ControlBoardTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    else if (S.tab === "backoffice" && window.BackOfficeTab) window.BackOfficeTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    else if (S.tab === "comms" && window.CommsTab) window.CommsTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit, chans: S.chans });
+    else if (S.tab === "log") renderLog(pane);
+  }
+
+  // From the Execute tab: open the channel's own card (switch, level, budget) in the Marketing or Hiring tab, found by its name.
+  function openChannel(area, key) {
+    var c = S.chans.filter(function (x) { return x.key === key; })[0]; if (!c) return;
+    S.q = c.name; S[area === "hiring" ? "hfilter" : "mfilter"] = "all";
+    document.querySelector('[data-tab="' + (area === "hiring" ? "hiring" : "marketing") + '"]').click();
+  }
+
+  // ------------------------------------------------------------------ channels
+  function renderChannels(pane, area) {
+    var fkey = area === "marketing" ? "mfilter" : "hfilter";
+    var list = S.chans.filter(function (c) {
+      if (c.area !== area) return false;
+      if (S[fkey] === "on" && !c.enabled) return false;
+      if (S[fkey] === "off" && c.enabled) return false;
+      var q = S.q.toLowerCase();
+      return !q || (c.name + " " + c.blurb + " " + c.category + " " + c.agent).toLowerCase().indexOf(q) >= 0;
+    });
+    var cats = [], by = {};
+    list.forEach(function (c) { if (!by[c.category]) { by[c.category] = []; cats.push(c.category); } by[c.category].push(c); });
+    var html = '<div class="bar"><input class="search" id="q-' + area + '" placeholder="Search channels" value="' + esc(S.q) + '">' +
+      ["all", "on", "off"].map(function (f) { return '<button class="chip' + (S[fkey] === f ? " is-on" : "") + '" data-f="' + f + '">' + ({ all: "All", on: "On", off: "Off" })[f] + "</button>"; }).join("") + "</div>" +
+      '<p class="note">The switch turns a channel on or off; the slider sets how hard its agents work; the dial sets its weekly budget. ' +
+      "Anything that spends money or texts or calls someone still asks you in the Approve inbox first." + (S.canEdit ? "" : " You're viewing; only the owner can change these.") + "</p>";
+    if (area === "hiring") html += '<div id="jobcalls"></div>';
+    if (!cats.length) html += '<div class="card empty">No channels match.</div>';
+    cats.forEach(function (cat) {
+      var on = by[cat].filter(function (c) { return c.enabled; }).length;
+      html += '<h2 class="cat">' + esc(cat) + "<span>" + on + " of " + by[cat].length + " on</span></h2><div class=\"grid\">" + by[cat].map(card).join("") + "</div>";
+    });
+    pane.innerHTML = html;
+    var qi = $("q-" + area);
+    qi.addEventListener("input", function () { S.q = qi.value; var pos = qi.selectionStart; renderChannels(pane, area); var n = $("q-" + area); n.focus(); n.setSelectionRange(pos, pos); });
+    pane.querySelectorAll("[data-f]").forEach(function (b) { b.addEventListener("click", function () { S[fkey] = b.getAttribute("data-f"); renderChannels(pane, area); }); });
+    pane.querySelectorAll(".ch").forEach(wire);
+    pane.querySelectorAll("[data-ads]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var box = b.nextElementSibling, open = box.hidden, c = S.chans.filter(function (x) { return x.key === b.getAttribute("data-ads"); })[0];
+        box.hidden = !open; b.setAttribute("aria-expanded", String(open));
+        var grid = b.closest(".grid"); if (grid) grid.style.alignItems = grid.querySelector(".ch-ads-box:not([hidden])") ? "start" : "";
+        if (open) window.AdBudgetsPanel.render(box, { sb: api.sb, demo: DEMO, canEdit: S.canEdit, channel: c });
+      });
+    });
+    if (area === "hiring") jobCallsPanel();
+  }
+
+  function jobCallsPanel() {
+    var box = $("jobcalls"); if (!box) return;
+    if (S.jobCalls === undefined) {
+      S.jobCalls = null;
+      api.jobCalls().then(function (r) { S.jobCalls = r || []; }).catch(function () { S.jobCalls = []; }).then(jobCallsPanel);
+      return;
+    }
+    if (S.jobCalls === null) return;
+    var wk = Date.now() - 7 * 864e5, n7 = 0, lang = {}, area = {};
+    S.jobCalls.forEach(function (j) {
+      if (new Date(j.started_at).getTime() >= wk) n7++;
+      var l = ({ en: "English", es: "Spanish" })[j.language] || j.language || "Not said"; lang[l] = (lang[l] || 0) + 1;
+      var a = j.area || "Not said"; area[a] = (area[a] || 0) + 1;
+    });
+    function top(o) { return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).slice(0, 6).map(function (k) { return esc(k) + " " + o[k]; }).join(" · ") || "None yet"; }
+    box.innerHTML = '<div class="card pad"><h3>Job seekers who called Emily</h3><div class="big">' +
+      "<div><b>" + num(n7) + "</b><span>last 7 days</span></div><div><b>" + num(S.jobCalls.length) + "</b><span>last 28 days</span></div></div>" +
+      '<dl class="rows" style="margin-top:10px"><dt>Languages</dt><dd>' + top(lang) + "</dd><dt>Areas</dt><dd>" + top(area) + "</dd></dl>" +
+      '<p class="note" style="margin:8px 0 0">Counts only, from Emily\'s after-call form.</p></div>';
+  }
+
+  function kpiChips(c) {
+    var k = S.kpi[c.key]; if (!k) return "";
+    var out = [];
+    if (c.area === "marketing") {
+      out.push("Leads 7d <b>" + num(k.leads7) + "</b>", "28d <b>" + num(k.leads28) + "</b>");
+      if (Number(k.bookings28)) out.push("Booked 28d <b>" + num(k.bookings28) + "</b>");
+      if (Number(k.spend28_cents)) out.push("Spent 28d <b>" + money(k.spend28_cents) + "</b>");
+      if (Number(k.spend28_cents) && Number(k.leads28)) out.push("Per lead <b>" + money(k.spend28_cents / k.leads28) + "</b>");
+      if (Number(k.revenue28_cents)) out.push("Revenue 28d <b>" + money(k.revenue28_cents) + "</b>");
+    } else if (Number(k.spend28_cents)) out.push("Spent 28d <b>" + money(k.spend28_cents) + "</b>");
+    var ex = k.extra28 || {};
+    Object.keys(ex).slice(0, 4).forEach(function (m) { out.push(esc(m.replace(/_/g, " ")) + " 28d <b>" + num(ex[m]) + "</b>"); });
+    if (!out.length || (c.area === "marketing" && !Number(k.leads28) && !Object.keys(ex).length && !Number(k.spend28_cents))) {
+      return '<div class="ch-kpi"><span class="k">Tracks: ' + esc((c.kpis || []).slice(0, 5).join(", ").replace(/_/g, " ") || "leads") + "</span></div>";
+    }
+    return '<div class="ch-kpi">' + out.map(function (s) { return '<span class="k">' + s + "</span>"; }).join("") + "</div>";
+  }
+
+  function card(c) {
+    var dis = S.canEdit ? "" : " disabled";
+    var p = c.level + "%";
+    return '<div class="card ch' + (c.enabled ? " is-on" : "") + '" data-key="' + esc(c.key) + '">' +
+      '<div><div class="ch-name">' + esc(c.name) + '</div><div class="ch-blurb">' + esc(c.blurb) + "</div>" +
+      (c.agent ? '<div class="ch-agent">Run by: ' + esc(c.agent) + "</div>" : "") + "</div>" +
+      '<button class="sw" role="switch" aria-checked="' + !!c.enabled + '" aria-label="' + esc(c.name) + ' on or off"' + dis + "></button>" +
+      '<div class="ch-ctl"><div class="lv"><label><span>Level</span><b class="lvw">' + lvlWord(c.enabled ? c.level : 0) + " · " + (c.enabled ? c.level : 0) + "</b></label>" +
+      '<input type="range" min="0" max="100" step="5" value="' + (c.enabled ? c.level : 0) + '" style="--p:' + (c.enabled ? p : "0%") + '" aria-label="' + esc(c.name) + ' level"' + dis + ">" +
+      '<div class="ticks"><span>Off</span><span>Low</span><span>Med</span><span>High</span></div></div>' +
+      dial(c) + "</div>" + profileRow(c) + kpiChips(c) + trendRow(c) + adsRow(c) + '<div class="saved" aria-live="polite"></div></div>';
+  }
+
+  // Ad budgets (2580/2581): a Google / Meta channel gets a fold-out with web/ad-budgets-panel.js, when that file is published next to this page.
+  function adsRow(c) {
+    if (!window.AdBudgetsPanel || window.AdBudgetsPanel.channels.indexOf(c.key) < 0) return "";
+    return '<div class="ch-ads"><button class="chip" data-ads="' + esc(c.key) + '" aria-expanded="false">Ad budgets on ' + (c.key.indexOf("meta") >= 0 ? "Meta" : "Google") + ' ›</button><div class="ch-ads-box" hidden></div></div>';
+  }
+
+  // 2490 profile: status, who runs it, what the dial means, budget vs spend (28 days). Empty until marketing_channel_board() is applied.
+  var P_STATUS = { live: "Live", built_off: "Built, off", partly_built: "Partly built", idea: "Idea", retired: "Retired" };
+  var P_RUNNER = { field_agent: "field agents (offered)", crew: "crews", va: "VA", manager: "a manager", mac: "the Mac", emily: "Emily", jack: "Jack" };
+  var P_BACKEND = { mac_gated: "Mac job (stops when off)", mac_own_switch: "Mac job (own setting)", app_switch: "App switch", web_flag: "Website flag",
+                    always_on: "Always on (report only)", weekly_command: "Weekly command", fallback_command: "Weekly command", retired: "Retired" };
+  var P_NEEDS = { jack: "you", key: "an account or key", hardware: "hardware", mac: "a Mac change" };
+  function profileRow(c) {
+    var b = (S.board || {})[c.key], sp = (S.spend || {})[c.key];
+    if ((!b || !b.status) && !sp) return "";
+    var money28 = sp ? "" : b.budget28_cents || b.spent28_cents ? " · 28 days: spent " + money(b.spent28_cents) + (b.budget28_cents ? " of " + money(b.budget28_cents) + " budget" : "") : "";
+    return '<div class="ch-prof">' + (b && b.status ? '<span class="ch-st st-' + esc(b.status) + '">' + esc(P_STATUS[b.status] || b.status) + "</span> Run by " + esc(P_RUNNER[b.runner] || b.runner) + esc(money28) : "") +
+      spendLine(sp) + macLine(c) + (sp && sp.backend ? '<div class="ch-dialm">Obeys: <b>' + esc(P_BACKEND[sp.backend] || sp.backend) + "</b> · " + esc(sp.obeys_switch) +
+        (sp.needs && sp.needs.length ? " · needs " + esc(sp.needs.map(function (n) { return P_NEEDS[n] || n; }).join(", ")) : "") + "</div>" : "") +
+      (b && b.dial_meaning ? '<div class="ch-dialm">' + esc(b.dial_meaning) + "</div>" : "") + (b && b.gaps ? '<div class="ch-dialm">Gap: ' + esc(b.gaps) + "</div>" : "") + "</div>";
+  }
+  // 2620/2625: what the Mac's gated jobs did this week for this channel, next to its dial; and a warning when the Mac stopped reporting.
+  var MAC_ST = { done: "done", awaiting_approval: "waiting for you", skipped_off: "skipped: off", skipped_cap: "week used up", skipped_budget: "budget used up", held: "held", failed: "failed" };
+  function macLine(c) {
+    var jobs = (S.macJobs || {})[c.key];
+    if (!jobs || !jobs.length) return "";
+    var w = S.macWatch, warn = w && w.status && w.status !== "ok";
+    return '<div class="ch-dialm ch-mac">Mac: ' + jobs.map(function (j) {
+      return esc([j.units_target_week ? (j.units_week || 0) + " of " + j.units_target_week + " " + (j.unit || "") + " this week" : (j.units_week ? j.units_week + " " + (j.unit || "") + " this week" : j.label),
+                  j.spend_week_cents || j.weekly_budget_cents ? money(j.spend_week_cents) + (j.weekly_budget_cents ? " of " + money(j.weekly_budget_cents) : "") : "",
+                  j.last_status ? "last: " + (MAC_ST[j.last_status] || j.last_status) : ""].filter(Boolean).join(" · "));
+    }).join(" | ") + (warn ? ' <b class="ch-over">· Mac not reporting: ' + esc(w.detail || w.status) + "</b>" : "") + "</div>";
+  }
+  // 2531: spend in the last 7 days against the weekly budget and in the last 28 days against 4 weeks of it. Over = amber, never red.
+  function spendLine(sp) {
+    if (!sp) return "";
+    var wk = Number(sp.weekly_budget_cents || 0), s7 = Number(sp.spend7_cents || 0), s28 = Number(sp.spend28_cents || 0), b28 = Number(sp.budget28_cents || 0);
+    if (!wk && !s7 && !s28) return '<div class="ch-dialm ch-spend">Spend: none recorded, no budget set</div>';
+    function part(label, s, b, over) { return label + ' <b class="num' + (over ? " ch-over" : "") + '">' + money(s) + "</b>" + (b ? " of " + money(b) : " (no budget)"); }
+    return '<div class="ch-dialm ch-spend">' + part("7 days", s7, wk, sp.over7) + " · " + part("28 days", s28, b28, sp.over28) + "</div>";
+  }
+
+  function trendRow(c) {
+    var f = c.area === "hiring" ? "applicants" : c.key === "emily_inbound" ? "calls" : "leads", vals = series([c.key], f);
+    if (!vals.some(Boolean)) { vals = series([c.key], "bookings"); f = "bookings"; }
+    var sp = spark(vals, c.name + " " + f + " a week");
+    return sp ? '<div class="ch-trend">' + sp + "<span>" + esc(f) + " a week · last 12 weeks</span></div>" : "";
+  }
+
+  function dial(c) {
+    var v = c.weekly_budget_cents || 0, f = Math.min(1, v / DIAL_MAX);
+    var r = 38, cx = 48, cy = 48, a0 = 135, sweep = 270;
+    function pt(a) { var t = a * Math.PI / 180; return [cx + r * Math.cos(t), cy + r * Math.sin(t)]; }
+    function arc(a1, a2) { var s = pt(a1), e = pt(a2), large = a2 - a1 > 180 ? 1 : 0; return "M" + s[0].toFixed(2) + " " + s[1].toFixed(2) + " A" + r + " " + r + " 0 " + large + " 1 " + e[0].toFixed(2) + " " + e[1].toFixed(2); }
+    var end = a0 + sweep * Math.max(f, 0.0001), knob = pt(end);
+    return '<div class="dial" tabindex="' + (S.canEdit ? 0 : -1) + '" role="slider" aria-label="' + esc(c.name) + ' weekly budget" aria-valuemin="0" aria-valuemax="' + DIAL_MAX / 100 +
+      '" aria-valuenow="' + Math.round(v / 100) + '" aria-valuetext="' + money(v) + ' a week"' + (S.canEdit ? "" : ' aria-disabled="true"') + ">" +
+      '<svg width="96" height="96" viewBox="0 0 96 96" aria-hidden="true"><path d="' + arc(a0, a0 + sweep) + '" style="stroke:var(--line)" stroke-width="8" fill="none" stroke-linecap="round"/>' +
+      (v > 0 ? '<path d="' + arc(a0, end) + '" style="stroke:var(--blue)" stroke-width="8" fill="none" stroke-linecap="round"/>' : "") +
+      '<circle cx="' + knob[0].toFixed(2) + '" cy="' + knob[1].toFixed(2) + '" r="7" fill="#fff" style="stroke:var(--blue)" stroke-width="2.5"/></svg>' +
+      '<div class="v"><b>' + money(v) + "</b><span>a week</span></div></div>";
+  }
+
+  function wire(el) {
+    var key = el.getAttribute("data-key"), c = S.chans.filter(function (x) { return x.key === key; })[0];
+    if (!S.canEdit) return;
+    var sw = el.querySelector(".sw"), rg = el.querySelector("input[type=range]"), dl = el.querySelector(".dial");
+    function paint() {
+      el.classList.toggle("is-on", c.enabled); sw.setAttribute("aria-checked", String(!!c.enabled));
+      var lv = c.enabled ? c.level : 0; rg.value = lv; rg.style.setProperty("--p", lv + "%");
+      el.querySelector(".lvw").textContent = lvlWord(lv) + " · " + lv;
+      var nd = document.createElement("div"); nd.innerHTML = dial(c); dl.innerHTML = nd.firstChild.innerHTML;
+      dl.setAttribute("aria-valuenow", Math.round(c.weekly_budget_cents / 100)); dl.setAttribute("aria-valuetext", money(c.weekly_budget_cents) + " a week");
+    }
+    sw.addEventListener("click", function () {
+      if (!c.enabled && !rulesOk(c)) return;
+      c.enabled = !c.enabled; if (c.enabled && !c.level) c.level = 50;
+      paint(); save(c, el.querySelector(".saved"));
+    });
+    rg.addEventListener("input", function () {
+      var v = Number(rg.value); if (v > 0 && !c.enabled && !rulesOk(c)) { rg.value = 0; return; } c.level = v; c.enabled = v > 0; paint(); save(c, el.querySelector(".saved"));
+    });
+    function fromPoint(ev) {
+      var b = dl.getBoundingClientRect(), x = ev.clientX - (b.left + b.width / 2), y = ev.clientY - (b.top + b.height / 2);
+      var a = Math.atan2(y, x) * 180 / Math.PI; a = (a + 360) % 360;
+      var rel = (a - 135 + 360) % 360; if (rel > 270) rel = rel > 315 ? 0 : 270;
+      var v = Math.round((rel / 270) * DIAL_MAX / DIAL_STEP) * DIAL_STEP;
+      c.weekly_budget_cents = v; paint(); save(c, el.querySelector(".saved"));
+    }
+    var dragging = false;
+    dl.addEventListener("pointerdown", function (ev) { dragging = true; dl.setPointerCapture(ev.pointerId); fromPoint(ev); });
+    dl.addEventListener("pointermove", function (ev) { if (dragging) fromPoint(ev); });
+    dl.addEventListener("pointerup", function () { dragging = false; });
+    dl.addEventListener("pointercancel", function () { dragging = false; });
+    dl.addEventListener("keydown", function (ev) {
+      var d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 4, PageDown: -4 }[ev.key];
+      if (ev.key === "Home") d = -1e9; if (ev.key === "End") d = 1e9;
+      if (!d) return; ev.preventDefault();
+      c.weekly_budget_cents = Math.max(0, Math.min(DIAL_MAX, c.weekly_budget_cents + d * DIAL_STEP)); paint(); save(c, el.querySelector(".saved"));
+    });
+  }
+
+  function save(c, msg, after) {
+    msg = msg || { style: {} }; msg.textContent = "Saving…"; msg.style.color = "";
+    clearTimeout(S.timers[c.key]);
+    S.timers[c.key] = setTimeout(function () {
+      S.timers[c.key] = null;
+      api.setChannel(c.key, { enabled: c.enabled, level: c.level, weekly_budget_cents: c.weekly_budget_cents }).then(function (row) {
+        if (row) { c.enabled = row.enabled; c.level = row.level; c.weekly_budget_cents = row.weekly_budget_cents; }
+        var turnedOff = c._serverOn && !c.enabled; c._serverOn = !!c.enabled;
+        msg.textContent = "Saved · every app sees this now"; S.changes = null; renderStats(); if (after) after();
+        if (turnedOff) leversOff(c, msg);
+        setTimeout(function () { if (msg.textContent.indexOf("Saved") === 0) msg.textContent = msg.id === "mix-msg" ? "All saved" : ""; }, 2500);
+      }).catch(function (e) { msg.style.color = "var(--t-ink-2)"; msg.textContent = "Not saved yet: " + (e.message || "try again"); });
+    }, 600);
+  }
+
+  // A channel switch stops only work that reads it. App switches (organizations) and Mac switches behind a channel keep running until they are
+  // moved too (launch dry run 2026-11-30: name_three and retention_gifts ran while their channels showed OFF). So when the owner turns a channel
+  // OFF, the board lists the levers it can move that are still on and offers to turn them off. It never turns a lever ON.
+  function leversOff(c, msg) {
+    if (!S.canEdit || !api.levers) return;
+    api.levers().then(function (all) {
+      var on = (all || []).filter(function (l) { return l.channel_key === c.key && l.settable && l.state === "on" && l.lever_key !== "test_mode"; });
+      if (!on.length) return;
+      var text = c.name + " is off. These switches behind it are still on:\n\n" + on.map(function (l) { return "\u2022 " + l.label + (l.kind === "mac_switch" ? " (Mac)" : " (app)"); }).join("\n") +
+        "\n\nTurn them off too? (Turning the channel back on later does not turn them back on.)";
+      if (!window.confirm(text)) { msg.textContent = "Saved · " + on.length + " switch" + (on.length > 1 ? "es" : "") + " behind it still on (Control board > Levers)"; return; }
+      return Promise.all(on.map(function (l) { return api.setLever(l.channel_key, l.lever_key, false).then(function (st) { return st; }, function () { return "error"; }); }))
+        .then(function (res) {
+          var bad = res.filter(function (x) { return x === "error"; }).length;
+          msg.style.color = bad ? "var(--t-ink-2)" : "";
+          msg.textContent = bad ? "Channel off; " + bad + " of " + on.length + " switches could not be turned off (Control board > Levers)"
+            : "Channel and " + on.length + " switch" + (on.length > 1 ? "es" : "") + " behind it off" + (res.indexOf("queued") >= 0 ? " (Mac ones at its next check-in)" : "");
+          S.changes = null;
+        });
+    }).catch(function () {});
+  }
+
+  // ------------------------------------------------------------------ overview: KPI charts + budget mixer
+  var PAL = ["#004AAD", "#2563EB", "#60A5FA", "#0E8A5F", "#F2B705", "#7C5CFC", "#0FA3B1", "#E46FB0", "#94A3B8", "#1E3A8A"];
+  function colorOf(key) { var i = S.mixKeys ? S.mixKeys.indexOf(key) : -1; return PAL[(i < 0 ? 8 : i) % PAL.length]; }
+  function chanBy(key) { return S.chans.filter(function (x) { return x.key === key; })[0]; }
+
+  function mixList() {
+    if (!S.mixKeys) {
+      var saved = []; try { saved = JSON.parse(localStorage.getItem("chc-mix") || "[]"); } catch (e) { saved = []; }
+      S.mixKeys = S.chans.filter(function (c) { return c.weekly_budget_cents > 0 || saved.indexOf(c.key) >= 0 || (c.area === "marketing" && c.enabled && /spend/.test((c.kpis || []).join(","))) ||
+          (c.area === "hiring" && c.enabled); })   // UA-1373: hiring channels sit in the same mixer (were only on their cards)
+        .sort(function (a, b) { return (b.weekly_budget_cents || 0) - (a.weekly_budget_cents || 0) || (b.enabled - a.enabled); })
+        .map(function (c) { return c.key; });
+    }
+    return S.mixKeys.map(chanBy).filter(Boolean);
+  }
+
+  function renderOverview(pane) {
+    var list = mixList(), dis = S.canEdit ? "" : " disabled";
+    var addable = S.chans.filter(function (c) { return S.mixKeys.indexOf(c.key) < 0; });
+    pane.innerHTML = '<div class="ov">' +
+      '<div class="card pad c8"><div class="hd"><h3>Budget mixer</h3><span class="sub">Drag a bar or type an amount. Saves on its own; every app sees it.</span>' +
+      '<span class="r pill" id="mix-msg">' + (S.canEdit ? "Ready" : "View only") + "</span></div>" +
+      '<div class="mix-total" id="mix-total"></div><div class="stack" id="mix-stack"></div><div class="legend" id="mix-legend"></div>' +
+      '<div id="mix-rows">' + list.map(function (c) {
+        var v = c.weekly_budget_cents || 0;
+        return '<div class="mrow" data-key="' + esc(c.key) + '"><button class="sw" role="switch" aria-checked="' + !!c.enabled + '" aria-label="' + esc(c.name) + ' on or off"' + dis + "></button>" +
+          '<div class="nm"><span class="dot" style="--c:' + colorOf(c.key) + '"></span>' + esc(c.name) + "<small>" + esc(c.category) + "</small></div>" +
+          '<div class="sl"><input type="range" min="0" max="' + DIAL_MAX + '" step="' + DIAL_STEP + '" value="' + v + '" style="--p:' + (100 * v / DIAL_MAX) + '%" aria-label="' + esc(c.name) + ' weekly budget"' + dis + "></div>" +
+          '<div class="amt"><input inputmode="numeric" value="' + Math.round(v / 100) + '" aria-label="' + esc(c.name) + ' dollars a week"' + dis + "></div>" +
+          '<div class="pct"></div></div>';
+      }).join("") + "</div>" +
+      (S.canEdit ? '<div class="addrow"><select id="mix-add"><option value="">Add a channel to the mix…</option>' +
+        addable.map(function (c) { return '<option value="' + esc(c.key) + '">' + esc(c.name) + " · " + esc(c.category) + "</option>"; }).join("") + "</select></div>" : "") +
+      '<p class="note" style="margin:12px 0 0">Budgets are weekly caps for each channel\'s agent. Anything that actually spends money still waits for your tap in the Approve inbox.</p></div>' +
+      '<div class="card pad c4"><div class="hd"><h3>Where the budget goes</h3></div><div id="donut"></div></div>' +
+      '<div class="card pad c6"><div class="hd"><h3>Leads by channel</h3><span class="sub">last 28 days · yellow = booked</span></div><div id="leads"></div></div>' +
+      '<div class="card pad c6"><div class="hd"><h3>Channels at work</h3><span class="sub">on, by category</span></div><div id="cov"></div></div>' +
+      '<div class="card pad c12"><div class="hd"><h3>Latest moves</h3><span class="sub">every switch, slider and dial change</span><a class="r chip" href="#" id="to-log">Full log</a></div><div class="moves" id="moves"></div></div>' +
+      "</div>";
+    refreshOverviewCharts();
+    wireMixer(pane);
+    $("to-log").addEventListener("click", function (ev) { ev.preventDefault(); document.querySelector('[data-tab="log"]').click(); });
+    if (!S.changes) api.changes().then(function (r) { S.changes = r; drawMoves(); }).catch(function () { S.changes = []; drawMoves(); }); else drawMoves();
+  }
+
+  function refreshOverviewCharts() {
+    var list = mixList(), tot = list.reduce(function (s, c) { return s + (c.enabled ? c.weekly_budget_cents || 0 : 0); }, 0);
+    var on = list.filter(function (c) { return c.enabled && c.weekly_budget_cents > 0; });
+    if ($("mix-total")) {
+      var t = totals();
+      var hireTot = list.reduce(function (s, c) { return s + (c.enabled && c.area === "hiring" ? c.weekly_budget_cents || 0 : 0); }, 0);
+      $("mix-total").innerHTML = '<div><span>All channels, a week</span><b class="num">' + money(tot) + "</b><em>marketing " + money(tot - hireTot) + " · hiring " + money(hireTot) + "</em></div>" +
+        '<div><span>Monthly run rate</span><b class="num">' + money(tot * 52 / 12) + "</b></div>" +
+        '<div><span>Cost per lead now</span><b class="num">' + (t.spend28 && t.leads28 ? money(t.spend28 / t.leads28) : "—") + "</b><em>" + (t.spend28 ? "28-day" : "no spend feed yet") + "</em></div>";
+      if (!$("mix-plan")) $("mix-total").insertAdjacentHTML("afterend", '<p class="plan" id="mix-plan"></p>');
+      $("mix-plan").textContent = planLine();
+      $("mix-stack").innerHTML = on.length ? on.map(function (c) { return '<i title="' + esc(c.name) + " " + money(c.weekly_budget_cents) + '" style="flex:' + c.weekly_budget_cents + " 1 0;background:" + colorOf(c.key) + '"></i>'; }).join("") : "";
+      $("mix-legend").innerHTML = on.map(function (c) { return '<span style="--c:' + colorOf(c.key) + '">' + esc(c.name) + " " + Math.round(100 * c.weekly_budget_cents / tot) + "%</span>"; }).join("") ||
+        '<span style="--c:var(--off)">No channel has a budget yet</span>';
+      document.querySelectorAll(".mrow").forEach(function (r) {
+        var c = chanBy(r.getAttribute("data-key")); if (!c) return;
+        r.querySelector(".pct").textContent = c.enabled && tot ? Math.round(100 * (c.weekly_budget_cents || 0) / tot) + "%" : c.enabled ? "0%" : "Off";
+      });
+    }
+    if ($("donut")) $("donut").innerHTML = donut(on, tot);
+    if ($("leads")) $("leads").innerHTML = leadBars();
+    if ($("cov")) $("cov").innerHTML = coverage();
+  }
+
+  // Jack 2026-11-18 (memory channel-budget-and-sessions): new channels get $2,000 in December 2026, then $1,000 more each month.
+  function planLine() {
+    var now = new Date(), m = (now.getFullYear() - 2026) * 12 + now.getMonth() - 11;   // 0 = Dec 2026
+    var month = function (k) { var d = new Date(2026, 11 + k, 1); return d.toLocaleDateString("en-US", { month: "short", year: "numeric" }); };
+    if (m < 0) return "Plan for new channels: " + money(200000) + " a month from Dec 2026, then " + money(100000) + " more each month (set Nov 18).";
+    return "Plan for new channels this month (" + month(m) + "): " + money(200000 + m * 100000) + "; next month " + money(300000 + m * 100000) + " (set Nov 18).";
+  }
+
+  function donut(on, tot) {
+    if (!tot) return '<div class="empty">Dial in a budget and the split shows here.</div>';
+    var by = {}, order = [];
+    on.forEach(function (c) { if (!by[c.category]) { by[c.category] = 0; order.push(c.category); } by[c.category] += c.weekly_budget_cents; });
+    order.sort(function (a, b) { return by[b] - by[a]; });
+    var R = 54, C = 2 * Math.PI * R, off = 0, segs = "", legend = "";
+    order.forEach(function (cat, i) {
+      var f = by[cat] / tot, col = PAL[i % PAL.length];
+      segs += '<circle r="' + R + '" cx="70" cy="70" fill="none" stroke="' + col + '" stroke-width="18" stroke-dasharray="' + (f * C).toFixed(2) + " " + C.toFixed(2) + '" stroke-dashoffset="' + (-off * C).toFixed(2) + '" transform="rotate(-90 70 70)"/>';
+      off += f;
+      legend += '<div><i style="background:' + col + '"></i>' + esc(cat) + "<b>" + Math.round(f * 100) + "%</b></div>";
+    });
+    return '<div class="donut"><svg width="140" height="140" viewBox="0 0 140 140" role="img" aria-label="Budget split by category">' +
+      '<circle r="' + R + '" cx="70" cy="70" fill="none" style="stroke:var(--line-2)" stroke-width="18"/>' + segs +
+      '<text x="70" y="66" text-anchor="middle" style="fill:var(--muted);font-size:11px">a week</text><text x="70" y="86" text-anchor="middle" style="fill:var(--ink);font:600 19px Inter Tight,Inter,sans-serif">' + money(tot) + "</text></svg>" +
+      '<div class="dl">' + legend + "</div></div>";
+  }
+
+  function leadBars() {
+    var rows = S.chans.filter(function (c) { return c.area === "marketing"; }).map(function (c) {
+      var k = S.kpi[c.key] || {}; return { c: c, l: Number(k.leads28 || 0), b: Number(k.bookings28 || 0), s: Number(k.spend28_cents || 0) };
+    }).filter(function (r) { return r.l || r.b; }).sort(function (a, b) { return (b.l + b.b) - (a.l + a.b); }).slice(0, 9);
+    if (!rows.length) return '<div class="empty">No leads counted in the last 28 days yet.</div>';
+    var max = Math.max.apply(null, rows.map(function (r) { return Math.max(r.l, r.b); })) || 1;
+    return '<div class="bars">' + rows.map(function (r) {
+      var sub = r.s && r.l ? money(r.s / r.l) + " a lead" : r.b ? num(r.b) + " booked" : "";
+      return '<div class="brow"><div class="lb" title="' + esc(r.c.name) + '">' + esc(r.c.name) + '</div><div class="tr"><i style="width:' + (100 * r.l / max) + '%"></i>' +
+        (r.b ? '<u style="width:' + (100 * r.b / max) + '%;height:6px;top:auto;bottom:0"></u>' : "") + '</div><div class="v">' + num(r.l || r.b) + "<small>" + (r.l ? "leads" : "booked") + (sub && r.l ? " · " + sub : "") + "</small></div></div>";
+    }).join("") + "</div>";
+  }
+
+  function coverage() {
+    var by = {}, order = [];
+    S.chans.filter(function (c) { return c.area === "marketing"; }).forEach(function (c) { if (!by[c.category]) { by[c.category] = []; order.push(c.category); } by[c.category].push(c); });
+    order.sort(function (a, b) { var oa = by[a].filter(function (c) { return c.enabled; }).length, ob = by[b].filter(function (c) { return c.enabled; }).length; return ob - oa || by[b].length - by[a].length; });
+    return '<div class="cov">' + order.slice(0, 10).map(function (cat) {
+      var on = by[cat].filter(function (c) { return c.enabled; }).length;
+      return '<div><div class="t"><span>' + esc(cat) + "</span><b>" + on + " of " + by[cat].length + '</b></div><div class="g">' +
+        by[cat].map(function (c) { return '<i class="' + (c.enabled ? "on" : "") + '" title="' + esc(c.name) + '"></i>'; }).join("") + "</div></div>";
+    }).join("") + "</div>";
+  }
+
+  function drawMoves() {
+    var box = $("moves"); if (!box) return;
+    var name = {}; S.chans.forEach(function (c) { name[c.key] = c.name; });
+    var rows = (S.changes || []).slice(0, 6);
+    box.innerHTML = rows.length ? rows.map(function (x) {
+      return "<div><b>" + esc(name[x.channel_key] || x.channel_key) + "</b><span>" + esc(changeText(x.before || {}, x.after || {})) + '</span><span class="w">' + esc(when(x.changed_at)) + "</span></div>";
+    }).join("") : '<div class="empty" style="width:100%">No changes yet.</div>';
+  }
+  function changeText(b, a) {
+    var p = [];
+    if (b.enabled !== a.enabled) p.push(a.enabled ? "turned on" : "turned off");
+    if (b.level !== a.level) p.push("level " + b.level + " → " + a.level);
+    if (b.weekly_budget_cents !== a.weekly_budget_cents) p.push("budget " + money(b.weekly_budget_cents) + " → " + money(a.weekly_budget_cents) + " a week");
+    return p.join(", ");
+  }
+
+  function wireMixer(pane) {
+    if (!S.canEdit) return;
+    var msg = $("mix-msg");
+    function mark() { msg.className = "r pill"; }
+    function done() { msg.className = "r pill ok"; drawMovesSoon(); }
+    function drawMovesSoon() { api.changes().then(function (r) { S.changes = r; drawMoves(); }).catch(function () {}); }
+    pane.querySelectorAll(".mrow").forEach(function (r) {
+      var c = chanBy(r.getAttribute("data-key")), sw = r.querySelector(".sw"), rg = r.querySelector("input[type=range]"), amt = r.querySelector(".amt input");
+      function paint() { sw.setAttribute("aria-checked", String(!!c.enabled)); rg.value = c.weekly_budget_cents; rg.style.setProperty("--p", (100 * c.weekly_budget_cents / DIAL_MAX) + "%");
+        if (document.activeElement !== amt) amt.value = Math.round(c.weekly_budget_cents / 100); S.mixing = true; renderStats(); S.mixing = false; refreshOverviewCharts(); }
+      sw.addEventListener("click", function () { if (!c.enabled && !rulesOk(c)) return; c.enabled = !c.enabled; if (c.enabled && !c.level) c.level = 50; paint(); mark(); save(c, msg, done); });
+      rg.addEventListener("input", function () { c.weekly_budget_cents = Number(rg.value); /* a budget never switches the channel on (Jack 2026-11-22 #98) */ paint(); mark(); save(c, msg, done); });
+      amt.addEventListener("change", function () {
+        var d = Math.max(0, Math.min(DIAL_MAX / 100, Math.round(Number(String(amt.value).replace(/[^\d.]/g, "")) || 0)));
+        c.weekly_budget_cents = Math.round(d * 100 / DIAL_STEP) * DIAL_STEP; /* a budget never switches the channel on (Jack 2026-11-22 #98) */
+        amt.value = Math.round(c.weekly_budget_cents / 100); paint(); mark(); save(c, msg, done);
+      });
+    });
+    var add = $("mix-add");
+    if (add) add.addEventListener("change", function () { if (!add.value) return; S.mixKeys.push(add.value);
+      try { var sv = JSON.parse(localStorage.getItem("chc-mix") || "[]"); if (sv.indexOf(add.value) < 0) sv.push(add.value); localStorage.setItem("chc-mix", JSON.stringify(sv)); } catch (e) { /* private window */ }
+      renderOverview(pane); });
+  }
+
+  // ------------------------------------------------------------------ outreach + Emily (from the Mac, read-only)
+  function renderMac(pane, which) {
+    if (!S.mac && !S.macErr) {
+      pane.innerHTML = '<div class="card empty">Asking the Mac for the latest…</div>';
+      if (!S.canEdit) { S.macErr = "Only the owner can ask the Mac for this."; return renderMac(pane, which); }
+      api.macStatus().then(function (r) { S.mac = r || {}; }).catch(function (e) { S.macErr = e.message || String(e); }).then(function () { if (S.tab === which) render(); });
+      return;
+    }
+    var refresh = '<div class="bar"><button class="chip" id="mac-refresh">Refresh from the Mac</button>' +
+      (S.mac && S.mac.at ? '<span class="note" style="margin:0">As of ' + esc(when(S.mac.at)) + "</span>" : "") + "</div>";
+    if (S.macErr) {
+      pane.innerHTML = refresh + '<div class="card empty">' + esc(S.macErr) + "</div>";
+    } else if (which === "outreach") pane.innerHTML = refresh + outreachHtml((S.mac || {}).outreach);
+    else pane.innerHTML = refresh + emilyHtml((S.mac || {}).emily);
+    $("mac-refresh").addEventListener("click", function () { S.mac = null; S.macErr = ""; renderMac(pane, which); });
+  }
+  function state(on, onWord, offWord) { return '<span class="state' + (on ? " on" : "") + '">' + (on ? (onWord || "On") : (offWord || "Off")) + "</span>"; }
+
+  function outreachHtml(o) {
+    if (!o) return '<div class="card empty">The Mac didn\'t send the outreach schedule this time.</div>';
+    var seq = (o.sequence || []).map(function (s) { var p = String(s.label || "").split(":"); return '<span class="step">' + esc(p[0]) + "<i>" + esc((p[1] || s.channel || "").trim()) + "</i></span>"; }).join("");
+    var holds = (o.email_holds || []).map(function (h) { return dateOnly(h.from) + " – " + dateOnly(h.to); }).join("<br>") || "None";
+    var ch = o.channels || {}, rows = Object.keys(ch).map(function (k) {
+      var x = ch[k] || {}; return "<dt>" + esc(x.label || k) + "</dt><dd>" + state(!!x.on) + (k === "emily_outbound_calls_on" ? ' <span class="note">answers only, never calls</span>' : "") + "</dd>";
+    }).join("");
+    var w = o.this_week || {};
+    return '<div class="card pad"><h3>Every new lead gets</h3><div class="seq">' + seq + "</div>" +
+      (o.then ? '<p class="note" style="margin:10px 0 0">Then ' + esc(o.then) + ".</p>" : "") + "</div>" +
+      '<div class="card pad"><h3>Email timing</h3><dl class="rows">' +
+      "<dt>Email days</dt><dd>" + esc(o.email_days || "") + "</dd><dt>Send window</dt><dd>" + esc(o.email_window || "") + "</dd>" +
+      "<dt>Emails allowed today</dt><dd>" + num(o.email_cap_today) + "</dd><dt>No emails on</dt><dd>" + holds + "</dd>" +
+      "<dt>Pilot</dt><dd>" + (o.pilot ? dateOnly(o.pilot.first) + " – " + dateOnly(o.pilot.last) + (o.pilot.per_inbox_per_day ? " · " + num(o.pilot.per_inbox_per_day) + " per inbox a day" : "") : "") + "</dd>" +
+      "<dt>Launch</dt><dd>" + dateOnly(o.launch) + "</dd></dl></div>" +
+      '<div class="card pad"><h3>This week\'s plan ' + state(w.status === "approved", "Approved", w.status ? w.status.charAt(0).toUpperCase() + w.status.slice(1) : "No plan yet") + "</h3>" +
+      (w.plan ? '<pre class="plan">' + esc(w.plan) + "</pre>" : '<p class="note">No plan for this week yet.</p>') +
+      '<p class="note" style="margin:8px 0 0">Approve the week in the Approve inbox on the Mac.</p></div>' +
+      '<div class="card pad"><h3>Outreach switches</h3><dl class="rows">' + rows + "</dl>" +
+      '<p class="note" style="margin:10px 0 0">Shown here to read. They change on the Mac.</p></div>';
+  }
+
+  function emilyHtml(e) {
+    if (!e) return '<div class="card empty">The Mac didn\'t send Emily\'s panel this time.</div>';
+    var d = e.last_7_days || {};
+    return '<div class="card pad"><h3>Emily · ' + esc(e.line || "") + " " + state(!!e.answering, "Answering", "Not answering") + "</h3>" +
+      '<dl class="rows"><dt>She answers</dt><dd>' + esc((e.answers || []).join(", ")) + "</dd>" +
+      "<dt>Email replies</dt><dd>" + state(!!e.email_replies_on) + "</dd>" +
+      "<dt>Follow-up texts</dt><dd>" + state(!!e.follow_up_texts_on) + "</dd>" +
+      "<dt>Calls people</dt><dd>" + state(false) + ' <span class="note">Emily answers; she doesn\'t call people.</span></dd>' +
+      "<dt>Last contact</dt><dd>" + esc(when(e.last_contact) || "None yet") + "</dd></dl></div>" +
+      '<div class="card pad"><h3>Last 7 days</h3><div class="big">' +
+      "<div><b>" + num(d.calls) + "</b><span>calls</span></div><div><b>" + num(d.texts) + "</b><span>texts</span></div>" +
+      "<div><b>" + num(d.booked) + "</b><span>booked</span></div><div><b>" + num(d.spanish) + "</b><span>in Spanish</span></div></div></div>";
+  }
+
+  // ------------------------------------------------------------------ ideas & workflows
+  var KINDS = { all: "All", idea: "Ideas", workflow: "Workflows", agent: "Agents", spec: "Specs", plan: "Plans", sop: "SOPs" };
+  function renderIdeas(pane) {
+    if (!S.items) { pane.innerHTML = '<div class="card empty">Loading the last 7 weeks…</div>'; return; }
+    var q = S.iq.toLowerCase();
+    var list = S.items.filter(function (i) {
+      return i.kind !== "review_ask" && (S.ikind === "all" || i.kind === S.ikind) && (S.iarea === "all" || i.area === S.iarea) &&
+        (!q || (i.title + " " + i.category + " " + i.detail + " " + i.source).toLowerCase().indexOf(q) >= 0);
+    });
+    var cats = {}, order = [];
+    list.forEach(function (i) { if (!cats[i.category]) { cats[i.category] = []; order.push(i.category); } cats[i.category].push(i); });
+    order.sort(function (a, b) { var ga = /^(Guerrilla|Monthly)/.test(a), gb = /^(Guerrilla|Monthly)/.test(b); return ga !== gb ? (ga ? 1 : -1) : cats[b].length - cats[a].length; });
+    var html = '<div class="bar"><input class="search" id="iq" placeholder="Search ideas, workflows, agents" value="' + esc(S.iq) + '">' +
+      Object.keys(KINDS).map(function (k) { return '<button class="chip' + (S.ikind === k ? " is-on" : "") + '" data-k="' + k + '">' + KINDS[k] + "</button>"; }).join("") +
+      '<button class="chip' + (S.iarea === "hiring" ? " is-on" : "") + '" data-a="hiring">Hiring only</button></div>' +
+      '<p class="note">' + num(list.length) + " items from Oct 1 to today, filed by category. The Mac adds new ones every morning.</p>";
+    if (!S.items.length) html += '<div class="card empty">Nothing synced yet. The Mac sends these once 1Password is open on it.</div>';
+    order.forEach(function (cat) {
+      var its = cats[cat];
+      its.sort(function (a, b) { return (b.made_on || "").localeCompare(a.made_on || "") || (a.rank || 9999) - (b.rank || 9999); });
+      html += '<details class="grp card" data-cat="' + esc(cat) + '"' + (q && order.length < 6 ? " open" : "") + "><summary>" + esc(cat) + '<span class="c">' + num(its.length) + "</span></summary>" +
+        '<div class="items" data-shown="0"></div></details>';
+    });
+    pane.innerHTML = html;
+    var iq = $("iq");
+    iq.addEventListener("input", function () { S.iq = iq.value; var pos = iq.selectionStart; renderIdeas(pane); var n = $("iq"); n.focus(); n.setSelectionRange(pos, pos); });
+    pane.querySelectorAll("[data-k]").forEach(function (b) { b.addEventListener("click", function () { S.ikind = b.getAttribute("data-k"); renderIdeas(pane); }); });
+    pane.querySelectorAll("[data-a]").forEach(function (b) { b.addEventListener("click", function () { S.iarea = S.iarea === "hiring" ? "all" : "hiring"; renderIdeas(pane); }); });
+    pane.querySelectorAll("details.grp").forEach(function (d) {
+      function more() {
+        var box = d.querySelector(".items"), its = cats[d.getAttribute("data-cat")], shown = Number(box.getAttribute("data-shown"));
+        var next = its.slice(shown, shown + 60);
+        var old = box.querySelector(".more"); if (old) old.remove();
+        box.insertAdjacentHTML("beforeend", next.map(itemRow).join("") + (shown + next.length < its.length ? '<button class="more">Show more (' + num(its.length - shown - next.length) + ")</button>" : ""));
+        box.setAttribute("data-shown", shown + next.length);
+        var m = box.querySelector(".more"); if (m) m.addEventListener("click", more);
+      }
+      d.addEventListener("toggle", function () { if (d.open && d.querySelector(".items").getAttribute("data-shown") === "0") more(); });
+      if (d.open) more();
+    });
+  }
+  function itemRow(i) {
+    var sub = [i.detail, i.status, i.made_on ? dateOnly(i.made_on) : "", i.source].filter(Boolean).join(" · ");
+    var t = i.link ? '<a href="' + esc(i.link) + '" target="_blank" rel="noopener">' + esc(i.title) + "</a>" : esc(i.title);
+    return '<div class="it"><span class="kind">' + esc(i.kind.replace("_", " ")) + "</span><div>" + t + "<small>" + esc(sub) + "</small></div></div>";
+  }
+
+  // ------------------------------------------------------------------ Review Hub
+  function renderHub(pane) {
+    var asks = (S.items || []).filter(function (i) { return i.kind === "review_ask"; });
+    asks.sort(function (a, b) { return (a.rank || 9999) - (b.rank || 9999) || (b.made_on || "").localeCompare(a.made_on || ""); });
+    pane.innerHTML = '<div class="card pad"><h3>Review Hub</h3><p class="note">Your one place for everything waiting on your eyes: designs, copy, scripts and answers. ' +
+      "The hub stays a single page; this tab shows what's on it, best first.</p>" +
+      '<div class="bar"><a class="hubbtn" href="' + HUB_URL + '#clicker" target="_blank" rel="noopener">Start clicker review →</a>' +
+      '<a class="chip" href="' + HUB_URL + '" target="_blank" rel="noopener">Open the Review Hub</a></div>' +
+      '<p class="note" style="margin:0">Opens the hub straight into Clicker mode: everything, emails first, then designs. Every tap and voice note saves in the hub ' +
+      "as always, and goes to tonight's run. If it opens on Today instead, tap the big Clicker mode button at the top.</p></div>" +
+      (S.items === null ? '<div class="card empty">Loading…</div>' : asks.length ? '<div class="card"><div class="items">' + asks.slice(0, 40).map(function (i) {
+        return '<div class="it"><span class="kind">' + (i.rank ? "#" + i.rank : "ask") + '</span><div><a href="' + esc(i.link || HUB_URL) + '" target="_blank" rel="noopener">' + esc(i.title) + "</a><small>" +
+          esc([i.status, i.made_on ? dateOnly(i.made_on) : ""].filter(Boolean).join(" · ")) + "</small></div></div>";
+      }).join("") + "</div>" + (asks.length > 40 ? '<p class="note" style="padding:0 14px 12px">' + num(asks.length - 40) + " more on the hub.</p>" : "") + "</div>"
+        : '<div class="card empty">Nothing synced yet.</div>');
+  }
+
+  // ------------------------------------------------------------------ log
+  function renderLog(pane) {
+    if (!S.changes) {
+      pane.innerHTML = '<div class="card empty">Loading…</div>';
+      api.changes().then(function (r) { S.changes = r; if (S.tab === "log") renderLog(pane); }).catch(function () { S.changes = []; renderLog(pane); });
+      return;
+    }
+    var name = {}; S.chans.forEach(function (c) { name[c.key] = c.name; });
+    var desc = changeText;
+    pane.innerHTML = S.changes.length ? '<div class="card log">' + S.changes.map(function (x) {
+      return "<div><b>" + esc(name[x.channel_key] || x.channel_key) + "</b> " + esc(desc(x.before || {}, x.after || {})) + ' <span class="note">' + esc(when(x.changed_at)) + "</span></div>";
+    }).join("") + "</div>" : '<div class="card empty">No changes yet. Every move of a switch, slider or dial shows up here.</div>';
+  }
+
+  try { var t = localStorage.getItem("chc-tab"); if (t && document.querySelector('[data-tab="' + t + '"]')) setTimeout(function () { document.querySelector('[data-tab="' + t + '"]').click(); }, 0); } catch (e) { /* private window */ }
+  start();
+})();
+</script>
+</body>
+</html>

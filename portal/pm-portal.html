@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,noarchive">
+<title>Facilities by Two Hour Maids: Property Portal</title>
+<!--
+  Property manager portal (2026-10-14; PROPERTY-PORTAL.md, PM-LOYALTY.md). Link as pm-portal.html?t=<portal token> (Admin > Property accounts
+  > Share portal link). The token is the only credential; nothing here needs a Supabase key. Data comes from the pm-portal function (JSON), because
+  Supabase rewrites text/html from the functions domain to text/plain (gotcha 1). The old portal.html forwards here.
+  Shows: the schedule, this account's insights, and (when the loyalty program is on) points, tier progress, the reward catalog and requests.
+  2026-11-04 (PM-PORTAL-AUDIT-2026-11-04.md): the home screen is buildings + open turnovers + "Request a clean" (cus-0294): a manager picks a building and units,
+  gets the price (hours by size x the account's rate) and open times, and books it, by the text flow's rules. Also: add a building, the hours-by-size table,
+  statements by building, a report link on each cleaned turnover, the terms (typed name + checkbox), and sign in by email when there is no link.
+  A link is either the company's shared link or one manager's own (the company admin sees everything; another manager sees their own requests).
+  Goes to the separate public web repo with the other pages; not published from here.
+-->
+<style>
+  /* 2026-11-12 (Jack): the staff app's look: the blue-to-white gradient and frosted white tiles (60% white, 40% see-through, blurred). Light only, like the app. */
+  :root { --bg: rgba(255,255,255,.55); --card: rgba(255,255,255,.6); --ink: #10151E; --muted: #3B4452; --line: rgba(16,21,30,.08); --brand: #004aad; --gold: #9a6b00; --gold-soft: #fff4d6; --ok: #166534; --err: #b91c1c; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Arial, sans-serif; color: var(--ink); margin: 0; padding: 20px 16px 48px; line-height: 1.5; min-height: 100vh;
+    background: #f7faff linear-gradient(to bottom, #004aad 0, #1a5ec3 120px, #4a80d8 220px, #8fb3ec 320px, #cfe0f8 440px, #eaf1fc 600px, #f7faff 900px) no-repeat; }
+  .wrap { max-width: 680px; margin: 0 auto; }
+  .card { background: var(--card); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); border: 1px solid rgba(255,255,255,.7); box-shadow: 0 6px 24px rgba(0,40,110,.10); border-radius: 20px; padding: 18px; margin: 0 0 12px; }
+  .hero { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; padding: 6px 4px 14px; }
+  .hero .brand { color: rgba(255,255,255,.85); } .hero h1 { color: #fff; font-size: 28px; } .hero p { color: rgba(255,255,255,.9); margin: 0; }
+  .textus { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+  .textus .ic { flex: 0 0 44px; height: 44px; border-radius: 50%; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .textus b { display: block; } .textus span { font-size: 13px; color: var(--muted); }
+  .ring { --p: 0; width: 76px; height: 76px; border-radius: 50%; flex: 0 0 76px; background: conic-gradient(var(--brand) calc(var(--p) * 1%), rgba(0,74,173,.12) 0); display: flex; align-items: center; justify-content: center; }
+  .ring b { width: 60px; height: 60px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .plan-top { display: flex; gap: 14px; align-items: center; }
+  .next b.when { display: block; font-size: 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; } .chip { background: rgba(0,74,173,.08); color: var(--brand); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600; }
+  textarea { width: 100%; font: inherit; color: var(--ink); background: rgba(255,255,255,.8); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 76px; margin: 6px 0; resize: vertical; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  table.rep { width: 100%; border-collapse: collapse; font-size: 14px; } table.rep td { padding: 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; } table.rep td:first-child { width: 64px; color: var(--muted); font-weight: 700; } table.rep tr:last-child td { border-bottom: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .tile { display: block; text-decoration: none; color: var(--ink); background: rgba(255,255,255,.7); border-radius: 14px; padding: 12px; font-weight: 700; font-size: 14px; }
+  .tile .sub { font-weight: 400; }
+  .people { display: flex; gap: 14px; flex-wrap: wrap; } .person { text-align: center; font-size: 13px; font-weight: 700; background: none; color: var(--ink); padding: 0; }
+  .person .av { width: 56px; height: 56px; font-size: 20px; margin: 0 auto 4px; display: flex; }
+  details.more { background: var(--card); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.7); border-radius: 16px; padding: 12px 16px; margin: 0 0 10px; }
+  details.more > summary { color: var(--ink); list-style: none; display: flex; justify-content: space-between; } details.more > summary::-webkit-details-marker { display: none; } details.more > summary::after { content: '›'; color: var(--muted); font-size: 20px; line-height: 1; } details.more[open] > summary::after { transform: rotate(90deg); }
+  details.more .card { background: transparent; border: 0; box-shadow: none; padding: 8px 0 0; margin: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sec { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: rgba(16,21,30,.6); font-weight: 800; margin: 18px 4px 8px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 13px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  p { color: var(--muted); margin: 0 0 8px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { background: var(--bg); border-radius: 12px; padding: 12px; text-align: center; font-size: 13px; color: var(--muted); }
+  .stat b { display: block; font-size: 22px; color: var(--ink); }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .unit { font-weight: 700; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .tag { align-self: flex-start; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--bg); color: var(--muted); }
+  .cleaned, .fulfilled, .applied { background: #dcfce7; color: #166534; } .booked, .approved { background: #dbeafe; color: #1e40af; }
+  .waiting, .requested { background: #fef3c7; color: #92400e; }
+  .err { color: var(--err); } .ok { color: var(--ok); font-weight: 700; }
+  .big { font-size: 36px; font-weight: 800; letter-spacing: -1px; }
+  .badge { display: inline-block; border-radius: 999px; padding: 3px 12px; font-weight: 800; font-size: 13px; background: var(--gold-soft); color: var(--gold); }
+  .bar { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; margin: 10px 0 6px; }
+  .bar i { display: block; height: 100%; background: var(--gold); border-radius: 999px; }
+  .gifts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .gift { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .gift .img { aspect-ratio: 4/3; border-radius: 10px; background: var(--bg) center/cover no-repeat; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 28px; }
+  button { background: var(--brand); color: #fff; border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 700; font-size: 14px; cursor: pointer; }
+  button[disabled] { opacity: .45; cursor: default; }
+  input { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin: 6px 0; }
+  .small { font-size: 12px; color: var(--muted); }
+  label.f { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 10px 0 0; }
+  select { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; margin: 6px 0; }
+  .urow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr) minmax(0, .9fr) 36px; gap: 6px; align-items: center; }
+  .urow input, .urow select { margin: 3px 0; padding: 9px 6px; font-size: 14px; min-width: 0; }
+  .urow button { padding: 8px 0; }
+  .ghost { background: transparent; color: var(--brand); border: 1px solid var(--line); }
+  .cta { width: 100%; padding: 14px; font-size: 16px; }
+  details > summary { cursor: pointer; font-weight: 700; color: var(--brand); padding: 4px 0; }
+  .line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .line select { flex: 1 1 190px; width: auto; }
+  .total { display: flex; justify-content: space-between; font-weight: 800; padding-top: 10px; }
+  table.hrs { width: 100%; border-collapse: collapse; font-size: 14px; } table.hrs td { padding: 6px 0; border-bottom: 1px solid var(--line); } table.hrs td:last-child { text-align: right; font-weight: 700; }
+  a { color: var(--brand); }
+  .crew { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .av { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; color: var(--muted); }
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
+  .photos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; background: var(--bg); }
+  .switch { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; color: var(--ink); } .switch input { width: auto; margin-top: 4px; }
+  .claim { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 10px 0; }
+  button.alt { background: transparent; color: var(--brand); border: 1px solid var(--line); }
+  .brand { font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--brand); margin: 0 0 6px; }
+  .acc { border: 1px solid #e3e6eb; border-radius: 10px; padding: 8px 12px; margin: 10px 0; }
+  .acc legend { font-weight: 700; font-size: 13px; padding: 0 6px; }
+  .acc label.radio { display: flex; gap: 8px; align-items: center; padding: 5px 0; font-size: 14px; }
+  .acc label.radio input { width: auto; margin: 0; }
+  .uacc { margin: 0 0 8px; font-size: 13px; }
+  .uacc select { width: 100%; }
+  .linkbtn { background: none; border: 0; padding: 0; margin-top: 4px; color: #004AAD; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap" id="root"><div class="card"><p>Loading...</p></div></div>
+<script>
+  var SUPABASE_URL = 'https://isbhlmihbibdnajvicrj.supabase.co';
+  var FN = SUPABASE_URL + '/functions/v1/pm-portal';
+  var TEXT_NUMBER = '(763) 230-6795'; // the one company number (Jack, 2026-11-02)
+  var token = new URLSearchParams(location.search).get('t') || '';
+  // Demo mode (?demo=1, for walkthroughs, like account.html): a made-up building and turnovers, every call answered here, nothing
+  // reaches the server.
+  if (new URLSearchParams(location.search).get('demo') === '1') (function () {
+    var plus = function (n) { var x = new Date(Date.now() + n * 86400000); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); };
+    var crew = [{ first_name: 'Tatiana', photo_url: null }, { first_name: 'Maria', photo_url: null }];
+    var D = {
+      account: { name: 'Lakeview Apartments' }, viewer: { name: 'Pat Demo' }, gate: { ok: true }, terms: { accepted: true, available: true },
+      plan: { name: 'Property Elevation Plan', done: 5, total: 13, target_date: plus(40), focus: ['Hallway carpets', 'Laundry room'] },
+      buildings: [{ id: 'b1', label: '1200 Lake St' }],
+      requests: [{ unit: '204', building_id: 'b1', date: plus(new Date(Date.now() + 3 * 86400000).getDay() === 0 ? 4 : 3), size: '2 bed', est_cents: 18900, state: 'booked', crew: crew },
+        { unit: '311', building_id: 'b1', date: plus(-6), size: '1 bed', est_cents: 15900, state: 'cleaned', report_token: '0123456789abcdef0123456789abcdef', crew: crew }],
+      service: { per_visit_cents: 18900, how_often: 'Each turnover' }, videos: [], team: [], host: null, scopes: null, loyalty: null, rewards_card: null
+    };
+    token = '0123456789abcdef0123456789abcdef';
+    var real = window.fetch.bind(window);
+    window.fetch = function (url, opt) {
+      if (String(url).indexOf('/functions/v1/') < 0) return real(url, opt);
+      var out = !opt || !opt.method || opt.method === 'GET' ? D : { ok: true };
+      return Promise.resolve(new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json' } }));
+    };
+  })();
+  var root = document.getElementById('root');
+  var LABEL = { cleaned: 'Cleaned', booked: 'Booked', waiting: 'Waiting for your yes', cancelled: 'Cancelled', problem: 'Needs attention' };
+  var RSTATUS = { requested: 'Waiting for approval', approved: 'Approved', applied: 'Credit applied', fulfilled: 'Done', declined: 'Not approved (points returned)', cancelled: 'Cancelled (points returned)', to_order: 'Approved', ordered: 'On its way', delivered: 'Done' };
+  var data = null;
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(c) { return c == null ? '' : '$' + Math.round(c / 100).toLocaleString('en-US'); }
+  function pts(n) { return Number(n || 0).toLocaleString('en-US'); }
+  function pretty(d) { return d ? new Date(d + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : 'Date to be set'; }
+  function safeUrl(u) { return /^https:\/\//.test(u || '') ? u : ''; }
+
+  function statsHtml(s) {
+    if (!s) return '';
+    var m = s.month || {}, y = s.year || {};
+    return '<div class="card"><h2>Your numbers</h2><div class="stats">' +
+      '<div class="stat"><b>' + (m.cleans || 0) + '</b>cleans this month</div><div class="stat"><b>' + (m.units || 0) + '</b>units turned this month</div><div class="stat"><b>' + money(m.spend_cents || 0) + '</b>this month</div>' +
+      '<div class="stat"><b>' + (y.cleans || 0) + '</b>cleans this year</div><div class="stat"><b>' + (y.units || 0) + '</b>units this year</div><div class="stat"><b>' + money(y.spend_cents || 0) + '</b>this year</div>' +
+      '</div><div style="margin-top:10px">' +
+      '<div class="row"><span>Average request to cleaned</span><b>' + (s.avg_turnaround_hours != null ? s.avg_turnaround_hours + ' hours' : 'Not enough yet') + '</b></div>' +
+      '<div class="row"><span>Average rating (12 months)</span><b>' + (s.rating_avg != null ? Number(s.rating_avg).toFixed(1) + ' of 5 (' + s.ratings + ')' : 'No ratings yet') + '</b></div>' +
+      '<div class="row"><span>Re-cleans (12 months)</span><b>' + (s.recleans_12m || 0) + '</b></div>' +
+      '<div class="row"><span>Upcoming cleans</span><b>' + (s.upcoming || 0) + (s.next_date ? ', next ' + esc(pretty(s.next_date)) : '') + '</b></div>' +
+      '</div></div>';
+  }
+
+  function loyaltyHtml(l) {
+    if (!l) return '';
+    var tier = l.tier || {}, nx = l.next_tier, spend = Number(l.spend_12m_cents || 0);
+    var pct = 100;
+    if (nx) { var lo = Number(tier.min_spend_cents || 0), hi = Number(nx.min_spend_cents); pct = hi > lo ? Math.max(0, Math.min(100, Math.round((spend - lo) / (hi - lo) * 100))) : 0; }
+    var h = '<div class="card" id="loyalty"><h2>Loyalty points</h2><div class="big">' + pts(l.balance) + '</div>' +
+      '<p>points &middot; <span class="badge">' + esc(tier.name || '') + '</span></p>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+      '<p class="sub">' + (nx ? money(l.next_tier_need_cents) + ' more in cleaning over 12 months reaches <b>' + esc(nx.name) + '</b>' + (nx.perks && nx.perks.length ? ': ' + esc(nx.perks.join(', ')) : '') + '.' : 'You are in our top tier.') + '</p>' +
+      (tier.perks && tier.perks.length ? '<p class="sub">Your ' + esc(tier.name) + ' perks: ' + esc(tier.perks.join(', ')) + '.</p>' : '') +
+      '<p class="sub">You earn ' + l.rates[0] + '% of what you pay in your first year with us, ' + l.rates[1] + '% in your second and ' + l.rates[2] + '% every year after' + (tier.earn_bonus_pct ? ', plus ' + tier.earn_bonus_pct + '% more at ' + esc(tier.name) : '') + '.</p></div>';
+
+    h += '<div class="card"><h2>Rewards</h2><div class="gifts">' + (l.rewards || []).map(function (r) {
+      var img = safeUrl(r.image_url);
+      return '<div class="gift"><div class="img"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' + (img ? '' : (r.kind === 'credit' ? '$' : '&#127873;')) + '</div>' +
+        '<b>' + esc(r.title) + '</b>' + (r.description ? '<div class="sub">' + esc(r.description) + '</div>' : '') +
+        '<div class="sub">' + pts(r.points_cost) + ' points' + (r.min_tier ? ' &middot; ' + esc(r.min_tier) + ' and up' : '') + '</div>' +
+        '</div>';
+    }).join('') + '</div>' + ((l.rewards || []).length ? '' : '<p>Rewards are coming soon.</p>') +
+      '<div id="redeem-box"></div>' +
+      '<p class="small" style="margin-top:12px">Rewards are obtained only by redeeming points. Points have no cash value, cannot be bought or transferred. Every request is confirmed by our team; if it is not approved the points come back. The program may change with notice. By requesting a reward you confirm your employer allows you to accept it.</p>' +
+      '<p class="small">From your registered phone you can also text POINTS, CATALOG or REDEEM and a number to ' + TEXT_NUMBER + '.</p></div>';
+
+    if ((l.requests || []).length) h += '<div class="card"><h2>Your requests</h2>' + l.requests.map(function (x) {
+      return '<div class="row"><div><b>' + esc(x.reward_title) + '</b><div class="sub">' + esc(new Date(x.created_at).toLocaleDateString()) + ' &middot; ' + pts(x.points) + ' points' + (x.confirm_code ? ' &middot; code ' + esc(x.confirm_code) : '') + '</div></div><span class="tag ' + esc(x.status) + '">' + esc(RSTATUS[x.status] || x.status) + '</span></div>';
+    }).join('') + '</div>';
+    if ((l.history || []).length) h += '<div class="card"><h2>Points history</h2>' + l.history.map(function (x) {
+      return '<div class="row"><div class="sub">' + esc(new Date(x.created_at).toLocaleDateString()) + ' &middot; ' + esc(x.note || x.kind) + '</div><b>' + (x.points > 0 ? '+' : '') + pts(x.points) + '</b></div>';
+    }).join('') + '</div>';
+    return h;
+  }
+
+  // Airbnb / VRBO hosts (0552): turnovers drafted from your calendar wait for a tap (or auto-confirm all); listings take the iCal link,
+  // lockbox code and where to leave guests' forgotten items; crew reports show photos for an Airbnb damage claim.
+  function hostHtml(h, byB) {
+    if (!h) return '';
+    var drafts = (h.drafts || []).map(function (x) {
+      return '<div class="row"><div><div class="unit">' + esc(byB[x.building_id] || 'Listing') + '</div><div class="sub">Checkout ' + esc(pretty(x.checkout_date)) + ' &middot; clean at 11:40 AM</div></div>' +
+        (x.status === 'draft' ? '<span><button data-draft="' + esc(x.id) + '" data-yes="1">Confirm</button> <button class="alt" data-draft="' + esc(x.id) + '" data-yes="0">Skip</button></span>' : '<span class="tag booked">Confirmed</span>') + '</div>';
+    }).join('');
+    var lists = (h.listings || []).map(function (l) {
+      return '<div class="card" style="background:var(--bg)"><b>' + esc(l.label) + '</b><div class="sub">' + (l.ical_set ? 'Calendar linked' + (l.synced_at ? ', checked ' + esc(pretty(l.synced_at.slice(0, 10))) : '') : 'No calendar linked yet') + (l.lockbox_set ? ' &middot; lockbox code on file' : '') + '</div>' +
+        '<input data-l="' + esc(l.id) + '" data-f="ical_url" placeholder="Paste the Airbnb or VRBO iCal link (https://...)">' +
+        '<input data-l="' + esc(l.id) + '" data-f="lockbox_code" placeholder="New lockbox code (kept private)" maxlength="40">' +
+        '<input data-l="' + esc(l.id) + '" data-f="lost_items_spot" placeholder="Where to leave items guests forget" maxlength="200" value="' + esc(l.lost_items_spot || '') + '">' +
+        '<button data-save="' + esc(l.id) + '">Save</button> <span data-msg="' + esc(l.id) + '"></span></div>';
+    }).join('');
+    var reps = (h.reports || []).map(function (r) {
+      return '<div class="row"><div><div class="unit">' + (r.kind === 'damage' ? 'Guest damage' : r.kind === 'left_item' ? 'Item left by guests' : 'Running low') + '</div><div class="sub">' + esc(pretty(r.at.slice(0, 10))) + (r.note ? ' &middot; ' + esc(r.note) : '') + '</div>' +
+        (r.photos || []).map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener">Photo</a> '; }).join('') + '</div></div>';
+    }).join('');
+    return '<div class="card"><h2>Turnovers from your calendar</h2><label class="sub"><input type="checkbox" id="auto-confirm"' + (h.auto_confirm ? ' checked' : '') + '> Auto-confirm all</label>' +
+      (drafts || '<p>No checkouts coming up.</p>') + '</div>' +
+      '<div class="card"><h2>Your listings</h2>' + (lists || '<p>No listings yet.</p>') + '</div>' +
+      (reps ? '<div class="card"><h2>From the crew</h2>' + reps + '</div>' : '');
+  }
+  function hPost(body) { body.t = token; return fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
+  document.addEventListener('click', function (e) {
+    var d = e.target.closest && e.target.closest('[data-draft]');
+    if (d) { d.disabled = true; hPost({ action: 'draft_decide', draft_id: d.getAttribute('data-draft'), confirm: d.getAttribute('data-yes') === '1' }).then(load); return; }
+    var sv = e.target.closest && e.target.closest('[data-save]');
+    if (sv) {
+      var id = sv.getAttribute('data-save'), body = { action: 'listing_set', building_id: id };
+      document.querySelectorAll('[data-l="' + id + '"]').forEach(function (i) { if (i.value || i.getAttribute('data-f') === 'lost_items_spot') body[i.getAttribute('data-f')] = i.value; });
+      hPost(body).then(function (r) { var m = document.querySelector('[data-msg="' + id + '"]'); if (m) m.textContent = r.ok ? 'Saved.' : 'Check the link and try again.'; });
+    }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'auto-confirm') hPost({ action: 'auto_confirm', on: e.target.checked }).then(load);
+  });
+
+  // ---- request a clean (cus-0294): building, units, optional day -> price and open times -> book ----
+  var BEDS = [[0, 'Studio'], [1, '1 bed'], [2, '2 bed'], [3, '3 bed'], [4, '4 bed'], [5, '5 bed'], [6, '6 bed']];
+  var BATHS = [1, 1.5, 2, 2.5, 3, 3.5, 4];
+  function opts(list, sel) { return list.map(function (x) { var v = x[0], l = x[1]; return '<option value="' + esc(v) + '"' + (String(v) === String(sel) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join(''); }
+  var GATE_MSG = { terms_required: 'Accept our service agreement above before you book.', excess_clause_required: 'Accept our service agreement above (it includes the excessive-condition terms) before you book.' };
+  function sizeOpts(sel) {
+    return ((data && data.sizes) || []).map(function (z) { return '<option value="' + esc(z.key) + '"' + (z.key === sel ? ' selected' : '') + '>' + esc(z.label) + ' &middot; ' + esc(money(z.est_cents)) + '</option>'; }).join('');
+  }
+  // How our crew gets in: the radio options and the fields each one needs come from the server (the same list the onboarding page asks). Details are never shown back.
+  function accFieldsHtml(method) {
+    var fs = (data && data.access && data.access.fields && data.access.fields[method]) || [];
+    return fs.map(function (f) { return '<label class="f">' + esc(f.label) + (f.required ? '' : ' (optional)') + '<input data-acc="' + esc(f.key) + '" maxlength="' + (f.key === 'notes' ? 600 : 300) + '" autocomplete="off"></label>'; }).join('');
+  }
+  function accessBlock(id) {
+    var ms = (data && data.access && data.access.methods) || [];
+    return '<fieldset class="acc" id="' + id + '"><legend>How does our crew get in? (required)</legend>' +
+      ms.map(function (m) { return '<label class="radio"><input type="radio" name="am-' + id + '" value="' + esc(m.key) + '" data-accm="' + id + '"> ' + esc(m.label) + '</label>'; }).join('') +
+      '<div class="acc-f"></div><p class="small">Kept private: shown only to the crew on the visit, from the night before to the day after. It is never shown back on this page.</p></fieldset>';
+  }
+  function accessValues(id) {
+    var box = document.getElementById(id), vals = {};
+    if (!box) return { access_method: '', access: vals };
+    var chosen = box.querySelector('input[type=radio]:checked');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-acc]'), function (i) { if (i.value.trim()) vals[i.getAttribute('data-acc')] = i.value.trim(); });
+    return { access_method: chosen ? chosen.value : '', access: vals };
+  }
+  function accessMsg(j) { return (j.fields && j.fields.length ? j.fields.map(function (x) { return x.message; }).join(' ') : (ERR[j.error] || ERR.server_error)); }
+  function unitFieldsHtml(method) {
+    return method ? accFieldsHtml(method) : '<label class="f">Anything special for this unit (optional)<input data-acc="notes" maxlength="600" autocomplete="off" placeholder="A unit lockbox code, a pet, a key at the office"></label>';
+  }
+  function unitAccessHtml() {
+    var ms = (data && data.access && data.access.methods) || [];
+    return '<details class="uacc"><summary>Entry details for this unit (optional)</summary><select class="u-am" aria-label="How to get into this unit"><option value="">Same as the building</option>' +
+      ms.map(function (m) { return '<option value="' + esc(m.key) + '">' + esc(m.label) + '</option>'; }).join('') + '</select><div class="u-af">' + unitFieldsHtml('') + '</div><p class="small">Private: shown to the crew only on the visit.</p></details>';
+  }
+  function accessRowHtml(b) {
+    var a = b.access || {}, label = '', id = 'ba-' + b.id;
+    ((data && data.access && data.access.methods) || []).forEach(function (m) { if (m.key === a.method) label = m.label; });
+    return '<div class="sub">' + (a.on_file ? 'How we get in: <b>' + esc(label || 'on file') + '</b> (details kept private)' : '<span class="err">How our crew gets in is missing: add it to book here.</span>') + '</div>' +
+      '<details class="uacc"><summary>' + (a.on_file ? 'Change how we get in' : 'Add how our crew gets in') + '</summary>' + accessBlock(id) +
+      '<button type="button" data-set-access="' + esc(b.id) + '" data-acc-id="' + id + '">Save</button> <span class="small" data-acc-msg="' + esc(b.id) + '"></span></details>';
+  }
+  function unitRow(u) {
+    u = u || {};
+    return '<div class="uwrap"><div class="urow"><input class="u-unit" placeholder="Unit, like 347" maxlength="12" value="' + esc(u.unit || '') + '" aria-label="Unit">' +
+      '<select class="u-size" aria-label="Unit size">' + sizeOpts(u.size || '2/2') + '</select>' +
+      '<input class="u-sqft" inputmode="numeric" maxlength="5" placeholder="Sq ft" value="' + esc(u.sqft || '') + '" aria-label="Square feet (optional)">' +
+      '<input class="u-win" inputmode="numeric" maxlength="2" placeholder="Windows" aria-label="Number of windows (optional, for the windows price)">' +
+      '<button type="button" class="ghost" data-rm-unit aria-label="Remove this unit">&times;</button></div>' + unitAccessHtml() + '</div>';
+  }
+  function requestHtml(d) {
+    if (!(d.buildings || []).length) return '<div class="card"><h2>Book a turnover</h2><p>Add your building below first, then you can book a turnover here.</p></div>';
+    var blocked = d.gate && !d.gate.ok, auto = d.auto_book && d.auto_book.on;
+    return '<div class="card" id="req-card">' + (blocked ? '<h2>Book a turnover</h2>' : '') +
+      (blocked ? '<p class="err">' + esc((d.gate.error === 'terms_required' && d.terms && !d.terms.available) ? 'We are finishing your service agreement. We will text you the moment it is ready, and then you can book here or by text.' : (GATE_MSG[d.gate.error] || 'Accept our service agreement above before you book.')) + '</p>' : '<button type="button" class="cta" id="rq-open">Book a turnover</button>') +
+      '<div id="rq-form" hidden>' +
+      '<label class="f">Building<select id="rq-b">' + d.buildings.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.label) + (b.address ? ' - ' + esc(b.address) : '') + '</option>'; }).join('') + '</select></label>' +
+      '<label class="f">Units: the unit, its size and (if you know it) its square feet</label><div id="rq-units">' + unitRow() + '</div>' +
+      '<button type="button" class="ghost" id="rq-add">+ Add another unit</button>' +
+      '<label class="f">Day you want it (optional)<input type="date" id="rq-date"></label>' +
+      '<label class="f">Next tenant moves in (optional)<input type="date" id="rq-movein"></label>' +
+      '<label class="f">A note for the crew (optional)<input id="rq-note" maxlength="300" placeholder="Anything we should know about the unit"></label>' +
+      '<p class="small">Your price is the unit size at your account rate' + (d.minimum_cents > 0 ? ', never less than ' + esc(money(d.minimum_cents)) + ' a turnover' : '') + '. We work Monday to Saturday (not Sundays or our holidays), the earliest is tomorrow, and we never promise same-day. We remember each unit, so next time the unit number is enough.</p>' + feesNote(d) +
+      (auto ? '<button type="button" id="rq-now">Book it now</button> <button type="button" class="ghost" id="rq-quote">See the price and times first</button>' : '<button type="button" id="rq-quote">Get price and open times</button>') + ' <span id="rq-msg" class="err"></span>' +
+      '<div id="rq-out"></div></div></div>';
+  }
+  var ERR = {
+    unknown_size: 'That unit size is not in your price table, so our team will confirm the price and text you. You can also text us the unit and size.',
+    no_slots: 'We do not see an opening in the next few weeks, so our team will call you.',
+    need_building: 'Pick a building first.', bad_unit: 'Use a short unit label, like 4B.', bad_size: 'Pick the bedrooms and bathrooms.', no_units: 'Add at least one unit.',
+    too_many_units: 'Ten units at a time, please.', duplicate_unit: 'Each unit once per request.', bad_date: 'That day does not look right.', slot_taken: 'One of those times was just taken. Get the price again for fresh times.',
+    bad_slot: 'Pick one of the open times for each unit.', already_requested: 'You already have that unit booked at that time.', no_phone_on_file: 'We need a phone number on your account first. Text or call us and we will add it.',
+    terms_required: 'Accept our service agreement first.', excess_clause_required: 'Accept our service agreement first (it includes the excessive-condition terms).', terms_not_ready: 'We are still finishing your service agreement. We will text you when it is ready.', auto_book_locked: 'Your account manager has turned this off. Text or call us to change it.', not_allowed: 'Only the company administrator can change that.', not_open: 'That one was already decided.', name_required: 'Type your full name first.',
+    access_required: 'Choose how our crew gets in and fill in its details.', access_required_building: 'Add how our crew gets into that building first (see Your buildings), then book.',
+    server_error: 'That did not go through. Please try again.', not_found: 'This link is not valid or has been replaced. Ask us for a new one.'
+  };
+  function rqUnits() {
+    return Array.prototype.map.call(document.querySelectorAll('#rq-units .uwrap'), function (r) {
+      var z = r.querySelector('.u-size').value.split('/'), sq = r.querySelector('.u-sqft').value.replace(/[^0-9]/g, '');
+      var o = { unit: r.querySelector('.u-unit').value, beds: Number(z[0]), baths: Number(z[1]) };
+      if (sq) o.sqft = Number(sq);
+      var wn = r.querySelector('.u-win').value.replace(/[^0-9]/g, ''); if (wn) o.windows = Number(wn);
+      var am = r.querySelector('.u-am'), av = {};
+      Array.prototype.forEach.call(r.querySelectorAll('.u-af [data-acc]'), function (i) { if (i.value.trim()) av[i.getAttribute('data-acc')] = i.value.trim(); });
+      if ((am && am.value) || Object.keys(av).length) { o.access_method = am ? am.value : ''; o.access = av; }
+      return o;
+    });
+  }
+  function rqBody(action) {
+    return { action: action, building_id: document.getElementById('rq-b').value, units: rqUnits(), date: document.getElementById('rq-date').value || null };
+  }
+  function slotLabel(s) { return s.when; }
+  function rushTxt(q, cents) { return 'Rush fee +' + q.rush.pct + '% (' + money(cents) + '): this turnover starts in under ' + q.rush.hours + ' hours.'; }
+  function feesNote(d) {
+    var f = d.fees || {}, out = '';
+    if (f.rush) out += '<p class="small">A rush fee of ' + f.rush.pct + '% applies if a turnover starts in under ' + f.rush.hours + ' hours after you book it. We show it as its own line before you confirm.</p>';
+    if (f.turned_away) out += '<p class="small">If our crew arrives and cannot get in, or the unit is not vacant, a flat ' + esc(money(f.turned_away.cents)) + ' charge applies. We send you the photo and you accept or dispute it: nothing is billed unless you accept.</p>';
+    return out;
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t || !t.classList || !t.classList.contains('q-slot')) return;
+    var q = window.__quote;
+    if (!q || !q.rush) return;
+    var total = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('.q-slot'), function (sel) {
+      var i = sel.getAttribute('data-i'), line = q.lines[Number(i)], opt = sel.options[sel.selectedIndex];
+      var r = opt && opt.getAttribute('data-rush') ? Math.round(line.est_cents * q.rush.pct / 100) : 0;
+      var box = document.querySelector('.q-rush[data-i="' + i + '"]');
+      if (box) box.textContent = r ? rushTxt(q, r) : '';
+      total += line.est_cents + r;
+    });
+    var tt = document.getElementById('q-total');
+    if (tt) tt.textContent = money(total);
+  });
+  function quoteHtml(q) {
+    var lines = q.lines.map(function (l, i) {
+      var seen = {}, all = [{ date: l.date, time: l.time, when: l.when, rush: !!l.rush_cents }].concat(q.options).filter(function (o) { var k = o.date + o.time; if (seen[k]) return false; seen[k] = 1; return true; });
+      return '<div class="line"><div><div class="unit">Unit ' + esc(l.unit) + '</div>' + (l.scope_cents ? '<div class="sub">Includes walls, baseboards and windows: <b>' + esc(money(l.scope_cents)) + '</b></div>' : '') + '<div class="sub">' + (l.beds === 0 ? 'Studio' : l.beds + ' bed') + ' / ' + l.baths + ' bath &middot; <b>' + esc(money(l.est_cents)) + '</b>' + (l.min_applied ? ' (our minimum per turnover)' : '') + '</div></div>' +
+        (q.rush ? '<div class="sub q-rush" data-i="' + i + '">' + (l.rush_cents ? rushTxt(q, l.rush_cents) : '') + '</div>' : '') +
+        '<select class="q-slot" data-i="' + i + '" aria-label="Time for unit ' + esc(l.unit) + '">' + all.map(function (o) { return '<option value="' + esc(o.date + '|' + o.time) + '"' + (o.rush ? ' data-rush="1"' : '') + '>' + esc(o.when) + (o.rush ? ' (rush fee)' : '') + '</option>'; }).join('') + '</select></div>';
+    }).join('');
+    return '<div style="margin-top:12px">' + (q.date_unavailable ? '<p class="err">We do not work Sundays or our holidays (our schedule is Monday to Saturday), so these are our next openings. If a weekday truly will not work, text us: the office can consider an exception.</p>' : '') + lines +
+      '<div class="total"><span>Total</span><span id="q-total">' + esc(money(q.total_cents)) + '</span></div>' +
+      '<p class="small">An estimate at your agreed rate; the crew confirms if a unit is much worse than described. To cancel or change a booked turnover, text or call us (inside 24 hours there is a $50 fee).</p>' +
+      '<button type="button" id="rq-book">Book ' + (q.lines.length === 1 ? 'this turnover' : 'these ' + q.lines.length + ' turnovers') + '</button> <span id="rq-msg2" class="err"></span></div>';
+  }
+  function postJson(body) {
+    body.t = token;
+    return fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.id === 'rq-open') { document.getElementById('rq-form').hidden = false; t.hidden = true; return; }
+    if (t.id === 'rq-add') { document.getElementById('rq-units').insertAdjacentHTML('beforeend', unitRow()); return; }
+    if (t.hasAttribute('data-rm-unit')) { var rows = document.querySelectorAll('#rq-units .uwrap'); if (rows.length > 1) t.closest('.uwrap').remove(); return; }
+    if (t.id === 'rq-quote') {
+      var msg = document.getElementById('rq-msg'), out = document.getElementById('rq-out');
+      t.disabled = true; msg.className = ''; msg.textContent = 'One moment...'; out.innerHTML = '';
+      postJson(rqBody('quote')).then(function (res) {
+        t.disabled = false;
+        if (!res.ok) { msg.className = 'err'; msg.textContent = ERR[res.j.error] || ERR.server_error; return; }
+        msg.textContent = ''; window.__quote = res.j; out.innerHTML = quoteHtml(res.j);
+      }).catch(function () { t.disabled = false; msg.className = 'err'; msg.textContent = ERR.server_error; });
+      return;
+    }
+    if (t.id === 'rq-book') {
+      var m2 = document.getElementById('rq-msg2'), out2 = document.getElementById('rq-out');
+      var picks = Array.prototype.map.call(document.querySelectorAll('.q-slot'), function (sel) { var v = sel.value.split('|'); return { date: v[0], time: v[1] }; });
+      var body = rqBody('book'); body.slots = picks; body.note = document.getElementById('rq-note').value; body.move_in_date = document.getElementById('rq-movein').value || null;
+      t.disabled = true; m2.className = ''; m2.textContent = 'Booking...';
+      postJson(body).then(function (res) {
+        if (!res.ok && !(res.j.booked && res.j.booked.length)) { t.disabled = false; m2.className = 'err'; m2.textContent = (res.j.failed && res.j.failed.length ? 'We could not book ' + res.j.failed.map(function (f) { return f.unit; }).join(', ') + '. Our team will follow up.' : (res.j.error === 'access_required' ? (res.j.unit ? 'Unit ' + res.j.unit + ': ' : '') + accessMsg(res.j) : (ERR[res.j.error] || ERR.server_error))); return; }
+        out2.innerHTML = '<div class="card" style="background:var(--bg);margin-top:12px"><p class="ok">Booked!</p>' + res.j.booked.map(function (b) { return '<div class="line"><span class="unit">Unit ' + esc(b.unit) + '</span><span>' + esc(b.when) + (b.rush_cents ? ' &middot; rush fee ' + esc(money(b.rush_cents)) : '') + '</span></div>'; }).join('') +
+          (res.j.failed && res.j.failed.length ? '<p class="err">We could not book ' + res.j.failed.map(function (f) { return esc(f.unit); }).join(', ') + '. Our team will follow up.</p>' : '') +
+          '<p class="small">You will see each one under Recent turnovers below. We text when it is done.</p></div>';
+        setTimeout(load, 1200);
+      }).catch(function () { t.disabled = false; m2.className = 'err'; m2.textContent = ERR.server_error; });
+      return;
+    }
+    if (t.hasAttribute('data-set-access')) {
+      var bid = t.getAttribute('data-set-access'), avs = accessValues(t.getAttribute('data-acc-id')), sm = root.querySelector('[data-acc-msg="' + bid + '"]');
+      t.disabled = true; sm.className = 'small'; sm.textContent = 'Saving...';
+      postJson({ action: 'set_building_access', building_id: bid, access_method: avs.access_method, access: avs.access }).then(function (res) {
+        t.disabled = false;
+        if (!res.ok) { sm.className = 'err'; sm.textContent = accessMsg(res.j); return; }
+        sm.className = 'ok'; sm.textContent = 'Saved.'; setTimeout(load, 500);
+      }).catch(function () { t.disabled = false; sm.className = 'err'; sm.textContent = ERR.server_error; });
+      return;
+    }
+    if (t.id === 'bd-save') {
+      var bm = document.getElementById('bd-msg');
+      var body2 = { action: 'add_building', label: document.getElementById('bd-label').value, address: document.getElementById('bd-address').value, zip: document.getElementById('bd-zip').value,
+        unit_count: document.getElementById('bd-units').value || null, common_area_sqft: document.getElementById('bd-area').value || null, access_method: accessValues('bd-acc').access_method, access: accessValues('bd-acc').access };
+      t.disabled = true; bm.className = ''; bm.textContent = 'Saving...';
+      postJson(body2).then(function (res) {
+        t.disabled = false;
+        if (!res.ok) { bm.className = 'err'; bm.textContent = res.j.error === 'access_required' ? accessMsg(res.j) : ({ out_of_area: 'We do not clean at that ZIP yet. Text or call us and we will tell you if that changes.', bad_zip: 'Enter a 5-digit ZIP.', bad_label: 'Give the building a short name.', bad_address: 'Enter the street address.', bad_units: 'Units: a whole number.', bad_area: 'Common-area size: a whole number of square feet.', too_many_buildings: 'That is the most buildings we can add here. Call us.' })[res.j.error] || ERR.server_error; return; }
+        bm.className = 'ok'; bm.textContent = 'Added.'; setTimeout(load, 600);
+      }).catch(function () { t.disabled = false; bm.className = 'err'; bm.textContent = ERR.server_error; });
+      return;
+    }
+    if (t.id === 'tm-go') {
+      var tm = document.getElementById('tm-msg'), nm = document.getElementById('tm-name').value, ag = document.getElementById('tm-agree').checked;
+      if (!ag || nm.trim().length < 2) { tm.className = 'err'; tm.textContent = 'Tick the box and type your name.'; return; }
+      t.disabled = true;
+      postJson({ action: 'accept_terms', name: nm, agree: true }).then(function (res) { t.disabled = false; if (res.ok) load(); else { tm.className = 'err'; tm.textContent = ERR.server_error; } }).catch(function () { t.disabled = false; tm.className = 'err'; tm.textContent = ERR.server_error; });
+      return;
+    }
+  });
+
+  function buildingsHtml(d) {
+    var list = (d.buildings || []).map(function (b) {
+      return '<div class="row"><div><div class="unit">' + esc(b.label) + '</div><div class="sub">' + esc(b.address || '') + (b.unit_count ? ' &middot; ' + b.unit_count + ' units' : '') + (b.common_area_sqft ? ' &middot; ' + Number(b.common_area_sqft).toLocaleString('en-US') + ' sq ft common area' : '') + '</div>' + accessRowHtml(b) + '</div></div>';
+    }).join('');
+    // Add to a building's checklist (Jack paper #1388, 2026-11-22): a free-form request the office reads and adds to that building's list.
+    var clReq = (d.buildings || []).length ? '<details><summary>Add to a building\'s checklist</summary>' +
+      '<label class="f">Building<select id="cl-b">' + d.buildings.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.label) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="f">What should the crew do every visit?<textarea id="cl-text" maxlength="500" placeholder="Wipe the mailbox doors, sweep the parking stairs"></textarea></label>' +
+      '<div class="btns"><button type="button" id="cl-send">Send the request</button> <span id="cl-msg" class="small"></span></div></details>' : '';
+    // Common areas or restrooms with an automatic price (Jack paper #998): see the per-visit price, then ask for the proposal to accept.
+    var AREAS = [['lobby', 'Lobby and entry'], ['hallways', 'Hallways'], ['stairwells', 'Stairwells'], ['laundry', 'Laundry room'], ['gym', 'Gym or fitness room'], ['mail_room', 'Mail room'], ['community_room', 'Community room']];
+    var FREQS = [['weekly', 'Once a week'], ['biweekly', 'Every 2 weeks'], ['monthly', 'Once a month'], ['2x_week', '2 times a week'], ['3x_week', '3 times a week'], ['daily', 'Every weekday']];
+    var cmReq = (d.buildings || []).length ? '<details><summary>Common areas or restrooms: get a price</summary>' +
+      '<label class="f">Building<select id="cm-b">' + d.buildings.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.label) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="f">What to clean<select id="cm-scope"><option value="common_areas">Common areas</option><option value="bathrooms_only">Shared restrooms only</option></select></label>' +
+      '<div id="cm-areas">' + AREAS.map(function (a) { return '<label class="small" style="display:inline-block;margin:2px 10px 2px 0"><input type="checkbox" class="cm-area" value="' + a[0] + '"> ' + a[1] + '</label>'; }).join('') + '</div>' +
+      '<label class="f">Shared restrooms<input id="cm-baths" type="number" min="0" max="50" value="0" inputmode="numeric"></label>' +
+      '<label class="f">How often<select id="cm-freq">' + FREQS.map(function (f) { return '<option value="' + f[0] + '">' + f[1] + '</option>'; }).join('') + '</select></label>' +
+      '<div class="btns"><button type="button" id="cm-price">See the price</button> <button type="button" id="cm-send" class="ghost" hidden>Send me this proposal</button></div><p id="cm-msg" class="small"></p></details>' : '';
+    return '<div class="card"><h2>Your buildings</h2>' + (list || '<p>No buildings yet.</p>') + clReq + cmReq +
+      '<details><summary>Add a building</summary>' +
+      '<label class="f">Name<input id="bd-label" maxlength="60" placeholder="Oak Court"></label>' +
+      '<label class="f">Street address<input id="bd-address" maxlength="120" placeholder="12 Oak St, Minneapolis"></label>' +
+      '<label class="f">ZIP<input id="bd-zip" inputmode="numeric" maxlength="5" placeholder="55407"></label>' +
+      '<label class="f">How many units?<input id="bd-units" inputmode="numeric" maxlength="4"></label>' +
+      '<label class="f">Common-area size, square feet (optional)<input id="bd-area" inputmode="numeric" maxlength="6"></label>' +
+      accessBlock('bd-acc') +
+      '<p class="small">Access details are kept private: they are never shown back on this page.</p>' +
+      '<button type="button" id="bd-save">Add this building</button> <span id="bd-msg"></span></details></div>';
+  }
+  function hoursHtml(d) {
+    if (!(d.hours_table || []).length) return '';
+    // Price per unit only, never hours or an hourly rate (Jack, 2026-11-12).
+    return '<div class="card"><h2>Your price by unit size</h2>' + (d.minimum_cents > 0 ? '<p class="sub">The least we charge for a turnover is ' + esc(money(d.minimum_cents)) + '.</p>' : '') + '<table class="hrs">' +
+      d.hours_table.map(function (r) { return '<tr><td>' + esc(r.size) + '</td><td>' + esc(money(r.cents)) + '</td></tr>'; }).join('') + '</table></div>';
+  }
+  function paymentHtml(d) {
+    var p = d.payment;
+    if (!d.viewer || !d.viewer.whole_account || !p || (!p.bank && !p.card)) return '';
+    return '<div class="card"><h2>Payment on file</h2>' +
+      (p.bank ? '<div class="row"><div><div class="unit">Bank debit</div><div class="sub">' + esc(p.bank.name) + ' &middot; account ending ' + esc(p.bank.last4) + '</div></div></div>' : '') +
+      (p.card ? '<div class="row"><div><div class="unit">Backup card</div><div class="sub">' + esc(p.card.brand.charAt(0).toUpperCase() + p.card.brand.slice(1)) + ' &middot; ending ' + esc(p.card.last4) + '</div></div></div>' : '') +
+      '<p class="small">This is what we have on file. To change it, text or call us.</p></div>';
+  }
+  function statementsHtml(d) {
+    if (!d.viewer || !d.viewer.whole_account) return '';
+    var st = d.statements || [];
+    INVOICE_DATA = { account: d.account || {}, statements: st };   // the printable invoice (set 12, 2026-11-26) reads this
+    var monthName = function (m) { return new Date(m + 'T12:00:00').toLocaleDateString([], { month: 'long', year: 'numeric' }); };
+    return '<div class="card"><h2>Statements</h2><p class="sub">One a month, broken down by building. Due 15 days after it is sent.</p>' + (st.length ? st.map(function (x, i) {
+      return '<div class="row"><div><div class="unit">' + esc(monthName(x.month)) + '</div><div class="sub">' + x.lines.map(function (l) { return esc(l.building) + ': ' + l.turnovers + ' &middot; ' + esc(money(l.amount_cents)); }).join(' &nbsp; ') + (x.points_earned ? ' &middot; you earned ' + pts(x.points_earned) + ' points' : '') + '</div></div>' +
+        '<div style="text-align:right"><b>' + esc(money(x.total_cents)) + '</b><div class="sub">' + (x.status === 'paid' ? 'Paid' : 'Due ' + esc(pretty(x.due_date))) + '</div>' +
+        '<button type="button" class="linkbtn" data-invoice="' + i + '">Print invoice</button></div></div>';
+    }).join('') : '<p>No statements yet.</p>') + '</div>';
+  }
+  // Printable invoice for one monthly statement (Jack's 46, set 12, 2026-11-26): the same numbers as the statement above, on a plain page
+  // the property manager can print or save as PDF. Built from data already on this page; nothing is fetched, sent or charged.
+  var INVOICE_DATA = null;
+  function invoiceHtml(acct, x) {
+    var monthName = new Date(x.month + 'T12:00:00').toLocaleDateString([], { month: 'long', year: 'numeric' });
+    var rows = (x.lines || []).map(function (l) { return '<tr><td>' + esc(l.building) + '</td><td class="n">' + esc(l.turnovers) + '</td><td class="n">' + esc(money2(l.amount_cents)) + '</td></tr>'; }).join('');
+    return '<!doctype html><html><head><meta charset="utf-8"><title>Invoice ' + esc(monthName) + '</title><style>' +
+      'body{font-family:"Times New Roman",serif;color:#000;margin:0.5in;font-size:12pt}h1{font-size:18pt;margin:0}table{width:100%;border-collapse:collapse;margin-top:14pt}' +
+      'td,th{border:1px solid #000;padding:4pt 6pt;text-align:left}.n{text-align:right}.tot td{font-weight:bold}.muted{margin-top:4pt}</style></head><body>' +
+      '<h1>Invoice</h1><div class="muted">Facilities by Two Hour Maids</div>' +
+      '<p><b>Bill to:</b> ' + esc(acct.legal_name || acct.name || '') + '<br><b>Period:</b> ' + esc(monthName) + '<br><b>' + (x.status === 'paid' ? 'Paid' : 'Due') + ':</b> ' +
+      esc(x.status === 'paid' ? 'Thank you' : (x.due_date || '')) + '</p>' +
+      '<table><tr><th>Building</th><th class="n">Turnovers</th><th class="n">Amount</th></tr>' + rows +
+      '<tr class="tot"><td colspan="2">Total</td><td class="n">' + esc(money2(x.total_cents)) + '</td></tr></table>' +
+      '<p class="muted">Questions about this invoice: reply in your portal.</p></body></html>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('[data-invoice]') : null;
+    if (!b || !INVOICE_DATA) return;
+    var x = INVOICE_DATA.statements[Number(b.getAttribute('data-invoice'))];
+    if (!x) return;
+    var w = window.open('', '_blank');
+    if (!w) return;
+    w.document.open(); w.document.write(invoiceHtml(INVOICE_DATA.account, x)); w.document.close();
+    w.focus(); setTimeout(function () { w.print(); }, 250);
+  });
+  function paras(t) { return String(t || '').split(/\n\n+/).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join(''); }
+  function termsHtml(d) {
+    var tm = d.terms || {}, ex = d.excess;
+    if (tm.accepted && (!ex || ex.accepted)) return '';
+    if (!tm.available) return '<div class="card"><p class="brand">Facilities by Two Hour Maids</p><h2>Service agreement</h2><p>We are finishing your service agreement and will text you the moment it is ready. After you accept it you can book turnovers here or by text.</p></div>';
+    var h = '<div class="card" id="terms-card"><p class="brand">Facilities by Two Hour Maids</p>';
+    if (!tm.accepted) h += '<h2>' + esc(tm.title) + '</h2>' + paras(tm.body) + (tm.url && /^https:\/\//.test(tm.url) ? '<p><a href="' + esc(tm.url) + '" target="_blank" rel="noopener">Read the full agreement</a></p>' : '');
+    if (ex && !ex.accepted) h += '<h2 style="margin-top:14px">' + esc(ex.title) + '</h2>' + paras(ex.paragraphs.join('\n\n')) + '<p class="small">The most an additional fee can ever be is ' + esc(ex.cap_text) + '.</p>';
+    h += '<p>Type your name and tick the box' + (ex && !ex.accepted && !tm.accepted ? 'es' : '') + '; we keep the date, the time and the version you accepted.</p>' +
+      '<input id="tm2-name" maxlength="80" placeholder="Your full name" aria-label="Your full name">' +
+      (tm.accepted ? '' : '<label class="f" style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="tm2-agree" style="width:auto;margin-top:4px"> <span>I have read and agree to the service agreement above.</span></label>') +
+      (ex && !ex.accepted ? '<label class="f" style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="checkbox" id="tm2-ex" style="width:auto;margin-top:4px"> <span>I have read and agree to the excessive-condition terms above.</span></label>' : '') +
+      '<button type="button" id="tm2-go">Accept</button> <span id="tm2-msg"></span></div>';
+    return h;
+  }
+  function scopesHtml(d) {
+    var sc = d.scopes; if (!sc) return '';
+    var p = sc.prices || {}, skipped = sc.skipped || [];
+    function row(key, label, price) {
+      return '<label class="switch"><input type="checkbox" data-scope="' + key + '"' + (skipped.indexOf(key) < 0 ? ' checked' : '') + (sc.can_set ? '' : ' disabled') + '> <span>' + label + ' &middot; <b>' + esc(price) + '</b></span></label>';
+    }
+    return '<div class="card" id="scopes-card"><h2>Walls, windows and baseboards</h2>' +
+      row('walls', 'Spot-clean marks off the walls', money(p.walls) + ' per unit') +
+      row('baseboards', 'Wipe the baseboards', money(p.baseboards) + ' per unit') +
+      row('windows', 'Clean the windows inside', money(p.windowEach) + ' per window (enter the windows when you request a unit)') +
+      '<p class="small">' + (sc.can_set ? 'Untick one to leave it out of every turnover and its price. Your request form shows the new total.' : 'Your account administrator chooses these.') + ' <span id="sc-msg"></span></p></div>';
+  }
+  function autoBookHtml(d) {
+    var a = d.auto_book || {};
+    return '<div class="card"><h2>Book automatically</h2><label class="switch"><input type="checkbox" id="ab-toggle"' + (a.on ? ' checked' : '') + (a.can_set ? '' : ' disabled') + '> <span>Book my turnovers as soon as I ask, without a confirmation step</span></label>' +
+      '<p class="small">' + (a.locked ? 'Your account manager has turned this off for your account. Text or call us to change it.' : a.can_set ? 'When this is on, a unit you request here or by text is booked as soon as we have a time. It is never a Sunday or a holiday, and you can switch it off any time.' : 'The company administrator can switch this on.') + '</p>' +
+      (!a.on && a.can_set ? '<label class="switch"><input type="checkbox" id="ab5-toggle"' + (a.after5 ? ' checked' : '') + '> <span>Or switch me on by myself after 5 smooth turnovers</span></label><p class="small">' + esc(a.after5_wording || '') + '</p>' : '') +
+      '<span id="ab-msg"></span></div>';
+  }
+  function money2(c) { return c == null ? '' : '$' + (c / 100).toFixed(2); }
+  function walkHtml(d) {
+    var ws = d.walkthroughs || [];
+    if (!ws.length) return '';
+    var names = { walls: 'wall spot cleaning', windows: 'windows', baseboards: 'baseboards' };
+    return '<div class="card"><h2>Finished units</h2>' + ws.map(function (w) {
+      var pct = w.items_total ? Math.round(100 * w.items_done / w.items_total) : 0;
+      var rooms = {}, order = [];
+      (w.checklist || []).forEach(function (i) { if (!rooms[i.room]) { rooms[i.room] = []; order.push(i.room); } rooms[i.room].push(i); });
+      var skipped = (w.skipped_scopes || []).map(function (s) { return names[s] || s; });
+      var shots = (w.photos || []).filter(function (p) { return p.url; }).map(function (p) { return '<a href="' + esc(p.url) + '" target="_blank" rel="noopener"><img src="' + esc(p.url) + '" alt="' + esc(p.subject) + '" style="width:30%;max-width:140px;border-radius:8px;margin:2px"></a>'; }).join('');
+      var vids = (w.videos || []).filter(function (v) { return v.url; }).map(function (v) { return '<a href="' + esc(v.url) + '" target="_blank" rel="noopener">' + (v.step === 'before_quick' ? 'Before video' : 'After video') + '</a>'; }).join(' &middot; ');
+      return '<div class="claim"><div class="unit">Unit ' + esc(w.unit) + (w.building ? ' &middot; ' + esc(w.building) : '') + '</div>' +
+        '<div class="sub">' + esc(w.job_date || '') + ' &middot; ' + esc(w.items_done) + ' of ' + esc(w.items_total) + ' checklist items done (' + pct + '%)' + (w.finished_by ? ' &middot; ' + esc(w.finished_by) : '') + '</div>' +
+        (skipped.length ? '<div class="sub">Not included, at your request: ' + esc(skipped.join(', ')) + '</div>' : '') +
+        (shots ? '<div style="margin-top:6px">' + shots + '</div>' : '') + (vids ? '<div class="sub" style="margin-top:6px">' + vids + '</div>' : '') +
+        '<details><summary class="sub">The checklist</summary>' + order.map(function (r) { return '<div class="sub"><b>' + esc(r) + '</b></div>' + rooms[r].map(function (i) { return '<div class="sub">' + (i.done ? '&#10003; ' : '&#9675; ') + esc(i.label) + '</div>'; }).join(''); }).join('') + '</details></div>';
+    }).join('') + '</div>';
+  }
+  function claimsHtml(d) {
+    var cs = d.claims || [];
+    if (!cs.length) return '';
+    return '<div class="card"><h2>Units that need your decision</h2>' + cs.map(function (c) {
+      if (c.kind === 'turned_away' && c.status !== 'proposed') return '<div class="row"><div><div class="unit">Unit ' + esc(c.unit) + '</div><div class="sub">' + (c.status === 'approved' ? 'You accepted the crew-turned-away charge of ' + esc(money2(c.approved_cents)) + ': it is on your next statement.' : c.status === 'declined' ? 'You disputed the charge: nothing is billed and our office will look at it.' : 'This request closed with no answer: nothing is charged.') + '</div></div></div>';
+      if (c.status !== 'proposed') return '<div class="row"><div><div class="unit">Unit ' + esc(c.unit) + '</div><div class="sub">' + (c.status === 'approved' ? 'You approved an additional fee of ' + esc(money2(c.approved_cents)) + ': it is on your next statement.' : 'You declined the additional fee: the standard turnover stands.') + '</div></div></div>';
+      return '<div class="claim" data-claim="' + esc(c.id) + '"><div class="unit">Unit ' + esc(c.unit) + (c.kind === 'turned_away' ? ': our crew was turned away (' + esc((c.reason_text || '').toLowerCase()) + ')' : ' is in excessive condition') + '</div>' +
+        '<div class="sub">' + (c.kind === 'turned_away' ? 'Flat charge under our agreement <b>' + esc(money2(c.proposed_cents)) + '</b>' : 'Proposed additional fee <b>' + esc(money2(c.proposed_cents)) + '</b> (the most it could ever be for this unit is ' + esc(money2(c.cap_cents)) + ')') + (c.note ? ' &middot; ' + esc(c.note) : '') + '</div>' +
+        '<div class="photos">' + (c.photos || []).map(function (u) { return /^https:\/\//.test(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo of the unit"></a>' : ''; }).join('') + '</div>' +
+        '<input class="cl-name" maxlength="80" placeholder="Type your name to decide" aria-label="Your name"><button type="button" data-decide="approve">' + (c.kind === 'turned_away' ? 'Accept the charge' : 'Approve the fee') + '</button> <button type="button" class="alt" data-decide="decline">' + (c.kind === 'turned_away' ? 'Dispute' : 'Decline') + '</button> <span class="cl-msg"></span>' +
+        '<p class="small">' + (c.kind === 'turned_away' ? 'Nothing is billed unless you accept. If you dispute it, nothing is charged and our office will look at it.' : 'Nothing is charged unless you approve. If you decline, we finish the standard turnover as booked and the extra work is not done.') + '</p></div>';
+    }).join('') + '</div>';
+  }
+  function docsHtml(d) {
+    var ds = (d.documents || []).filter(function (x) { return /^https:\/\//.test(x.url); });
+    if (!ds.length) return '';
+    return '<div class="card"><h2>Documents</h2>' + ds.map(function (x) { return '<div class="row"><span>' + esc(x.title) + '</span><a href="' + esc(x.url) + '" target="_blank" rel="noopener">Open PDF</a></div>'; }).join('') + '</div>';
+  }
+  function crewHtml(c) {
+    if (!c || !c.length) return '';
+    return '<div class="crew">Cleaned by ' + c.map(function (f) {
+      return (f.photo_url && /^https:\/\//.test(f.photo_url) ? '<img class="av" src="' + esc(f.photo_url) + '" alt="">' : '<span class="av" aria-hidden="true">' + esc(String(f.first_name).slice(0, 1)) + '</span>') + '<span>' + esc(f.first_name) + '</span>';
+    }).join(' ') + '</div>';
+  }
+  function loyaltySoonHtml(d) {
+    if (d.loyalty_program_on) return '';
+    return '<div class="card"><h2>Loyalty points</h2><p>Points on every paid turnover are launching soon. See how they would add up: <a href="pm-earn.html?org=two-hour-maids">the points calculator</a>.</p></div>';
+  }
+
+  // A post for the rewards card: throws the server's message so the card can show it (PM-LOYALTY-2.md).
+  function loyaltyPost(body) {
+    body.t = token;
+    return fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || j.error || 'server_error'); return j; }); });
+  }
+  // ---- 2026-11-12 (Jack): less to read, more to tap. Each part shows only when there is something in it. ----
+  function shortDate(d) { return d ? new Date(d + 'T12:00:00').toLocaleDateString([], { month: 'numeric', day: 'numeric', year: '2-digit' }) : ''; }
+  function planHtml(p) {
+    if (!p || !p.total) return '';
+    var pct = Math.round(100 * (p.done || 0) / p.total);
+    return '<div class="card"><div class="plan-top"><div class="ring" style="--p:' + pct + '"><b>' + pct + '%</b></div><div><h2 style="margin:0">' + esc(p.name || 'Property Elevation Plan') + '</h2>' +
+      '<div class="unit">' + p.done + ' of ' + p.total + ' done</div>' + (p.target_date ? '<div class="sub">Expected done by ' + esc(pretty(p.target_date)) + '</div>' : '') + '</div></div>' +
+      '<details><summary class="sub">See every item</summary><table class="rep">' + (p.items || []).map(function (i) {
+        return '<tr><td>' + (i.done_at ? '&#10003;' : '&#9675;') + '</td><td>' + esc(i.label) + (i.done_at ? '<div class="sub">Done ' + esc(pretty(String(i.done_at).slice(0, 10))) + '</div>' : '') + '</td></tr>';
+      }).join('') + '</table></details></div>';
+  }
+  function nextHtml(d) {
+    var n = d.next_visit;
+    if (!n) { var b = (d.requests || []).filter(function (r) { return r.state === 'booked' && r.date; }).sort(function (x, y) { return x.date < y.date ? -1 : 1; })[0]; if (b) n = { date: b.date, label: 'Turnover, unit ' + b.unit }; }
+    if (!n) return '';
+    var focus = (d.plan && d.plan.focus) || [], extras = d.extras_requested || [];
+    return '<div class="card next"><h2>Your next cleaning</h2><b class="when">' + esc(pretty(n.date)) + '</b>' + (n.label ? '<div class="sub">' + esc(n.label) + '</div>' : '') +
+      (focus.length ? '<div class="sub" style="margin-top:10px"><b>What we will focus on</b></div><div class="chips">' + focus.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+      (extras.length ? '<div class="sub" style="margin-top:8px"><b>Extras you asked for</b></div><div class="chips">' + extras.map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  function noteHtml() {
+    return '<div class="card" id="note-card"><h2>Anything you want done?</h2><p class="small textline">Rather text? <a href="sms:' + TEXT_NUMBER.replace(/[^0-9]/g, '') + '">' + TEXT_NUMBER + '</a></p><textarea id="nt-text" maxlength="1000" placeholder="Tell us here. We read every one."></textarea>' +
+      '<div class="btns"><label class="ghost" style="border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer">&#128247; Add a photo<input type="file" id="nt-photo" accept="image/*" hidden></label>' +
+      '<button type="button" id="nt-send">Send</button> <span id="nt-msg" class="small"></span></div></div>';
+  }
+  var KIND = { turnover: 'Turnover cleaning report', common_area: 'Common area cleaning report', office: 'Office cleaning report' };
+  function reportsHtml(d, byB) {
+    var reps = d.reports || (d.requests || []).filter(function (r) { return r.report_token; }).map(function (r) { return { date: r.date, kind: 'turnover', unit: r.unit, building: byB[r.building_id], token: r.report_token }; });
+    if (!reps.length) return '';
+    return '<div class="card"><h2>Cleaning reports</h2><table class="rep">' + reps.map(function (r) {
+      return '<tr><td>' + esc(shortDate(r.date)) + '</td><td><a href="report.html?t=' + encodeURIComponent(r.token) + '">' + esc(KIND[r.kind] || 'Cleaning report') + '</a>' +
+        '<div class="sub">' + (r.unit ? 'Unit ' + esc(r.unit) : '') + (r.unit && r.building ? ' &middot; ' : '') + esc(r.building || '') + '</div></td></tr>';
+    }).join('') + '</table></div>';
+  }
+  // Your units (0710): maintenance the crew spotted (mark it seen or fixed here) and the units signed off as ready for move-in. Wording is the
+  // office's approved rows; photos are signed links.
+  function unitNotesTitle(u) {
+    if (!u || (!u.move_ins.length && !u.maintenance.length)) return '';
+    return 'Your units' + (u.open_count ? ' &middot; ' + u.open_count + ' maintenance ' + (u.open_count === 1 ? 'item' : 'items') + ' open' : '');
+  }
+  function mtButtons(m) {
+    if (m.status === 'fixed') return '';
+    return '<div style="margin-top:8px">' + (m.status === 'open' ? '<button type="button" class="alt" data-mtset="seen">Mark seen</button> ' : '') + '<button type="button" data-mtset="fixed">Mark fixed</button></div>';
+  }
+  function unitNotesHtml(u) {
+    if (!unitNotesTitle(u)) return '';
+    var pics = function (urls) { var ok = (urls || []).filter(safeUrl); return ok.length ? '<div class="photos">' + ok.map(function (x) { return '<a href="' + esc(x) + '" target="_blank" rel="noopener"><img src="' + esc(x) + '" alt="Photo from our crew"></a>'; }).join('') + '</div>' : ''; };
+    var maint = '<h3>' + esc(u.title_maintenance) + '</h3>' + (u.maintenance.length ? u.maintenance.map(function (m) {
+      return '<div class="claim" data-mt="' + esc(m.id) + '"><div class="unit">Unit ' + esc(m.unit) + (m.building ? ' &middot; ' + esc(m.building) : '') + ': ' + esc(m.category) + '</div>' +
+        '<div class="sub">' + esc(m.note) + '</div>' +
+        '<div class="sub">' + esc(pretty(m.job_date)) + (m.reported_by ? ' &middot; spotted by ' + esc(m.reported_by) : '') + ' &middot; <b class="mt-st">' + esc(u.status_words[m.status] || m.status) + '</b></div>' +
+        pics(m.photos) + '<span class="mt-btns">' + mtButtons(m) + '</span><span class="mt-msg small"></span></div>';
+    }).join('') : '<p class="sub">' + esc(u.none_text) + '</p>');
+    var ready = u.move_ins.length ? '<h3>' + esc(u.title_ready) + '</h3>' + u.move_ins.map(function (s) {
+      return '<div class="claim"><div class="unit">Unit ' + esc(s.unit) + (s.building ? ' &middot; ' + esc(s.building) : '') + '</div>' +
+        '<div class="sub">' + esc(s.text) + ' &middot; ' + esc(pretty(s.job_date)) + (s.signed_by ? ' &middot; ' + esc(s.signed_by) : '') + '</div>' +
+        (s.confirmed || []).map(function (c) { return '<div class="sub">&#10003; ' + esc(c) + '</div>'; }).join('') +
+        (s.note ? '<div class="sub">' + esc(s.note) + '</div>' : '') + pics(s.photo ? [s.photo] : []) + '</div>';
+    }).join('') : '';
+    return '<div class="card">' + maint + ready + '</div>';
+  }
+  function serviceHtml(sv) {
+    if (!sv || !sv.per_visit_cents) return '';
+    return '<div class="card"><h2>Your service</h2><div class="row"><span>Price per visit</span><b>' + esc(money2(sv.per_visit_cents).replace(/\.00$/, '')) + '</b></div>' +
+      (sv.how_often ? '<div class="row"><span>How often</span><b>' + esc(sv.how_often) + '</b></div>' : '') + '</div>';
+  }
+  function videosHtml(v) {
+    v = (v || []).filter(function (x) { return safeUrl(x.url); });
+    if (!v.length) return '';
+    return '<div class="card"><h2>Videos</h2><div class="tiles">' + v.map(function (x) { return '<a class="tile" href="' + esc(x.url) + '" target="_blank" rel="noopener">&#9654; ' + esc(x.title) + '</a>'; }).join('') + '</div></div>';
+  }
+  function crewTeamHtml(t) {
+    t = t || [];
+    if (!t.length) return '';
+    return '<div class="card"><h2>Get to know your crew</h2><div class="people">' + t.map(function (p, i) {
+      return '<button type="button" class="person" data-person="' + i + '">' + (safeUrl(p.photo_url) ? '<img class="av" src="' + esc(p.photo_url) + '" alt="">' : '<span class="av">' + esc(String(p.first_name).slice(0, 1)) + '</span>') + esc(p.first_name) + '</button>';
+    }).join('') + '</div><div id="person-box"></div><p style="margin:10px 0 0"><a href="#note-card" id="nt-crew">Leave a note for your crew</a></p></div>';
+  }
+  function render(d) {
+    data = d;
+    var byB = {};
+    (d.buildings || []).forEach(function (b) { byB[b.id] = b.label; });
+    var rows = (d.requests || []).map(function (r) {
+      return '<div class="row"><div><div class="unit">Unit ' + esc(r.unit) + (byB[r.building_id] ? ' &middot; ' + esc(byB[r.building_id]) : '') + '</div>' +
+        '<div class="sub">' + esc(pretty(r.date)) + (r.size ? ' &middot; ' + esc(r.size) : '') + (r.est_cents != null ? ' &middot; est. ' + esc(money(r.est_cents)) : '') +
+        (r.report_token ? ' &middot; <a href="report.html?t=' + encodeURIComponent(r.report_token) + '">View the report</a>' : '') + '</div>' + crewHtml(r.crew) + '</div>' +
+        '<span class="tag ' + esc(r.state) + '">' + esc(LABEL[r.state] || r.state) + '</span></div>';
+    }).join('');
+    var who = d.viewer && d.viewer.name ? esc(d.viewer.name) : '';
+    var gateOpen = !(d.gate && !d.gate.ok);
+    var more = function (title, inner) { return inner ? '<details class="more"><summary>' + title + '</summary>' + inner + '</details>' : ''; };
+    root.innerHTML =
+      '<div class="card hero"><p class="brand">Facilities by Two Hour Maids</p><h1>' + esc(d.account.name) + '</h1>' + (who ? '<p>Property manager &middot; ' + who + '</p>' : '') +
+        (d.contact || d.reply_promise ? '<p class="small" style="color:inherit;opacity:.9">' + (d.contact ? 'Your contact: <b>' + esc(d.contact.first_name) + '</b> &middot; ' : '') + esc(d.reply_promise || '') + '</p>' : '') + '</div>' +
+      (gateOpen ? '' : termsHtml(d)) +
+      nextHtml(d) +
+      planHtml(d.plan) +
+      noteHtml() +
+      reportsHtml(d, byB) +
+      more(unitNotesTitle(d.unit_notes), unitNotesHtml(d.unit_notes)) +
+      requestHtml(d) +
+      hostHtml(d.host, byB) +
+      more('Deeper cleaning items', scopesHtml(d)) +
+      serviceHtml(d.service) +
+      videosHtml(d.videos) +
+      crewTeamHtml(d.team) +
+      // Rewards as one row that opens the shop (Jack, 2026-11-12); the older points card only when the new one is off.
+      (d.rewards_card ? '' : loyaltyHtml(d.loyalty)) +
+      (d.rewards_card ? '<details class="more"><summary>Rewards &middot; ' + esc(pts(d.rewards_card.balance)) + ' points' + (d.rewards_card.tier ? ' &middot; ' + esc(d.rewards_card.tier.name) : '') + '</summary><div id="rewards-card"></div></details>' : '<div id="rewards-card"></div>') +
+      '<div class="sec">Account</div>' +
+      more('Payment on file', paymentHtml(d)) +
+      more('Statements', statementsHtml(d)) +
+      more('Insurance and papers', docsHtml(d)) +
+      more('Price sheet', hoursHtml(d)) +
+      more('Buildings and how we get in', buildingsHtml(d)) +
+      more('Book automatically', autoBookHtml(d)) +
+      (gateOpen ? more('Service agreement', termsHtml(d)) : '');
+    // Facilities by Two Hour Maids Rewards: drawn by pm-loyalty-card.js; absent (null) when the program is off or not applied yet.
+    if (window.THMLoyalty && d.rewards_card) {
+      THMLoyalty.render(document.getElementById('rewards-card'), d.rewards_card, {
+        checkout: function (items, delivery) { return loyaltyPost({ action: 'reward_checkout', items: items, delivery: delivery }); },
+        ask: function (message) { return loyaltyPost({ action: 'loyalty_ask', message: message }); },
+      });
+    } else if (d.rewards_card && document.readyState !== 'complete') {
+      // The data came back before pm-loyalty-card.js loaded (2026-11-12): draw again once it has.
+      window.addEventListener('load', function () { if (data === d && window.THMLoyalty) render(d); }, { once: true });
+    }
+  }
+
+  // Mark a maintenance item seen or fixed (pm-portal action maintenance_status; logged as the portal).
+  document.addEventListener('click', function (e) {
+    var t = e.target, btn = t && t.closest && t.closest('[data-mtset]');
+    if (!btn) return;
+    var box = btn.closest('[data-mt]'), msg = box.querySelector('.mt-msg'), want = btn.getAttribute('data-mtset');
+    btn.disabled = true; msg.textContent = '';
+    postJson({ action: 'maintenance_status', item: box.getAttribute('data-mt'), status: want }).then(function (res) {
+      if (!res.ok || !res.j.ok) { btn.disabled = false; msg.textContent = 'Not saved. Please try again.'; return; }
+      var u = data && data.unit_notes, m = u && u.maintenance.filter(function (x) { return x.id === box.getAttribute('data-mt'); })[0];
+      if (m) { if (m.status === 'open') u.open_count--; m.status = want; }
+      box.querySelector('.mt-st').textContent = (u && u.status_words[want]) || want;
+      box.querySelector('.mt-btns').innerHTML = m ? mtButtons(m) : '';
+    }).catch(function () { btn.disabled = false; msg.textContent = 'Not saved. Please try again.'; });
+  });
+
+  // The note box: text and one photo (shrunk on the phone first) to the office.
+  function shrink(file) {
+    return new Promise(function (ok, bad) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () { var k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.8)); };
+      img.onerror = bad; img.src = url;
+    });
+  }
+  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'cm-scope') { var ar = document.getElementById('cm-areas'); if (ar) ar.hidden = e.target.value === 'bathrooms_only'; document.getElementById('cm-send').hidden = true; } });
+  document.addEventListener('change', function (e) { if (e.target && e.target.id === 'nt-photo') { var m = document.getElementById('nt-msg'); m.className = 'small'; m.textContent = e.target.files[0] ? 'Photo added' : ''; } });
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.id === 'nt-crew') { var ta = document.getElementById('nt-text'); if (ta) { ta.placeholder = 'A note for your crew'; ta.setAttribute('data-crew', '1'); setTimeout(function () { ta.focus(); }, 300); } }
+    var pb = t && t.closest && t.closest('[data-person]');
+    if (pb && data && data.team) {
+      var p = data.team[Number(pb.getAttribute('data-person'))], box = document.getElementById('person-box');
+      box.innerHTML = '<div class="claim"><div class="unit">' + esc(p.first_name) + '</div>' + (safeUrl(p.video_url) ? '<video src="' + esc(p.video_url) + '" controls playsinline style="width:100%;border-radius:12px;margin:6px 0"></video>' : '') +
+        (p.facts || []).map(function (f) { return '<div class="sub">&#8226; ' + esc(f) + '</div>'; }).join('') + (p.cleans ? '<div class="sub">' + esc(p.cleans) + ' cleanings with us</div>' : '') + '</div>';
+    }
+    if (t && t.id === 'cl-send') {
+      var clText = document.getElementById('cl-text').value.trim(), clMsg = document.getElementById('cl-msg');
+      if (!clText) { clMsg.className = 'err'; clMsg.textContent = 'Tell us what to add.'; return; }
+      t.disabled = true; clMsg.className = 'small'; clMsg.textContent = 'Sending...';
+      postJson({ action: 'checklist_request', building_id: document.getElementById('cl-b').value, text: clText }).then(function (res) {
+        t.disabled = false;
+        if (res && res.ok) { clMsg.className = 'ok'; clMsg.textContent = 'Sent. We will confirm the new line and its price, if any, before the next visit.'; document.getElementById('cl-text').value = ''; }
+        else { clMsg.className = 'err'; clMsg.textContent = ERR.server_error; }
+      }).catch(function () { t.disabled = false; clMsg.className = 'err'; clMsg.textContent = ERR.server_error; });
+    }
+    if (t && (t.id === 'cm-price' || t.id === 'cm-send')) {
+      var cmMsg = document.getElementById('cm-msg'), send = t.id === 'cm-send';
+      var body = { action: send ? 'common_request' : 'common_quote', building_id: document.getElementById('cm-b').value, scope: document.getElementById('cm-scope').value,
+        areas: [].slice.call(document.querySelectorAll('.cm-area:checked')).map(function (x) { return x.value; }), bathrooms: Number(document.getElementById('cm-baths').value) || 0, frequency: document.getElementById('cm-freq').value };
+      t.disabled = true; cmMsg.className = 'small'; cmMsg.textContent = send ? 'Sending...' : 'Pricing...';
+      postJson(body).then(function (res) {
+        t.disabled = false;
+        if (!res || !res.ok) { cmMsg.className = 'err'; cmMsg.textContent = ({ pick_something: 'Pick at least one area or restroom.', bad_bathrooms: 'Enter how many shared restrooms.', bad_frequency: 'Pick how often.' })[res && res.j && res.j.error] || ERR.server_error; return; }
+        var j = res.j, line = j.kind === 'price' ? j.line : j.text;
+        if (!send) { cmMsg.className = 'ok'; cmMsg.textContent = line; document.getElementById('cm-send').hidden = false; document.getElementById('cm-send').textContent = j.kind === 'price' ? 'Send me this proposal' : 'Ask for the free walkthrough'; return; }
+        cmMsg.className = 'ok';
+        cmMsg.innerHTML = j.quote_url ? 'Sent. <a href="' + esc(j.quote_url) + '">Open your proposal</a> to read it and accept it by typing your name.' : 'Sent. We will call you to set up a free walkthrough.';
+        document.getElementById('cm-send').hidden = true;
+      }).catch(function () { t.disabled = false; cmMsg.className = 'err'; cmMsg.textContent = ERR.server_error; });
+    }
+    if (t && t.id === 'nt-send') {
+      var text = document.getElementById('nt-text').value.trim(), f = document.getElementById('nt-photo').files[0], msg = document.getElementById('nt-msg');
+      if (!text && !f) { msg.className = 'err'; msg.textContent = 'Type something or add a photo.'; return; }
+      t.disabled = true; msg.className = 'small'; msg.textContent = 'Sending...';
+      (f ? shrink(f) : Promise.resolve(null)).then(function (photo) { return postJson({ action: 'note', text: text, photo: photo, for_crew: document.getElementById('nt-text').getAttribute('data-crew') === '1' }); }).then(function (res) {
+        t.disabled = false;
+        if (res && res.ok) { msg.className = 'ok'; msg.textContent = res.j && res.j.reply_by ? 'Sent. We will reply ' + res.j.reply_by + '.' : 'Sent. Thank you!'; document.getElementById('nt-text').value = ''; document.getElementById('nt-photo').value = ''; }
+        else { msg.className = 'err'; msg.textContent = ERR.server_error; }
+      }).catch(function () { t.disabled = false; msg.className = 'err'; msg.textContent = ERR.server_error; });
+    }
+  });
+
+  // The unit you typed is one we know: its size and square feet fill in.
+  var unitKey = function (l) { return String(l || '').toLowerCase().replace(/^(unit|apt\.?|apartment|#)\s*/, '').replace(/[^a-z0-9]/g, ''); };
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.classList || !t.classList.contains('u-unit') || !data) return;
+    var b = document.getElementById('rq-b'), k = unitKey(t.value);
+    if (!k) return;
+    var hit = (data.units || []).filter(function (u) { return u.building_id === (b && b.value) && unitKey(u.label) === k; })[0];
+    if (!hit) return;
+    var row = t.closest('.urow'), sel = row.querySelector('.u-size'), sq = row.querySelector('.u-sqft');
+    var key = hit.beds + '/' + String(Number(hit.baths));
+    if (Array.prototype.some.call(sel.options, function (o) { return o.value === key; })) sel.value = key;
+    if (hit.sqft && !sq.value) sq.value = hit.sqft;
+  });
+
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t || !t.classList) return;
+    if (t.hasAttribute && t.hasAttribute('data-accm')) { document.getElementById(t.getAttribute('data-accm')).querySelector('.acc-f').innerHTML = accFieldsHtml(t.value); return; }
+    if (t.classList.contains('u-am')) t.closest('.uacc').querySelector('.u-af').innerHTML = unitFieldsHtml(t.value);
+  });
+
+  function bookedHtml(j) {
+    return '<div class="card" style="background:var(--bg);margin-top:12px"><p class="ok">Booked!</p>' + (j.booked || []).map(function (b) { return '<div class="line"><span class="unit">Unit ' + esc(b.unit) + '</span><span>' + esc(b.when) + (b.rush_cents ? ' &middot; rush fee ' + esc(money(b.rush_cents)) : '') + '</span></div>'; }).join('') +
+      (j.failed && j.failed.length ? '<p class="err">We could not book ' + j.failed.map(function (f) { return esc(f.unit); }).join(', ') + '. Our team will follow up.</p>' : '') +
+      '<p class="small">You will see each one under Recent turnovers. We text when it is done.</p></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    // Book it now (Book automatically is on): the same booking as the two-step path, with the times the planner picks
+    if (t.id === 'rq-now') {
+      var m = document.getElementById('rq-msg'), out = document.getElementById('rq-out');
+      var body = rqBody('book'); body.note = document.getElementById('rq-note').value; body.move_in_date = document.getElementById('rq-movein').value || null;
+      t.disabled = true; m.className = ''; m.textContent = 'Booking...';
+      postJson(body).then(function (res) {
+        t.disabled = false;
+        if (!res.ok && !(res.j.booked && res.j.booked.length)) { m.className = 'err'; m.textContent = (res.j.failed && res.j.failed.length ? 'We could not book ' + res.j.failed.map(function (f) { return f.unit; }).join(', ') + '. Our team will follow up.' : (res.j.error === 'access_required' ? (res.j.unit ? 'Unit ' + res.j.unit + ': ' : '') + accessMsg(res.j) : (ERR[res.j.error] || ERR.server_error))); return; }
+        m.textContent = ''; out.innerHTML = bookedHtml(res.j); setTimeout(load, 1200);
+      }).catch(function () { t.disabled = false; m.className = 'err'; m.textContent = ERR.server_error; });
+      return;
+    }
+    // Accept the agreement (and the excessive-condition terms when they are on)
+    if (t.id === 'tm2-go') {
+      var tm = document.getElementById('tm2-msg'), nm = document.getElementById('tm2-name').value, ag = document.getElementById('tm2-agree'), ex = document.getElementById('tm2-ex');
+      if (nm.trim().length < 2 || (ag && !ag.checked) || (ex && !ex.checked)) { tm.className = 'err'; tm.textContent = 'Type your name and tick each box.'; return; }
+      t.disabled = true;
+      postJson({ action: 'accept_terms', name: nm, agree: true, agree_excess: ex ? true : undefined }).then(function (res) {
+        t.disabled = false;
+        if (res.ok) { load(); } else { tm.className = 'err'; tm.textContent = ERR[res.j.error] || ERR.server_error; }
+      }).catch(function () { t.disabled = false; tm.className = 'err'; tm.textContent = ERR.server_error; });
+      return;
+    }
+    // Approve or decline a proposed additional fee for a unit in excessive condition (nothing is charged from here)
+    var dec = t.closest('[data-decide]');
+    if (dec) {
+      var box = dec.closest('[data-claim]'), cm = box.querySelector('.cl-msg'), nm2 = box.querySelector('.cl-name').value;
+      if (nm2.trim().length < 2) { cm.className = 'err'; cm.textContent = 'Type your name first.'; return; }
+      dec.disabled = true;
+      postJson({ action: 'excess_decide', claim_id: box.getAttribute('data-claim'), decision: dec.getAttribute('data-decide'), name: nm2 }).then(function (res) {
+        dec.disabled = false;
+        if (res.ok) load(); else { cm.className = 'err'; cm.textContent = ERR[res.j.error] || ERR.server_error; }
+      }).catch(function () { dec.disabled = false; cm.className = 'err'; cm.textContent = ERR.server_error; });
+    }
+  });
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.getAttribute && e.target.getAttribute('data-scope')) {
+      var boxes = document.querySelectorAll('[data-scope]'), skip = [], sm = document.getElementById('sc-msg');
+      Array.prototype.forEach.call(boxes, function (c) { if (!c.checked) skip.push(c.getAttribute('data-scope')); c.disabled = true; });
+      postJson({ action: 'set_scopes', skip: skip }).then(function (res) {
+        Array.prototype.forEach.call(boxes, function (c) { c.disabled = false; });
+        sm.className = res.ok ? 'ok' : 'err'; sm.textContent = res.ok ? 'Saved.' : (ERR[res.j.error] || ERR.server_error);
+      }).catch(function () { Array.prototype.forEach.call(boxes, function (c) { c.disabled = false; }); sm.className = 'err'; sm.textContent = ERR.server_error; });
+      return;
+    }
+    if (e.target && e.target.id === 'ab5-toggle') {
+      var c5 = e.target, m5 = document.getElementById('ab-msg'), w5 = c5.checked;
+      c5.disabled = true; m5.className = ''; m5.textContent = '';
+      postJson({ action: 'auto_book_after5', on: w5 }).then(function (res) {
+        c5.disabled = false;
+        if (res.ok) { m5.className = 'ok'; m5.textContent = w5 ? 'Agreed. We switch it on after 5 smooth turnovers.' : 'Off.'; }
+        else { c5.checked = !w5; m5.className = 'err'; m5.textContent = ERR[res.j.error] || ERR.server_error; }
+      }).catch(function () { c5.disabled = false; c5.checked = !w5; m5.className = 'err'; m5.textContent = ERR.server_error; });
+      return;
+    }
+    if (!e.target || e.target.id !== 'ab-toggle') return;
+    var cb = e.target, m = document.getElementById('ab-msg'), want = cb.checked;
+    cb.disabled = true; m.className = ''; m.textContent = '';
+    postJson({ action: 'set_auto_book', on: want }).then(function (res) {
+      cb.disabled = false;
+      if (res.ok) { m.className = 'ok'; m.textContent = want ? 'On.' : 'Off.'; setTimeout(load, 600); }
+      else { cb.checked = !want; m.className = 'err'; m.textContent = ERR[res.j.error] || ERR.server_error; }
+    }).catch(function () { cb.disabled = false; cb.checked = !want; m.className = 'err'; m.textContent = ERR.server_error; });
+  });
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-reward]');
+    if (!b || b.disabled) return;
+    var box = document.getElementById('redeem-box');
+    box.innerHTML = '<div class="card" style="background:var(--bg);margin-top:12px"><b>Request: ' + esc(b.getAttribute('data-title')) + '</b>' +
+      '<input id="rd-name" placeholder="Your name" maxlength="120"><input id="rd-note" placeholder="Where should it go? (optional)" maxlength="500">' +
+      '<button id="rd-go">Request with my points</button> <span id="rd-msg"></span></div>';
+    document.getElementById('rd-go').onclick = function () {
+      var go = this, msg = document.getElementById('rd-msg');
+      go.disabled = true; msg.className = ''; msg.textContent = 'Sending...';
+      fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'redeem', reward_id: b.getAttribute('data-reward'), name: document.getElementById('rd-name').value, note: document.getElementById('rd-note').value }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) {
+            go.disabled = false; msg.className = 'err';
+            msg.textContent = res.j.error === 'not_enough_points' ? 'Not enough points yet.' : res.j.error === 'tier_too_low' ? 'This one needs a higher tier.' : 'That did not go through. Please try again.';
+            return;
+          }
+          box.innerHTML = '<p class="ok" style="margin-top:10px">Requested. Your code is ' + esc(res.j.code || '') + '. A manager will confirm; the points are held until then.</p>';
+          setTimeout(load, 1500);
+        })
+        .catch(function () { go.disabled = false; msg.className = 'err'; msg.textContent = 'That did not go through. Please try again.'; });
+    };
+  });
+
+  function load() {
+    return fetch(FN + '?t=' + encodeURIComponent(token))
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(render)
+      .catch(function () { root.innerHTML = '<div class="card"><p class="err">This link is not valid or has been replaced. Ask us for a new one.</p></div>'; });
+  }
+
+  // The page from the email or text about a unit in excessive condition: ?c=<claim token>. The photos, the fee, the most it could ever be, your choice.
+  var claimTok = new URLSearchParams(location.search).get('c') || '';
+  function claimPage(v) {
+    var c = v.claim, cl = v.clause;
+    var top = '<div class="card"><p class="brand">Facilities by Two Hour Maids</p><h1>Unit ' + esc(c.unit) + (c.building ? ' &middot; ' + esc(c.building) : '') + '</h1><p>' + esc(v.account.name) + '</p>';
+    if (c.kind === 'turned_away' && c.status !== 'proposed') {
+      root.innerHTML = top + '<p class="' + (c.status === 'approved' ? 'ok' : '') + '">' + (c.status === 'approved' ? 'You accepted the charge of ' + esc(money2(c.approved_cents)) + (c.decided_by_name ? ' (' + esc(c.decided_by_name) + ')' : '') + '. It will be on your next monthly statement.' : c.status === 'declined' ? 'You disputed the charge. Nothing is billed, and our office will look at it.' : c.status === 'expired' ? 'This request closed with no answer. Nothing is charged.' : 'This request is closed.') + '</p></div>';
+      return;
+    }
+    if (c.status !== 'proposed') {
+      root.innerHTML = top + '<p class="' + (c.status === 'approved' ? 'ok' : '') + '">' + (c.status === 'approved' ? 'You approved an additional fee of ' + esc(money2(c.approved_cents)) + (c.decided_by_name ? ' (' + esc(c.decided_by_name) + ')' : '') + '. It will be on your next monthly statement.' : c.status === 'declined' ? 'You declined the additional fee. We finished the standard turnover as booked.' : c.status === 'expired' ? 'This request closed with no answer. We did the standard turnover as booked and nothing extra is charged.' : 'This request is closed.') + '</p></div>';
+      return;
+    }
+    root.innerHTML = c.kind === 'turned_away' ? top + '<p>Our crew arrived at this unit and could not complete the turnover: <b>' + esc(c.reason_text || 'we were turned away') + '</b>. They photographed it. A flat charge of <b>' + esc(money2(c.proposed_cents)) + '</b> applies under our agreement.</p>' +
+      (c.note ? '<p class="sub">Crew note: ' + esc(c.note) + '</p>' : '') +
+      '<div class="photos">' + (c.photos || []).map(function (u) { return /^https:\/\//.test(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo from our crew"></a>' : ''; }).join('') + '</div>' +
+      '<p><b>Nothing is billed unless you accept it.</b> If you dispute it, nothing is charged and our office will look at it. If you do not answer, nothing is charged.</p>' +
+      '<div data-claim="x"><input class="cl-name" maxlength="80" placeholder="Type your name to decide" aria-label="Your name"><button type="button" id="cp-approve">Accept the charge</button> <button type="button" class="alt" id="cp-decline">Dispute</button> <span class="cl-msg"></span></div></div>'
+      : top + '<p>Our crew photographed this unit and it is in excessive condition. The proposed additional fee is <b>' + esc(money2(c.proposed_cents)) + '</b>. The most we could ever charge for this unit is ' + esc(money2(c.cap_cents)) + (c.sqft ? ' (' + Number(c.sqft).toLocaleString('en-US') + ' sq ft)' : '') + '.</p>' +
+      (c.note ? '<p class="sub">Crew note: ' + esc(c.note) + '</p>' : '') +
+      '<div class="photos">' + (c.photos || []).map(function (u) { return /^https:\/\//.test(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="Photo of the unit"></a>' : ''; }).join('') + '</div>' +
+      '<p><b>Nothing is charged unless you approve.</b> If you decline, we finish the standard turnover as booked and the extra work is not done.</p>' +
+      '<div data-claim="x"><input class="cl-name" maxlength="80" placeholder="Type your name to decide" aria-label="Your name"><button type="button" id="cp-approve">Approve the fee</button> <button type="button" class="alt" id="cp-decline">Decline</button> <span class="cl-msg"></span></div></div>' +
+      (cl ? '<div class="card"><h2>' + esc(cl.title) + '</h2>' + paras(cl.paragraphs.join('\n\n')) + '<p class="small">The most an additional fee can ever be is ' + esc(cl.cap_text) + '.</p></div>' : '');
+    var decide = function (which) {
+      var box = root.querySelector('[data-claim]'), cm = box.querySelector('.cl-msg'), nm = box.querySelector('.cl-name').value;
+      if (nm.trim().length < 2) { cm.className = 'err'; cm.textContent = 'Type your name first.'; return; }
+      fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'excess_decide', c: claimTok, decision: which, name: nm }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) { if (res.ok) location.reload(); else { cm.className = 'err'; cm.textContent = ERR[res.j.error] || ERR.server_error; } })
+        .catch(function () { cm.className = 'err'; cm.textContent = ERR.server_error; });
+    };
+    document.getElementById('cp-approve').onclick = function () { decide('approve'); };
+    document.getElementById('cp-decline').onclick = function () { decide('decline'); };
+  }
+
+  if (claimTok) {
+    fetch(FN + '?c=' + encodeURIComponent(claimTok))
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(claimPage)
+      .catch(function () { root.innerHTML = '<div class="card"><p class="err">This link is not valid or has expired. Ask us for a new one.</p></div>'; });
+  } else if (!/^[0-9a-f]{32}$/.test(token)) {
+    // No link: sign in by email or by text. We send the link to the address or number we hold for that manager; the page never says whether one is known.
+    root.innerHTML = '<div class="card"><p class="brand">Facilities by Two Hour Maids</p><h1>Property manager portal</h1><p>Type your email or your mobile number and we will send your portal link: your buildings, your turnovers, your statements and your points, and a way to book a turnover.</p>' +
+      '<input id="li-email" autocomplete="username" placeholder="you@company.com or (612) 555-0123" aria-label="Email or mobile number"><button type="button" id="li-go">Send my link</button> <span id="li-msg"></span>' +
+      '<p class="small">No email or number on file, or not sure? Text or call ' + TEXT_NUMBER + ' and we will set you up.</p></div>';
+    document.getElementById('li-go').onclick = function () {
+      var go = this, m = document.getElementById('li-msg'), v = document.getElementById('li-email').value.trim();
+      var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), isPhone = v.replace(/\D/g, '').length >= 10 && v.indexOf('@') < 0;
+      if (!isEmail && !isPhone) { m.className = 'err'; m.textContent = 'Enter a valid email or a 10-digit mobile number.'; return; }
+      go.disabled = true; m.className = ''; m.textContent = 'Sending...';
+      fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'login_link', contact: v }) })
+        .then(function () { m.className = 'ok'; m.textContent = 'If that is on a property account, your link is on its way' + (isPhone ? ' by text' : ' by email') + '. It can take a minute.'; })
+        .catch(function () { go.disabled = false; m.className = 'err'; m.textContent = 'That did not go through. Please try again.'; });
+    };
+  } else {
+    load();
+  }
+</script>
+<script src="pm-loyalty-card.js"></script>
+</body>
+</html>

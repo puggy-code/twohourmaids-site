@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Backlinks Steps</title>
+<!-- Backlinks steps (Jack 2026-11-30): the recommended steps from the backlinks research runs, in one place. Data: seo_tasks rows whose
+     ext_key starts with "bl:" (migration 2500) and their prospects in seo_outreach; the Mac's runs fill them through seo-agent
+     backlinks_sync. Approve lets the phones/Mac run a read-only check, or tells the system you will do a "You" step yourself.
+     Nothing here sends, posts or signs up for anything. Owner: SEO agents. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --bg:#f6f7fb; --card:#fff; --ink:#1b2333; --soft:#5b6578; --line:#e2e6ef; --blue:#004AAD; --sun:#FFED00; --good:#1f7a4d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10141c; --card:#18202c; --ink:#e8ecf4; --soft:#9aa5b8; --line:#2a3445; --blue:#5b9bff; --good:#5fc28f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { background:var(--blue); color:#fff; padding:14px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:19px; } header .sub { opacity:.85; font-size:13px; } header button { margin-left:auto; }
+  main { max-width:1200px; margin:0 auto; padding:16px; }
+  .tabs { display:flex; gap:8px; margin:0 0 14px; flex-wrap:wrap; }
+  .tabs button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:6px 14px; cursor:pointer; }
+  .tabs button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .grid { display:grid; grid-template-columns: 1fr; gap:10px; }
+  @media (min-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .card h3 { margin:0 0 4px; font-size:15px; } .meta { color:var(--soft); font-size:13px; }
+  .who { display:inline-block; font-size:12px; padding:1px 8px; border-radius:999px; background:var(--line); margin-right:6px; }
+  .who.phone, .who.mac { background:var(--sun); color:#222; }
+  .row { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  button.act { border:0; border-radius:8px; padding:6px 12px; cursor:pointer; background:var(--blue); color:#fff; }
+  button.alt { background:transparent; color:var(--soft); border:1px solid var(--line); }
+  .done { color:var(--good); font-weight:600; font-size:13px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border-radius:12px; overflow:hidden; font-size:13px; }
+  th, td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--soft); font-weight:600; }
+  .wrap { overflow-x:auto; }
+  form.hero { max-width:340px; margin:60px auto; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; display:grid; gap:10px; }
+  form.hero input { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); }
+  .msg { color:var(--soft); font-size:13px; min-height:18px; }
+  pre { white-space:pre-wrap; font:12px/1.4 ui-monospace, Menlo, monospace; margin:6px 0 0; color:var(--soft); }
+</style>
+</head>
+<body>
+<header><div><h1>Backlinks steps</h1><div class="sub" id="asof">Recommended steps from the backlinks research runs</div></div><button class="act alt" id="out" hidden style="color:#fff;border-color:#fff8">Sign out</button></header>
+<main>
+  <form id="signin" class="hero" novalidate hidden>
+    <strong>Sign in</strong>
+    <label>Phone<input id="si-phone" type="tel" autocomplete="username"></label>
+    <label>PIN<input id="si-pin" type="password" inputmode="numeric" maxlength="4"></label>
+    <button class="act" id="si-go">Sign in</button><div class="msg" id="si-msg"></div>
+  </form>
+  <section id="app" hidden>
+    <div class="tabs" id="tabs"></div>
+    <div id="view"></div>
+  </section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var AUTH_EMAIL_DOMAIN = "staff.franchise-os.local"; // src/lib/auth.ts
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-seo-steps" } });
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function phoneE164(v) { var d = String(v || "").replace(/\D/g, ""); return d.length === 10 ? "1" + d : d; }
+  function ok(r) { if (r.error) throw r.error; return r.data; }
+  var WHO = { jack: "You", phone: "Phone", mac: "Mac" };
+  var TABS = [["todo", "Waiting for your OK"], ["approved", "Approved"], ["done", "Done"], ["places", "Places"]];
+  var state = { tab: "todo", steps: [], places: [], uid: null };
+  try { state.tab = localStorage.getItem("seo-steps-tab") || "todo"; } catch (e) {}
+
+  function load() {
+    return Promise.all([
+      sb.from("seo_tasks").select("id, ext_key, kind, title, detail, payload, status, executor, result, ran_at, decided_at, created_at").like("ext_key", "bl:%").order("created_at").then(ok),
+      sb.from("seo_outreach").select("id, ext_key, target_site, target_url, contact_email, status, details, notes, updated_at").like("ext_key", "bl:%").order("target_site").then(ok),
+    ]).then(function (r) { state.steps = r[0]; state.places = r[1]; render(); });
+  }
+
+  function setStatus(id, status, reason) {
+    var patch = { status: status, decided_by: state.uid, decided_at: new Date().toISOString() };
+    if (reason) patch.reject_reason = reason;
+    var q = sb.from("seo_tasks").update(patch).eq("id", id);
+    if (status === "done") q = q.eq("status", "approved");
+    return q.then(ok).then(load).catch(function (e) { alert("That didn't save: " + (e.message || e)); });
+  }
+
+  function stepCard(s) {
+    var p = s.payload || {}, b = [];
+    if (s.status === "proposed") {
+      b.push('<button class="act" data-a="approved" data-id="' + s.id + '">' + (s.executor === "jack" ? "I'll do it" : "OK, run it") + "</button>");
+      b.push('<button class="act alt" data-a="rejected" data-id="' + s.id + '">Not now</button>');
+    } else if (s.status === "approved" && s.executor === "jack") {
+      b.push('<button class="act" data-a="done" data-id="' + s.id + '">Mark done</button>');
+    }
+    var res = s.result ? '<pre>' + esc((s.result.ok ? "Checked: " : "Needs a look: ") + (s.result.note || "") + (s.result.seen ? "\n" + s.result.seen.slice(0, 400) : "")) + "</pre>" : "";
+    var link = p.url ? ' · <a href="' + esc(p.url) + '" target="_blank" rel="noopener">open</a>' : "";
+    return '<div class="card"><h3><span class="who ' + esc(s.executor) + '">' + WHO[s.executor] + "</span>" + esc(s.title) + "</h3>" +
+      '<div class="meta">' + esc(s.detail || "") + link + (s.status === "done" ? ' <span class="done">Done</span>' : "") + "</div>" + res +
+      (b.length ? '<div class="row">' + b.join("") + "</div>" : "") + "</div>";
+  }
+
+  function render() {
+    $("tabs").innerHTML = TABS.map(function (t) {
+      var n = t[0] === "places" ? state.places.length : state.steps.filter(function (s) { return s.status === (t[0] === "todo" ? "proposed" : t[0]); }).length;
+      return '<button data-tab="' + t[0] + '" class="' + (state.tab === t[0] ? "on" : "") + '">' + t[1] + " (" + n + ")</button>";
+    }).join("");
+    var last = state.places.reduce(function (m, p) { return p.updated_at > m ? p.updated_at : m; }, "");
+    $("asof").textContent = "Recommended steps from the backlinks research runs" + (last ? " · updated " + new Date(last).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+    if (state.tab === "places") {
+      $("view").innerHTML = '<div class="wrap"><table><tr><th>Place</th><th>Kind</th><th>Phone</th><th>Email</th><th>Date</th><th>Cost</th><th>Status</th></tr>' +
+        state.places.map(function (p) {
+          var d = p.details || {};
+          return "<tr><td>" + (p.target_url ? '<a href="' + esc(p.target_url) + '" target="_blank" rel="noopener">' + esc(p.target_site) + "</a>" : esc(p.target_site)) + "</td><td>" + esc(d.kind || "") +
+            "</td><td>" + esc(d.phone || "") + "</td><td>" + esc(p.contact_email || "") + "</td><td>" + esc(d.deadline || "") + "</td><td>" + esc(d.cost == null ? "" : d.cost) + "</td><td>" + esc(d.status || p.status) + "</td></tr>";
+        }).join("") + "</table></div>";
+      return;
+    }
+    var want = state.tab === "todo" ? "proposed" : state.tab;
+    var rows = state.steps.filter(function (s) { return s.status === want; });
+    $("view").innerHTML = rows.length ? '<div class="grid">' + rows.map(stepCard).join("") + "</div>" : '<p class="meta">Nothing here right now.</p>';
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-tab]");
+    if (t) { state.tab = t.getAttribute("data-tab"); try { localStorage.setItem("seo-steps-tab", state.tab); } catch (x) {} render(); return; }
+    var a = e.target.closest("[data-a]");
+    if (!a) return;
+    var st = a.getAttribute("data-a"), reason = null;
+    if (st === "rejected") { reason = prompt("A few words on why (the runs learn from it):", "Not now"); if (!reason) return; }
+    setStatus(a.getAttribute("data-id"), st, reason);
+  });
+
+  function start(session) {
+    state.uid = session.user.id;
+    $("signin").hidden = true; $("app").hidden = false; $("out").hidden = false;
+    load().catch(function (e) { $("view").innerHTML = '<p class="meta">Could not load the steps: ' + esc(e.message || e) + "</p>"; });
+  }
+  $("signin").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var pin = $("si-pin").value.trim();
+    if (!/^\d{4}$/.test(pin)) { $("si-msg").textContent = "PIN is 4 digits."; return; }
+    sb.auth.signInWithPassword({ email: phoneE164($("si-phone").value) + "@" + AUTH_EMAIL_DOMAIN, password: "pin-" + pin }).then(function (r) {
+      if (r.error) throw new Error("Phone number or PIN is incorrect.");
+      return sb.auth.getSession();
+    }).then(function (r) { start(r.data.session); }).catch(function (x) { $("si-msg").textContent = x.message; });
+  });
+  $("out").addEventListener("click", function () { sb.auth.signOut().then(function () { location.reload(); }); });
+  sb.auth.getSession().then(function (r) { if (r.data.session) start(r.data.session); else $("signin").hidden = false; });
+})();
+</script>
+</body>
+</html>

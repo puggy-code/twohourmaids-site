@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quote desk: carpet and windows · Two Hour Maids</title>
+<!-- B1 service-line quoting (Jack-approved queue, 2026-11-23; web + desktop, not the phone app). Owner and managers.
+     Prices come from web/quote-core/*.js, BUILT from supabase/functions/_shared/{carpetQuote,windowQuote,serviceTiers}.ts by
+     scripts/build-quote-core.cjs (Jest fails if stale). Every price is a DRAFT for Jack (SERVICE-LINES.md).
+     Save: create_service_quote() (2360, needs 2107; both NOT APPLIED) stores a DRAFT home_quotes row. Nothing is sent, nothing is charged.
+     Uses the manager page's sign-in (same saved session) for saving only; the calculator works without it. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
+  main { max-width: 900px; margin: 0 auto; padding: 20px 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 0 0 10px; } .sub { color: #5E6776; font-size: 14px; margin: 0 0 16px; }
+  .card { background: #fff; border: 1px solid #e3e7ee; border-radius: 12px; padding: 18px; margin-bottom: 12px; }
+  .note { color: #5E6776; font-size: 13px; } .warn { color: #8a5a00; font-size: 14px; }
+  .tabs button, .btn { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid #c9d0db; background: #fff; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: #004AAD; border-color: #004AAD; color: #fff; }
+  .btn.primary { background: #004AAD; border-color: #004AAD; color: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #eef1f5; }
+  th { color: #5E6776; font-weight: 600; font-size: 12px; }
+  select, input { font: inherit; font-size: 14px; padding: 5px 6px; border: 1px solid #c9d0db; border-radius: 6px; max-width: 100%; }
+  input[type=number] { width: 80px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 10px; } .row label { font-size: 13px; color: #5E6776; display: flex; flex-direction: column; gap: 4px; }
+  .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .tier { border: 1px solid #e3e7ee; border-radius: 10px; padding: 14px; } .tier .p { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0; }
+  .tier h3 { font-size: 15px; margin: 0; } .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #FFED00; color: #10151E; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Quote desk: carpet and windows</h1>
+  <p class="sub">Good, Better and Best for carpet cleaning and windows. <span class="tag" id="src">Built-in prices</span> Nothing is sent from this page.</p>
+
+  <div class="card tabs" role="group" aria-label="Service">
+    <button type="button" id="t-carpet" aria-pressed="true">Carpet</button>
+    <button type="button" id="t-windows" aria-pressed="false">Windows</button>
+  </div>
+
+  <div class="card" id="carpet">
+    <h2>Carpet areas</h2>
+    <table><thead><tr><th>Name</th><th>Area</th><th>Fiber</th><th>Stains</th><th></th></tr></thead><tbody id="areas"></tbody></table>
+    <p><button type="button" class="btn" id="add-area">Add an area</button></p>
+    <p class="note">Carpet work is done by Mike, Complete Carpet Care. Wool and silk are quoted by a person, not here.</p>
+  </div>
+
+  <div class="card" id="windows" hidden>
+    <h2>Window panes</h2>
+    <div class="row">
+      <label>1st floor panes<input type="number" min="0" max="500" step="1" id="p1" value="0"></label>
+      <label>2nd floor panes<input type="number" min="0" max="500" step="1" id="p2" value="0"></label>
+      <label>3rd floor and up<input type="number" min="0" max="500" step="1" id="p3" value="0"></label>
+      <label>Large panes (picture windows, doors)<input type="number" min="0" max="500" step="1" id="pl" value="0"></label>
+    </div>
+    <p class="note">Priced like the booking page: every pane inside and outside. Upper-floor ladder work, screens and tracks are draft prices.</p>
+    <h2>Don't know? Estimate</h2>
+    <div class="row">
+      <label>Windows counted on photos<input type="number" min="0" max="250" step="1" id="e-photo" placeholder="e.g. 18"></label>
+      <label>or home square feet<input type="number" min="0" max="20000" step="50" id="e-sqft" placeholder="e.g. 2000"></label>
+      <label>Stories<input type="number" min="1" max="3" step="1" id="e-stories" value="1"></label>
+      <button type="button" class="btn" id="estimate">Fill panes from estimate</button>
+    </div>
+    <p class="note" id="e-note">Square feet and stories come from the address (county record or listing). Photos beat square feet. Always confirm on site.</p>
+  </div>
+
+  <div class="card">
+    <h2>Good / Better / Best</h2>
+    <div id="out" class="tiers"><div class="note">Enter at least one area or pane.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Save</h2>
+    <p class="note">Saves a <b>draft</b> quote (no link is sent). The customer signs by typing their name once a quote link goes out (a later step).</p>
+    <p><button type="button" class="btn primary" id="save" disabled>Save as draft quote</button> <button type="button" class="btn" id="copy" disabled>Copy summary</button></p>
+    <p class="note" id="save-msg"></p>
+  </div>
+</main>
+
+<script type="module">
+  import { carpetTiers, windowTiers } from './quote-core/serviceTiers.js';
+  import { estimatePanes, windowSettingsFrom, WINDOW_DRAFT } from './quote-core/windowQuote.js';
+  import { carpetSettingsFrom, CARPET_DRAFT } from './quote-core/carpetQuote.js';
+
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var money = function (c) { return "$" + (Math.round(c || 0) / 100).toFixed(2); };
+  var hours = function (m) { var h = Math.floor(m / 60), r = m % 60; return (h ? h + " h " : "") + (r ? r + " min" : ""); };
+  var opts = function (list, val) { return list.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === val ? " selected" : "") + ">" + o[1] + "</option>"; }).join(""); };
+  var AREAS = [["room", "Room"], ["large_room", "Large room (250-400 sq ft)"], ["hallway", "Hallway"], ["stairs", "Stairs (one flight)"]];
+  var FIBERS = [["unknown", "Not sure"], ["nylon", "Nylon"], ["polyester", "Polyester"], ["olefin", "Olefin"], ["blend", "Blend"], ["wool", "Wool"], ["silk", "Silk"]];
+  var STAINS = [["none", "None"], ["light", "Light"], ["moderate", "Moderate"], ["heavy", "Heavy"]];
+  var service = "carpet", tiers = [], carpetS = CARPET_DRAFT, windowS = WINDOW_DRAFT, sb = null;
+
+  function addArea(a) {
+    a = a || { name: "", area: "room", fiber: "unknown", stain: "none" };
+    var tr = document.createElement("tr");
+    tr.innerHTML = '<td><input data-k="name" maxlength="40" placeholder="Living room" value="' + esc(a.name) + '"></td><td><select data-k="area">' + opts(AREAS, a.area) +
+      '</select></td><td><select data-k="fiber">' + opts(FIBERS, a.fiber) + '</select></td><td><select data-k="stain">' + opts(STAINS, a.stain) +
+      '</select></td><td><button type="button" class="btn" aria-label="Remove area">Remove</button></td>';
+    tr.querySelector("button").onclick = function () { tr.remove(); render(); };
+    tr.querySelectorAll("input,select").forEach(function (el) { el.oninput = render; });
+    $("areas").appendChild(tr);
+  }
+  function readAreas() {
+    return Array.prototype.map.call($("areas").rows, function (tr) {
+      var a = {}; tr.querySelectorAll("[data-k]").forEach(function (el) { a[el.dataset.k] = el.value; }); return a;
+    });
+  }
+  function int(id) { var n = Number($(id).value); return Number.isInteger(n) && n >= 0 ? n : NaN; }
+  function readPanes() { return { 1: int("p1"), 2: int("p2"), 3: int("p3"), L: int("pl") }; }
+
+  function render() {
+    var msg = "";
+    if (service === "carpet") {
+      var areas = readAreas();
+      tiers = areas.length ? carpetTiers(areas, carpetS) : [];
+      if (areas.length && !tiers.length) msg = areas.some(function (a) { return a.fiber === "wool" || a.fiber === "silk"; }) ? "Wool or silk: a person quotes this one." : "Check the areas.";
+    } else {
+      var p = readPanes();
+      var bad = [p[1], p[2], p[3], p.L].some(isNaN);
+      tiers = bad ? [] : windowTiers({ panes: { 1: p[1], 2: p[2], 3: p[3] }, large_panes: { 1: p.L } }, windowS);
+      if (bad) msg = "Pane counts must be whole numbers.";
+    }
+    $("out").innerHTML = tiers.length ? tiers.map(function (t) {
+      return '<div class="tier"><h3>' + esc(t.tier.charAt(0).toUpperCase() + t.tier.slice(1)) + ": " + esc(t.label) + '</h3><div class="p">' + money(t.cents) +
+        '</div><div class="note">' + esc(t.includes) + "</div><div class=note>About " + esc(hours(t.minutes)) + " on site.</div></div>";
+    }).join("") : '<div class="' + (msg ? "warn" : "note") + '">' + esc(msg || "Enter at least one area or pane.") + "</div>";
+    $("save").disabled = !tiers.length; $("copy").disabled = !tiers.length; $("save-msg").textContent = "";
+  }
+  function summary() {
+    return (service === "carpet" ? "Carpet cleaning" : "Window cleaning") + " quote (draft prices)\n" +
+      tiers.map(function (t) { return t.tier.toUpperCase() + " " + t.label + ": " + money(t.cents) + " - " + t.includes; }).join("\n");
+  }
+  function pick(s) {
+    service = s; $("t-carpet").setAttribute("aria-pressed", s === "carpet"); $("t-windows").setAttribute("aria-pressed", s === "windows");
+    $("carpet").hidden = s !== "carpet"; $("windows").hidden = s !== "windows"; render();
+  }
+
+  $("t-carpet").onclick = function () { pick("carpet"); };
+  $("t-windows").onclick = function () { pick("windows"); };
+  $("add-area").onclick = function () { addArea(); render(); };
+  ["p1", "p2", "p3", "pl"].forEach(function (id) { $(id).oninput = render; });
+  $("estimate").onclick = function () {
+    var e = estimatePanes({ photo_windows: Number($("e-photo").value) || null, sqft: Number($("e-sqft").value) || null, stories: Number($("e-stories").value) || 1 });
+    if (!e) { $("e-note").textContent = "Enter windows counted on photos, or the home's square feet."; return; }
+    $("p1").value = e.panes[1] || 0; $("p2").value = e.panes[2] || 0; $("p3").value = e.panes[3] || 0;
+    $("e-note").textContent = e.note + " (" + (e.source === "photo_count" ? "from photos" : "from square feet") + ")"; render();
+  };
+  $("copy").onclick = function () { navigator.clipboard.writeText(summary()).then(function () { $("save-msg").textContent = "Summary copied."; }); };
+  $("save").onclick = function () {
+    if (!window.supabase) { $("save-msg").textContent = "Could not load. Check your connection and reload."; return; }
+    sb = sb || client();
+    $("save").disabled = true;
+    sb.auth.getSession().then(function (s) {
+      if (!s.data || !s.data.session) { $("save-msg").innerHTML = 'Sign in on the <a href="manager.html">manager page</a> first, then come back.'; $("save").disabled = false; return; }
+      var payload = tiers.map(function (t) { return { tier: t.tier, service: t.service, label: t.label, cents: t.cents, frequency: t.frequency, includes: t.includes }; });
+      return sb.rpc("create_service_quote", { p_service: service, p_tiers: payload }).then(function (r) {
+        $("save").disabled = false;
+        if (r.error) {
+          $("save-msg").textContent = /create_service_quote|home_quotes|schema cache/i.test(r.error.message)
+            ? "Saving turns on after migrations 2107 and 2360 are applied (Jack). Use Copy summary for now." : "Could not save: " + r.error.message;
+        } else if (!r.data || !r.data.ok) $("save-msg").textContent = "Could not save: " + ((r.data && r.data.error) || "unknown");
+        else $("save-msg").textContent = "Saved as a draft quote. Nothing was sent.";
+      });
+    });
+  };
+
+  function client() { return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } }); }
+  // Signed in: price from the live sheet (Admin > Service Prices), the same numbers as the booking page. Otherwise the built-in copy.
+  if (window.supabase) {
+    sb = client();
+    sb.auth.getSession().then(function (s) {
+      if (!s.data || !s.data.session) { $("src").textContent = "Built-in prices (sign in for live prices)"; return; }
+      return sb.from("service_catalog").select("slug, min_charge_cents, base_minutes, items").in("slug", ["carpet_cleaning", "window_cleaning"]).then(function (r) {
+        if (r.error || !r.data || !r.data.length) { $("src").textContent = "Built-in prices (live prices did not load)"; return; }
+        r.data.forEach(function (row) { if (row.slug === "carpet_cleaning") carpetS = carpetSettingsFrom(row); if (row.slug === "window_cleaning") windowS = windowSettingsFrom(row); });
+        $("src").textContent = "Live prices from Service Prices"; render();
+      });
+    });
+  }
+
+  addArea({ name: "Living room", area: "large_room", fiber: "unknown", stain: "none" });
+  addArea({ name: "Bedroom", area: "room", fiber: "unknown", stain: "none" });
+  render();
+</script>
+</body>
+</html>

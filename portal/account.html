@@ -1,0 +1,1239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,noarchive">
+<title>Your account</title>
+<!--
+  Customer portal: one permanent private page per customer. Link it as  account.html?t=<portal token>  (Admin > customer > Share portal link).
+  The token in the URL is the only credential and never expires. Data comes from the customer-portal function (JSON); Supabase will not serve html
+  from a function. Host this next to report.html. Nothing here needs a Supabase key.
+  2026-11-12 (Jack): the property-manager portal's look (pm-portal.html): the staff app's blue gradient, frosted white tiles, titled boxes of at most
+  three short lines, and everything else folded into rows at the bottom. Order: hero, team on the way, next clean, text us, reports, "Anything you
+  want done?" (message, next-visit list, last-minute idea: one box), your plan, extras, then the folded rows. Every action and API call is unchanged.
+  Demo: account.html?demo=1 (&svc=checklist for a Checklist Clean customer, &trip=arrived|leaving for the tracker).
+-->
+<style>
+  /* The staff app's look, like pm-portal.html: the blue-to-white gradient and frosted white tiles (60% white, blurred). Light only, like the app. */
+  :root { --bg: rgba(255,255,255,.55); --card: rgba(255,255,255,.6); --ink: #10151E; --muted: #3B4452; --line: rgba(16,21,30,.08); --brand: #004aad; --ok: #166534; --err: #b91c1c; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Arial, sans-serif; color: var(--ink); margin: 0; padding: 20px 16px 48px; line-height: 1.5; min-height: 100vh;
+    background: #f7faff linear-gradient(to bottom, #004aad 0, #1a5ec3 120px, #4a80d8 220px, #8fb3ec 320px, #cfe0f8 440px, #eaf1fc 600px, #f7faff 900px) no-repeat; }
+  .wrap { max-width: 680px; margin: 0 auto; }
+  .card { background: var(--card); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); border: 1px solid rgba(255,255,255,.7); box-shadow: 0 6px 24px rgba(0,40,110,.10); border-radius: 20px; padding: 18px; margin: 0 0 12px; }
+  .hero { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; padding: 6px 4px 14px; }
+  .hero .brand { color: rgba(255,255,255,.85); } .hero h1 { color: #fff; font-size: 28px; } .hero p { color: rgba(255,255,255,.9); margin: 0; }
+  .brand { font-size: 12px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--brand); margin: 0 0 6px; }
+  .textus { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+  .textus .ic { flex: 0 0 44px; height: 44px; border-radius: 50%; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .textus b { display: block; } .textus span { font-size: 13px; color: var(--muted); }
+  h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -.2px; }
+  h2 { font-size: 13px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  h3 { font-size: 15px; margin: 14px 0 6px; }
+  p { color: var(--muted); margin: 0 0 8px; }
+  a { color: var(--brand); }
+  .sec { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: rgba(16,21,30,.6); font-weight: 800; margin: 18px 4px 8px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .tag { align-self: flex-start; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--bg); color: var(--muted); }
+  .good { background: #dcfce7; color: #166534; } .warn { background: #fef3c7; color: #92400e; } .blue { background: #dbeafe; color: #1e40af; }
+  .big { font-size: 34px; font-weight: 800; letter-spacing: -1px; }
+  .bar { height: 8px; border-radius: 999px; background: rgba(0,74,173,.12); overflow: hidden; margin-top: 8px; }
+  .bar > i { display: block; height: 8px; background: var(--brand); }
+  .btn, button { display: inline-block; background: var(--brand); color: #fff; text-decoration: none; border: 0; border-radius: 12px; padding: 11px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .btn.alt, button.alt { background: rgba(255,255,255,.75); color: var(--brand); border: 1px solid var(--line); }
+  button[disabled] { opacity: .5; cursor: default; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ghost { background: rgba(255,255,255,.75); color: var(--brand); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
+  @media (max-width: 460px) { .photos { grid-template-columns: repeat(2, 1fr); } }
+  textarea, select, input:not([type=checkbox]):not([type=file]):not([type=radio]) { width: 100%; font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; background: rgba(255,255,255,.8); }
+  textarea { min-height: 84px; resize: vertical; }
+  #details-slot textarea { min-height: 54px; }
+  label { display: block; margin: 4px 0; }
+  label.inline { display: inline; }
+  .pair { display: flex; gap: 8px; } .pair select { width: 120px; flex: none; }
+  .msg { padding: 10px 12px; border-radius: 14px; margin: 0 0 8px; max-width: 88%; font-size: 15px; }
+  .msg.customer { background: rgba(0,74,173,.08); margin-left: auto; } .msg.staff { background: rgba(255,255,255,.8); }
+  .msg .sub { display: block; margin-top: 2px; }
+  .tipbox { margin: 6px 0 4px; } .tipbox .btn { padding: 8px 12px; font-size: 14px; margin: 4px 6px 0 0; }
+  .dots { display: flex; gap: 8px; margin: 8px 0; } .dot { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #0d9488; } .dot.on { background: #0d9488; }
+  .badge { display: inline-block; background: #ccfbf1; color: #115e59; border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; }
+  .nrow select { width: 130px; flex: none; margin: 0; }
+  .nrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .co-btns { display: flex; gap: 8px; margin: 4px 0 8px; } .co-btns .btn { padding: 8px 14px; font-size: 14px; }
+  .err { color: var(--err); } .ok { color: var(--ok); font-weight: 700; }
+  ul, ol { margin: 0; padding-left: 18px; color: var(--muted); }
+  /* Your next clean */
+  .next .when { display: block; font-size: 20px; line-height: 1.3; }
+  .nexttop { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  ul.ready { list-style: none; padding: 0; margin: 10px 0 4px; } ul.ready li { padding: 2px 0 2px 24px; position: relative; color: var(--ink); font-size: 14px; }
+  ul.ready li::before { content: '\2713'; position: absolute; left: 2px; color: var(--brand); font-weight: 800; }
+  .bigbtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+  .bigbtns > * { text-align: center; padding: 14px 10px; font-size: 16px; }
+  @media (max-width: 520px) { .bigbtns { grid-template-columns: 1fr; } }
+  .pinrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pinrow input { width: 6.5em; font-size: 22px; letter-spacing: 6px; text-align: center; padding: 8px; border-radius: 10px; border: 2px solid var(--line); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+  .chip { background: rgba(0,74,173,.08); color: var(--brand); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; border: 2px solid transparent; cursor: pointer; text-decoration: none; display: inline-block; }
+  .chip.on { border-color: var(--brand); background: #fff; }
+  .panel { display: none; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 10px; } .panel.on { display: block; }
+  .room { margin: 0 0 10px; } .room b { display: block; font-size: 14px; }
+  /* Reports: date | clean | report */
+  table.rep { width: 100%; border-collapse: collapse; font-size: 14px; } table.rep td { padding: 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.rep td:first-child { width: 64px; color: var(--muted); font-weight: 700; } table.rep td.r { text-align: right; white-space: nowrap; padding-left: 8px; } table.rep tr:last-child td { border-bottom: 0; } table.rep tr.hastip td { border-bottom: 0; padding-bottom: 2px; }
+  /* Anything you want done: one box, three kinds */
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+  .seg button { background: rgba(0,74,173,.08); color: var(--brand); border: 2px solid transparent; border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+  .seg button.on { background: #fff; border-color: var(--brand); }
+  details.inner { margin: 10px 0 0; border-top: 1px solid var(--line); padding-top: 8px; }
+  details.inner > summary { cursor: pointer; font-weight: 700; color: var(--brand); font-size: 14px; }
+  /* Folded rows at the bottom */
+  .mgroup { background: var(--card); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(16,21,30,.18); border-radius: 16px; padding: 14px 16px 4px; margin: 0 0 12px; }
+  .mgroup > h2 { margin: 0 0 4px; }
+  .mgroup details.more { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 0; margin: 0; }
+  #ask .textline { margin: -4px 0 10px; }
+  details.more { background: var(--card); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.7); border-radius: 16px; padding: 12px 16px; margin: 0 0 8px; }
+  details.more > summary { cursor: pointer; font-weight: 700; color: var(--ink); list-style: none; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > summary::after { content: '\203A'; color: var(--muted); font-size: 20px; line-height: 1; } details.more[open] > summary::after { transform: rotate(90deg); }
+  details.more > summary .hint { flex: 1; text-align: right; font-weight: 400; font-size: 13px; color: var(--muted); }
+  details.more .card { background: transparent; border: 0; box-shadow: none; padding: 8px 0 0; margin: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+</style>
+</head>
+<body>
+<div class="wrap" id="root"><div class="card"><p>Loading your account...</p></div></div>
+<script>
+  // Demo mode (?demo=1, for walkthroughs and screenshots): fake data, every call answered here, nothing reaches the server.
+  // &svc=checklist shows a Checklist Clean customer (extras on); the default is a Two Hour Clean customer (no extras).
+  if (new URLSearchParams(location.search).get('demo') === '1') (function () {
+    function ymdOf(n) { return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2); }
+    var ymd = ymdOf(new Date()), plus = function (d) { return ymdOf(new Date(Date.now() + d * 86400000)); };
+    var q = new URLSearchParams(location.search), phase = q.get('trip') || 'on_the_way', checklist = q.get('svc') === 'checklist';
+    var svc = checklist ? 'Checklist Clean' : 'Two Hour Clean';
+    var DETAILS = { full_name: 'Jane Demo', phone: '(•••) •••-0199', email: 'j•••@example.com', address: '123 Lake St, Minneapolis', zip: '55408', entry_method: 'lockbox', access_notes: 'Side door, lockbox on the fence', key_location: '', parking_notes: 'Driveway is fine', alarm_notes: '', gate_code_saved: true, alarm_code_saved: false, language: 'en' };
+    var PORTAL = {
+      extras: { loyalty: { filled: 3, earned: false, give_codes: [] }, referrals: [], free_clean_credit: false, notify: { reminders: 'text', on_the_way: 'text', reports: 'email', offers: 'off' }, pets: [{ id: 'p1', name: 'Biscuit', kind: 'dog', where_during: 'Backyard', temperament: 'friendly' }], key_tags: [], free_skips: { left: 1, total: 1 }, tips: ['Pick up clutter and dishes', 'Put pets in a crate or a closed room', 'Leave entry info (key, code or lockbox)'] },
+      ready: { team: [{ first_name: 'Tatiana', fun_facts: ['Loves gardening', 'Has two cats', 'Makes great tamales'], video_url: null, cleans: 212, avg_rating: 4.9, background_checked: true, insured: true }, { first_name: 'Maria', fun_facts: [], video_url: null, cleans: 87, avg_rating: null, background_checked: true, insured: true }], next_clean: { date: ymd, service: svc, two_hour: !checklist }, plan: [{ room: 'Kitchen', items: ['Counters', 'Sink', 'Outside of appliances'] }], video_url: null, notes: [] },
+      // A 3 bed, 2 bath home: the Checklist Clean every 2 weeks is $282 (housePrice, rotationPricing.ts); the Two Hour Clean is $189.
+      cleaning_plans: [{ id: 's1', label: svc, frequency: 'biweekly', time: '09:00:00', status: 'active', paused_until: null, can_pause: true, can_pick_time: false, pause_min_date: ymd, pause_max_date: plus(56), restart_due: false }], org: { name: 'Two Hour Maids' },
+      customer: { first_name: 'Jane', texts_on: false, contact_pref: 'text', photos_opt_out: false }, has_card: true, saved_card: null,
+      current: [{ id: 'j1', can_move: false, date: ymd, time: '09:00:00', status: phase === 'arrived' ? 'in_progress' : 'on_the_way', service: svc, two_hour: !checklist, crew: ['Tatiana', 'Maria'], progress: { done: 3, total: 7 }, report_token: null, tip_options_cents: null },
+        { id: 'j2', can_move: true, date: plus(14), time: '09:00:00', status: 'scheduled', service: svc, two_hour: !checklist, crew: ['Tatiana', 'Maria'], progress: null, report_token: null, tip_options_cents: null }],
+      past: [{ id: 'j0', date: plus(-14), time: '09:00:00', status: 'completed', service: svc, crew: ['Tatiana', 'Maria'], report_token: 'demo', tip_options_cents: [1000, 2000, 3000] },
+        { id: 'j00', date: plus(-28), time: '09:00:00', status: 'completed', service: svc, crew: ['Tatiana', 'Maria'], report_token: 'demo', tip_options_cents: null }],
+      two_hour: !checklist, max_requests: 2, photos: [], documents: [], balance: { owed_cents: 0, due_now_cents: 0 }, plans: [], invoices: [],
+      messages: [{ from: 'customer', kind: 'message', body: 'Can you use the unscented spray in the nursery?', at: plus(-10) }, { from: 'staff', kind: 'message', body: 'Yes, noted for every clean.', at: plus(-10) }]
+    };
+    var PRICES = checklist ? { weekly: 21900, biweekly: 21900, every_4_weeks: 23000 } : { biweekly: 18900, every_4_weeks: 20000 };
+    var TRIP = phase === 'arrived' ? { phase: 'arrived', rooms_done: 3, rooms_total: 7 } : phase === 'leaving' ? { phase: 'on_the_way', driver: 'Tatiana', eta_min: null, position: null, dest: { lat: 44.948, lng: -93.29 }, waiting: 'leaving' }
+      : { phase: 'on_the_way', driver: 'Tatiana', eta_min: 12, position: { lat: 44.975, lng: -93.262 }, dest: { lat: 44.948, lng: -93.29 }, waiting: null };
+    var real = window.fetch.bind(window);
+    window.fetch = function (url, opt) {
+      if (String(url).indexOf('/functions/v1/') < 0) return real(url, opt);
+      var body = {}; try { body = JSON.parse((opt && opt.body) || '{}'); } catch (e) { /* GET */ }
+      var out = !opt || !opt.method || opt.method === 'GET' ? (String(url).indexOf('customer-docs') >= 0 ? { agreements: [], care: {} } : PORTAL)
+        : body.action === 'trip' ? TRIP
+        : body.action === 'details_get' ? { ok: true, details: DETAILS }
+        : body.action === 'details_save' ? { ok: true, details: Object.assign(DETAILS, { full_name: body.full_name || DETAILS.full_name, entry_method: body.entry_method || null, access_notes: body.access_notes || '', gate_code_saved: DETAILS.gate_code_saved || !!body.gate_code, alarm_code_saved: DETAILS.alarm_code_saved || !!body.alarm_code, language: body.language === 'es' ? 'es' : 'en' }), requested: !!(body.phone || body.email || body.address) }
+        : body.action === 'plan_options' ? { ok: true, current: { frequency: 'biweekly', price_cents: PRICES.biweekly }, pending: null, options: Object.keys(PRICES).map(function (f) { return { frequency: f, price_cents: PRICES[f], current: f === 'biweekly' }; }) }
+        // The server lists Checklist Clean visits only (customer-portal extras_options); a Two Hour Clean customer gets none.
+        : body.action === 'extras_options' ? { ok: true, addons: [{ key: 'fridge-emptied', label: 'Fridge (emptied)', cents: 3300, max_qty: 1 }, { key: 'blinds-room', label: 'Blinds in one room', cents: 1000, max_qty: 6 }], visits: checklist ? [{ id: 'j2', date: plus(14), time: '09:00:00', service: 'Checklist Clean', extras: null }] : [] }
+        : body.action === 'photo_consent' ? { ok: true, consent: !!body.yes, credit_given: !!body.yes, credit_applied: false }
+        : body.action === 'idea_check' ? { ok: true, deadline: null, two_hour: !checklist, requests_left: checklist ? null : 2 }
+        : body.action === 'punch_list' ? { ok: true, items: [], bounties_on: false, two_hour_next: !checklist, requests_left: checklist ? null : 2, max_requests: 2 }
+        : body.action === 'asks_get' ? { ok: true, extra_time: [], choices: [], items: [], two_hour: !checklist, max_requests: 2 }
+        : /^household_/.test(body.action) ? { ok: true, phones: [] }
+        : { ok: true, items: [], extra_time: [], choices: [], openings: [], options: [] };
+      return Promise.resolve(new Response(JSON.stringify(out), { status: 200, headers: { 'content-type': 'application/json' } }));
+    };
+    window.DEMO_TOKEN = '0123456789abcdef0123456789abcdef';
+  })();
+</script>
+<script id="account-rules">
+  // Pure rules, tested in src/lib/__tests__/accountPage.test.ts (it runs this block on its own).
+  // The Two Hour Clean takes no extras (Jack, 2026-11-01): a visit is offered extras only when it is not one, by its id (the portal's own
+  // two_hour flag on each upcoming visit) or by its name. customer-portal already lists Checklist Cleans only; this keeps the page safe too.
+  window.extrasVisits = function (visits, twoHourIds) {
+    return (visits || []).filter(function (v) { return v && !(twoHourIds && twoHourIds[v.id]) && !/two[\s-]*hour|2\s*x\s*2/i.test(String(v.service || '')); });
+  };
+  // The line shown in place of extras when every coming clean is a Two Hour Clean.
+  window.twoHourRuleLine = function (maxRequests) {
+    var n = maxRequests > 0 ? maxRequests : 2;
+    return 'The Two Hour Clean takes no extras. It takes up to ' + n + ' special requests a visit: add them under Anything you want done.';
+  };
+</script>
+<script>
+  // Same project as report.html (the project URL is not a secret).
+  var SUPABASE_URL = 'https://isbhlmihbibdnajvicrj.supabase.co';
+  var SAVED = null; // the saved card for one-tap tips (brand, last4), set on each render
+  var FN = SUPABASE_URL + '/functions/v1';
+  var TEXT_NUMBER = '(763) 230-6795'; // the one company number everywhere (Jack, 2026-11-02; booking-widget.html BUSINESS_PHONE, pm-portal.html)
+  var token = window.DEMO_TOKEN || new URLSearchParams(location.search).get('t') || '';
+  // "Add a card" (Jack, 2026-10-25): opens Stripe's own card page (setup mode). Nothing is charged; we never see the card number.
+  window.addCardClick = function (btn) {
+    btn.disabled = true; btn.textContent = 'Opening...';
+    fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'add_card' }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.url) { location.href = j.url; } else { btn.disabled = false; btn.textContent = 'Add a card'; alert('Something went wrong. Please try again.'); } })
+      .catch(function () { btn.disabled = false; btn.textContent = 'Add a card'; alert('Something went wrong. Please try again.'); });
+  };
+  var root = document.getElementById('root');
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(c) { var d = c / 100; return '$' + d.toLocaleString('en-US', { minimumFractionDigits: c % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 }); }
+  function day(d) { return d ? new Date(d.length > 10 ? d : d + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''; }
+  function shortDay(d) { return d ? new Date(d.length > 10 ? d : d + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''; }
+  function todayYmd() { var n = new Date(); return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2); }
+  function time(t) { if (!t) return ''; var p = t.split(':'); var h = +p[0]; return (h % 12 || 12) + ':' + p[1] + (h >= 12 ? ' PM' : ' AM'); }
+  var STATUS = { scheduled: ['Scheduled', 'blue'], on_the_way: ['On the way', 'warn'], in_progress: ['Cleaning now', 'good'], completed: ['Done', 'good'] };
+  var REQ = { book_again: 'Book again', reschedule: 'Change date', add_service: 'Add a service', question: 'A question', problem: 'Something is not right', other: 'Something else' };
+  var KIND = { agreement: 'Agreement', quote: 'Quote', receipt: 'Receipt', care_notes: 'Your cleaning plan', other: 'Document', from_customer: 'You sent' };
+  var STATE = { planned: ['Coming up', ''], invoiced: ['Invoiced', 'warn'], paid: ['Paid', 'good'] };
+  var FREQ = { weekly: 'Every week', biweekly: 'Every 2 weeks', every_3_weeks: 'Every 3 weeks', every_4_weeks: 'Monthly', every_5_weeks: 'Every 5 weeks', every_6_weeks: 'Every 6 weeks' };
+
+  // A folded row at the bottom (pm-portal.html's details.more). The content stays in the page, so the loaders below fill it while closed.
+  // The folded rows under More, in four titled boxes. Rows the page did not draw (no Perks yet, say) are skipped; an empty box is not shown.
+  var MORE_GROUPS = [['Your home', ['home', 'needs', 'extra', 'choices', 'openings', 'explore']], ['Billing and perks', ['billing', 'perks', 'request', 'agreements']],
+    ['Messages and privacy', ['texts', 'notify', 'callpref', 'photopref', 'photoshare']], ['About you', ['details', 'household', 'occasions']]];
+  function groupMore() {
+    var sec = document.getElementById('more-sec'); if (!sec) return;
+    var at = sec;
+    MORE_GROUPS.forEach(function (g) {
+      var box = document.createElement('section'); box.className = 'mgroup';
+      var t = document.createElement('h2'); t.textContent = g[0]; box.appendChild(t);
+      g[1].forEach(function (id) { var f = document.getElementById('f-' + id); if (f) box.appendChild(f); });
+      if (box.children.length > 1) { at.parentNode.insertBefore(box, at.nextSibling); at = box; }
+    });
+    sec.remove();
+  }
+  function fold(id, title, inner, hint) { return '<details class="more" id="f-' + id + '"><summary><span>' + title + '</span>' + (hint ? '<span class="hint">' + hint + '</span>' : '') + '</summary>' + inner + '</details>'; }
+  // Open the folded row (or inner fold) that holds an element, then scroll to it: links like #home still land.
+  window.openTo = function (id) {
+    var el = document.getElementById(id); if (!el) return;
+    for (var p = el; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+    el.scrollIntoView({ block: 'start' });
+  };
+
+  function tipHtml(j) {
+    if (!(j.tip_options_cents && j.tip_options_cents.length && j.report_token)) return '';
+    return '<div class="tipbox"><div class="sub">Leave a tip for your team. 100% goes to the people who cleaned your home.' +
+      (SAVED ? ' One tap charges your ' + esc(SAVED.brand.charAt(0).toUpperCase() + SAVED.brand.slice(1)) + ' ending ' + esc(SAVED.last4) + '.' : '') + '</div>' + j.tip_options_cents.map(function (c) { return '<button class="btn alt" data-tip="' + c + '" data-rt="' + esc(j.report_token) + '">' + esc(money(c)) + '</button>'; }).join('') + '</div>';
+  }
+  // The next clean's three big buttons (Jack 2026-12-01): Change day/time, Skip this one, Book another. Same handlers as the small links.
+  var BOOK_URL = 'https://www.twohourmaids.com/book-now';
+  function bigMoveHtml(j) {
+    return '<div class="bigbtns">' + (j.can_move ? '<button type="button" data-move="' + esc(j.id) + '">Change day/time</button><button type="button" class="btn alt" data-cancel="' + esc(j.id) + '">Skip this one</button>' : '') +
+      '<a class="btn alt" href="' + BOOK_URL + '">Book another</a></div>' + (j.can_move ? '' : '<p class="sub">This clean is less than 48 hours away. Message us below to change it.</p>') + '<div id="mv-' + esc(j.id) + '"></div>';
+  }
+  function moveHtml(j) {
+    return j.can_move ? '<div class="sub"><a href="#" data-move="' + esc(j.id) + '">Change date</a> · <a href="#" data-cancel="' + esc(j.id) + '">Skip or cancel</a></div><div id="mv-' + esc(j.id) + '"></div>' : '';
+  }
+  // One upcoming visit as a row (the visits after the next one).
+  function jobRow(j) {
+    var st = STATUS[j.status] || [j.status, ''];
+    var link = j.report_token && (j.status === 'in_progress' || j.status === 'on_the_way') ? '<a href="report.html?t=' + esc(j.report_token) + '&live=1">Watch live</a>' : '';
+    return '<div class="row"><div><b>' + esc(day(j.date)) + (j.time ? ' · ' + esc(time(j.time)) : '') + '</b><div class="sub">' + esc(j.service || 'Cleaning') +
+      (j.crew && j.crew.length ? ' · ' + esc(j.crew.join(', ')) : '') + '</div>' + (link ? '<div class="sub">' + link + '</div>' : '') + moveHtml(j) +
+      '</div><span class="tag ' + st[1] + '">' + esc(st[0]) + '</span></div>';
+  }
+
+  var LIVE = { map: null, me: null, home: null, timer: null };
+  function loadLeaflet(cb) {
+    if (window.L) return cb();
+    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c);
+    var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; s.onload = cb; document.head.appendChild(s);
+  }
+  function km(a, b) { var R = 6371, r = Math.PI / 180, dl = (b.lat - a.lat) * r, dg = (b.lng - a.lng) * r; var x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dg / 2) * Math.sin(dg / 2); return 2 * R * Math.asin(Math.sqrt(x)); }
+  function startLive() {
+    clearInterval(LIVE.timer); LIVE.map = null;
+    function tick() {
+      fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'trip' }) })
+        .then(function (r) { return r.json(); })
+        .then(function (t) {
+          var txt = document.getElementById('livetxt'), box = document.getElementById('livemap'), head = document.getElementById('livehead');
+          if (!txt) return;
+          // Older function (before 0892): { open, driver, position, dest }. Read it the same way until the new one is deployed.
+          if (t && !t.phase) t = t.open ? { phase: 'on_the_way', driver: t.driver, position: t.position, dest: t.dest, eta_min: t.position && t.dest && t.dest.lat != null ? Math.max(1, Math.round(km(t.position, t.dest) * 1.35 / 40 * 60)) : null, waiting: t.position ? null : 'location' } : { phase: 'none' };
+          if (!t || t.phase === 'none') { txt.textContent = LIVE.arrived ? 'Your clean is done. The report comes next.' : 'Your team has arrived or is about to.'; if (box) box.style.display = 'none'; clearInterval(LIVE.timer); return; }
+          if (t.phase === 'arrived') {
+            LIVE.arrived = true;
+            if (head) head.textContent = 'Your team is here';
+            txt.textContent = t.rooms_total ? t.rooms_done + ' of ' + t.rooms_total + ' rooms done.' : 'Your team has arrived and is cleaning.';
+            if (box) box.style.display = 'none';
+            return;
+          }
+          var who = t.driver || 'Your team';
+          if (!t.position) { txt.textContent = who + ' is on the way.' + (t.waiting === 'location' ? ' The map shows up once their phone shares a location.' : ' The map shows up once they are on the road.'); if (box) box.style.display = 'none'; return; }
+          var p = { lat: t.position.lat, lng: t.position.lng };
+          var dest = t.dest && t.dest.lat != null ? { lat: t.dest.lat, lng: t.dest.lng } : null;
+          var mins = t.eta_min;
+          txt.textContent = who + (mins ? ' is about ' + mins + ' minute' + (mins === 1 ? '' : 's') + ' away.' : ' is on the way.') + ' The dot is approximate.';
+          box.style.display = 'block';
+          loadLeaflet(function () {
+            if (!LIVE.map) {
+              LIVE.map = window.L.map('livemap', { zoomControl: false, attributionControl: true });
+              window.L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 16, attribution: 'Basemap: USGS The National Map' }).addTo(LIVE.map);
+              LIVE.me = window.L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#004aad', fillOpacity: 1 }).addTo(LIVE.map);
+              if (dest) LIVE.home = window.L.marker([dest.lat, dest.lng], { icon: window.L.divIcon({ html: '🏠', className: '', iconSize: [24, 24] }) }).addTo(LIVE.map);
+            } else LIVE.me.setLatLng([p.lat, p.lng]);
+            if (dest) LIVE.map.fitBounds([[p.lat, p.lng], [dest.lat, dest.lng]], { padding: [30, 30], maxZoom: 16 }); else LIVE.map.setView([p.lat, p.lng], 14);
+          });
+        }).catch(function () {});
+    }
+    tick();
+    LIVE.timer = setInterval(tick, 20000);
+  }
+
+  function render(d) {
+    SAVED = d.saved_card || null;
+    window.TWO_HOUR_ONLY = d.two_hour === true; // every upcoming clean is a Two Hour Clean (customer-portal, 0657)
+    window.MAX_REQUESTS = d.max_requests || 2;
+    // Visits that are a Two Hour Clean: never offered extras (Jack, 2026-11-01), whatever else the page is told.
+    window.TWO_HOUR_IDS = {}; (d.current || []).forEach(function (j) { if (j.two_hour) window.TWO_HOUR_IDS[j.id] = true; });
+    var rd = d.ready || {};
+    var ex = d.extras || {};
+    var qs = new URLSearchParams(location.search);
+    var sms = 'sms:' + TEXT_NUMBER.replace(/[^0-9]/g, '');
+
+    // 1. Hero, on the gradient.
+    var h = '<div class="card hero"><p class="brand">' + esc(d.org.name) + '</p><h1>Hi ' + esc(d.customer.first_name) + '</h1><p>Your cleans, your home, and one tap to reach us.</p></div>';
+    h += '<div id="pin-slot"></div>';
+    if (qs.get('card') === 'added') h += '<div class="card"><p class="ok" style="margin:0">Thank you, your card is saved.</p></div>';
+    if (qs.get('tip') === 'thanks') h += '<div class="card"><p class="ok" style="margin:0">Thank you! Your tip goes to your team.</p></div>';
+
+    // 2. Crew on the way (0593/0892): a live map while the team drives to you (first name, ETA, no dot until they have left where they
+    // started), then "arrived" and rooms done while they clean. Today only.
+    var coming = (d.current || []).some(function (j) { return j.status === 'on_the_way' || (j.status === 'in_progress' && j.date === todayYmd()); });
+    if (coming) h += '<div class="card" id="live"><h2 id="livehead">Your team is on the way</h2><p id="livetxt" aria-live="polite">Finding them...</p><div id="livemap" role="img" aria-label="Map of your team on the way" style="height:240px;border-radius:12px;display:none"></div></div>';
+
+    // Your next clean: when, what, who; the getting-ready list in 3 short lines (cus-0150); plan, team and video one tap away.
+    var nx = d.current[0] || null, nc = rd.next_clean || null;
+    var crewNames = nx && nx.crew ? nx.crew : [];
+    h += '<div class="card next" id="ready"><h2>Your next clean</h2>';
+    if (nx) {
+      var st = STATUS[nx.status] || [nx.status, ''];
+      h += '<div class="nexttop"><b class="when">' + esc(day(nx.date)) + (nx.time ? ' · ' + esc(time(nx.time)) : '') + '</b><span class="tag ' + st[1] + '">' + esc(st[0]) + '</span></div>' +
+        '<div class="sub">' + esc(nx.service || 'Cleaning') + (crewNames.length ? ' · ' + esc(crewNames.join(' and ')) : '') + '</div>' +
+        (nx.progress && nx.status === 'in_progress' ? '<div class="bar"><i style="width:' + Math.round(100 * nx.progress.done / nx.progress.total) + '%"></i></div>' : '') +
+        (nx.report_token && (nx.status === 'in_progress' || nx.status === 'on_the_way') ? '<div class="sub"><a href="report.html?t=' + esc(nx.report_token) + '&live=1">Watch live</a></div>' : '') + bigMoveHtml(nx);
+    } else if (nc) h += '<b class="when">' + esc(day(nc.date)) + '</b><div class="sub">' + esc(nc.service || 'Cleaning') + '</div>';
+    else h += '<p style="margin:0">Nothing scheduled right now.</p><div class="bigbtns"><a class="btn" href="' + BOOK_URL + '">Book a clean</a></div>';
+    if (ex.tips && ex.tips.length) h += '<ul class="ready">' + ex.tips.slice(0, 3).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    h += '<div class="chips">' +
+      '<button type="button" class="chip" data-panel="p-plan">Our cleaning plan</button>' +
+      ((rd.team && rd.team.length) || crewNames.length ? '<button type="button" class="chip" data-panel="p-team">Meet your team</button>' : '') +
+      (rd.video_url ? '<a class="chip" href="' + esc(rd.video_url) + '" target="_blank" rel="noopener">Watch how we clean</a>' : '') +
+      '<a class="chip" href="#home">Add a house note</a></div>' +
+      '<div class="panel" id="p-plan">' + (rd.plan && rd.plan.length ? rd.plan.map(function (r) { return '<div class="room"><b>' + esc(r.room) + '</b><ul>' + r.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></div>'; }).join('') : '<p>Your cleaning plan will appear here once your clean is scheduled.</p>') + '</div>' +
+      '<div class="panel" id="p-team">' + (rd.team && rd.team.length ? rd.team.map(function (m) { return '<div class="room"><b>' + esc(m.first_name) + '</b>' + (m.video_url ? '<video controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin:8px 0" src="' + esc(m.video_url) + '"></video>' : '') + (m.fun_facts && m.fun_facts.length ? '<ul>' + m.fun_facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '<p class="sub">' + (m.insured ? '✅ Insured' : '') + (m.cleans ? ' &nbsp; ' + m.cleans + ' cleans' : '') + (m.avg_rating ? ' &nbsp; ★ ' + m.avg_rating : '') + '</p></div>'; }).join('') : '<p>' + (crewNames.length ? 'Your team on this clean: <b>' + esc(crewNames.join(', ')) + '</b>.' : '') + '</p>') + '</div>';
+    var later = d.current.slice(1);
+    if (later.length || (ex.free_skips && ex.free_skips.total != null && ex.free_skips.left != null)) {
+      h += '<details class="inner" id="status"><summary>Also coming up' + (later.length ? ' (' + later.length + ')' : '') + '</summary>' +
+        (ex.free_skips && ex.free_skips.total != null && ex.free_skips.left != null ? '<p class="sub" style="margin-top:6px">' + ex.free_skips.left + ' of ' + ex.free_skips.total + ' free late skip' + (ex.free_skips.total === 1 ? '' : 's') + ' left this year.</p>' : '') +
+        (later.length ? later.map(jobRow).join('') : '<p class="sub">Nothing else scheduled yet.</p>') + '</details>';
+    }
+    h += '</div>';
+
+    // 4. Cleaning reports: date | clean | report, tips on the ones that take one; photos folded underneath.
+    h += '<div class="card" id="reports"><h2>Cleaning reports</h2>' + (d.past.length ? '<table class="rep">' + d.past.map(function (j) {
+      var st2 = STATUS[j.status] || [j.status, ''];
+      var tip = tipHtml(j);
+      return '<tr' + (tip ? ' class="hastip"' : '') + '><td>' + esc(shortDay(j.date)) + '</td><td>' + esc(j.service || 'Cleaning') + '</td><td class="r">' +
+        (j.status === 'completed' && j.report_token ? '<a href="report.html?t=' + esc(j.report_token) + '">See the report</a>' : '<span class="sub">' + esc(st2[0]) + '</span>') + '</td></tr>' +
+        (tip ? '<tr><td></td><td colspan="2" style="padding-top:0">' + tip + '</td></tr>' : '');
+    }).join('') + '</table>' : '<p class="sub" style="margin:0">After each clean, its report and photos show up here.</p>') +
+      (d.photos.length ? '<details class="inner" id="photos"><summary>Photos (' + d.photos.length + ')</summary><div class="photos">' + d.photos.map(function (p) { return '<a href="' + esc(p.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(p.url) + '" alt="' + esc(p.kind) + ' photo ' + esc(day(p.date)) + '"></a>'; }).join('') + '</div></details>' : '') + '</div>';
+
+    // 5. Anything you want done? One box: a message to us, the next-visit list (the punch list, with a photo), or a last-minute idea for
+    // today's team (0602, shown only while it is open). Same server actions as before: message, punch_add, idea_chat / idea_submit.
+    h += '<div class="card" id="ask"><h2>Anything you want done?</h2><p class="sub textline">Rather text? <a href="' + sms + '">' + TEXT_NUMBER + '</a></p>' +
+      '<div class="seg" role="group" aria-label="Who it is for"><button type="button" class="on" data-mode="msg">Message us</button><button type="button" data-mode="punch">Next visit</button><button type="button" data-mode="idea" id="mode-idea" hidden>Today\'s team</button></div>' +
+      '<p class="sub" id="askhint"></p><div id="ichat"></div>' +
+      '<textarea id="asktext" maxlength="1000" placeholder="Tell us here. We read every one."></textarea>' +
+      '<div id="punchopts" hidden><select id="proom" aria-label="Which room"><option value="">Which room? (optional)</option><option>Kitchen</option><option>Bathroom</option><option>Bedroom</option><option>Living room</option><option>Entry</option><option>Laundry</option><option>Other</option></select>' +
+      '<label id="ptiedwrap" class="sub" style="display:none"><input type="checkbox" id="ptied"> Tie my tip to this item (needs a photo)</label>' +
+      '<div id="pbwrap" style="display:none"><label class="sub" for="pbounty">Bounty for the team (optional)</label><select id="pbounty"><option value="0">No bounty</option><option value="100">$1</option><option value="200">$2</option><option value="300">$3</option></select><select id="prelease" aria-label="When the bounty is paid"><option value="after_ok">Hold it until I OK the after photo</option><option value="when_done">Give it once they mark it done</option></select></div></div>' +
+      '<div class="btns"><label class="ghost" id="askphotowrap">&#128247; Add a photo<input type="file" id="askphoto" accept="image/*" hidden></label><button type="button" id="asksend">Send</button> <span id="asknote" class="sub" role="status"></span></div>' +
+      '<div id="tiptie" hidden><h3>Your tip tied to results</h3><div id="tipbody"></div></div>' +
+      '<details class="inner" id="punch"><summary>Your next-visit list <span id="pcount"></span></summary><p class="sub" id="pbn" style="margin-top:6px"></p><div id="plist"></div></details>' +
+      '<details class="inner" id="messages"><summary>Your messages' + (d.messages.length ? ' (' + d.messages.length + ')' : '') + '</summary><div id="thread" style="margin-top:8px">' + (d.messages.length ? d.messages.map(function (m) { return '<div class="msg ' + (m.from === 'customer' ? 'customer' : 'staff') + '">' + (m.kind === 'request' ? '<b>' + esc(REQ[m.request_type] || 'Request') + '</b><br>' : '') + esc(m.body) + '<span class="sub">' + (m.from === 'customer' ? 'You' : esc(d.org.name)) + ' · ' + esc(day(m.at)) + '</span></div>'; }).join('') : '<p class="sub">No messages yet. Ask us anything.</p>') + '</div></details></div>';
+
+    // 6. Your plan: the clean, how often, the price (plan_options, filled by loadPlanBits); change how often (0934); pause (0580).
+    var plans = d.cleaning_plans || [];
+    h += '<div class="card" id="plan"><h2>Your plan</h2>' + (plans.length ? plans.map(function (p) {
+      var body = '';
+      if (p.status === 'paused' && p.can_pick_time) {
+        body = '<p>' + (p.restart_due ? 'Your plan is paused. Welcome back! Pick a new time below to start again.' : 'Paused until ' + esc(day(p.paused_until)) + '. Pick your new time whenever you are ready; times start on that date.') + '</p>' +
+          '<button class="btn" data-rs="' + esc(p.id) + '">Pick a new time</button> <a href="#" data-pz="' + esc(p.id) + '">Change the restart date</a>';
+      } else if (p.status === 'paused') {
+        body = '<p>Paused' + (p.paused_until ? ' until ' + esc(day(p.paused_until)) : '') + '. Message us below to change it.</p>';
+      }
+      if (p.price_notice) body += '<p class="sub" style="margin:4px 0 0">Price change: from ' + esc(day(p.price_notice.effective_date)) + ', ' + esc(money(p.price_notice.new_cents)) + ' a visit + tax (now ' + esc(money(p.price_notice.old_cents)) + ').</p>';
+      return '<div class="room"><div class="row" style="border:0;padding:0 0 6px"><div><b>' + esc(p.label || 'Cleaning') + '</b><div class="sub">' + esc(FREQ[p.frequency] || 'Regular') + (p.status === 'active' ? ' · usually ' + esc(time(p.time)) : '') + '</div></div>' +
+        '<div style="text-align:right"><b id="price-' + esc(p.id) + '"></b><div class="sub" id="pricesub-' + esc(p.id) + '"></div></div></div>' + body +
+        '<details class="inner"><summary>Change how often</summary><div id="fo-' + esc(p.id) + '" style="margin-top:6px"><p class="sub">Loading...</p></div></details>' +
+        (p.status === 'active' && p.can_pause ? '<p style="margin:10px 0 0"><a href="#" data-pz="' + esc(p.id) + '">Pause my cleanings</a></p>' : '') +
+        '<div id="pz-' + esc(p.id) + '" data-min="' + esc(p.pause_min_date) + '" data-max="' + esc(p.pause_max_date) + '"></div></div>';
+    }).join('') : '<p class="sub" style="margin:0">No regular plan yet. Text us to set one up.</p>');
+    // Your home's detail status (the Rotating Detail Plan; migration 0952): last detailed dates, the next Focus room, and a one-tap offer once the
+    // 2 Catch-Up Cleans are done. The name is the owner's setting, read from the portal data.
+    var hd = d.home_detail;
+    if (hd && hd.enabled) {
+      var hdName = esc(hd.product_name || '');
+      var hdRows = (hd.zones || []).map(function (z) { return '<li>' + esc(z.label) + ': ' + (z.last_detailed ? 'detailed ' + esc(z.last_detailed) : 'not yet') + '</li>'; }).join('');
+      var hdNext = '';
+      if (hd.status === 'active' && hd.next_focus) { var nz = (hd.zones || []).filter(function (z) { return z.n === hd.next_focus; })[0]; hdNext = nz ? '<p><strong>Next Focus room:</strong> ' + esc(nz.label) + '</p>' : ''; }
+      else if (hd.catch_up_next) hdNext = '<p class="sub">Your first 2 cleans are Catch-Up Cleans. We get your home up to speed. We promise excellence, not perfection.</p>';
+      var hdOffer = hd.offer ? '<p>Your home is caught up. Add the ' + hdName + '.</p><p class="sub">One room gets extra detail every visit.</p><button id="rotreq">Add the ' + hdName + '</button><p class="sub" id="rotmsg" aria-live="polite"></p>'
+        : hd.status === 'requested' ? '<p class="sub">Thank you. We got your request for the ' + hdName + '. We will confirm it soon.</p>' : '';
+      h += '<div id="homedetail" style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">' + hdNext + hdOffer + '<details class="inner" style="border:0;margin:0;padding:0"><summary>Your home&rsquo;s detail status</summary><ul style="margin-top:6px">' + hdRows + '</ul></details></div>';
+    }
+    h += '</div>';
+
+    // 7. Extras on a coming Checklist Clean (0933), filled by loadPlanBits. The Two Hour Clean takes no extras: the rule line instead.
+    h += '<div class="card" id="addextras"><h2>Extras for a coming clean</h2><p class="sub" id="xintro">Up to 48 hours before. Added to that clean\'s price (plus tax) and charged the usual way.</p><div id="xtra-slot"></div></div>';
+
+    // 8. Everything else, folded.
+    h += '<div class="sec" id="more-sec">More</div>';
+    h += fold('details', 'Your details', '<div class="card" id="details"><div id="details-slot"><p class="sub">Loading...</p></div></div>');
+    // About your home (2026-10-16): staff read it before every clean. Pets (0529) and key tag numbers (0531, number only).
+    h += fold('home', 'Home and pets', '<div class="card" id="home"><p class="sub">Our team reads this before every clean.</p>' +
+      (rd.notes && rd.notes.length ? '<div class="sub" style="margin-bottom:8px">You have shared:</div>' + rd.notes.map(function (n) { return '<div class="msg customer" id="hn-' + esc(n.id) + '">' + esc(n.body) + '<span class="sub">' + esc(day(n.at)) + (n.id ? ' · <a href="#" data-hnedit="' + esc(n.id) + '">Edit</a> · <a href="#" data-hnrm="' + esc(n.id) + '">Remove</a>' : '') + '</span></div>'; }).join('') : '') +
+      '<textarea id="ntext" maxlength="1000" placeholder="For example: we have a friendly dog, please skip the baby\'s room."></textarea><button id="nsend">Add to my house notes</button> <span id="nnote"></span>' +
+      '<h3>Your pets</h3>' + (ex.pets && ex.pets.length ? ex.pets.map(function (p) { return '<div class="row"><div><b>' + esc(p.name) + '</b><div class="sub">' + esc(p.kind) + (p.where_during ? ' · ' + esc(p.where_during) : '') + (p.temperament === 'crate' ? ' · keep crated' : '') + '</div></div><button class="btn alt" data-petrm="' + esc(p.id) + '">Remove</button></div>'; }).join('') : '<p class="sub">No pets on file.</p>') +
+      '<div class="pair"><input id="pname" maxlength="40" placeholder="Pet name" aria-label="Pet name"><select id="pkind" aria-label="Kind of pet"><option value="dog">Dog</option><option value="cat">Cat</option><option value="other">Other</option></select></div>' +
+      '<input id="pwhere" maxlength="120" placeholder="Where they will be during the clean" aria-label="Where they will be during the clean"><label class="sub"><input type="checkbox" id="pcrate"> Keep crated</label> <button id="petadd" class="btn alt">Add pet</button> <span id="petnote" class="sub"></span>' +
+      (ex.key_tags && ex.key_tags.length ? '<p class="sub" style="margin-top:8px">We hold your ' + ex.key_tags.map(function (k) { return esc(k.kind.replace('_', ' ')) + ' on tag #' + esc(k.number); }).join(', ') + '.</p>' : '') + '</div>');
+    h += fold('needs', 'House notes and your plan', '<div class="card" id="needs"><div id="needs-slot"><p>Loading...</p></div></div>');
+    // Customer app (0594): extra-time wishes, checklist choices, open spots nearby.
+    h += fold('extra', 'Extra time', '<div class="card" id="extra"><p class="sub">In order, what you would like most when your team finishes early. Never promised, never extra cost.</p><div id="extra-slot"><p>Loading...</p></div></div>');
+    h += fold('choices', 'Your checklist', '<div class="card" id="choices"><p>Mark anything to skip, or to give extra care. It carries to every clean.</p><div id="choices-slot"><p>Loading...</p></div></div>');
+    h += fold('openings', 'Open spots', '<div class="card" id="openings"><p class="sub">Times when one of our teams is already working close to your home.</p><div id="openings-slot"><p>Loading...</p></div></div>');
+    h += fold('household', 'Household phones', '<div class="card" id="household"><p class="sub">Up to 2 more phones that can sign in and manage this account. We text a code to that phone to confirm it.</p><div id="hh-slot"></div></div>');
+    h += fold('agreements', 'Agreements and documents', '<div class="card" id="agreements"><div id="agreements-slot"><p>Loading...</p></div>' +
+      '<div id="documents"><h3>Documents</h3>' + (d.documents.length ? d.documents.map(function (x) { return '<div class="row"><div><b>' + esc(x.title) + '</b><div class="sub">' + esc(KIND[x.kind] || 'Document') + ' · ' + esc(day(x.date)) + '</div></div><a class="btn alt" href="' + esc(x.url) + '" target="_blank" rel="noopener">Open</a></div>'; }).join('') + '<p class="sub" style="margin-top:8px">Links open for an hour; reload the page for fresh ones.</p>' : '<p class="sub">Agreements, quotes and receipts will appear here.</p>') + '</div>' +
+      '<div id="upload"><h3>Send us a file</h3><p class="sub">A floor plan, a lease, a photo of a spot that needs care. PDF or photo, up to 8 MB. It is kept with your documents.</p><input type="file" id="ufile" accept="application/pdf,image/jpeg,image/png,image/heic,image/webp"> <button id="usend">Send</button> <span id="unote"></span></div></div>');
+
+    var owed = d.balance.owed_cents, due = d.balance.due_now_cents;
+    var bill = '<div class="card" id="billing">';
+    if (!d.has_card) bill += '<div id="card"><h3 style="margin-top:0">Add a card</h3><p>Keep a card on file so paying and tipping take one tap. It is saved securely by Stripe; we never see the number, and nothing is charged now.</p><button class="btn" onclick="addCardClick(this)">Add a card</button></div><h3>Balance</h3>';
+    bill += '<div class="big">' + esc(money(owed)) + '</div><p>' + (owed > 0 ? 'Total balance owed' + (due > 0 ? ', ' + esc(money(due)) + ' of it is invoiced and due now.' : '. Nothing is due right now.') : 'You are all paid up. Thank you!') + '</p>';
+    d.plans.forEach(function (p) {
+      bill += '<h2 style="margin-top:16px">' + esc(p.title) + '</h2><div class="row"><span>Agreed price</span><b>' + esc(money(p.contract_cents)) + '</b></div>';
+      p.change_orders.forEach(function (c) { bill += '<div class="row"><span>Change: ' + esc(c.description) + (c.status === 'proposed' ? ' (waiting for your OK)' : '') + '</span><b>' + (c.amount_cents < 0 ? '-' : '+') + esc(money(Math.abs(c.amount_cents))) + '</b></div>'; if (c.status === 'proposed') bill += '<div class="co-btns"><button class="btn" data-co="' + esc(c.id) + '" data-d="approved">Approve this change</button><button class="btn alt" data-co="' + esc(c.id) + '" data-d="declined">No thanks</button></div>'; });
+      bill += '<div class="row"><span>Total</span><b>' + esc(money(p.total_cents)) + '</b></div><div class="row"><span>Paid so far</span><b>' + esc(money(p.paid_cents)) + '</b></div><div class="row"><span><b>Still to pay</b></span><b>' + esc(money(p.balance_cents)) + '</b></div>';
+      bill += '<p class="sub" style="margin-top:8px">Payment schedule</p>' + p.milestones.map(function (m) { var s = STATE[m.state]; return '<div class="row"><span>' + esc(m.label) + '</span><span><b>' + esc(money(m.amount_cents)) + '</b> <span class="tag ' + s[1] + '">' + s[0] + '</span></span></div>'; }).join('');
+    });
+    var open = d.invoices.filter(function (i) { return i.status === 'open'; });
+    if (open.length) bill += '<h2 style="margin-top:16px">Invoices to pay</h2>' + open.map(function (i) { return '<div class="row"><div><b>' + esc(i.description) + '</b><div class="sub">' + esc(money(i.amount_cents)) + (i.due_date ? ' · due ' + esc(day(i.due_date)) : '') + '</div></div>' + (i.pay_url ? '<a class="btn" href="' + esc(i.pay_url) + '" target="_blank" rel="noopener">Pay</a>' : '') + '</div>'; }).join('');
+    var paid = d.invoices.filter(function (i) { return i.status === 'paid'; });
+    if (paid.length) bill += '<h2 style="margin-top:16px">Payment history</h2>' + paid.map(function (i) { return '<div class="row"><div><b>' + esc(i.description) + '</b><div class="sub">Paid ' + esc(day((i.paid_at || '').slice(0, 10))) + '</div></div><b>' + esc(money(i.amount_cents)) + '</b></div>'; }).join('');
+    bill += '</div>';
+    h += fold('billing', 'Billing', bill, owed > 0 ? esc(money(owed)) + ' owed' : !d.has_card ? 'Add a card' : 'Paid up');
+
+    h += fold('request', 'Requests', '<div class="card" id="request"><p class="sub">Want us back, a different date, or something added? Tell us and we will reply here.</p>' +
+      '<select id="rtype" aria-label="What kind of request">' + Object.keys(REQ).map(function (k) { return '<option value="' + k + '">' + esc(REQ[k]) + '</option>'; }).join('') + '</select>' +
+      '<textarea id="rtext" placeholder="What would you like? Dates that work are helpful."></textarea><button id="rsend">Send request</button> <span id="rnote"></span></div>');
+
+    // Perks (cus-0173, 0221-0244): Buy Six dots, give codes shared from the customer's own phone, referral status, free-clean credit.
+    var ly = ex.loyalty || null;
+    if (ly) {
+      var dots = ''; for (var di = 0; di < 6; di++) dots += '<span class="dot' + (di < ly.filled ? ' on' : '') + '"></span>';
+      h += fold('perks', 'Perks', '<div class="card" id="perks">' + (ly.loyal_since ? '<p><span class="badge">Loyal since ' + esc(ly.loyal_since) + '</span></p>' : '') +
+        '<p class="sub">Buy six, gift one: every 6th clean earns a free clean to give a friend.</p><div class="dots">' + dots + '</div>' +
+        (ly.earned ? '<p class="ok">You earned a free clean to give!</p>' : '') +
+        (ly.give_codes || []).map(function (g, i) { return '<div class="row"><div><b>' + esc(g.code) + '</b><div class="sub">A free clean to give</div></div><button class="btn" data-give="' + i + '">Share</button> <button class="btn" data-gift="' + i + '">Text it to a friend</button></div><div class="gift-form" data-giftform="' + i + '" hidden><label>Their first name<input maxlength="40" data-gname="' + i + '"></label><label>Their mobile number<input type="tel" inputmode="tel" maxlength="20" data-gphone="' + i + '"></label><p class="sub">Our team will send them one text from a person\'s phone, saying the gift is from you. We never text them again.</p><button class="btn" data-gsend="' + i + '">Send the gift</button> <span class="sub" data-gmsg="' + i + '"></span></div>'; }).join('') +
+        (ex.free_clean_credit ? '<p class="ok">A free clean credit applies to your next clean.</p>' : '') +
+        (ex.referrals && ex.referrals.length ? '<h3>Friends you referred</h3><ul>' + ex.referrals.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' : '') +
+        '<p class="sub">Your credit comes after your friend\'s first clean.</p></div>', (ly.filled || 0) + ' of 6');
+    }
+    // Texts consent (legal wording, keep it exact).
+    h += fold('texts', 'Texts from us', '<div class="card" id="texts"><p>' + (d.customer.texts_on ? 'You get texts about your cleans and occasional offers. Up to 4 a month.' : 'Want texts about your cleans and occasional offers? Up to 4 a month; message and data rates may apply. Reply STOP any time to opt out.') + '</p><button id="tsend">' + (d.customer.texts_on ? 'Turn texts off' : 'Yes, text me') + '</button> <span id="tnote"></span></div>', d.customer.texts_on ? 'On' : 'Off');
+    // Notification switches (0547, cus-0245/0247): one channel per kind. Records the choice; offers still need "Yes, text me" above.
+    var nf = ex.notify || null;
+    if (nf) {
+      var NK = [['reminders', 'Clean reminders'], ['on_the_way', 'On the way'], ['reports', 'Clean reports'], ['offers', 'Offers']];
+      var NC = [['text', 'Text'], ['email', 'Email'], ['push', 'App'], ['off', 'Off']];
+      h += fold('notify', 'Notifications', '<div class="card" id="notify">' + NK.map(function (k) {
+        return '<div class="nrow"><span>' + k[1] + '</span><select data-nk="' + k[0] + '" aria-label="' + k[1] + '">' + NC.map(function (c) { return '<option value="' + c[0] + '"' + (nf[k[0]] === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></div>';
+      }).join('') + '<p class="sub">Price-change notices always come by email. <span id="nfnote"></span></p></div>');
+    }
+    // Photos (0590): before/after photos of the clean, or none. Faces are blurred automatically either way.
+    h += fold('photopref', 'Photo privacy', '<div class="card" id="photopref"><p>' + (d.customer.photos_opt_out ? 'Your team does not take before and after photos in your home.' : 'Your team takes before and after photos for your report. Faces, mail and screens are kept out or blurred.') +
+      '</p><button id="photobtn" data-on="' + (d.customer.photos_opt_out ? 'false' : 'true') + '">' + (d.customer.photos_opt_out ? 'Take photos again' : 'No photos, please') + '</button> <span id="photonote"></span></div>', d.customer.photos_opt_out ? 'No photos' : '');
+    var ps = d.customer.photo_share;
+    h += fold('photoshare', 'Can we share photos of your clean?', '<div class="card" id="photoshare"><p>We\'d like to post before and after photos of the rooms we clean. Never faces, names, your address or anything personal. Say yes and get $5 off your next clean. You can change your mind any time on this page.</p>' +
+      '<button id="psyes"' + (ps === true ? ' disabled' : '') + '>Yes, share them</button> <button id="psno" class="btn alt"' + (ps === false ? ' disabled' : '') + '>No thanks</button> <span id="psnote" class="sub"></span></div>', ps === true ? 'Yes' : ps === false ? 'No' : '');
+    // Call instead of text (0564): for customers who do not use text.
+    h += fold('callpref', 'Calls or texts', '<div class="card" id="callpref"><p>' + (d.customer.contact_pref === 'call' ? 'We call you instead of texting (reminders, on the way, reports). Calls are between 9 AM and 7 PM.' : 'We text you about your cleans. Don\'t use text? We can call you instead.') +
+      '</p><button id="cpref" data-pref="' + (d.customer.contact_pref === 'call' ? 'text' : 'call') + '">' + (d.customer.contact_pref === 'call' ? 'Switch back to texts' : 'Call me instead') + '</button> <span id="cprefnote"></span></div>', d.customer.contact_pref === 'call' ? 'Calls' : 'Texts');
+    h += fold('occasions', 'About you', '<div class="card" id="occasions"><p class="sub">Optional. Birthdays, kids, when you moved in: your team can greet everyone by name.</p>' +
+      '<label class="sub">Birthday (month and day)</label><div class="pair"><select id="obm" aria-label="Birthday month"><option value="">Month</option>' + ['January','February','March','April','May','June','July','August','September','October','November','December'].map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + '</option>'; }).join('') + '</select> <select id="obd" aria-label="Birthday day"><option value="">Day</option>' + Array.apply(null, Array(31)).map(function (_, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + '</option>'; }).join('') + '</select></div>' +
+      '<label class="sub" for="omv">When did you move in?</label><input type="date" id="omv">' +
+      '<label class="sub" for="ohh">Pets, kids and anything the team should know</label><textarea id="ohh" maxlength="300" placeholder="Biscuit the beagle, Maya (6) and Leo (3)"></textarea><button id="osave">Save</button> <span id="onote"></span></div>');
+
+    h += fold('explore', 'Explore your home', '<div class="card" id="explore"><p>Tap the parts of your home and see what two cleaners can do in the time you have, and which level fits best.</p><a class="btn alt" href="explore.html">Open the home explorer</a></div>');
+    root.innerHTML = h;
+    groupMore();
+    var rr = document.getElementById('rotreq');
+    if (rr) rr.addEventListener('click', function () {
+      rr.disabled = true;
+      fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'rotation_request' }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { document.getElementById('rotmsg').textContent = j && j.ok ? 'Thank you. We will confirm soon.' : 'We could not save that. Please try again later.'; if (!(j && j.ok)) rr.disabled = false; })
+        .catch(function () { document.getElementById('rotmsg').textContent = 'We could not save that. Please try again later.'; rr.disabled = false; });
+    });
+    if (coming) startLive();
+    if (window.loadDetails) window.loadDetails();
+    if (window.loadPlanBits) window.loadPlanBits(d.cleaning_plans || []);
+    if (window.loadDocs) window.loadDocs();
+    if (window.loadAsks) window.loadAsks();
+    (function () {
+      function pPost(body) { body.t = token; return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }); }
+      var pb = document.getElementById('photobtn');
+      if (pb) pb.addEventListener('click', function () {
+        pPost({ action: 'photos_opt_out', on: pb.getAttribute('data-on') === 'true' }).then(function (res) { var n = document.getElementById('photonote'); if (n) n.textContent = res.ok ? 'Saved.' : 'Not saved, try again.'; if (res.ok) setTimeout(function () { location.reload(); }, 600); });
+      });
+      ['psyes', 'psno'].forEach(function (id) {
+        var b = document.getElementById(id); if (!b) return;
+        b.addEventListener('click', function () {
+          var yes = id === 'psyes', n = document.getElementById('psnote');
+          b.disabled = true;
+          pPost({ action: 'photo_consent', yes: yes, version: 1 }).then(function (res) {
+            if (!res.ok) { b.disabled = false; if (n) n.textContent = 'Not saved, try again.'; return; }
+            if (n) n.textContent = yes ? (res.j.credit_given ? 'Thank you. $5 comes off your next clean.' : 'Thank you. Saved.') : 'Saved. We will not post photos of your home.';
+            var other = document.getElementById(yes ? 'psno' : 'psyes'); if (other) other.disabled = false;
+          }).catch(function () { b.disabled = false; if (n) n.textContent = 'Not saved, try again.'; });
+        });
+      });
+      var cp = document.getElementById('cpref');
+      if (cp) cp.addEventListener('click', function () {
+        pPost({ action: 'contact_pref', pref: cp.getAttribute('data-pref') }).then(function (res) { var n = document.getElementById('cprefnote'); if (n) n.textContent = res.ok ? 'Saved.' : 'Not saved, try again.'; if (res.ok) setTimeout(function () { location.reload(); }, 600); });
+      });
+      // Pets (0529): add and remove (customer-portal pet_add / pet_remove). The add button used to share its id with the punch list's.
+      var pa = document.getElementById('petadd');
+      if (pa) pa.addEventListener('click', function () {
+        var n = document.getElementById('petnote'), name = document.getElementById('pname').value.trim();
+        if (!name) { n.className = 'err'; n.textContent = 'Type their name.'; return; }
+        pa.disabled = true;
+        pPost({ action: 'pet_add', name: name, kind: document.getElementById('pkind').value, where_during: document.getElementById('pwhere').value, crate: document.getElementById('pcrate').checked }).then(function (res) {
+          pa.disabled = false;
+          if (!res.ok) { n.className = 'err'; n.textContent = res.j && res.j.error === 'too_many' ? 'That is the most pets we can keep on file.' : 'Not saved, try again.'; return; }
+          load().then(function () { window.openTo('home'); });
+        }).catch(function () { pa.disabled = false; n.className = 'err'; n.textContent = 'Not saved, try again.'; });
+      });
+      document.querySelectorAll('[data-petrm]').forEach(function (b) {
+        b.addEventListener('click', function () { b.disabled = true; pPost({ action: 'pet_remove', pet_id: b.getAttribute('data-petrm') }).then(function () { load().then(function () { window.openTo('home'); }); }); });
+      });
+      document.querySelectorAll('[data-gift]').forEach(function (b) {
+        b.addEventListener('click', function () { var f = document.querySelector('[data-giftform="' + b.getAttribute('data-gift') + '"]'); if (f) f.hidden = !f.hidden; });
+      });
+      document.querySelectorAll('[data-gsend]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var i = b.getAttribute('data-gsend'), g = ((ex.loyalty || {}).give_codes || [])[Number(i)]; if (!g) return;
+          var msg = document.querySelector('[data-gmsg="' + i + '"]');
+          var name = document.querySelector('[data-gname="' + i + '"]').value, phone = document.querySelector('[data-gphone="' + i + '"]').value;
+          b.disabled = true; msg.textContent = 'One moment...';
+          pPost({ action: 'gift_friend', code: g.code, name: name, phone: phone }).then(function (res) {
+            var errs = { off: 'Gifting by text is not open yet. Use Share instead.', bad_name: 'Please type their first name.', bad_phone: 'Please type a mobile number.', own_phone: 'That is your own number.', already_texted: 'We already have a gift going to that number.', stopped: 'That number asked not to get texts.', already_picked: 'This gift already has a friend.', no_code: 'That gift is not available.' };
+            msg.textContent = res.ok ? 'Done. Our team will text them.' : (errs[res.error] || 'Not sent, try again.');
+            if (res.ok) setTimeout(function () { location.reload(); }, 1500); else b.disabled = false;
+          });
+        });
+      });
+      document.querySelectorAll('[data-give]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var g = ((ex.loyalty || {}).give_codes || [])[Number(b.getAttribute('data-give'))]; if (!g) return;
+          if (navigator.share) navigator.share({ text: g.share_text }).catch(function () {});
+          else location.href = 'sms:?&body=' + encodeURIComponent(g.share_text);
+        });
+      });
+      document.querySelectorAll('[data-nk]').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+          var prefs = {}; prefs[sel.getAttribute('data-nk')] = sel.value;
+          var note = document.getElementById('nfnote');
+          pPost({ action: 'notify_prefs', prefs: prefs }).then(function (res) { if (note) note.textContent = res.ok ? 'Saved.' : 'Not saved, try again.'; });
+        });
+      });
+      function loadTip() {
+        pPost({ action: 'tip_get' }).then(function (res) {
+          var card = document.getElementById('tiptie'), body = document.getElementById('tipbody'); if (!card || !res.ok || !res.j.pledge) return;
+          var p = res.j.pledge; card.hidden = false;
+          var amt = '$' + (p.amount_cents / 100);
+          var msg = { pledged: 'Your ' + amt + ' tip is tied to the items on your punch list' + (p.visit_date ? ' for your ' + esc(p.visit_date) + ' visit' : '') + '. After the visit your team takes after photos and our management decides. You pay it only if the goals are met.',
+            earned: 'Management confirmed the goals were met, so your ' + amt + ' tip goes to your team. ' + (p.decision_note ? esc(p.decision_note) : ''),
+            declined: 'Management decided the goals were not fully met, so you will not be charged the ' + amt + ' tip. ' + (p.decision_note ? esc(p.decision_note) : ''),
+            objected: 'Thank you. We are reviewing your objection and will reply.', void: 'You cancelled this tip.' }[p.status] || '';
+          var h2 = '<p>' + msg + '</p>';
+          if (p.can_change) h2 += '<label class="sub" for="tipamt">Change the amount</label><select id="tipamt">' + [500, 1000, 2000, 3000, 5000, 10000].map(function (c) { return '<option value="' + c + '"' + (c === p.amount_cents ? ' selected' : '') + '>$' + (c / 100) + '</option>'; }).join('') + '</select> <button id="tipsave">Save</button> <a href="#" id="tipcancel">Cancel my tip</a>';
+          if (p.status === 'earned' || p.status === 'declined') h2 += '<label class="sub" for="tipobj">Disagree with the decision?</label><textarea id="tipobj" maxlength="400" placeholder="Tell us what you think"></textarea><button id="tipobject">Send my objection</button>';
+          h2 += ' <span id="tipnote"></span>';
+          body.innerHTML = h2;
+          var w = document.getElementById('ptiedwrap'); if (w) w.style.display = p.status === 'pledged' ? 'block' : 'none';
+          var sv = document.getElementById('tipsave'); if (sv) sv.onclick = function () { pPost({ action: 'tip_change', id: p.id, amount_cents: Number(document.getElementById('tipamt').value) }).then(loadTip); };
+          var cn = document.getElementById('tipcancel'); if (cn) cn.onclick = function (e) { e.preventDefault(); pPost({ action: 'tip_change', id: p.id, cancel: true }).then(loadTip); };
+          var ob = document.getElementById('tipobject'); if (ob) ob.onclick = function () { var n = document.getElementById('tipnote'); pPost({ action: 'tip_object', id: p.id, note: document.getElementById('tipobj').value }).then(function (r2) { if (r2.ok) loadTip(); else { n.className = 'err'; n.textContent = 'Please write a few words.'; } }); };
+        });
+      }
+      loadTip();
+    })();
+    // "Anything you want done?": one text box, a photo and Send. The three kinds keep their own server actions:
+    //   Message us  -> message (and a photo goes in with your documents through customer-docs upload)
+    //   Next visit  -> punch_add (the punch list: room, photo, tied tip, bounty); the list and its after photos fold underneath
+    //   Today's team -> idea_check / idea_chat / idea_submit (0602): open before the clean and in its first 30 minutes while an hour or more is
+    //                   left. The assistant may ask up to two questions, then shows the line the team will see; the customer sends it.
+    (function () {
+      function aPost(body) { body.t = token; return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); }); }
+      var box = document.getElementById('asktext'), btn = document.getElementById('asksend'), note = document.getElementById('asknote'), hint = document.getElementById('askhint');
+      var photo = document.getElementById('askphoto'), photoWrap = document.getElementById('askphotowrap'), chat = document.getElementById('ichat'), opts = document.getElementById('punchopts');
+      if (!box) return;
+      var MODE = 'msg', HINT = { msg: 'A question, a change, anything. We reply here.', punch: 'For your next visit. Your team does it and shows you an after photo.', idea: 'Tell your team today. We may ask a quick question so they get it exactly right.' };
+      var PH = { msg: 'Tell us here. We read every one.', punch: 'The stove top has burned-on spots', idea: 'Could you also wipe the inside of the microwave?' };
+      var IDEA = { state: 'none', idea: '', answers: [], pendingQ: null, bullet: null };
+      function setMode(m) {
+        if (m !== MODE) { note.textContent = ''; note.className = 'sub'; } // a redraw of the same kind keeps "Added." / "Sent."
+        MODE = m;
+        Array.prototype.forEach.call(document.querySelectorAll('#ask .seg [data-mode]'), function (b) { b.className = b.getAttribute('data-mode') === m ? 'on' : ''; });
+        opts.hidden = m !== 'punch'; photoWrap.hidden = m === 'idea'; chat.hidden = m !== 'idea';
+        box.placeholder = m === 'idea' && IDEA.pendingQ ? 'Your answer' : PH[m];
+        hint.textContent = HINT[m];
+        var closed = m === 'idea' && IDEA.state !== 'open';
+        box.hidden = closed || (m === 'idea' && !!IDEA.bullet); btn.hidden = closed;
+        btn.textContent = m === 'idea' ? (IDEA.bullet ? 'Send to my team' : IDEA.pendingQ ? 'Answer' : 'Send idea') : 'Send';
+        if (m === 'idea') hint.textContent = IDEA.when || HINT.idea;
+        if (m === 'punch' && PBN) hint.textContent = HINT.punch + ' ' + PBN;
+      }
+      Array.prototype.forEach.call(document.querySelectorAll('#ask .seg [data-mode]'), function (b) { b.onclick = function () { setMode(b.getAttribute('data-mode')); }; });
+      photo.onchange = function () { note.className = 'sub'; note.textContent = photo.files[0] ? 'Photo added' : ''; };
+      setMode('msg');
+
+      // The next-visit list (punch list).
+      var STAT = { open: 'Waiting for the next visit', assigned: 'On your next visit', done: 'Done: please check the photo', confirmed: 'Confirmed, thank you', declined: 'Could not be done' };
+      var PBN = '';
+      function loadPunch() {
+        aPost({ action: 'punch_list' }).then(function (res) {
+          if (!res.ok) return;
+          var list = document.getElementById('plist'); if (!list) return;
+          document.getElementById('pbwrap').style.display = res.j.bounties_on ? 'block' : 'none';
+          // The Two Hour Clean (Jack, 2026-11-01): no extras or bounties, up to 2 special requests a visit; punch items count.
+          PBN = res.j.two_hour_next
+            ? 'Your next clean is a Two Hour Clean: it takes up to ' + (res.j.max_requests || 2) + ' special requests and no extras' + (res.j.requests_left != null ? ' (' + res.j.requests_left + ' left)' : '') + '.'
+            : res.j.bounties_on ? 'You can add a small bounty ($1 to $3) the team earns when it is done and you confirm.' : '';
+          document.getElementById('pbn').textContent = PBN;
+          if (MODE === 'punch') setMode('punch');
+          var items = res.j.items || [];
+          document.getElementById('pcount').textContent = items.length ? '(' + items.length + ')' : '';
+          list.innerHTML = items.length ? items.map(function (it) {
+            return '<div class="row"><div><b>' + esc(it.room || 'Item') + '</b> ' + (it.bounty_cents ? '<span class="sub">bounty $' + (it.bounty_cents / 100) + '</span>' : '') + '<div class="sub">' + esc(it.bullet || it.note || '') + '</div><div class="sub">' + esc(STAT[it.status] || it.status) + (it.declined_reason ? ': ' + esc(it.declined_reason) : '') + '</div>' +
+              (it.before_url ? '<img src="' + esc(it.before_url) + '" alt="Before" style="width:90px;border-radius:8px;margin:4px 6px 0 0">' : '') + (it.after_url ? '<img src="' + esc(it.after_url) + '" alt="After" style="width:90px;border-radius:8px;margin-top:4px">' : '') + '</div>' +
+              (it.status === 'done' ? '<div><button class="btn" data-pc="' + esc(it.id) + '">Looks good</button></div>' : (it.status === 'open' || it.status === 'assigned' ? '<div><a href="#" data-px="' + esc(it.id) + '">Remove</a></div>' : '')) + '</div>';
+          }).join('') : '<p class="sub">Nothing yet. Pick Next visit above to add something.</p>';
+          // An after photo waiting for a "Looks good": open the list so it is seen.
+          if (items.some(function (it) { return it.status === 'done'; })) document.getElementById('punch').open = true;
+          Array.prototype.forEach.call(list.querySelectorAll('[data-pc]'), function (b) { b.onclick = function () { b.disabled = true; aPost({ action: 'punch_confirm', id: b.getAttribute('data-pc') }).then(loadPunch); }; });
+          Array.prototype.forEach.call(list.querySelectorAll('[data-px]'), function (a) { a.onclick = function (e) { e.preventDefault(); aPost({ action: 'punch_cancel', id: a.getAttribute('data-px') }).then(loadPunch); }; });
+        });
+      }
+      loadPunch();
+      function sendPunch() {
+        var f = photo.files[0], text = box.value;
+        if (!f && !text.trim()) { note.className = 'err'; note.textContent = 'Add a photo or a note.'; return; }
+        btn.disabled = true; note.className = 'sub'; note.textContent = 'Saving…';
+        aPost({ action: 'punch_add', tied: !!(document.getElementById('ptied') || {}).checked, room: document.getElementById('proom').value, note: text, bounty_cents: Number(document.getElementById('pbounty').value) || 0, bounty_release: document.getElementById('prelease').value, has_photo: !!f, content_type: f ? f.type : 'image/jpeg' }).then(function (res) {
+          if (!res.ok) { throw new Error(res.j && res.j.error === 'too_many_open' ? 'You have 10 open items already.' : res.j && res.j.error === 'bounty_cap' ? 'Open bounties are capped at $15.' : res.j && res.j.error === 'bounties_not_open' ? 'Bounties are not open yet.'
+            : res.j && res.j.error === 'two_hour_requests_full' ? 'Your next clean, a Two Hour Clean, already has its ' + (res.j.limit || 2) + ' special requests. Send us a message to swap one.'
+            : res.j && res.j.error === 'two_hour_no_extras' ? 'The Two Hour Clean has no extras or bounties.' : 'That did not save. Please try again.'); }
+          if (res.j.upload && f) { var fd = new FormData(); fd.append('cacheControl', '3600'); fd.append('', f); return fetch(res.j.upload.url, { method: 'PUT', body: fd }); }
+        }).then(function () { box.value = ''; photo.value = ''; note.className = 'ok'; note.textContent = 'Added. Your team will see it on the next visit.'; btn.disabled = false; loadPunch(); })
+          .catch(function (e) { btn.disabled = false; note.className = 'err'; note.textContent = e.message || 'That did not save.'; });
+      }
+
+      // A message to us, with an optional photo (shrunk on the phone, then kept with the customer's documents).
+      function shrink(file) {
+        return new Promise(function (ok, bad) {
+          var img = new Image(), url = URL.createObjectURL(file);
+          img.onload = function () { var k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.82)); };
+          img.onerror = bad; img.src = url;
+        });
+      }
+      function sendMsg() {
+        var text = box.value.trim(), f = photo.files[0];
+        if (!text && !f) { note.className = 'err'; note.textContent = 'Write a few words or add a photo.'; return; }
+        btn.disabled = true; note.className = 'sub'; note.textContent = 'Sending…';
+        var first = text ? aPost({ action: 'message', body: text, request_type: null }) : Promise.resolve({ ok: true, j: {} });
+        first.then(function (res) {
+          if (!res.ok) throw new Error(res.j && res.j.error === 'slow_down' ? 'Please wait a little before sending more.' : 'That did not send. Please try again.');
+          if (!f) return;
+          return shrink(f).catch(function () { throw new Error('That photo could not be read.'); }).then(function (dataUrl) {
+            return fetch(FN + '/customer-docs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'upload', file_name: 'photo.jpg', mime_type: 'image/jpeg', data_base64: String(dataUrl).split(',')[1] || '' }) })
+              .then(function (r) { if (!r.ok) throw new Error(text ? 'Your message was sent, but the photo did not. Try it again.' : 'That photo did not send. Please try again.'); });
+          });
+        }).then(function () { box.value = ''; photo.value = ''; btn.disabled = false; note.className = 'ok'; note.textContent = 'Sent. We will reply here.'; setTimeout(load, 900); })
+          .catch(function (e) { btn.disabled = false; note.className = 'err'; note.textContent = e.message || 'That did not send. Please try again.'; });
+      }
+
+      // Last-minute idea for today's team.
+      function at(iso) { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+      function drawIdea() {
+        var c = IDEA.idea ? '<p><b>Your idea:</b> ' + esc(IDEA.idea) + '</p>' : '';
+        IDEA.answers.forEach(function (x) { c += '<p class="sub">' + esc(x.q) + '</p><p>' + esc(x.a) + '</p>'; });
+        if (IDEA.pendingQ) c += '<p><b>' + esc(IDEA.pendingQ) + '</b></p>';
+        if (IDEA.bullet) c += '<p>Your team will see: <b>' + esc(IDEA.bullet) + '</b></p>';
+        chat.innerHTML = c;
+        if (MODE === 'idea') setMode('idea');
+      }
+      function ideaClosed(why) {
+        IDEA.state = why; document.getElementById('mode-idea').hidden = why !== 'too_late';
+        IDEA.when = why === 'too_late' ? 'Your clean is under way, and ideas close 30 minutes in (and in the last hour) so the team can finish on time. Add it to your next-visit list instead.' : '';
+        if (MODE === 'idea') setMode(why === 'too_late' ? 'idea' : 'msg');
+      }
+      aPost({ action: 'idea_check' }).then(function (res) {
+        if (!res.j || !res.j.ok) { if (res.j && res.j.why === 'too_late') ideaClosed('too_late'); return; }
+        IDEA.state = 'open'; document.getElementById('mode-idea').hidden = false;
+        IDEA.when = res.j.deadline ? 'Your team is there now. Send an idea by ' + at(res.j.deadline) + '.' : HINT.idea;
+        // A Two Hour Clean takes up to 2 special requests; an idea is one of them (0657).
+        if (res.j.two_hour) IDEA.when += (res.j.requests_left > 0 ? ' Your Two Hour Clean takes ' + res.j.requests_left + ' more special request' + (res.j.requests_left === 1 ? '' : 's') + '.' : ' Your Two Hour Clean already has its special requests.');
+        if (res.j.two_hour && !(res.j.requests_left > 0)) IDEA.state = 'full';
+        if (MODE === 'idea') setMode('idea');
+      });
+      function sendIdea() {
+        var v = box.value.trim();
+        if (!IDEA.bullet && v.length < 3) { note.className = 'err'; note.textContent = 'Say a little more.'; return; }
+        btn.disabled = true; note.className = 'sub'; note.textContent = 'One moment…';
+        if (!IDEA.idea) IDEA.idea = v; else if (IDEA.pendingQ) { IDEA.answers.push({ q: IDEA.pendingQ, a: v }); IDEA.pendingQ = null; }
+        var act = IDEA.bullet ? 'idea_submit' : 'idea_chat';
+        aPost({ action: act, text: IDEA.idea, answers: IDEA.answers, bullet: IDEA.bullet }).then(function (res) {
+          btn.disabled = false; note.textContent = ''; box.value = '';
+          if (!res.ok) { if (res.j && res.j.why === 'too_late') return ideaClosed('too_late'); note.className = 'err'; note.textContent = res.j && res.j.error === 'too_many_ideas' ? 'Three ideas is the limit for one clean.' : res.j && res.j.error === 'two_hour_requests_full' ? 'Your Two Hour Clean already has its ' + (res.j.limit || 2) + ' special requests.' : 'That did not go through. Please try again.'; return; }
+          if (act === 'idea_submit') { IDEA.idea = ''; IDEA.answers = []; IDEA.bullet = null; drawIdea(); note.className = 'ok'; note.textContent = 'Sent. Your team has it.'; return; }
+          if (res.j.question) IDEA.pendingQ = res.j.question; else IDEA.bullet = res.j.bullet;
+          drawIdea();
+        }).catch(function () { btn.disabled = false; note.className = 'err'; note.textContent = 'That did not go through.'; });
+      }
+      btn.onclick = function () { if (MODE === 'punch') sendPunch(); else if (MODE === 'idea') sendIdea(); else sendMsg(); };
+    })();
+    (function () {
+      function oPost(body) { body.t = token; return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
+      oPost({ action: 'occasions_get' }).then(function (r) { return r.json(); }).then(function (j) {
+        var o = j && j.occasions; if (!o) return;
+        if (o.birthday_month) document.getElementById('obm').value = String(o.birthday_month);
+        if (o.birthday_day) document.getElementById('obd').value = String(o.birthday_day);
+        if (o.move_in_date) document.getElementById('omv').value = o.move_in_date;
+        if (o.household) document.getElementById('ohh').value = o.household;
+      }).catch(function () {});
+      var sv = document.getElementById('osave');
+      if (sv) sv.onclick = function () {
+        sv.disabled = true;
+        oPost({ action: 'occasions_save', birthday_month: document.getElementById('obm').value, birthday_day: document.getElementById('obd').value, move_in_date: document.getElementById('omv').value, household: document.getElementById('ohh').value })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) { var n = document.getElementById('onote'); sv.disabled = false; n.className = res.ok ? 'ok' : 'err'; n.textContent = res.ok ? 'Saved. Thank you!' : (res.j && res.j.error === 'bad_birthday' ? 'Please pick both a month and a day.' : 'That did not save. Please try again.'); })
+          .catch(function () { sv.disabled = false; var n = document.getElementById('onote'); n.className = 'err'; n.textContent = 'That did not save. Please try again.'; });
+      };
+    })();
+
+    function send(action, body, type, btn, note, box) {
+      if (!body.trim()) return;
+      btn.disabled = true; note.className = ''; note.textContent = '';
+      fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: action, body: body, request_type: type }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          btn.disabled = false;
+          if (!res.ok) { note.className = 'err'; note.textContent = res.j.error === 'slow_down' ? 'Please wait a little before sending more.' : 'That did not send. Please try again.'; return; }
+          box.value = ''; note.className = 'ok'; note.textContent = 'Sent. We will reply here.'; setTimeout(load, 600);
+        }).catch(function () { btn.disabled = false; note.className = 'err'; note.textContent = 'That did not send. Please try again.'; });
+    }
+    var tiles = document.querySelectorAll('[data-panel]');
+    for (var pi = 0; pi < tiles.length; pi++) tiles[pi].onclick = function () {
+      var id = this.getAttribute('data-panel'), open = document.getElementById(id).className.indexOf('on') >= 0;
+      var all = document.querySelectorAll('.panel'); for (var a = 0; a < all.length; a++) all[a].className = 'panel';
+      var ts = document.querySelectorAll('[data-panel]'); for (var b = 0; b < ts.length; b++) ts[b].className = 'chip';
+      if (!open) { document.getElementById(id).className = 'panel on'; this.className = 'chip on'; }
+    };
+    if (location.hash === '#ready') { var firstTile = document.querySelector('[data-panel]'); if (firstTile) firstTile.click(); }
+    else if (location.hash.length > 1 && /^#[a-z-]+$/.test(location.hash)) window.openTo(location.hash.slice(1));
+    // In-page links (#home and the like) open the folded row they point into.
+    Array.prototype.forEach.call(root.querySelectorAll('a[href^="#"]'), function (a) {
+      var id = a.getAttribute('href').slice(1); if (!id || !document.getElementById(id)) return;
+      a.addEventListener('click', function (e) { e.preventDefault(); window.openTo(id); });
+    });
+    // Change date (self-reschedule): options from the server, one tap to move. Inside 48 hours the page says to contact us.
+    var mvl = document.querySelectorAll('[data-move]');
+    for (var mi = 0; mi < mvl.length; mi++) mvl[mi].onclick = function (ev) {
+      ev.preventDefault();
+      var id = this.getAttribute('data-move'), box = document.getElementById('mv-' + id);
+      box.innerHTML = '<div class="sub">Finding open times…</div>';
+      fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'reschedule_options', job_id: id }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) { box.innerHTML = '<div class="sub err">' + (res.j.error === 'too_close' ? 'This clean is less than 48 hours away. Please message us below to change it.' : 'That clean cannot be moved online. Please message us below.') + '</div>'; return; }
+          if (!res.j.options.length) { box.innerHTML = '<div class="sub">No open times in the next three weeks. Please message us below.</div>'; return; }
+          box.innerHTML = '<div class="sub">Pick a new time (only this visit moves):</div>' + res.j.options.map(function (o) { return '<button class="btn alt" data-pick="' + o.date + '|' + o.slot + '">' + esc(day(o.date)) + ' · ' + esc(o.label) + '</button>'; }).join(' ');
+          var picks = box.querySelectorAll('[data-pick]');
+          for (var pi2 = 0; pi2 < picks.length; pi2++) picks[pi2].onclick = function () {
+            var p = this.getAttribute('data-pick').split('|'); this.disabled = true;
+            fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'reschedule', job_id: id, date: p[0], slot: p[1] }) })
+              .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+              .then(function (r2) { if (!r2.ok) { box.innerHTML = '<div class="sub err">' + (r2.j.error === 'slot_taken' ? 'That time was just taken. Please pick another.' : 'That did not save. Please try again.') + '</div>'; return; } box.innerHTML = '<div class="sub ok">Moved to ' + esc(day(r2.j.date)) + ' at ' + esc(r2.j.label) + '. See you then!</div>'; setTimeout(load, 1500); });
+          };
+        }).catch(function () { box.innerHTML = '<div class="sub err">That did not load. Please try again.</div>'; });
+    };
+    // Pause: pick a restart date (up to 8 weeks), read what happens, confirm. Visits inside 48 hours stay on (the office calls).
+    function planPost(body) { body.t = token; return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); }); }
+    var pzl = document.querySelectorAll('[data-pz]');
+    for (var zi = 0; zi < pzl.length; zi++) pzl[zi].onclick = function (ev) {
+      ev.preventDefault();
+      var id = this.getAttribute('data-pz'), box = document.getElementById('pz-' + id);
+      box.innerHTML = '<p class="sub">Pausing gives up your regular time, so someone else can book it. Visits more than 48 hours away are cancelled with no fee (a prepaid one is refunded in full). ' +
+        'A visit less than 48 hours away stays on; we will be in touch about it. When you come back, you pick an open time here. Nothing restarts by itself.</p>' +
+        '<label class="sub" for="pzd-' + esc(id) + '">Come back on or after</label><input type="date" id="pzd-' + esc(id) + '" min="' + esc(box.getAttribute('data-min')) + '" max="' + esc(box.getAttribute('data-max')) + '"> ' +
+        '<button class="btn" id="pzy-' + esc(id) + '">Pause my cleanings</button> <span id="pzn-' + esc(id) + '"></span>';
+      document.getElementById('pzy-' + id).onclick = function () {
+        var btn = this, v = document.getElementById('pzd-' + id).value, n = document.getElementById('pzn-' + id);
+        if (!v || v < box.getAttribute('data-min') || v > box.getAttribute('data-max')) { n.className = 'err'; n.textContent = 'Pick a date within the next 8 weeks.'; return; }
+        btn.disabled = true;
+        planPost({ action: 'pause_plan', series_id: id, restart_date: v }).then(function (res) {
+          if (!res.ok) { btn.disabled = false; n.className = 'err'; n.textContent = res.j.error === 'bad_date' ? 'Pick a date within the next 8 weeks.' : 'That did not save. Please message us below.'; return; }
+          var held = (res.j.held || []).map(function (x) { return day(x.date) + ' at ' + time(x.time); });
+          box.innerHTML = '<div class="sub ok">Paused until ' + esc(day(res.j.restart_on)) + '. ' + (res.j.cancelled ? res.j.cancelled + ' visit' + (res.j.cancelled === 1 ? '' : 's') + ' cancelled, no fee. ' : '') +
+            (res.j.refunded ? 'Prepaid visits are being refunded in full. ' : '') + (held.length ? 'Still on (less than 48 hours away): ' + esc(held.join(', ')) + '. We will be in touch about it. ' : '') + 'Come back here to pick your new time.</div>';
+          setTimeout(load, 2500);
+        }).catch(function () { btn.disabled = false; n.className = 'err'; n.textContent = 'That did not save. Please try again.'; });
+      };
+    };
+    // Back from a pause: open times, one tap. The time picked becomes the plan's new day and time.
+    var rsl = document.querySelectorAll('[data-rs]');
+    for (var ri = 0; ri < rsl.length; ri++) rsl[ri].onclick = function () {
+      var id = this.getAttribute('data-rs'), box = document.getElementById('pz-' + id);
+      box.innerHTML = '<div class="sub">Loading open times...</div>';
+      planPost({ action: 'restart_options', series_id: id }).then(function (res) {
+        if (!res.ok || !res.j.options) { box.innerHTML = '<div class="sub err">That did not load. Please try again.</div>'; return; }
+        if (!res.j.options.length) { box.innerHTML = '<div class="sub">No open times in the next three weeks. Please message us below and we will find one.</div>'; return; }
+        box.innerHTML = '<div class="sub">Pick your new time. Your plan continues from it on the same rhythm:</div>' + res.j.options.map(function (o) { return '<button class="btn alt" data-rp="' + o.date + '|' + o.slot + '">' + esc(day(o.date)) + ' · ' + esc(o.label) + '</button>'; }).join(' ');
+        var picks = box.querySelectorAll('[data-rp]');
+        for (var k = 0; k < picks.length; k++) picks[k].onclick = function () {
+          var p = this.getAttribute('data-rp').split('|');
+          box.innerHTML = '<div class="sub">Saving...</div>';
+          planPost({ action: 'restart_plan', series_id: id, date: p[0], slot: p[1] }).then(function (r2) {
+            if (!r2.ok) { box.innerHTML = '<div class="sub err">' + (r2.j.error === 'slot_taken' ? 'That time was just taken. Tap Pick a new time again.' : 'That did not save. Please message us below.') + '</div>'; return; }
+            box.innerHTML = '<div class="sub ok">Welcome back! Your next clean is ' + esc(day(r2.j.date)) + ' at ' + esc(r2.j.label) + '.</div>';
+            setTimeout(load, 2500);
+          });
+        };
+      }).catch(function () { box.innerHTML = '<div class="sub err">That did not load. Please try again.</div>'; });
+    };
+    var cnl = document.querySelectorAll('[data-cancel]');
+    for (var ci = 0; ci < cnl.length; ci++) cnl[ci].onclick = function (ev) {
+      ev.preventDefault();
+      var id = this.getAttribute('data-cancel'), box = document.getElementById('mv-' + id);
+      box.innerHTML = '<div class="sub">Cancel this one visit? No fee, because it is more than 48 hours away. <button class="btn alt" id="cy-' + esc(id) + '">Yes, cancel it</button></div>';
+      document.getElementById('cy-' + id).onclick = function () {
+        this.disabled = true;
+        fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'cancel', job_id: id }) })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) { if (!res.ok) { box.innerHTML = '<div class="sub err">' + (res.j.error === 'too_close' ? 'This clean is less than 48 hours away. Please message us below.' : 'That did not save. Please message us below.') + '</div>'; return; } box.innerHTML = '<div class="sub">Done. ' + (res.j.refunded ? 'Your payment is being refunded in full. ' : '') + 'You can book again any time.</div>'; load(); })
+          .catch(function () { box.innerHTML = '<div class="sub err">That did not save. Please try again.</div>'; });
+      };
+    };
+    var tsb = document.getElementById('tsend');
+    if (tsb) tsb.onclick = function () {
+      tsb.disabled = true;
+      fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'texts', on: !d.customer.texts_on }) })
+        .then(function (r) { if (!r.ok) throw 0; return load(); })
+        .catch(function () { tsb.disabled = false; var n = document.getElementById('tnote'); n.className = 'err'; n.textContent = 'That did not save. Please try again.'; });
+    };
+    var nb = document.getElementById('nsend');
+    if (nb) nb.onclick = function () {
+      var box = document.getElementById('ntext'), note = document.getElementById('nnote');
+      if (!box.value.trim()) return;
+      nb.disabled = true; note.className = ''; note.textContent = '';
+      fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'house_note', body: box.value }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          nb.disabled = false;
+          if (!res.ok) { note.className = 'err'; note.textContent = res.j.error === 'slow_down' ? 'Please wait a little before adding more.' : 'That did not save. Please try again.'; return; }
+          box.value = ''; note.className = 'ok'; note.textContent = 'Added. Thank you!'; setTimeout(function () { load().then(function () { window.openTo('home'); }); }, 700);
+        }).catch(function () { nb.disabled = false; note.className = 'err'; note.textContent = 'That did not save. Please try again.'; });
+    };
+    var tb = document.querySelectorAll('[data-tip]');
+    for (var ti = 0; ti < tb.length; ti++) tb[ti].onclick = function () {
+      var b = this; b.disabled = true;
+      var amt = +b.getAttribute('data-tip');
+      var base = { t: token, action: 'tip', report_token: b.getAttribute('data-rt'), amount_cents: amt, return_url: location.origin + location.pathname + '?t=' + token };
+      var post = function (extra) { return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({}, base, extra)) }).then(function (r) { return r.json(); }); };
+      var checkout = function () { return post({}).then(function (j) { if (j && j.url) location.href = j.url; else { b.disabled = false; } }); };
+      // Saved card first (asked once), then Stripe's own page if the bank wants a check.
+      if (SAVED && confirm('Tip ' + money(amt) + ' on your card ending ' + SAVED.last4 + '?')) {
+        post({ saved: true }).then(function (j) {
+          if (j && j.charged) location.href = base.return_url + '&tip=thanks';
+          else if (j && j.fallback) checkout();
+          else { b.disabled = false; alert('That tip did not go through. Nothing was charged.'); }
+        }).catch(function () { b.disabled = false; });
+      } else if (SAVED) { b.disabled = false; }
+      else checkout().catch(function () { b.disabled = false; });
+    };
+    var cob = document.querySelectorAll('[data-co]');
+    for (var co = 0; co < cob.length; co++) cob[co].onclick = function () {
+      var b = this; b.disabled = true;
+      fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'change_order', change_order_id: b.getAttribute('data-co'), decision: b.getAttribute('data-d') }) })
+        .then(function () { load(); }).catch(function () { b.disabled = false; });
+    };
+    document.getElementById('rsend').onclick = function () { send('request', document.getElementById('rtext').value, document.getElementById('rtype').value, this, document.getElementById('rnote'), document.getElementById('rtext')); };
+    document.title = d.org.name + ' · your account';
+  }
+
+  // Pick a 4-digit PIN (2790, Jack 2026-12-01): shown when the account has none (or after a texted code, ?pin=new), so next time the
+  // booking page signs them in with their phone, email or address and the PIN. Never shown back. Nothing shows if PIN sign-in is not live.
+  function pinCard() {
+    var slot = document.getElementById('pin-slot'); if (!slot) return;
+    fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'pin_has' }) })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || (j.has_pin && new URLSearchParams(location.search).get('pin') !== 'new')) return;
+        slot.innerHTML = '<div class="card" id="pin"><h2>' + (j.has_pin ? 'Pick a new PIN' : 'Pick a 4-digit PIN') + '</h2><p class="sub">Next time, sign in with your phone, email or address and this PIN.</p>' +
+          '<div class="pinrow"><input id="pinin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••" aria-label="New 4-digit PIN"><button type="button" id="pinsave">Save my PIN</button><span id="pinnote" class="sub" role="status"></span></div></div>';
+        var inp = document.getElementById('pinin'), note = document.getElementById('pinnote');
+        inp.oninput = function () { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); };
+        document.getElementById('pinsave').onclick = function () {
+          var b = this; if (inp.value.length !== 4) { note.textContent = 'Your PIN is 4 numbers.'; return; }
+          b.disabled = true;
+          fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'pin_set', pin: inp.value }) })
+            .then(function (r) { return r.json().then(function (x) { return { ok: r.ok, x: x }; }); }).then(function (res) {
+              b.disabled = false;
+              if (res.ok) { slot.innerHTML = '<div class="card"><p class="ok" style="margin:0">Your PIN is saved. Next time: your phone, email or address and your PIN.</p></div>'; return; }
+              note.textContent = res.x.error === 'too_easy' ? 'That one is too easy to guess. Pick another.' : 'That did not save. Try again.';
+            }).catch(function () { b.disabled = false; note.textContent = 'That did not save. Try again.'; });
+        };
+      }).catch(function () {});
+  }
+  function load() {
+    return fetch(FN + '/customer-portal?t=' + encodeURIComponent(token))
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(render)
+      .then(pinCard)
+      .catch(function () { root.innerHTML = '<div class="card"><p class="err">This link is not valid or has been replaced. Please contact us for a new one.</p></div>'; });
+  }
+  if (!/^[0-9a-f]{32}$/.test(token)) root.innerHTML = '<div class="card"><p class="err">This link is not valid. Please contact us for a new one.</p></div>';
+  else load();
+</script>
+<script>
+  // Agreements, the customer's needs (written record + checklist), and files they send us: the customer-docs function (2026-10-12).
+  (function () {
+    var D = FN + '/customer-docs';
+    function post(body) {
+      body.t = token;
+      return fetch(D, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
+    }
+    var ERR = { too_short: 'Tell us a little more (a sentence or two).', slow_down: 'That is a lot for one day. Please try again tomorrow or message us.', could_not_understand: 'We could not turn that into a plan. Try describing it room by room.', ai_unavailable: 'Our assistant is not available right now. Please message us instead.', not_configured: 'This is not switched on yet. Please message us instead.', name_required: 'Type your full name and tick the box.', too_big: 'That file is over 8 MB.', bad_type: 'Please send a PDF or a photo.', bad_file: 'That file could not be read.' };
+    function errText(j) { return ERR[j && j.error] || 'Something went wrong. Please try again.'; }
+    function list(items) { return '<ul>' + items.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; }
+    function planHtml(p, draft) {
+      var rooms = {};
+      (p.items || []).forEach(function (i) { (rooms[i.room] = rooms[i.room] || []).push(i.label); });
+      return '<p><b>' + esc(p.summary) + '</b></p>' +
+        (p.record || []).map(function (r) { return '<div class="room"><b>' + esc(r.heading) + '</b>' + list(r.points) + '</div>'; }).join('') +
+        (Object.keys(rooms).length ? '<h2 style="margin-top:14px">Done at every clean</h2>' +
+          // Jack, 2026-11-01 (0658): on a Two Hour Clean the plan counts toward its 2 requests.
+          (window.TWO_HOUR_ONLY ? '<p class="sub">On a Two Hour Clean: up to 2 requests a visit in all. Special requests for that visit come first, then the first lines of this plan.</p>' : '') + Object.keys(rooms).map(function (k) { return '<div class="room"><b>' + esc(k) + '</b>' + list(rooms[k]) + '</div>'; }).join('') : '') +
+        ((p.questions || []).length ? '<h2 style="margin-top:14px">' + (draft ? 'We will follow up on' : 'Questions for our team') + '</h2>' + list(p.questions) : '');
+    }
+    var BOX = 'background:#f6f5fb;border-radius:14px;padding:12px 14px;margin:0 0 12px';
+    function renderNeeds(care) {
+      var el = document.getElementById('needs-slot');
+      if (!el) return;
+      var h = '';
+      if (care.draft) {
+        h += '<p>Here is how we wrote it down. Is this right?</p><div style="' + BOX + '">' + planHtml(care.draft, true) + '</div>' +
+          '<button id="nyes">Yes, this is right</button> <button class="btn alt" id="nno">Start over</button> <span id="nnote2"></span>';
+      } else {
+        if (care.active) h += '<p>Your plan, confirmed ' + esc(day((care.active.confirmed_at || '').slice(0, 10))) + '. Our team follows it at every clean.</p><div style="' + BOX + '">' + planHtml(care.active, false) + '</div><p>Want to change it? Describe everything you want again below; the new plan replaces this one once you confirm it.</p>';
+        else h += '<p>In your own words: what matters to you, room by room, products to use or avoid, pets, things to skip. We turn it into a written plan and a checklist our team does at every clean. You check it before it is used.</p>';
+        h += '<textarea id="ntxt" placeholder="For example: we have a cat, so close the laundry room door. Unscented products in the nursery. Always wipe the fridge handles and make the beds. Skip the office."></textarea><button id="ngo">Write up my plan</button> <span id="nnote2"></span>';
+      }
+      el.innerHTML = h;
+      var go = document.getElementById('ngo');
+      if (go) go.onclick = function () {
+        var t = document.getElementById('ntxt').value.trim(), n = document.getElementById('nnote2');
+        if (t.length < 15) { n.className = 'err'; n.textContent = ERR.too_short; return; }
+        go.disabled = true; n.className = 'sub'; n.textContent = 'Writing it up (about 20 seconds)...';
+        post({ action: 'needs_draft', text: t }).then(function (r) { go.disabled = false; if (!r.ok) { n.className = 'err'; n.textContent = errText(r.j); return; } renderNeeds({ draft: r.j.plan, active: care.active }); });
+      };
+      var yes = document.getElementById('nyes'), no = document.getElementById('nno');
+      if (yes) yes.onclick = function () { yes.disabled = true; post({ action: 'needs_confirm', plan_id: care.draft.id }).then(function (r) { if (!r.ok) { yes.disabled = false; document.getElementById('nnote2').textContent = errText(r.j); return; } load(); }); };
+      if (no) no.onclick = function () { post({ action: 'needs_discard', plan_id: care.draft.id }).then(function () { renderNeeds({ active: care.active }); }); };
+    }
+    function renderAgreements(items) {
+      var el = document.getElementById('agreements-slot');
+      if (!el) return;
+      if (!items.length) { el.innerHTML = '<p>Your service agreement will appear here when we send it.</p>'; return; }
+      el.innerHTML = items.map(function (a) {
+        var done = a.status === 'accepted';
+        return '<div class="row"><div><b>' + esc(a.title) + '</b><div class="sub">' + (done ? 'Accepted by ' + esc(a.accepted_name) + ' on ' + esc(day((a.accepted_at || '').slice(0, 10))) : 'Sent ' + esc(day(a.date)) + ', waiting for you') + '</div></div>' +
+          (a.pdf_url ? '<a class="btn alt" href="' + esc(a.pdf_url) + '" target="_blank" rel="noopener">PDF</a>' : '') + '</div>' +
+          (done ? '' : '<details style="margin:6px 0 12px"><summary style="cursor:pointer;font-weight:700;color:#004aad">Read and accept</summary>' +
+            (a.sections || []).map(function (s) { return '<div class="room" style="margin-top:10px"><b>' + esc(s.heading) + '</b>' + s.paragraphs.map(function (p) { return '<p style="color:#15121f">' + esc(p) + '</p>'; }).join('') + '</div>'; }).join('') +
+            '<label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="ag-ok-' + esc(a.id) + '"> <span>I have read this agreement and I agree to it.</span></label>' +
+            '<input id="ag-name-' + esc(a.id) + '" placeholder="Type your full name" autocomplete="name" style="width:100%;font:inherit;border:1px solid #ddd9ea;border-radius:12px;padding:10px 12px;margin:0 0 10px">' +
+            '<button data-accept="' + esc(a.id) + '">Accept</button> <span id="ag-note-' + esc(a.id) + '"></span></details>');
+      }).join('');
+      var bs = el.querySelectorAll('[data-accept]');
+      for (var i = 0; i < bs.length; i++) bs[i].onclick = function () {
+        var id = this.getAttribute('data-accept'), b = this, n = document.getElementById('ag-note-' + id);
+        var name = document.getElementById('ag-name-' + id).value.trim(), ok = document.getElementById('ag-ok-' + id).checked;
+        if (!ok || name.length < 3) { n.className = 'err'; n.textContent = ERR.name_required; return; }
+        b.disabled = true; n.className = 'sub'; n.textContent = 'Saving your signed copy...';
+        post({ action: 'accept', agreement_id: id, name: name, agree: true }).then(function (r) { if (!r.ok) { b.disabled = false; n.className = 'err'; n.textContent = errText(r.j); return; } load(); });
+      };
+    }
+    window.loadDocs = function () {
+      var u = document.getElementById('usend');
+      if (u) u.onclick = function () {
+        var f = document.getElementById('ufile').files[0], n = document.getElementById('unote');
+        if (!f) return;
+        if (f.size > 8 * 1024 * 1024) { n.className = 'err'; n.textContent = ERR.too_big; return; }
+        u.disabled = true; n.className = 'sub'; n.textContent = 'Sending...';
+        var rd = new FileReader();
+        rd.onload = function () {
+          var b64 = String(rd.result).split(',')[1] || '';
+          post({ action: 'upload', file_name: f.name, mime_type: f.type, data_base64: b64 }).then(function (r) { u.disabled = false; if (!r.ok) { n.className = 'err'; n.textContent = errText(r.j); return; } n.className = 'ok'; n.textContent = 'Sent. Thank you!'; setTimeout(load, 1200); });
+        };
+        rd.readAsDataURL(f);
+      };
+      fetch(D + '?t=' + encodeURIComponent(token)).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }).then(function (d) {
+        renderAgreements(d.agreements || []);
+        renderNeeds(d.care || {});
+      }).catch(function () {
+        var a = document.getElementById('agreements-slot'), n = document.getElementById('needs-slot');
+        if (a) a.innerHTML = '<p>Agreements could not load. Reload the page to try again.</p>';
+        if (n) n.innerHTML = '<p>This could not load. Reload the page to try again.</p>';
+      });
+    };
+    // The page may already have rendered (a fast response) before this script ran.
+    if (document.getElementById('needs-slot')) window.loadDocs();
+  })();
+</script>
+<script>
+  // Customer app (0594): the "if there is extra time" list, skip / extra care on checklist items, own house notes, open spots nearby.
+  (function () {
+    function cp(body) { body.t = token; return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }); }
+    var WISH = [];
+    function drawExtra() {
+      var el = document.getElementById('extra-slot'); if (!el) return;
+      el.innerHTML = (WISH.length ? '<ol>' + WISH.map(function (w, i) { return '<li>' + esc(w) + ' <a href="#" data-wup="' + i + '">' + (i ? '↑' : '') + '</a> <a href="#" data-wrm="' + i + '">Remove</a></li>'; }).join('') + '</ol>' : '<p class="sub">Nothing yet.</p>') +
+        (WISH.length < 10 ? '<input id="wtext" maxlength="200" placeholder="For example: inside the fridge"> <button id="wadd" class="btn alt">Add</button>' : '') + ' <span id="wnote" class="sub"></span>';
+      var add = document.getElementById('wadd');
+      if (add) add.onclick = function () { var v = document.getElementById('wtext').value.trim(); if (v.length < 2) return; WISH.push(v); saveExtra(); };
+    }
+    function saveExtra() { cp({ action: 'extra_time_save', items: WISH }).then(function (r) { if (r.ok) WISH = r.j.extra_time; drawExtra(); var n = document.getElementById('wnote'); if (n) n.textContent = r.ok ? 'Saved.' : r.j && r.j.error === 'two_hour_no_extras' ? 'The Two Hour Clean has no extras, so there is no extra-time list.' : 'Not saved, try again.'; }); }
+    // The Two Hour Clean (Jack, 2026-11-01): no extras. When every upcoming clean is one, the extra-time list is hidden and the checklist
+    // offers skips only; what the customer saved before stays saved (customer-portal refuses new extras, two_hour_no_extras).
+    var TWO_HOUR = false;
+    function paintTwoHour() {
+      var ex = document.getElementById('f-extra') || document.getElementById('extra'), ch = document.querySelector('#choices > p');
+      if (ex) ex.hidden = TWO_HOUR;
+      if (ch) ch.textContent = TWO_HOUR ? 'Mark anything to skip. It carries to every clean. (The Two Hour Clean has no extras, so no extra care.)' : 'Mark anything to skip, or to give extra care. It carries to every clean.';
+    }
+    function drawChoices(items, choices) {
+      var el = document.getElementById('choices-slot'); if (!el) return;
+      if (!items.length) { el.innerHTML = '<p class="sub">Your checklist shows up here once your next clean is scheduled.</p>'; return; }
+      var pick = {}; choices.forEach(function (c) { pick[c.label] = c.choice; });
+      var rooms = {}; items.forEach(function (i) { var k = i.room || 'Throughout your home'; (rooms[k] = rooms[k] || []).push(i); });
+      el.innerHTML = Object.keys(rooms).map(function (k) {
+        return '<div class="room"><b>' + esc(k) + '</b>' + rooms[k].map(function (i) {
+          var c = pick[i.label] || '';
+          if (TWO_HOUR && c === 'extra_care') c = '';
+          return '<div class="row"><div>' + esc(i.label) + (c ? ' <span class="tag ' + (c === 'skip' ? 'warn' : 'good') + '">' + (c === 'skip' ? 'Skip' : 'Extra care') + '</span>' : '') + '</div><div>' +
+            (i.required ? '' : '<button class="btn alt" data-ck="skip" data-lb="' + esc(i.label) + '">' + (c === 'skip' ? 'Undo' : 'Skip') + '</button> ') +
+            (TWO_HOUR ? '' : '<button class="btn alt" data-ck="extra_care" data-lb="' + esc(i.label) + '">' + (c === 'extra_care' ? 'Undo' : 'Extra care') + '</button>') + '</div></div>';
+        }).join('') + '</div>';
+      }).join('');
+      Array.prototype.forEach.call(el.querySelectorAll('[data-ck]'), function (b) {
+        b.onclick = function () { var lb = b.getAttribute('data-lb'), ck = b.getAttribute('data-ck'); b.disabled = true;
+          cp({ action: 'checklist_choice', label: lb, choice: pick[lb] === ck ? null : ck }).then(function () { window.loadAsks(); }); };
+      });
+    }
+    function drawOpenings(list) {
+      var el = document.getElementById('openings-slot'); if (!el) return;
+      if (!list.length) { el.innerHTML = '<p class="sub">No open spots near you in the next two weeks. Check back soon.</p>'; return; }
+      el.innerHTML = list.map(function (o) { return '<div class="row"><div><b>' + esc(day(o.day)) + '</b><div class="sub">' + esc(o.label) + '</div></div><button class="btn alt" data-od="' + esc(o.day) + '" data-os="' + esc(o.slot) + '">I would like this</button></div>'; }).join('') +
+        '<p class="sub">We confirm by message. Nothing is booked until we do.</p>';
+      Array.prototype.forEach.call(el.querySelectorAll('[data-od]'), function (b) {
+        b.onclick = function () { b.disabled = true; cp({ action: 'nearby_ask', day: b.getAttribute('data-od'), slot: b.getAttribute('data-os') }).then(function (r) { b.textContent = r.ok ? 'Sent, we will confirm' : (r.j && r.j.error === 'slot_taken' ? 'Just taken' : 'Try again'); if (!r.ok) b.disabled = false; }); };
+      });
+    }
+    window.loadAsks = function () {
+      cp({ action: 'asks_get' }).then(function (r) { if (!r.ok) return; TWO_HOUR = r.j.two_hour === true; paintTwoHour(); WISH = r.j.extra_time || []; drawExtra(); drawChoices(r.j.items || [], r.j.choices || []); });
+      cp({ action: 'nearby_openings' }).then(function (r) { drawOpenings(r.ok ? r.j.openings || [] : []); });
+    };
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-wup],[data-wrm],[data-hnedit],[data-hnrm]'); if (!a) return;
+      e.preventDefault();
+      if (a.hasAttribute('data-wup')) { var i = +a.getAttribute('data-wup'); if (i > 0) { var t = WISH[i - 1]; WISH[i - 1] = WISH[i]; WISH[i] = t; saveExtra(); } return; }
+      if (a.hasAttribute('data-wrm')) { WISH.splice(+a.getAttribute('data-wrm'), 1); saveExtra(); return; }
+      var id = a.getAttribute('data-hnedit') || a.getAttribute('data-hnrm'), box = document.getElementById('hn-' + id);
+      if (a.hasAttribute('data-hnrm')) { if (!confirm('Remove this note?')) return; cp({ action: 'house_note_remove', id: id }).then(function (r) { if (r.ok && box) box.remove(); }); return; }
+      var cur = box ? box.firstChild.textContent : '';
+      var v = prompt('Edit your note', cur); if (v == null || !v.trim()) return;
+      cp({ action: 'house_note_edit', id: id, body: v.trim() }).then(function (r) { if (r.ok && box) box.firstChild.textContent = v.trim(); });
+    });
+    if (document.getElementById('extra-slot')) window.loadAsks();
+  })();
+</script>
+<script>
+  // Your details (CUSTOMER-APP-ANALYSIS.md, customer-portal details_get / details_save). Phone and email are shown masked; codes are
+  // written here and never shown again. Entry, notes, codes, name and language save at once; phone, email and address go to the office.
+  (function () {
+    var ENTRY = [['', 'Choose one'], ['key', 'A key we hold or you leave'], ['lockbox', 'Lockbox'], ['code', 'Door or garage code'], ['home', 'Someone is home'], ['concierge', 'Front desk or concierge']];
+    function cp(body) { body.t = token; return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }); }
+    function field(id, label, value, attrs) { return '<label class="sub" for="' + id + '">' + label + '</label><input id="' + id + '" value="' + esc(value || '') + '" ' + (attrs || '') + '>'; }
+    function area(id, label, value) { return '<label class="sub" for="' + id + '">' + label + '</label><textarea id="' + id + '" maxlength="500" rows="2">' + esc(value || '') + '</textarea>'; }
+    var ERR = { bad_name: 'Please type your full name.', bad_phone: 'That phone number does not look right.', bad_email: 'That email does not look right.', bad_code: 'Codes can use numbers, letters, # and *.', bad_entry: 'Please choose how we get in.', slow_down: 'Too many changes for now. Try again in an hour.' };
+    function draw(dt) {
+      var el = document.getElementById('details-slot'); if (!el) return;
+      el.innerHTML = '<p class="sub">Keep these up to date so your team gets in and we reach you. Changes to your phone, email or address go to our office, and we confirm them by message.</p>' +
+        field('dname', 'Name', dt.full_name, 'maxlength="120" autocomplete="name"') +
+        field('dphone', 'Phone' + (dt.phone ? ' (on file: ' + esc(dt.phone) + ')' : ''), '', 'type="tel" maxlength="20" autocomplete="tel" placeholder="Only to change it"') +
+        field('demail', 'Email' + (dt.email ? ' (on file: ' + esc(dt.email) + ')' : ''), '', 'type="email" maxlength="200" autocomplete="email" placeholder="Only to change it"') +
+        field('daddr', 'Address', dt.address, 'maxlength="200" autocomplete="street-address"') +
+        '<h3>Getting in</h3><label class="sub" for="dentry">How we get in</label><select id="dentry">' + ENTRY.map(function (o) { return '<option value="' + o[0] + '"' + ((dt.entry_method || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+        area('daccess', 'Access notes (which door, lockbox spot)', dt.access_notes) + area('dkey', 'Where the key is', dt.key_location) + area('dpark', 'Parking', dt.parking_notes) + area('dalarmn', 'Alarm notes', dt.alarm_notes) +
+        field('dgate', 'Gate, door or garage code: ' + (dt.gate_code_saved ? 'saved, hidden' : 'none saved'), '', 'maxlength="20" autocomplete="off" placeholder="Type a new code to replace it"') +
+        field('dalarm', 'Alarm code: ' + (dt.alarm_code_saved ? 'saved, hidden' : 'none saved'), '', 'maxlength="20" autocomplete="off" placeholder="Type a new code to replace it"') +
+        '<p class="sub">Codes are kept hidden. Only the team on your clean sees them, from the night before until the day after.</p>' +
+        '<label class="sub" for="dlang">Language for texts and your team</label><select id="dlang"><option value="en"' + (dt.language === 'es' ? '' : ' selected') + '>English</option><option value="es"' + (dt.language === 'es' ? ' selected' : '') + '>Español</option></select>' +
+        '<button id="dsave">Save my details</button> <span id="dnote" role="status"></span>';
+      document.getElementById('dsave').onclick = function () {
+        var b = this, n = document.getElementById('dnote');
+        var body = { action: 'details_save', full_name: v('dname'), entry_method: v('dentry'), access_notes: v('daccess'), key_location: v('dkey'), parking_notes: v('dpark'), alarm_notes: v('dalarmn'), language: v('dlang') };
+        if (v('dphone')) body.phone = v('dphone');
+        if (v('demail')) body.email = v('demail');
+        if (v('daddr') !== (dt.address || '')) body.address = v('daddr');
+        if (v('dgate')) body.gate_code = v('dgate');
+        if (v('dalarm')) body.alarm_code = v('dalarm');
+        b.disabled = true; n.className = ''; n.textContent = 'Saving...';
+        cp(body).then(function (r) {
+          b.disabled = false;
+          if (!r.ok) { n.className = 'err'; n.textContent = ERR[r.j && r.j.error] || 'Something went wrong. Please try again.'; return; }
+          draw(r.j.details);
+          var m = document.getElementById('dnote'); m.className = 'ok';
+          m.textContent = r.j.requested ? 'Saved. We will confirm your new contact details or address by message.' : 'Saved.';
+        }).catch(function () { b.disabled = false; n.className = 'err'; n.textContent = 'Something went wrong. Please try again.'; });
+      };
+    }
+    function v(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+    window.loadDetails = function () {
+      cp({ action: 'details_get' }).then(function (r) {
+        var el = document.getElementById('details-slot'); if (!el) return;
+        if (r.ok && r.j.details) draw(r.j.details); else el.innerHTML = '<p class="sub">Your details are not available right now. Send us a message to change them.</p>';
+      }).catch(function () {});
+    };
+    if (document.getElementById('details-slot')) window.loadDetails();
+  })();
+</script>
+<script>
+  // How often we come (decision 558, 0934), extras on a coming Checklist Clean (559, 0933), household phones (561, 0932). Same server
+  // actions as the phone app; every price comes from customer-portal.
+  (function () {
+    var FREQ = { weekly: 'Every week', biweekly: 'Every 2 weeks', every_3_weeks: 'Every 3 weeks', every_4_weeks: 'Monthly', every_5_weeks: 'Every 5 weeks', every_6_weeks: 'Every 6 weeks' };
+    var XERR = { too_long: 'That is more than one visit holds. Pick fewer.', has_extras: 'This clean already has extras. Message us to change them.', too_close: 'Inside 48 hours: please message us.', billed: 'Already billed. Please message us.' };
+    var PICKS = {}, VISIT = null, PLANS = [];
+    function cp(body) { body.t = token; return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }); }
+    // Each plan's price and "Change how often" options go into the "Your plan" card (price-<id>, fo-<id>).
+    function drawFreq() {
+      PLANS.forEach(function (p) {
+        cp({ action: 'plan_options', series_id: p.id }).then(function (r) {
+          var el = document.getElementById('fo-' + p.id), pr = document.getElementById('price-' + p.id), ps = document.getElementById('pricesub-' + p.id);
+          if (!r.ok) { if (el) el.innerHTML = '<p class="sub">Text us to change how often we come.</p>'; return; }
+          var o = r.j;
+          if (pr && o.current && o.current.price_cents != null) { pr.textContent = money(o.current.price_cents); if (ps) ps.textContent = 'a visit, before tax'; }
+          if (!el) return;
+          if (o.pending) el.innerHTML = '<p>Asked: ' + esc(FREQ[o.pending.to_frequency] || o.pending.to_frequency) + ' at ' + esc(money(o.pending.to_price_cents)) + ' a visit. We confirm it soon; your next visit stays as it is.</p><button class="btn alt" data-wd="' + esc(p.id) + '">Cancel my request</button>';
+          else el.innerHTML = planChoices(o.options).map(function (x) { return '<div class="row"><div><b>' + esc(FREQ[x.frequency] || x.frequency) + '</b><div class="sub">' + esc(money(x.price_cents)) + '</div></div>' + (x.current ? '<span class="tag blue">Now</span>' : '<button class="btn alt" data-fs="' + esc(p.id) + '" data-ff="' + esc(x.frequency) + '">Ask for this</button>') + '</div>'; }).join('') + '<p class="sub">Prices are before tax. Any special rate you have stays.</p>';
+        });
+      });
+    }
+    // The plans a customer can ask for are the ones the booking page sells (weekly, every 2 weeks, monthly), plus their own plan if it is
+    // another (Jack, 2026-11-19). Same rule as src/lib/planChoices.ts.
+    function planChoices(options) {
+      var rank = { weekly: 0, biweekly: 1, every_4_weeks: 2 };
+      return (options || []).filter(function (x) { return x.current || x.frequency in rank; })
+        .sort(function (a, b) { return (a.frequency in rank ? rank[a.frequency] : 2) - (b.frequency in rank ? rank[b.frequency] : 2); });
+    }
+    function drawExtras(o) {
+      var el = document.getElementById('xtra-slot'); if (!el) return;
+      // The Two Hour Clean takes no extras (Jack, 2026-11-01): never offer one on it, whatever the list says. Only Checklist Cleans are offered.
+      var intro = document.getElementById('xintro');
+      var visits = window.extrasVisits ? window.extrasVisits(o.visits, window.TWO_HOUR_IDS) : (o.visits || []);
+      if (window.TWO_HOUR_ONLY) { // no extras box for a Two Hour Clean customer (Jack, 2026-11-18)
+        var xc = document.getElementById('addextras'); if (xc) xc.style.display = 'none';
+        return;
+      }
+      var xcard = document.getElementById('addextras'); if (xcard) xcard.style.display = '';
+      if (intro) intro.hidden = false;
+      o = { addons: o.addons, visits: visits };
+      if (!o.visits.length) { el.innerHTML = '<p class="sub">No Checklist Clean more than 2 days away. Extras can be added to a Checklist Clean.</p>'; return; }
+      if (!VISIT || !o.visits.some(function (v) { return v.id === VISIT; })) VISIT = (o.visits.filter(function (v) { return !v.extras; })[0] || o.visits[0]).id;
+      var v = o.visits.filter(function (x) { return x.id === VISIT; })[0];
+      var total = (o.addons || []).reduce(function (n, a) { return n + a.cents * (PICKS[a.key] || 0); }, 0);
+      el.innerHTML = '<div>' + o.visits.map(function (x) { return '<button class="btn' + (x.id === VISIT ? '' : ' alt') + '" data-xv="' + esc(x.id) + '">' + esc(day(x.date)) + '</button> '; }).join('') + '</div>' +
+        (v.extras ? '<p><b>On this clean:</b> ' + esc(v.extras.summary) + ' (' + esc(money(v.extras.cents)) + ')</p>' + (v.extras.removable ? '<button class="btn alt" data-xr="' + esc(v.id) + '">Take them off</button>' : '')
+          : (o.addons || []).map(function (a) { var q = PICKS[a.key] || 0; return '<div class="row"><div><b>' + esc(a.label) + '</b><div class="sub">' + esc(money(a.cents)) + (a.max_qty > 1 ? ' each' : '') + '</div></div><div>' + (q ? '<button class="btn alt" data-xm="' + esc(a.key) + '" aria-label="Less ' + esc(a.label) + '">−</button> <b>' + q + '</b> ' : '') + '<button class="btn alt" data-xp="' + esc(a.key) + '" data-max="' + a.max_qty + '" aria-label="More ' + esc(a.label) + '">+</button></div></div>'; }).join('') +
+            (total ? '<button class="btn" data-xa="1">Add to ' + esc(day(v.date)) + ' for ' + esc(money(total)) + '</button>' : '')) +
+        '<p id="xnote" class="sub" role="status"></p>';
+      el.onclick = function (e) {
+        var b = e.target.closest && e.target.closest('button'); if (!b) return;
+        if (b.hasAttribute('data-xv')) { VISIT = b.getAttribute('data-xv'); PICKS = {}; drawExtras(o); return; }
+        if (b.hasAttribute('data-xp')) { var k = b.getAttribute('data-xp'); PICKS[k] = Math.min(+b.getAttribute('data-max'), (PICKS[k] || 0) + 1); drawExtras(o); return; }
+        if (b.hasAttribute('data-xm')) { var m = b.getAttribute('data-xm'); PICKS[m] = Math.max(0, (PICKS[m] || 0) - 1); drawExtras(o); return; }
+        var note = document.getElementById('xnote');
+        if (b.hasAttribute('data-xa')) {
+          b.disabled = true;
+          var extras = Object.keys(PICKS).filter(function (k) { return PICKS[k] > 0; }).map(function (k) { return { key: k, qty: PICKS[k] }; });
+          cp({ action: 'extras_add', job_id: VISIT, extras: extras }).then(function (r) { if (r.ok) { PICKS = {}; loadExtras('Added. Your team will see it.'); } else { b.disabled = false; note.textContent = XERR[r.j && r.j.error] || 'Something went wrong. Please try again.'; } });
+        }
+        if (b.hasAttribute('data-xr')) cp({ action: 'extras_remove', job_id: b.getAttribute('data-xr') }).then(function (r) { if (r.ok) loadExtras(''); else note.textContent = XERR[r.j && r.j.error] || 'Something went wrong. Please try again.'; });
+      };
+    }
+    function loadExtras(msg) { cp({ action: 'extras_options' }).then(function (r) { if (r.ok) { drawExtras(r.j); var n = document.getElementById('xnote'); if (n && msg) n.textContent = msg; } }); }
+    function drawPhones(list, pending) {
+      var el = document.getElementById('hh-slot'); if (!el) return;
+      el.innerHTML = list.map(function (p) { return '<div class="row"><div><b>' + esc(p.name || p.phone) + '</b><div class="sub">' + esc(p.phone) + '</div></div><div><span class="tag ' + (p.confirmed ? 'good' : 'warn') + '">' + (p.confirmed ? 'Can sign in' : 'Waiting for the code') + '</span> <button class="btn alt" data-hr="' + esc(p.id) + '">Remove</button></div></div>'; }).join('') +
+        (pending ? '<label class="sub" for="hhcode">6-digit code</label><input id="hhcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><button class="btn" id="hhok">Confirm</button>'
+          : list.length < 2 ? '<label class="sub" for="hhname">Their name</label><input id="hhname" maxlength="60"><label class="sub" for="hhphone">Phone number</label><input id="hhphone" type="tel" autocomplete="off"><button class="btn alt" id="hhsend">Text them a code</button>' : '') +
+        '<p id="hhnote" class="sub" role="status"></p>';
+      var n = document.getElementById('hhnote');
+      Array.prototype.forEach.call(el.querySelectorAll('[data-hr]'), function (b) { b.onclick = function () { cp({ action: 'household_remove', id: b.getAttribute('data-hr') }).then(function (r) { if (r.ok) drawPhones(r.j.phones || [], null); }); }; });
+      var send = document.getElementById('hhsend');
+      if (send) send.onclick = function () {
+        var ph = document.getElementById('hhphone').value.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+        if (!/^[2-9]\d{9}$/.test(ph)) { n.textContent = 'Please type a 10-digit US phone number.'; return; }
+        cp({ action: 'household_add', phone: ph, name: document.getElementById('hhname').value }).then(function (r) {
+          if (!r.ok) { n.textContent = ({ limit: 'You already have 2 household phones.', own_phone: 'That is the main phone on the account.' })[r.j && r.j.error] || 'Something went wrong. Please try again.'; return; }
+          drawPhones(r.j.phones || [], ph); document.getElementById('hhnote').textContent = 'We texted a 6-digit code to that phone. Type it here within 10 minutes.';
+        });
+      };
+      var ok = document.getElementById('hhok');
+      if (ok) ok.onclick = function () {
+        cp({ action: 'household_verify', phone: pending, code: document.getElementById('hhcode').value }).then(function (r) {
+          if (r.ok) drawPhones(r.j.phones || [], null); else document.getElementById('hhnote').textContent = 'That code did not work. Check it, or ask for a new one.';
+        });
+      };
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-fs],[data-wd]'); if (!b) return;
+      b.disabled = true;
+      var act = b.hasAttribute('data-fs') ? cp({ action: 'plan_change', series_id: b.getAttribute('data-fs'), frequency: b.getAttribute('data-ff') }) : cp({ action: 'plan_change_withdraw', series_id: b.getAttribute('data-wd') });
+      act.then(drawFreq);
+    });
+    window.loadPlanBits = function (plans) {
+      PLANS = (plans || []).filter(function (p) { return p.status === 'active' || p.status === 'paused'; });
+      drawFreq();
+      loadExtras('');
+      cp({ action: 'household_list' }).then(function (r) { if (r.ok) drawPhones(r.j.phones || [], null); });
+    };
+  })();
+</script>
+</body>
+</html>

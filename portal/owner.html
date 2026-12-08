@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Owner portal · Two Hour Maids</title>
+<!-- One owner portal (Jack 2026-11-30: "one portal for everything ... my input and changes alter the downstream decisions"; migration 2610).
+     Everything waiting on the owner in one place: designs to rate, this-or-that, questions and session asks, the Mac's approval cards,
+     the FOS decision queue (1929), and "What changed": what his answers changed in the rules the builders read, each with Undo.
+     Reads/writes only through owner_portal_queue / owner_portal_answer / owner_portal_undo and owner_decision_queue / owner_decide.
+     The Mac (bridge-os team/bos_portal.py) pushes items and pulls answers through the portal-agent function. Owner only. ?demo=1 = sample data. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --ink: #10151E; --muted: #5E6776; --line: #d5dae2; --brand: #0A47A8; --bg: #f5f7fa; --love: #b4235a; --keep: #157347; --warn: #9a6700; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
+  main { max-width: 1180px; margin: 0 auto; padding: 16px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 2px; } .sub { color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+  nav { position: sticky; top: 0; z-index: 2; background: var(--bg); display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  nav button { flex: none; padding: 8px 12px; border: 1px solid var(--line); background: #fff; border-radius: 999px; font-size: 14px; cursor: pointer; color: var(--ink); }
+  nav button[aria-current="page"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  nav b { color: var(--love); margin-left: 4px; } nav button[aria-current="page"] b { color: #ffed00; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 1px 2px rgba(16,21,30,.06); display: grid; gap: 8px; align-content: start; }
+  .kind { font-size: 12px; font-weight: 600; color: var(--brand); } .title { font-size: 16px; font-weight: 600; } .body { color: var(--muted); font-size: 14px; white-space: pre-wrap; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; } button.v { flex: 1 1 auto; padding: 10px 12px; border: 1px solid var(--line); background: #fff; border-radius: 10px; cursor: pointer; font-size: 15px; color: var(--ink); }
+  button:disabled { opacity: .5; }
+  textarea, input[type=text] { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+  img.design { width: 100%; aspect-ratio: 5.5 / 4.25; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
+  .rate { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+  @media (max-width: 820px) { .rate { grid-template-columns: 1fr; } }
+  .done { color: var(--keep); font-weight: 600; font-size: 14px; } .held { color: var(--warn); font-weight: 600; font-size: 14px; } .note { color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; } .tile { cursor: pointer; } .tile .n { font-size: 30px; font-weight: 700; }
+  details pre { white-space: pre-wrap; font-size: 12px; background: var(--bg); padding: 8px; border-radius: 6px; max-height: 260px; overflow: auto; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Owner portal</h1>
+  <p class="sub" id="sub">Everything waiting on you, in one place. What you tap changes the rules the builders use the next night.</p>
+  <nav id="tabs" aria-label="Portal sections"></nav>
+  <section id="pane"><p class="note">Loading…</p></section>
+</main>
+<script>
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var TABS = [["today", "Today"], ["rate", "Rate designs"], ["duel", "This or that"], ["questions", "Questions"], ["approvals", "Approvals"], ["decisions", "Decisions"], ["changes", "What changed"]];
+  var VERDICTS = [["love", "Love", "1"], ["keep", "Keep", "2"], ["revise", "Revise", "3"], ["skip", "Skip", "4"]];
+  var q = new URLSearchParams(location.search), sb = null, tab = q.get("tab") || "today";
+  var S = { items: [], changes: [], decisions: [], urls: {} };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function open(kinds) { return S.items.filter(function (i) { return kinds.indexOf(i.kind) >= 0 && !i.answer; }); }
+  function counts() {
+    return { rate: open(["design"]).length, duel: open(["duel"]).length, questions: open(["question", "ask", "note"]).length,
+             approvals: open(["approval"]).length, decisions: S.decisions.filter(function (d) { return !d.result; }).length,
+             changes: S.changes.filter(function (c) { return c.held && !c.undone; }).length };
+  }
+  function nav() {
+    var c = counts();
+    $("tabs").innerHTML = TABS.map(function (t) {
+      return '<button type="button" data-tab="' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : "") + ">" + esc(t[1]) + (c[t[0]] ? "<b>" + c[t[0]] + "</b>" : "") + "</button>";
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (b) { b.onclick = function () { go(b.getAttribute("data-tab")); }; });
+  }
+  function go(t) { tab = t; history.replaceState(null, "", "?tab=" + t + (q.get("demo") === "1" ? "&demo=1" : "")); render(); }
+  function img(it) {
+    var u = it.image_path && S.urls[it.image_path];
+    return u ? '<img class="design" alt="' + esc(it.title) + '" src="' + esc(u) + '">' : "";
+  }
+  function answered(it) {
+    var a = it.answer; if (!a) return "";
+    return '<div class="done">You said ' + esc(a.verdict || "an answer") + (a.choice ? ": " + esc(a.choice) : "") + (a.note ? " · “" + esc(a.note) + "”" : "") +
+      (a.pulled ? " · applied by the Mac" : " · the Mac applies it tonight") + "</div>";
+  }
+  function save(id, verdict, choice, note, recs) {
+    var it = S.items.filter(function (i) { return i.id === id; })[0];
+    var done = function (msg) { it.answer = { verdict: verdict, choice: choice || "", note: note || "", recs: recs || [], pulled: false }; if (msg) it.msg = msg; render(); };
+    if (!sb) return done("Demo: nothing saved.");
+    return sb.rpc("owner_portal_answer", { p_item: id, p_verdict: verdict, p_choice: choice || "", p_note: note || "", p_recs: recs || [] }).then(function (r) {
+      if (r.error) { it.msg = "Could not save: " + r.error.message; render(); } else done();
+    });
+  }
+  // ---------------------------------------------------------------- tabs
+  function today() {
+    var c = counts(), names = { rate: "Designs to rate", duel: "This-or-that pairs", questions: "Questions and asks", approvals: "Approval cards", decisions: "Time off and timesheets", changes: "Changes held for your OK" };
+    return '<div class="tiles">' + Object.keys(names).map(function (k) {
+      return '<div class="card tile" data-go="' + k + '"><div class="n">' + c[k] + "</div><div>" + esc(names[k]) + "</div></div>";
+    }).join("") + "</div>" + '<p class="note">What your answers changed is under "What changed"; each change has Undo.</p>';
+  }
+  function rate() {
+    var list = open(["design"]);
+    if (!list.length) return '<p class="note">No designs waiting. New ones arrive after each design round.</p>';
+    var it = list[0];
+    return '<div class="rate"><div>' + img(it) + '</div><div class="card"><div class="kind">' + esc(it.source || "design") + " · " + list.length + " left</div>" +
+      '<div class="title">' + esc(it.title) + '</div><div class="body">' + esc(it.body) + "</div>" +
+      '<div class="row">' + VERDICTS.map(function (v) { return '<button type="button" class="v" data-v="' + v[0] + '"><kbd>' + v[2] + "</kbd> " + v[1] + "</button>"; }).join("") + "</div>" +
+      '<input type="text" id="note" placeholder="Note (what to change, what you like). It becomes a rule for the next designs.">' +
+      (it.msg ? '<div class="held">' + esc(it.msg) + "</div>" : "") + "</div></div>";
+  }
+  function duel() {
+    var list = open(["duel"]);
+    if (!list.length) return '<p class="note">No pairs waiting.</p>';
+    var it = list[0], d = it.detail || {};
+    var side = function (k, path, label) { return '<button type="button" class="card v" data-pick="' + k + '">' + (path && S.urls[path] ? '<img class="design" alt="" src="' + esc(S.urls[path]) + '">' : "") + "<div>" + esc(label || k.toUpperCase()) + "</div></button>"; };
+    return '<p class="sub">' + esc(it.title) + " · <kbd>←</kbd> <kbd>→</kbd>, <kbd>N</kbd> neither</p><div class=\"grid\">" + side("a", d.a_image, d.a_label) + side("b", d.b_image, d.b_label) +
+      '</div><div class="row"><button type="button" class="v" data-pick="neither">Neither</button></div>';
+  }
+  function cards(kinds, extra) {
+    var list = S.items.filter(function (i) { return kinds.indexOf(i.kind) >= 0; });
+    list.sort(function (a, b) { return (a.answer ? 1 : 0) - (b.answer ? 1 : 0); });
+    if (!list.length) return '<p class="note">Nothing here right now.</p>';
+    return '<div class="grid">' + list.map(function (it) {
+      var opts = (it.options || []).map(function (o) { return '<button type="button" class="v" data-item="' + esc(it.id) + '" data-choice="' + esc(o) + '">' + esc(o) + "</button>"; }).join("");
+      return '<div class="card"><div class="kind">' + esc(it.kind) + (it.source ? " · " + esc(it.source) : "") + '</div><div class="title">' + esc(it.title) + "</div>" +
+        (it.body ? '<div class="body">' + esc(it.body) + "</div>" : "") + img(it) +
+        (it.link ? '<a href="' + esc(it.link) + '" target="_blank" rel="noopener">Open</a>' : "") +
+        (it.answer ? answered(it) : (extra ? extra(it) : (opts ? '<div class="row">' + opts + "</div>" : "") +
+          '<textarea rows="2" data-note="' + esc(it.id) + '" placeholder="Your answer"></textarea><div class="row"><button type="button" class="v" data-item="' + esc(it.id) + '" data-choice="">Save</button>' +
+          '<button type="button" class="v" data-item="' + esc(it.id) + '" data-later="1">Later</button></div>')) +
+        (it.msg ? '<div class="held">' + esc(it.msg) + "</div>" : "") + "</div>";
+    }).join("") + "</div>";
+  }
+  function approvalButtons(it) {
+    return '<div class="row"><button type="button" class="v" data-item="' + esc(it.id) + '" data-ap="approve">Approve</button><button type="button" class="v" data-item="' + esc(it.id) +
+      '" data-ap="reject">Turn down</button><button type="button" class="v" data-item="' + esc(it.id) + '" data-ap="snooze">Later</button></div>' +
+      '<div class="note">' + (it.detail && it.detail.applies ? "The Mac carries this out on its next pull." : "Saved here; carried out on the Mac once portal approvals are switched on (until then use the Open link).") + "</div>";
+  }
+  function decisions() {
+    if (!S.decisions.length) return '<p class="note">No time off or timesheets waiting.</p>';
+    return '<div class="grid">' + S.decisions.map(function (d, n) {
+      return '<div class="card"><div class="kind">' + esc(d.kind === "time_off" ? "Time off" : "Timesheet") + '</div><div class="title">' + esc(d.label) + "</div>" +
+        (d.result ? '<div class="done">' + esc(d.result) + "</div>" : '<div class="row"><button type="button" class="v" data-dec="' + n + '" data-yes="1">Approve</button><button type="button" class="v" data-dec="' + n + '" data-yes="0">' +
+          (d.kind === "timesheet" ? "Leave for a look" : "Deny") + "</button></div>") + "</div>";
+    }).join("") + "</div>";
+  }
+  function changes() {
+    if (!S.changes.length) return '<p class="note">Nothing changed from your answers yet.</p>';
+    return '<div class="grid">' + S.changes.map(function (c) {
+      return '<div class="card"><div class="kind">' + esc(c.target) + " · " + esc(String(c.at || "").slice(0, 10)) + '</div><div class="title">' + esc(c.summary) + "</div>" +
+        (c.held ? '<div class="held">Held for your OK (money, prices or message wording). It is an Approval card.</div>' : "") +
+        "<details><summary>Before and after</summary><pre>" + esc(c.before) + "</pre><pre>" + esc(c.after) + "</pre></details>" +
+        (c.undone ? '<div class="done">Undone</div>' : c.undo_requested ? '<div class="note">Undo asked; the Mac puts it back on its next pull.</div>'
+          : c.held ? "" : '<div class="row"><button type="button" class="v" data-undo="' + esc(c.id) + '">Undo</button></div>') + "</div>";
+    }).join("") + "</div>";
+  }
+  function render() {
+    nav();
+    $("pane").innerHTML = tab === "rate" ? rate() : tab === "duel" ? duel() : tab === "questions" ? cards(["question", "ask", "note"]) :
+      tab === "approvals" ? cards(["approval"], approvalButtons) : tab === "decisions" ? decisions() : tab === "changes" ? changes() : today();
+    wire();
+  }
+  function wire() {
+    var all = function (sel, f) { Array.prototype.forEach.call(document.querySelectorAll(sel), f); };
+    all("[data-go]", function (b) { b.onclick = function () { go(b.getAttribute("data-go")); }; });
+    all("[data-v]", function (b) { b.onclick = function () { var it = open(["design"])[0]; disable(b); save(it.id, b.getAttribute("data-v"), "", ($("note") || {}).value || ""); }; });
+    all("[data-pick]", function (b) { b.onclick = function () { var it = open(["duel"])[0]; var k = b.getAttribute("data-pick"); disable(b); save(it.id, k, k, ""); }; });
+    all("[data-item]", function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute("data-item"), ta = document.querySelector('[data-note="' + CSS.escape(id) + '"]'), note = ta ? ta.value : "";
+        disable(b);
+        if (b.hasAttribute("data-ap")) return save(id, b.getAttribute("data-ap"), "", "");
+        if (b.hasAttribute("data-later")) return save(id, "later", "", note);
+        save(id, "answer", b.getAttribute("data-choice") || "", note);
+      };
+    });
+    all("[data-dec]", function (b) { b.onclick = function () { disable(b); decide(Number(b.getAttribute("data-dec")), b.getAttribute("data-yes") === "1"); }; });
+    all("[data-undo]", function (b) { b.onclick = function () { disable(b); undo(b.getAttribute("data-undo")); }; });
+  }
+  function disable(b) { var p = b.closest(".row") || b.parentNode; Array.prototype.forEach.call(p.querySelectorAll("button"), function (x) { x.disabled = true; }); }
+  function decide(n, yes) {
+    var d = S.decisions[n];
+    if (!sb) { d.result = "Demo: " + (yes ? "approved" : "not approved") + " (nothing saved)"; return render(); }
+    sb.rpc("owner_decide", { p_kind: d.kind, p_id: String(d.id), p_yes: yes }).then(function (r) { d.result = r.error ? "Could not save: " + r.error.message : r.data; render(); });
+  }
+  function undo(id) {
+    var c = S.changes.filter(function (x) { return x.id === id; })[0];
+    if (!sb) { c.undo_requested = "demo"; return render(); }
+    sb.rpc("owner_portal_undo", { p_change: id }).then(function (r) { if (!r.error) c.undo_requested = new Date().toISOString(); render(); });
+  }
+  document.addEventListener("keydown", function (e) {
+    if (/input|textarea/i.test((e.target || {}).tagName || "")) return;
+    if (tab === "rate") { var v = VERDICTS.filter(function (x) { return x[2] === e.key; })[0]; if (v) { var b = document.querySelector('[data-v="' + v[0] + '"]'); if (b) b.click(); } }
+    if (tab === "duel") { var k = { ArrowLeft: "a", ArrowRight: "b", n: "neither", N: "neither" }[e.key]; if (k) { var p = document.querySelector('[data-pick="' + k + '"]'); if (p) p.click(); } }
+  });
+  function fail(m) { $("pane").innerHTML = '<p class="note">' + m + "</p>"; }
+  function load() {
+    return Promise.all([sb.rpc("owner_portal_queue", { p_tab: "all" }), sb.rpc("owner_decision_queue")]).then(function (rs) {
+      if (rs[0].error) return fail(/owner only/.test(rs[0].error.message) ? "This page is for the owner." : "Could not load: " + esc(rs[0].error.message));
+      S.items = rs[0].data.items || []; S.changes = rs[0].data.changes || []; S.decisions = rs[1].error ? [] : (rs[1].data || []);
+      var paths = []; S.items.forEach(function (i) { if (i.image_path) paths.push(i.image_path); var d = i.detail || {}; if (d.a_image) paths.push(d.a_image); if (d.b_image) paths.push(d.b_image); });
+      if (!paths.length) return render();
+      return sb.storage.from("portal").createSignedUrls(paths, 3600).then(function (r) {
+        (r.data || []).forEach(function (x) { if (x.signedUrl) S.urls[x.path] = x.signedUrl; }); render();
+      });
+    });
+  }
+  if (q.get("demo") === "1") {
+    S.items = [
+      { id: "des-D300", kind: "design", source: "design round", title: "D300 Team at your building", body: "Full-color team in front of their building drawing." },
+      { id: "duel-D66-D73", kind: "duel", title: "Which would you mail?", detail: { a_label: "D66", b_label: "D73" } },
+      { id: "q-demo1", kind: "question", source: "specs/one-portal.md", title: "Should approvals be applied from the portal?", options: ["Yes", "Not yet"] },
+      { id: "as-demo2", kind: "ask", source: "website session", title: "Pick a logo lockup for the van", link: "https://twohourmaids.com" },
+      { id: "ap-demo3", kind: "approval", source: "build_sessions", title: "Deploy the portal page", body: "PR ready; nothing sent." }];
+    S.changes = [{ id: "ch-demo", target: "specs/postcard-taste-rules.md", summary: "Auto: rules for the next designs (3 lines changed)", before: "- old rule", after: "- new rule", at: "2026-11-30" }];
+    S.decisions = [{ kind: "time_off", id: "demo-1", label: "Maria off Dec 24-Dec 26 (family)" }];
+    render();
+  } else if (!window.supabase) { fail("Could not load. Check your connection and reload."); }
+  else {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (s) {
+      if (!s.data || !s.data.session) return fail('Sign in on the <a href="manager.html">manager page</a> first, then come back.');
+      return load();
+    });
+  }
+</script>
+</body>
+</html>

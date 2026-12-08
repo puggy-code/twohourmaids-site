@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Postcard Studio · Two Hour Maids</title>
+<meta name="robots" content="noindex, nofollow">
+<!--
+  POSTCARD STUDIO v2 (2026-12-01, migration 2770): the facilities postcard editor, ported from the bridge-os Postcard Picker artifact
+  (bridge-os branch postcard-round2 commit 0c9863ae6, tools/postcard-picker/studio.html). Multi-select, snapping guides, align/distribute,
+  exact X/Y/W/H/rotation, rotate handle, nudge, duplicate, copy/paste, copy/paste style, layers (hide, lock, rename), text and photo controls,
+  12 shapes, merge fields with "Preview as", a live print check, 5 templates, 14 curated looks, Open saved, zoom, grid, undo/redo (120 steps),
+  "Circle something" for high-variation edits, front + back (the back's mailing area locked, USPS barcode zone shown), save both sides as
+  layout JSON. Uploaded photos are stored in the layout as JPEG data URLs (shrunk to 1400 px). Owner and managers only (RLS on
+  postcard_designs / postcard_variation_requests).
+  Card geometry is load-bearing for the Mac's print pipeline: 5.5 x 4.25 in at 100 px per inch, 0.32 in safe edge, the back's USPS zones.
+  Storage is the one `store` object (web/postcard-studio-store.js). The publishable anon key + the person's sign-in; no service_role key.
+  ?demo=1 runs with nothing saved (in this browser only). Nothing here prints, mails or sends.
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap">
+<style>
+/* Layout: tool rail + layers (left) · the 5.5 x 4.25 in card on a cutting-mat stage (center) · inspector + print check (right). */
+:root{
+  --bg:#eef1f7; --panel:#ffffff; --fg:#14213d; --muted:#5b6476; --line:#d9dfea; --chip:#eef2fa; --chip2:#f6f8fc;
+  --blue:#004AAD; --yellow:#FFED00; --navy:#0a2350; --ok:#1a8a4a; --warn:#b26a00; --bad:#b3261e; --mark:#e0245e; --sel:#2f7bff;
+  --display:"Poppins",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151f;--panel:#171e2e;--fg:#e8ecf5;--muted:#9aa4b8;--line:#2a3348;--chip:#1f2940;--chip2:#1a2234;--blue:#7fb0ff;--warn:#f0b44a;--bad:#ff8a80;--ok:#5fd08a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151f;--panel:#171e2e;--fg:#e8ecf5;--muted:#9aa4b8;--line:#2a3348;--chip:#1f2940;--chip2:#1a2234;--blue:#7fb0ff;--warn:#f0b44a;--bad:#ff8a80;--ok:#5fd08a;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 var(--body)}
+[hidden]{display:none!important}
+.app{height:100%;display:grid;grid-template-columns:232px minmax(0,1fr) 300px;gap:10px;padding-block:10px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;overflow-x:hidden;min-width:0}
+input[type=file]{max-width:100%;font-size:11px}
+h1{font:700 16px/1.2 var(--display);margin:0}
+h2{font:700 11px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 0 2px}
+.row{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+button,select,input[type=number],input[type=text]{font:600 12px var(--body);border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:7px;padding:6px 8px;cursor:pointer;min-width:0}
+input[type=number],input[type=text]{cursor:text;background:var(--panel);font-weight:500;width:100%}
+input[type=range]{width:100%;accent-color:var(--blue)}
+input[type=color]{width:30px;height:26px;border:1px solid var(--line);border-radius:6px;padding:0;background:none;cursor:pointer}
+label.f{display:grid;gap:2px;font-size:11px;color:var(--muted)}
+button:hover,select:hover{border-color:var(--blue)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+:root[data-theme="dark"] button.primary,:root[data-theme="dark"] button[aria-pressed="true"]{color:#0f1420}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.primary,:root:not([data-theme="light"]) button[aria-pressed="true"]{color:#0f1420}}
+button.try{background:var(--yellow);border-color:#d8c800;color:#0a2350;font-size:14px;padding:10px}
+.sw{width:22px;height:22px;border-radius:50%;padding:0;border:2px solid var(--line)}
+.hint{font-size:11.5px;color:var(--muted)}
+.stagewrap{display:grid;grid-template-rows:auto 1fr auto;gap:8px;min-width:0;min-height:0}
+.topbar,.bottombar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.status{font-size:12px;color:var(--muted);margin-left:auto}
+.stage{position:relative;overflow:auto;border-radius:12px;background:var(--chip2);border:1px solid var(--line);min-height:0;display:grid}
+.stage .pad{padding:60px;display:grid;place-items:center;min-width:min-content}
+.cardwrap{position:relative}
+/* the card is print: always white-based, never themed */
+.card{position:relative;width:550px;height:425px;background:#fff;box-shadow:0 6px 24px rgba(10,35,80,.18);overflow:hidden;user-select:none;transform-origin:0 0}
+.el{position:absolute;touch-action:none;transform-origin:center center}
+.el.text{white-space:pre-wrap;overflow-wrap:break-word;cursor:move}
+.el.text[contenteditable="true"]{cursor:text;outline:2px dashed var(--sel);background:rgba(255,255,255,.9);white-space:pre-wrap}
+.el img.ph{width:100%;height:100%;display:block;pointer-events:none}
+.el.locked,.el.locked *{cursor:default}
+.el.ghost{opacity:.25!important}
+.selbox{position:absolute;pointer-events:none;border:1.5px solid var(--sel);z-index:2000;transform-origin:center center}
+.selbox.multi{border-style:dashed}
+.hd{position:absolute;width:12px;height:12px;background:#fff;border:2px solid var(--sel);border-radius:3px;pointer-events:all}
+.hd.nw{left:-7px;top:-7px;cursor:nwse-resize}.hd.ne{right:-7px;top:-7px;cursor:nesw-resize}.hd.sw2{left:-7px;bottom:-7px;cursor:nesw-resize}.hd.se{right:-7px;bottom:-7px;cursor:nwse-resize}
+.hd.e{right:-7px;top:calc(50% - 6px);cursor:ew-resize}.hd.w{left:-7px;top:calc(50% - 6px);cursor:ew-resize}
+.hd.rot{left:calc(50% - 7px);top:-30px;border-radius:50%;cursor:grab;width:14px;height:14px}
+.rotline{position:absolute;left:50%;top:-18px;width:0;height:16px;border-left:1.5px solid var(--sel)}
+.guide{position:absolute;background:var(--mark);z-index:2100;pointer-events:none}
+.guide.v{width:1px;top:0;bottom:0}.guide.h{height:1px;left:0;right:0}
+.marquee{position:absolute;border:1px dashed var(--sel);background:rgba(47,123,255,.08);z-index:2200;pointer-events:none}
+.zone{position:absolute;pointer-events:none;background:repeating-linear-gradient(45deg,rgba(224,36,94,.13) 0 6px,transparent 6px 12px);border-top:1px dashed rgba(224,36,94,.7);z-index:1900}
+.safe{position:absolute;inset:32px;border:1px dashed rgba(47,123,255,.5);pointer-events:none;z-index:1900}
+.gridov{position:absolute;inset:0;pointer-events:none;z-index:1890;background-image:linear-gradient(rgba(47,123,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(47,123,255,.12) 1px,transparent 1px);background-size:25px 25px}
+svg.overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2300}
+svg.overlay.drawing{pointer-events:all;cursor:crosshair}
+.pop{position:absolute;z-index:3000;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;width:270px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:8px;padding:8px;font:inherit}
+.layers{display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto}
+.layer{display:grid;grid-template-columns:1fr auto auto;gap:4px;align-items:center;padding:4px 6px;border-radius:6px;cursor:pointer;border:1px solid transparent}
+.layer:hover{background:var(--chip)}
+.layer.on{border-color:var(--sel);background:var(--chip)}
+.layer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layer button{padding:2px 6px;font-size:11px}
+.check{display:grid;grid-template-columns:10px 1fr;gap:6px;align-items:start;font-size:12px;cursor:pointer;padding:3px 2px;border-radius:5px}
+.check:hover{background:var(--chip)}
+.dot{width:9px;height:9px;border-radius:50%;margin-top:4px}
+.dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}.dot.ok{background:var(--ok)}
+.req{border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:grid;gap:3px;font-size:12px}
+.req b{color:var(--mark)}
+.kbd{font:600 10.5px var(--body);border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--chip)}
+.sect{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:6px}
+@media (max-width:1080px){.app{grid-template-columns:1fr;height:auto}.stage{min-height:420px}.col{max-height:none}}
+.gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);padding:16px}
+.gate form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:10px;width:min(360px,100%)}
+.gate input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--panel);color:var(--fg)}
+.gate .err{color:var(--bad);font-size:13px;min-height:1em}
+@media (prefers-reduced-motion:no-preference){button{transition:border-color .12s,background .12s}}
+</style>
+</head><body>
+<div class="gate" id="gate" hidden>
+  <form id="signin" autocomplete="on">
+    <h1>Postcard Studio</h1>
+    <p class="hint">For the owner and managers. Sign in with your phone number and PIN.</p>
+    <input id="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="Phone number" aria-label="Phone number" required>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" aria-label="PIN" required>
+    <button class="primary" type="submit" id="signinBtn">Sign in</button>
+    <span class="err" id="gateErr" role="alert"></span>
+  </form>
+</div>
+<div class="app">
+  <aside class="col" aria-label="Tools and layers">
+    <h1>Postcard Studio</h1>
+    <button class="try" id="tryBtn" type="button">Try a design</button>
+    <span class="hint" id="tryName">Each click applies the next curated look. Undo goes back.</span>
+    <h2>Start from</h2>
+    <select id="tplSel" aria-label="Start from a template"></select>
+    <h2>Add</h2>
+    <div class="grid3">
+      <button type="button" id="addText">Text</button>
+      <button type="button" data-shape="box">Box</button>
+      <button type="button" data-shape="circle">Circle</button>
+      <button type="button" data-shape="pill">Pill</button>
+      <button type="button" data-shape="sparkle">Sparkle</button>
+      <button type="button" data-shape="wave">Wave</button>
+      <button type="button" data-shape="burst">Burst</button>
+      <button type="button" data-shape="line">Line</button>
+      <button type="button" data-shape="dots">Dots</button>
+      <button type="button" data-shape="stripe">Stripe</button>
+      <button type="button" data-shape="arrow">Arrow</button>
+      <button type="button" data-shape="heart">Heart</button>
+    </div>
+    <h2>Photos</h2>
+    <div class="row" id="photoRow"></div>
+    <label class="hint">Your own photo <input type="file" id="upload" accept="image/*"></label>
+    <h2>Mark for variations</h2>
+    <button id="circleBtn" type="button" aria-pressed="false">Circle something</button>
+    <span class="hint">Drag a circle around any part and say what to try. Claude runs high-variation edits on it.</span>
+    <h2>Layers</h2>
+    <div class="layers" id="layers"></div>
+  </aside>
+
+  <section class="stagewrap">
+    <div class="topbar">
+      <div class="row" role="group" aria-label="Side">
+        <button type="button" id="sideFront" aria-pressed="true">Front</button>
+        <button type="button" id="sideBack" aria-pressed="false">Back</button>
+      </div>
+      <button type="button" id="undoBtn" title="Undo (Cmd+Z)">Undo</button>
+      <button type="button" id="redoBtn" title="Redo (Shift+Cmd+Z)">Redo</button>
+      <select id="zoomSel" aria-label="Zoom"><option value="fit">Fit</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select>
+      <label class="hint"><input type="checkbox" id="guides" checked> Safe edges + mail zones</label>
+      <label class="hint"><input type="checkbox" id="gridOn"> Grid</label>
+      <label class="hint"><input type="checkbox" id="snapOn" checked> Snap</label>
+      <select id="mergeSel" aria-label="Preview as"></select>
+      <span class="status" id="status">Loading…</span>
+    </div>
+    <div class="stage" id="stage"><div class="pad"><div class="cardwrap" id="cardwrap"><div class="card" id="card"></div></div></div></div>
+    <div class="bottombar">
+      <button class="primary" id="saveBtn" type="button">Save design</button>
+      <input type="text" id="designName" placeholder="Name it (optional)" style="flex:1;min-width:140px">
+      <select id="savedSel" aria-label="Open a saved design"><option value="">Open saved…</option></select>
+      <span class="hint"><span class="kbd">Shift</span> click: add to selection · <span class="kbd">Alt</span> drag: no snap · <span class="kbd">Cmd D</span> duplicate · arrows nudge</span>
+      <a href="postcard-workflow.html" class="hint">All postcard steps</a>
+      <a href="channels.html" class="hint">Back to Channel Control</a>
+    </div>
+  </section>
+
+  <aside class="col" aria-label="Selected item and print check">
+    <h2>Selected</h2>
+    <p class="hint" id="selHint">Click something on the card. Shift-click or drag a box to pick several.</p>
+    <div id="insp" class="sect" hidden>
+      <div class="grid4">
+        <label class="f">X<input type="number" step="0.01" id="iX"></label>
+        <label class="f">Y<input type="number" step="0.01" id="iY"></label>
+        <label class="f">W<input type="number" step="0.01" id="iW"></label>
+        <label class="f">H<input type="number" step="0.01" id="iH"></label>
+      </div>
+      <div class="grid2">
+        <label class="f">Rotate°<input type="number" step="1" id="iRot"></label>
+        <label class="f">Opacity<input type="range" min="0.1" max="1" step="0.05" id="iOp"></label>
+      </div>
+      <div id="textSect" class="sect">
+        <div class="grid2">
+          <select id="fontSel" aria-label="Font"><option value="display">Poppins</option><option value="body">Inter</option><option value="hand">Caveat (hand)</option></select>
+          <select id="weightSel" aria-label="Weight"><option>400</option><option>500</option><option>600</option><option>700</option></select>
+        </div>
+        <div class="grid4">
+          <label class="f">Size pt<input type="number" step="0.5" min="4" id="iSize"></label>
+          <label class="f">Line<input type="number" step="0.05" min="0.8" id="iLh"></label>
+          <label class="f">Spacing<input type="number" step="0.5" id="iLs"></label>
+          <label class="f">Color<input type="color" id="iColor"></label>
+        </div>
+        <div class="row">
+          <button type="button" data-align="left" aria-pressed="false">Left</button>
+          <button type="button" data-align="center" aria-pressed="false">Center</button>
+          <button type="button" data-align="right" aria-pressed="false">Right</button>
+          <button type="button" id="upperBtn" aria-pressed="false">ABC</button>
+        </div>
+        <div class="row"><span class="hint">Box behind</span><span id="bgRow" class="row"></span></div>
+        <div class="row"><span class="hint">Insert field</span>
+          <button type="button" data-field="{company}">company</button><button type="button" data-field="{address}">address</button>
+          <button type="button" data-field="{city}">city</button><button type="button" data-field="{price}">price</button><button type="button" data-field="{date}">date</button></div>
+      </div>
+      <div id="imgSect" class="sect">
+        <select id="frameSel" aria-label="Frame"><option value="plain">Plain</option><option value="rounded">Rounded, yellow border</option><option value="polaroid">Snapshot</option><option value="circle">Circle, yellow ring</option><option value="arch">Arch + blue block</option><option value="offset">Yellow block offset</option></select>
+        <div class="grid2">
+          <label class="f">Pan left–right<input type="range" min="0" max="100" id="iFx"></label>
+          <label class="f">Pan up–down<input type="range" min="0" max="100" id="iFy"></label>
+          <label class="f">Zoom<input type="range" min="1" max="3" step="0.05" id="iZoom"></label>
+          <label class="f">Corners<input type="range" min="0" max="120" id="iRad"></label>
+          <label class="f">Border<input type="range" min="0" max="16" id="iBw"></label>
+          <label class="f">Border color<input type="color" id="iBc"></label>
+        </div>
+        <div class="row"><button type="button" id="shadowBtn" aria-pressed="false">Shadow</button><button type="button" id="flipBtn" aria-pressed="false">Flip</button>
+          <select id="swapSel" aria-label="Swap photo"><option value="">Swap photo…</option></select></div>
+      </div>
+      <div id="shapeSect" class="sect">
+        <div class="grid2"><label class="f">Fill<input type="color" id="iFill"></label><select id="kindSel" aria-label="Shape"></select></div>
+        <div class="row" id="fillRow"></div>
+      </div>
+      <div class="sect">
+        <div class="grid4">
+          <button type="button" data-al="l" title="Align left">Left</button><button type="button" data-al="c" title="Align centers">Center</button>
+          <button type="button" data-al="r" title="Align right">Right</button><button type="button" data-dist="h" title="Even spacing across">Space across</button>
+          <button type="button" data-al="t" title="Align top">Top</button><button type="button" data-al="m" title="Align middles">Middle</button>
+          <button type="button" data-al="b" title="Align bottom">Bottom</button><button type="button" data-dist="v" title="Even spacing down">Space down</button>
+        </div>
+        <div class="row">
+          <button type="button" id="fwd">Forward</button><button type="button" id="bwd">Backward</button>
+          <button type="button" id="front2">To front</button><button type="button" id="back2">To back</button>
+          <button type="button" id="dupBtn">Duplicate</button><button type="button" id="copyStyle">Copy style</button><button type="button" id="pasteStyle">Paste style</button>
+          <button type="button" id="lockBtn">Lock</button><button type="button" id="delBtn">Delete</button>
+        </div>
+      </div>
+    </div>
+    <h2>Print check</h2>
+    <div id="checks"></div>
+    <h2>Variation requests</h2>
+    <div id="reqList" style="display:grid;gap:5px"></div>
+  </aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="postcard-studio-store.js"></script>
+<script>
+(function(){
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+// Pictures are static files next to this page (web/postcard-studio-<file>, plain names so the web-pages publish copies them). Layouts keep the prototype's "studio/<file>" names so the
+// bridge-os print renderer reads saved designs unchanged; only the URL the browser loads is mapped here.
+const ASSET_BASE = "postcard-studio-";
+const assetUrl = src => /^studio\//.test(src) ? ASSET_BASE + src.slice(7) : src;
+const IN = 100, PT = IN / 72, SAFE = 0.32, W = 5.5, H = 4.25, ZONE = 0.625;
+const C = { blue:"#004AAD", yellow:"#FFED00", navy:"#0a2350", text:"#1e201e", muted:"#5f645f", white:"#ffffff",
+            paleY:"#fffad6", paleB:"#e8f0fc", mint:"#e3f5ec", coral:"#ff8a65", sky:"#9cc8ff", sun:"#fff59d" };
+const SWATCHES = [C.blue, C.navy, C.yellow, C.white, C.text, C.paleY, C.paleB, C.mint, C.sun, C.sky, C.coral];
+const PHOTOS = [["Emily","studio/emily.jpg"],["Emily 2","studio/emily2.jpg"],["Emily square","studio/emily-square.jpg"],["Emily 2 square","studio/emily2-square.jpg"],["Duo","studio/duo.jpg"],["Building","studio/building.png"],["Logo","studio/logo.png"],["QR code","studio/qr.png"]];
+const SAMPLES = [
+  {label:"Fields as {tags}", raw:true},
+  {label:"Preview: 3200 Minnehaha Ave", company:"Kiran Kavati", address:"3200 Minnehaha Ave", city:"Minneapolis", price:"$213.54", date:"December 31"},
+  {label:"Preview: 3030 Nicollet Ave", company:"Opportunity Crossing", address:"3030 Nicollet Ave", city:"Minneapolis", price:"$254", date:"December 31"},
+  {label:"Preview: 2929 N Emerson Ave", company:"FreedomWorks Reentry & Recovery", address:"2929 North Emerson Avenue", city:"Minneapolis", price:"$213.54", date:"December 31"},
+];
+let merge = SAMPLES[1];
+const fill = s => merge.raw ? s : s.replace(/\{(company|address|city|price|date)\}/g, (_, k) => merge[k]);
+
+// ----------------------------------------------------------------------------------------------- templates (inches, points)
+let NID = 1; const nid = () => "e" + (NID++).toString(36) + Math.random().toString(36).slice(2, 5);
+const T = (x,y,w,h,text,o) => Object.assign({id:nid(),type:"text",name:text.split("\n")[0].slice(0,26),x,y,w,h,rot:0,opacity:1,text,font:"body",size:8,weight:600,color:C.navy,bg:"",align:"left",lh:1.16,ls:0,upper:false}, o||{});
+const I = (x,y,w,h,src,o) => Object.assign({id:nid(),type:"img",name:"Photo",x,y,w,h,rot:0,opacity:1,src,frame:"plain",fx:50,fy:45,zoom:1,radius:0,bw:0,bc:C.yellow,shadow:false,flip:false}, o||{});
+const S = (kind,x,y,w,h,color,o) => Object.assign({id:nid(),type:"shape",name:kind[0].toUpperCase()+kind.slice(1),kind,x,y,w,h,rot:0,opacity:1,color}, o||{});
+const FINE = "*Free deep clean: in your first 90 days on a cleaning plan we deep clean every item on your Property Elevation Plan at no charge; you pay only your regular per-visit price, then your 12-month plan begins as agreed when you sign. Coffee: a $5 gift card after your walk-through is completed. Drawing: no purchase necessary; rules at twohourmaids.com/facilities/drawing. *Rewards: on a 12-month plan, earn 1.5% of each paid monthly bill in year 1, 2% in year 2 and 3% after, as a credit or a gift card.";
+function mailSide(){ return [
+  T(2.95,0.3,1.4,0.42,"Two Hour Maids\n2320 Brookridge Ave N\nGolden Valley, MN 55422",{name:"Return address",size:6.4,weight:500,color:C.text,locked:true,mail:true}),
+  S("stampbox",4.38,0.3,0.8,0.65,"#c8c8c3",{name:"Stamp box",locked:true,mail:true}),
+  T(3.1,2.0,2.05,0.6,"{company}\n{address}\n{city}, MN",{name:"Their address",size:8.4,weight:500,color:C.text,locked:true,mail:true})]; }
+const TEMPLATES = {
+  "front-hi": {label:"Front: Hi! + photo (your pick)", side:"front", make:() => ({bg:"#ffffff", els:[
+    I(2.83,0.32,2.35,3.61,"studio/emily.jpg",{name:"Emily photo"}),
+    I(0.32,0.32,0.5,0.5,"studio/logo.png",{name:"Logo"}),
+    T(0.9,0.33,1.6,0.14,"{city}",{name:"City",size:6,weight:700,color:C.blue,upper:true}),
+    T(0.9,0.46,1.75,0.16,"For {address}",{name:"Their building",size:6.4}),
+    T(0.32,0.92,2.3,1.3,"Hi! We are Two Hour Maids. Our own trained, insured crew would like to clean your property for",{name:"Hello",font:"display",size:12.5,weight:700}),
+    T(0.32,2.22,2.2,0.4,"{price} /visit",{name:"Price",font:"display",size:20,weight:700,color:C.blue}),
+    I(0.32,3.15,0.78,0.78,"studio/qr.png",{name:"QR code"}),
+    T(1.2,3.13,1.45,0.8,"Scan this QR code before {date} and your deep clean is free.*\n(763) 230-6795",{name:"Scan line",size:7.2,weight:700})]})},
+  "front-arch": {label:"Front: Hi! + arch photo", side:"front", make:() => { const d = TEMPLATES["front-hi"].make(); d.els[0].frame = "arch"; return d; }},
+  "front-blank": {label:"Front: blank with logo + QR", side:"front", make:() => ({bg:"#ffffff", els:[I(0.32,0.32,0.55,0.55,"studio/logo.png",{name:"Logo"}), I(0.32,3.13,0.8,0.8,"studio/qr.png",{name:"QR code"})]})},
+  "back-great": {label:"Back: Why Two Hour Maids is great", side:"back", make:() => ({bg:"#ffffff", els:[
+    I(0.32,0.32,0.46,0.46,"studio/logo.png",{name:"Logo"}),
+    T(0.84,0.32,1.9,0.14,"The short version",{name:"Kicker",size:6,weight:700,color:C.blue,upper:true,ls:1}),
+    T(0.84,0.43,1.95,0.4,"Why Two Hour Maids is great",{name:"Title",font:"display",size:11,weight:700}),
+    T(0.32,0.95,2.45,1.5,"1   Trained, insured, W-2 employees.\n2   We will deep clean your property for free.*\n3   We send a photo report after every visit.\n4   Loyalty program so you can earn rewards when we clean.*",{name:"Your 4 points",size:7.8,lh:1.55}),
+    T(0.32,2.62,2.45,0.16,"Scan the code on the front or call (763) 230-6795",{name:"Call line",size:6.6,weight:700,color:C.blue}),
+    T(0.32,2.8,2.45,0.7,FINE,{name:"Fine print",size:4.3,weight:400,color:C.muted,fine:true}), ...mailSide()]})},
+  "back-blank": {label:"Back: mail side only", side:"back", make:() => ({bg:"#ffffff", els:[...mailSide(), T(0.32,2.8,2.45,0.7,FINE,{name:"Fine print",size:4.3,weight:400,color:C.muted,fine:true})]})},
+};
+
+// ----------------------------------------------------------------------------------------------- state + storage (one place to swap for Franchise OS)
+let side = "front", selIds = [], cards = {}, hist = {front:[],back:[]}, fut = {front:[],back:[]}, db = null, reqs = [], drawMode = false, saved = [], clip = null, styleClip = null, zoom = "fit";
+const LS = "pos-studio-v2";
+// Franchise OS: the store is the signed-in Supabase client (web/postcard-studio-store.js), set once the person is signed in.
+const store = {
+  async put(col, id, data){ if (!db) throw {code:"offline"}; return db.put(col, id, data); },
+  watch(col, fn){ if (db) db.watch(col, fn); }
+};
+function loadLocal(){ try { const j = JSON.parse(localStorage.getItem(LS) || "null"); if (j && j.front && j.back) return j; } catch(e){} return null; }
+function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify(cards)); } catch(e){} }
+function setStatus(s){ $("#status").textContent = s; }
+cards = loadLocal() || {front: TEMPLATES["front-hi"].make(), back: TEMPLATES["back-great"].make()};
+const cur = () => cards[side];
+const byId = id => cur().els.find(e => e.id === id);
+const sels = () => selIds.map(byId).filter(Boolean);
+function snap(){ hist[side].push(JSON.stringify(cur())); if (hist[side].length > 120) hist[side].shift(); fut[side] = []; }
+function commit(){ saveLocal(); render(); }
+
+// ----------------------------------------------------------------------------------------------- drawing pieces
+function shapeSVG(e){
+  const w = e.w*IN, h = e.h*IN, c = e.color || C.yellow;
+  const s = {
+    circle:`<ellipse cx="${w/2}" cy="${h/2}" rx="${w/2}" ry="${h/2}" fill="${c}"/>`,
+    box:`<rect width="${w}" height="${h}" rx="${e.radius ?? 10}" fill="${c}"/>`,
+    pill:`<rect width="${w}" height="${h}" rx="${Math.min(w,h)/2}" fill="${c}"/>`,
+    sparkle:`<path d="M${w/2} 0 L${w*.6} ${h*.4} L${w} ${h/2} L${w*.6} ${h*.6} L${w/2} ${h} L${w*.4} ${h*.6} L0 ${h/2} L${w*.4} ${h*.4}Z" fill="${c}"/>`,
+    wave:`<path d="M0 ${h*.45} C ${w*.17} ${h*.05}, ${w*.33} ${h*.85}, ${w/2} ${h*.45} S ${w*.83} ${h*.05}, ${w} ${h*.45} L${w} ${h} L0 ${h}Z" fill="${c}"/>`,
+    burst:(()=>{let p="";for(let i=0;i<24;i++){const a=i*Math.PI/12,r=i%2?.38:.5;p+=(i?"L":"M")+(w/2+Math.cos(a)*w*r)+" "+(h/2+Math.sin(a)*h*r);}return `<path d="${p}Z" fill="${c}"/>`;})(),
+    line:`<rect y="${h/2-2}" width="${w}" height="4" rx="2" fill="${c}"/>`,
+    dots:(()=>{let p="";for(let y=6;y<h;y+=14)for(let x=6;x<w;x+=14)p+=`<circle cx="${x}" cy="${y}" r="2.2" fill="${c}"/>`;return p;})(),
+    stripe:`<path d="M0 ${h} L${w} 0 L${w} ${h*.35} L${w*.35} ${h}Z" fill="${c}"/>`,
+    arrow:`<path d="M0 ${h*.38} H${w*.68} V${h*.12} L${w} ${h/2} L${w*.68} ${h*.88} V${h*.62} H0Z" fill="${c}"/>`,
+    heart:`<path d="M${w/2} ${h*.95} C ${-w*.15} ${h*.45}, ${w*.18} ${-h*.1}, ${w/2} ${h*.28} C ${w*.82} ${-h*.1}, ${w*1.15} ${h*.45}, ${w/2} ${h*.95}Z" fill="${c}"/>`,
+    check:(()=>{let p="";const k=18;for(let y=0;y<h;y+=k)for(let x=0;x<w;x+=k)if(((x+y)/k)%2===0)p+=`<rect x="${x}" y="${y}" width="${k}" height="${k}" fill="${c}"/>`;return p;})(),
+    stampbox:`<rect x="1.5" y="1.5" width="${w-3}" height="${h-3}" fill="none" stroke="${c}" stroke-width="3"/><text x="${w/2}" y="${h/2+4}" text-anchor="middle" font-family="Inter" font-weight="700" font-size="9" fill="#aaa">STAMP</text>`
+  }[e.kind] || "";
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">${s}</svg>`;
+}
+const SHAPES = ["box","circle","pill","sparkle","wave","burst","line","dots","stripe","arrow","heart","check"];
+function frameStyle(e){
+  const w = e.w*IN, r = e.radius, bw = e.bw, bc = e.bc || C.yellow;
+  let s = "overflow:hidden;";
+  switch(e.frame){
+    case "rounded": s += `border:${bw||7}px solid ${bc};border-radius:${r||22}px;`; break;
+    case "polaroid": s = `background:#fff;padding:7px 7px 30px;box-shadow:0 4px 14px rgba(0,0,0,.25);`; break;
+    case "circle": s += `border-radius:50%;border:${bw||8}px solid ${bc};`; break;
+    case "arch": s += `border-radius:${w/2}px ${w/2}px ${r}px ${r}px;box-shadow:12px 12px 0 ${C.blue};`; break;
+    case "offset": s += `border-radius:${r}px;box-shadow:14px 14px 0 ${bc};${bw?`border:${bw}px solid ${bc};`:""}`; break;
+    default: s += `border-radius:${r}px;${bw?`border:${bw}px solid ${bc};`:""}`;
+  }
+  if (e.shadow && e.frame !== "polaroid") s += "filter:drop-shadow(0 6px 10px rgba(0,0,0,.28));";
+  return s;
+}
+const FONTS = {display:"Poppins,system-ui,sans-serif", body:"Inter,system-ui,sans-serif", hand:"Caveat,'Bradley Hand',cursive"};
+
+// ----------------------------------------------------------------------------------------------- render
+function render(){
+  const card = $("#card"), d = cur();
+  card.innerHTML = ""; card.style.background = d.bg || "#fff";
+  d.els.forEach((e, i) => {
+    const el = document.createElement("div");
+    el.className = "el " + e.type + (e.locked ? " locked" : "") + (e.hidden ? " ghost" : "");
+    el.dataset.id = e.id;
+    Object.assign(el.style, {left:e.x*IN+"px", top:e.y*IN+"px", width:e.w*IN+"px", height:(e.type==="text"?"auto":e.h*IN+"px"),
+      zIndex:i+1, opacity:e.hidden ? .25 : e.opacity, transform:`rotate(${e.rot||0}deg)`});
+    if (e.type === "text"){
+      el.textContent = fill(e.text);
+      Object.assign(el.style, {fontFamily:FONTS[e.font]||FONTS.body, fontSize:(e.font==="hand"?e.size*1.25:e.size)*PT+"px", fontWeight:e.weight, color:e.color,
+        background:e.bg||"transparent", minHeight:e.h*IN+"px", padding:e.bg?"3px 6px":"0", borderRadius:e.bg?"6px":"0",
+        textAlign:e.align, lineHeight:e.lh, letterSpacing:(e.ls||0)/100+"em", textTransform:e.upper?"uppercase":"none"});
+      el.addEventListener("dblclick", ev => { if (e.locked) return; el.textContent = e.text; el.contentEditable = "true"; el.focus(); document.getSelection().selectAllChildren(el); ev.stopPropagation(); });
+      el.addEventListener("blur", () => { if (el.contentEditable === "true"){ el.contentEditable = "false"; const v = el.innerText.replace(/\n$/, ""); if (v !== e.text){ snap(); e.text = v; } commit(); } });
+      el.addEventListener("keydown", ev => { if (ev.key === "Escape") el.blur(); ev.stopPropagation(); });
+    } else if (e.type === "img"){
+      el.style.cssText += ";" + frameStyle(e);
+      const ph = document.createElement("img"); ph.className = "ph"; ph.src = assetUrl(e.src); ph.alt = e.name || ""; ph.draggable = false;
+      const contain = /logo|qr|building/.test(e.src);
+      ph.style.objectFit = contain ? "contain" : "cover";
+      ph.style.objectPosition = `${e.fx}% ${e.fy}%`;
+      ph.style.transformOrigin = `${e.fx}% ${e.fy}%`;
+      ph.style.transform = `scale(${e.zoom||1})` + (e.flip ? " scaleX(-1)" : "");
+      el.append(ph);
+    } else el.innerHTML = shapeSVG(e);
+    el.addEventListener("pointerdown", ev => { if (el.contentEditable === "true") return; onDown(ev, e); });
+    card.append(el);
+    if (e.type === "text") e._h = Math.max(e.h, el.offsetHeight / IN);
+  });
+  if ($("#gridOn").checked){ const g = document.createElement("div"); g.className = "gridov"; card.append(g); }
+  if ($("#guides").checked){
+    const s = document.createElement("div"); s.className = "safe"; card.append(s);
+    if (side === "back"){ const z = document.createElement("div"); z.className = "zone"; Object.assign(z.style,{left:"0",right:"0",bottom:"0",height:ZONE*IN+"px"}); z.title="USPS barcode zone: keep empty"; card.append(z); }
+  }
+  drawSelection();
+  card.append(overlay());
+  layers(); inspector(); checks(); renderReqs();
+}
+function bbox(e){ return {x:e.x, y:e.y, w:e.w, h:e.type === "text" ? (e._h || e.h) : e.h}; }
+function drawSelection(){
+  const card = $("#card"); $$(".selbox").forEach(n => n.remove());
+  const ss = sels(); if (!ss.length) return;
+  if (ss.length === 1){
+    const e = ss[0], b = bbox(e), box = document.createElement("div"); box.className = "selbox";
+    Object.assign(box.style, {left:b.x*IN-2+"px", top:b.y*IN-2+"px", width:b.w*IN+4+"px", height:b.h*IN+4+"px", transform:`rotate(${e.rot||0}deg)`});
+    if (!e.locked){
+      const hs = e.type === "text" ? ["w","e","rot"] : ["nw","ne","sw2","se","rot"];
+      hs.forEach(k => { const h = document.createElement("div"); h.className = "hd " + k; h.addEventListener("pointerdown", ev => onHandle(ev, e, k)); box.append(h); });
+      const ln = document.createElement("div"); ln.className = "rotline"; box.append(ln);
+    }
+    card.append(box);
+  } else {
+    const u = union(ss); const box = document.createElement("div"); box.className = "selbox multi";
+    Object.assign(box.style, {left:u.x*IN-3+"px", top:u.y*IN-3+"px", width:u.w*IN+6+"px", height:u.h*IN+6+"px"}); card.append(box);
+  }
+}
+function union(list){ const bs = list.map(bbox); const x = Math.min(...bs.map(b=>b.x)), y = Math.min(...bs.map(b=>b.y));
+  return {x, y, w:Math.max(...bs.map(b=>b.x+b.w))-x, h:Math.max(...bs.map(b=>b.y+b.h))-y}; }
+
+// ----------------------------------------------------------------------------------------------- pointer: select, move, marquee, snap
+function k(){ return $("#card").getBoundingClientRect().width / 550; }
+function cardPt(ev){ const r = $("#card").getBoundingClientRect(), kk = k(); return {x:(ev.clientX-r.left)/kk/IN, y:(ev.clientY-r.top)/kk/IN}; }
+function onDown(ev, e){
+  if (drawMode) return;
+  ev.stopPropagation(); ev.preventDefault();
+  if (ev.shiftKey){ selIds = selIds.includes(e.id) ? selIds.filter(x => x !== e.id) : [...selIds, e.id]; render(); return; }
+  if (!selIds.includes(e.id)) selIds = [e.id];
+  const movers = sels().filter(x => !x.locked); if (!movers.length){ render(); return; }
+  const p0 = cardPt(ev), starts = movers.map(m => ({m, x:m.x, y:m.y})); let moved = false;
+  const others = cur().els.filter(x => !movers.includes(x) && !x.hidden);
+  const mv = m => { const p = cardPt(m); let dx = p.x - p0.x, dy = p.y - p0.y;
+    if (!moved && Math.abs(dx) + Math.abs(dy) < 0.015) return;
+    if (!moved){ snap(); moved = true; }
+    const u0 = union(starts.map(s => Object.assign({}, s.m, {x:s.x, y:s.y})));
+    const sn = (!m.altKey && $("#snapOn").checked) ? snapTo({x:u0.x+dx, y:u0.y+dy, w:u0.w, h:u0.h}, others) : {dx:0, dy:0, gx:[], gy:[]};
+    dx += sn.dx; dy += sn.dy;
+    starts.forEach(s => { s.m.x = +(s.x + dx).toFixed(3); s.m.y = +(s.y + dy).toFixed(3); const n = $(`.el[data-id="${s.m.id}"]`); if (n){ n.style.left = s.m.x*IN+"px"; n.style.top = s.m.y*IN+"px"; } });
+    drawSelection(); showGuides(sn.gx, sn.gy);
+  };
+  const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); showGuides([], []); if (moved) commit(); else render(); };
+  window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+}
+function snapTo(b, others){
+  const T2 = 0.06, xs = [0, SAFE, W/2, W-SAFE, W], ys = [0, SAFE, H/2, H-SAFE, H];
+  others.forEach(o => { const ob = bbox(o); xs.push(ob.x, ob.x+ob.w/2, ob.x+ob.w); ys.push(ob.y, ob.y+ob.h/2, ob.y+ob.h); });
+  const best = (pts, cands) => { let r = null; pts.forEach(p => cands.forEach(c => { const d = c - p; if (Math.abs(d) <= T2 && (!r || Math.abs(d) < Math.abs(r.d))) r = {d, at:c}; })); return r; };
+  const bx = best([b.x, b.x+b.w/2, b.x+b.w], xs), by = best([b.y, b.y+b.h/2, b.y+b.h], ys);
+  return {dx: bx ? bx.d : 0, dy: by ? by.d : 0, gx: bx ? [bx.at] : [], gy: by ? [by.at] : []};
+}
+function showGuides(gx, gy){
+  $$(".guide").forEach(n => n.remove()); const card = $("#card");
+  gx.forEach(x => { const g = document.createElement("div"); g.className = "guide v"; g.style.left = x*IN+"px"; card.append(g); });
+  gy.forEach(y => { const g = document.createElement("div"); g.className = "guide h"; g.style.top = y*IN+"px"; card.append(g); });
+}
+function onHandle(ev, e, kind){
+  ev.stopPropagation(); ev.preventDefault(); snap();
+  const p0 = cardPt(ev), o = {x:e.x, y:e.y, w:e.w, h:e.h, rot:e.rot||0}, cx = o.x + o.w/2, cy = o.y + bbox(e).h/2, ratio = o.w / o.h;
+  const mv = m => { const p = cardPt(m);
+    if (kind === "rot"){ let a = Math.atan2(p.y - cy, p.x - cx) * 180 / Math.PI + 90; if (m.shiftKey) a = Math.round(a / 15) * 15; e.rot = Math.round(((a % 360) + 360) % 360); }
+    else {
+      const r = -(o.rot) * Math.PI / 180, dx0 = p.x - p0.x, dy0 = p.y - p0.y;
+      const dx = dx0*Math.cos(r) - dy0*Math.sin(r), dy = dx0*Math.sin(r) + dy0*Math.cos(r);
+      let x = o.x, y = o.y, w = o.w, h = o.h;
+      if (kind.includes("e")) w = o.w + dx; if (kind === "w" || kind === "nw" || kind === "sw2"){ w = o.w - dx; x = o.x + dx; }
+      if (kind === "se" || kind === "sw2") h = o.h + dy; if (kind === "nw" || kind === "ne"){ h = o.h - dy; y = o.y + dy; }
+      if (e.type === "img" && (m.shiftKey || e.frame === "circle")){ h = w / ratio; if (kind === "nw" || kind === "ne") y = o.y + o.h - h; }
+      if (w > 0.1){ e.w = +w.toFixed(3); e.x = +x.toFixed(3); } if (e.type !== "text" && h > 0.1){ e.h = +h.toFixed(3); e.y = +y.toFixed(3); }
+    }
+    render();
+  };
+  const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); commit(); };
+  window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+}
+$("#card").addEventListener("pointerdown", ev => {
+  if (drawMode || ev.target !== $("#card")) return;
+  const p0 = cardPt(ev); if (!ev.shiftKey) selIds = [];
+  const mq = document.createElement("div"); mq.className = "marquee"; $("#card").append(mq); const base = [...selIds];
+  const mv = m => { const p = cardPt(m), b = {x:Math.min(p.x,p0.x), y:Math.min(p.y,p0.y), w:Math.abs(p.x-p0.x), h:Math.abs(p.y-p0.y)};
+    Object.assign(mq.style, {left:b.x*IN+"px", top:b.y*IN+"px", width:b.w*IN+"px", height:b.h*IN+"px"});
+    selIds = [...base, ...cur().els.filter(e => !e.hidden && !e.locked && hit(bbox(e), b)).map(e => e.id).filter(id => !base.includes(id))]; drawSelection(); };
+  const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); mq.remove(); render(); };
+  window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+});
+const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+// ----------------------------------------------------------------------------------------------- inspector
+function inspector(){
+  const ss = sels(), e = ss[0];
+  $("#insp").hidden = !ss.length || (ss.length === 1 && e.locked);
+  $("#selHint").textContent = !ss.length ? "Click something on the card. Shift-click or drag a box to pick several." :
+    ss.length > 1 ? ss.length + " items: move, align or space them together." : e.locked ? (e.mail ? "Mailing area: locked so it stays post-office safe." : "Locked. Unlock it in Layers.") : e.name;
+  if (!ss.length) return;
+  const one = ss.length === 1;
+  ["#iX","#iY","#iW","#iH","#iRot","#iOp"].forEach(s => $(s).disabled = !one);
+  $("#textSect").hidden = !(one && e.type === "text"); $("#imgSect").hidden = !(one && e.type === "img"); $("#shapeSect").hidden = !(one && e.type === "shape");
+  $$("[data-dist]").forEach(b => b.disabled = ss.length < 3);
+  if (!one) return;
+  const b = bbox(e);
+  $("#iX").value = e.x.toFixed(2); $("#iY").value = e.y.toFixed(2); $("#iW").value = e.w.toFixed(2); $("#iH").value = b.h.toFixed(2); $("#iH").disabled = e.type === "text";
+  $("#iRot").value = e.rot || 0; $("#iOp").value = e.opacity ?? 1;
+  $("#lockBtn").textContent = e.locked ? "Unlock" : "Lock";
+  if (e.type === "text"){
+    $("#fontSel").value = e.font; $("#weightSel").value = String(e.weight); $("#iSize").value = e.size; $("#iLh").value = e.lh; $("#iLs").value = e.ls || 0;
+    $("#iColor").value = toHex(e.color); $$("[data-align]").forEach(x => x.setAttribute("aria-pressed", x.dataset.align === e.align));
+    $("#upperBtn").setAttribute("aria-pressed", !!e.upper);
+    $("#bgRow").innerHTML = ""; [""].concat([C.yellow, C.paleY, C.paleB, C.blue, C.navy]).forEach(c => { const x = document.createElement("button"); x.type = "button";
+      x.className = "sw"; x.style.background = c || "repeating-linear-gradient(45deg,#fff 0 3px,#ddd 3px 6px)"; x.title = c ? "Box " + c : "No box";
+      x.setAttribute("aria-label", c ? "Box color " + c : "No box"); x.onclick = () => edit(t => t.bg = c); $("#bgRow").append(x); });
+  } else if (e.type === "img"){
+    $("#frameSel").value = e.frame; $("#iFx").value = e.fx; $("#iFy").value = e.fy; $("#iZoom").value = e.zoom; $("#iRad").value = e.radius; $("#iBw").value = e.bw; $("#iBc").value = toHex(e.bc);
+    $("#shadowBtn").setAttribute("aria-pressed", !!e.shadow); $("#flipBtn").setAttribute("aria-pressed", !!e.flip);
+  } else {
+    $("#iFill").value = toHex(e.color); $("#kindSel").value = e.kind;
+    $("#fillRow").innerHTML = ""; SWATCHES.forEach(c => { const x = document.createElement("button"); x.type = "button"; x.className = "sw"; x.style.background = c; x.setAttribute("aria-label","Fill " + c); x.onclick = () => edit(t => t.color = c); $("#fillRow").append(x); });
+  }
+}
+function toHex(c){ if (!c) return "#ffffff"; if (/^#[0-9a-f]{6}$/i.test(c)) return c; const d = document.createElement("div"); d.style.color = c; document.body.append(d); const m = getComputedStyle(d).color.match(/\d+/g); d.remove(); return m ? "#" + m.slice(0,3).map(v => (+v).toString(16).padStart(2,"0")).join("") : "#000000"; }
+function edit(fn, live){ const ss = sels(); if (!ss.length) return; if (!live) snap(); ss.forEach(fn); live ? (saveLocal(), render()) : commit(); }
+let liveSnapTimer = null;
+function liveEdit(fn){ if (!liveSnapTimer) snap(); clearTimeout(liveSnapTimer); liveSnapTimer = setTimeout(() => liveSnapTimer = null, 600); sels().forEach(fn); saveLocal(); render(); }
+const num = (s, fn) => $(s).addEventListener("change", ev => { const v = parseFloat(ev.target.value); if (!isNaN(v)) edit(e => fn(e, v)); });
+num("#iX", (e,v) => e.x = v); num("#iY", (e,v) => e.y = v); num("#iW", (e,v) => e.w = Math.max(.1, v)); num("#iH", (e,v) => { if (e.type !== "text") e.h = Math.max(.1, v); });
+num("#iRot", (e,v) => e.rot = ((v % 360) + 360) % 360); num("#iSize", (e,v) => e.size = Math.max(3, v)); num("#iLh", (e,v) => e.lh = v); num("#iLs", (e,v) => e.ls = v);
+$("#iOp").addEventListener("input", ev => liveEdit(e => e.opacity = +ev.target.value));
+$("#iColor").addEventListener("input", ev => liveEdit(e => e.color = ev.target.value));
+$("#iFill").addEventListener("input", ev => liveEdit(e => e.color = ev.target.value));
+$("#iBc").addEventListener("input", ev => liveEdit(e => e.bc = ev.target.value));
+[["#iFx","fx"],["#iFy","fy"],["#iZoom","zoom"],["#iRad","radius"],["#iBw","bw"]].forEach(([s,k2]) => $(s).addEventListener("input", ev => liveEdit(e => e[k2] = +ev.target.value)));
+$("#fontSel").onchange = ev => edit(e => e.font = ev.target.value);
+$("#weightSel").onchange = ev => edit(e => e.weight = +ev.target.value);
+$("#frameSel").onchange = ev => edit(e => { e.frame = ev.target.value; if (e.frame === "circle") e.h = e.w; });
+$("#kindSel").innerHTML = SHAPES.map(s => `<option value="${s}">${s}</option>`).join(""); $("#kindSel").onchange = ev => edit(e => e.kind = ev.target.value);
+$$("[data-align]").forEach(b => b.onclick = () => edit(e => e.align = b.dataset.align));
+$("#upperBtn").onclick = () => edit(e => e.upper = !e.upper);
+$("#shadowBtn").onclick = () => edit(e => e.shadow = !e.shadow);
+$("#flipBtn").onclick = () => edit(e => e.flip = !e.flip);
+$$("[data-field]").forEach(b => b.onclick = () => edit(e => e.text = e.text + (e.text.endsWith(" ") ? "" : " ") + b.dataset.field));
+$("#swapSel").innerHTML = '<option value="">Swap photo…</option>' + PHOTOS.map(([n,s]) => `<option value="${s}">${n}</option>`).join("");
+$("#swapSel").onchange = ev => { if (ev.target.value) edit(e => { e.src = ev.target.value; e.name = ev.target.selectedOptions[0].textContent; }); ev.target.value = ""; };
+
+// ----------------------------------------------------------------------------------------------- arrange
+$$("[data-al]").forEach(b => b.onclick = () => { const ss = sels().filter(e => !e.locked); if (!ss.length) return; snap();
+  const u = ss.length > 1 ? union(ss) : {x:0, y:0, w:W, h:H}, a = b.dataset.al;
+  ss.forEach(e => { const bb = bbox(e);
+    if (a === "l") e.x = ss.length > 1 ? u.x : SAFE; if (a === "r") e.x = (ss.length > 1 ? u.x + u.w : W - SAFE) - bb.w; if (a === "c") e.x = u.x + u.w/2 - bb.w/2;
+    if (a === "t") e.y = ss.length > 1 ? u.y : SAFE; if (a === "b") e.y = (ss.length > 1 ? u.y + u.h : H - SAFE) - bb.h; if (a === "m") e.y = u.y + u.h/2 - bb.h/2; });
+  commit(); });
+$$("[data-dist]").forEach(b => b.onclick = () => { const ss = sels().filter(e => !e.locked); if (ss.length < 3) return; snap();
+  const ax = b.dataset.dist === "h" ? "x" : "y", sz = ax === "x" ? "w" : "h";
+  ss.sort((p, q) => p[ax] - q[ax]); const first = ss[0], last = ss[ss.length-1];
+  const span = (bbox(last)[ax] + bbox(last)[sz]) - first[ax], total = ss.reduce((t, e) => t + bbox(e)[sz], 0), gap = (span - total) / (ss.length - 1);
+  let at = first[ax]; ss.forEach(e => { e[ax] = +at.toFixed(3); at += bbox(e)[sz] + gap; }); commit(); });
+function reorder(fn){ const a = cur().els; snap(); fn(a); commit(); }
+$("#fwd").onclick = () => reorder(a => sels().sort((p,q) => a.indexOf(q) - a.indexOf(p)).forEach(e => { const i = a.indexOf(e); if (i < a.length - 1){ a.splice(i, 1); a.splice(i + 1, 0, e); } }));
+$("#bwd").onclick = () => reorder(a => sels().sort((p,q) => a.indexOf(p) - a.indexOf(q)).forEach(e => { const i = a.indexOf(e); if (i > 0){ a.splice(i, 1); a.splice(i - 1, 0, e); } }));
+$("#front2").onclick = () => reorder(a => sels().forEach(e => { a.splice(a.indexOf(e), 1); a.push(e); }));
+$("#back2").onclick = () => reorder(a => sels().reverse().forEach(e => { a.splice(a.indexOf(e), 1); a.unshift(e); }));
+function duplicate(){ const ss = sels(); if (!ss.length) return; snap(); const a = cur().els;
+  const copies = ss.map(e => Object.assign(JSON.parse(JSON.stringify(e)), {id:nid(), x:e.x + 0.12, y:e.y + 0.12, locked:false, mail:false, name:(e.name||"") + " copy"}));
+  a.push(...copies); selIds = copies.map(c => c.id); commit(); }
+$("#dupBtn").onclick = duplicate;
+$("#delBtn").onclick = () => { const ss = sels().filter(e => !e.locked); if (!ss.length) return; snap(); cur().els = cur().els.filter(e => !ss.includes(e)); selIds = []; commit(); };
+$("#lockBtn").onclick = () => edit(e => { if (!e.mail) e.locked = !e.locked; });
+const STYLE_KEYS = {text:["font","size","weight","color","bg","align","lh","ls","upper"], img:["frame","radius","bw","bc","shadow","zoom"], shape:["color","opacity"]};
+$("#copyStyle").onclick = () => { const e = sels()[0]; if (!e) return; styleClip = {type:e.type, v:Object.fromEntries(STYLE_KEYS[e.type].map(k2 => [k2, e[k2]]))}; setStatus("Style copied"); };
+$("#pasteStyle").onclick = () => { if (!styleClip) return; edit(e => { if (e.type === styleClip.type) Object.assign(e, styleClip.v); }); };
+
+// ----------------------------------------------------------------------------------------------- layers
+function layers(){
+  const L = $("#layers"); L.innerHTML = "";
+  [...cur().els].reverse().forEach(e => {
+    const r = document.createElement("div"); r.className = "layer" + (selIds.includes(e.id) ? " on" : "");
+    const n = document.createElement("span"); n.textContent = (e.name || e.type) + (e.mail ? " (mail)" : ""); n.title = "Double-click to rename";
+    n.ondblclick = () => { const inp = document.createElement("input"); inp.type = "text"; inp.value = e.name || ""; n.replaceWith(inp); inp.focus();
+      const done = () => { snap(); e.name = inp.value.trim() || e.name; commit(); }; inp.onblur = done; inp.onkeydown = ev => { if (ev.key === "Enter") inp.blur(); ev.stopPropagation(); }; };
+    const eye = document.createElement("button"); eye.type = "button"; eye.textContent = e.hidden ? "Show" : "Hide"; eye.onclick = ev => { ev.stopPropagation(); snap(); e.hidden = !e.hidden; commit(); };
+    const lk = document.createElement("button"); lk.type = "button"; lk.textContent = e.locked ? "Locked" : "Lock"; lk.disabled = !!e.mail;
+    lk.onclick = ev => { ev.stopPropagation(); snap(); e.locked = !e.locked; commit(); };
+    r.append(n, eye, lk);
+    r.onclick = ev => { selIds = ev.shiftKey ? (selIds.includes(e.id) ? selIds.filter(x => x !== e.id) : [...selIds, e.id]) : [e.id]; render(); };
+    L.append(r);
+  });
+}
+
+// ----------------------------------------------------------------------------------------------- print check
+function checks(){
+  const out = [], els = cur().els.filter(e => !e.hidden), add = (lvl, msg, e) => out.push({lvl, msg, id:e && e.id});
+  const photo = els.filter(e => e.type === "img" && /emily|duo/.test(e.src));
+  els.forEach((e, i) => { const b = bbox(e);
+    const important = e.type === "text" || (e.type === "img" && !e.mail) || e.kind === "stampbox";
+    if (important && !e.mail && (b.x < SAFE - 0.01 || b.y < SAFE - 0.01 || b.x + b.w > W - SAFE + 0.01 || b.y + b.h > H - SAFE + 0.01))
+      add(e.type === "img" ? "warn" : "bad", `"${e.name}" goes past the safe edge and may be cut or clipped`, e);
+    if (e.type === "text" && !e.fine && e.size < 6) add("warn", `"${e.name}" is ${e.size} pt, small to read (6 pt or more)`, e);
+    if (side === "back" && !e.mail && b.y + b.h > H - ZONE + 0.01 && e.type !== "shape") add("bad", `"${e.name}" is in the post office barcode strip (bottom 5/8 in)`, e);
+    if (side === "back" && !e.mail && hit(b, {x:2.9, y:1.85, w:2.3, h:0.9})) add("bad", `"${e.name}" overlaps their mailing address`, e);
+    if (/\{(company|address|city|price|date)\}/.test(e.text || "") && merge.raw) {}
+    photo.forEach(p => { if (p !== e && els.indexOf(e) > els.indexOf(p) && (e.type === "text" || e.type === "shape") && hit(bbox(e), bbox(p)))
+      add("warn", `"${e.name}" sits on top of the photo of the girls`, e); });
+  });
+  if (side === "front" && !els.some(e => /qr/.test(e.src || ""))) add("warn", "No QR code on the front", null);
+  const qr = els.find(e => /qr/.test(e.src || "")); if (qr && Math.min(qr.w, qr.h) < 0.7) add("warn", "The QR code is under 0.7 in and may not scan from a distance", qr);
+  if (!els.some(e => /logo/.test(e.src || ""))) add("warn", "No logo on this side", null);
+  const C2 = $("#checks"); C2.innerHTML = "";
+  if (!out.length) out.push({lvl:"ok", msg:"Ready to print: safe edges, sizes and mail zones look right"});
+  out.forEach(o => { const r = document.createElement("div"); r.className = "check"; r.innerHTML = `<span class="dot ${o.lvl}"></span>`; const s = document.createElement("span"); s.textContent = o.msg; r.append(s);
+    if (o.id) r.onclick = () => { selIds = [o.id]; render(); }; C2.append(r); });
+}
+
+// ----------------------------------------------------------------------------------------------- add things
+$("#addText").onclick = () => { snap(); const t = T(0.6,1.4,2.0,0.3,"Double-click to type",{size:11,font:"display",weight:700}); cur().els.push(t); selIds = [t.id]; commit(); };
+$$("[data-shape]").forEach(b => b.onclick = () => { snap();
+  const kk2 = b.dataset.shape, sz = {wave:[5.5,0.8], pill:[1.6,0.42], line:[2.0,0.08], dots:[1.6,0.6], stripe:[2.4,0.9], arrow:[0.9,0.5], box:[1.4,1.0]}[kk2] || [0.8,0.8];
+  const e = S(kk2, kk2 === "wave" ? 0 : 1.6, kk2 === "wave" ? 3.45 : 1.6, sz[0], sz[1], ["sparkle","burst","heart"].includes(kk2) ? C.yellow : (["line","arrow"].includes(kk2) ? C.blue : C.paleY));
+  cur().els.unshift(e); selIds = [e.id]; commit(); });
+PHOTOS.forEach(([n, src]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n;
+  b.onclick = () => { snap(); const sq = /square|building|logo|qr/.test(src); const e = I(1.6,0.9,sq?1.3:1.2,sq?1.3:1.85,src,{name:n}); cur().els.push(e); selIds = [e.id]; commit(); };
+  $("#photoRow").append(b); });
+$("#upload").onchange = ev => { const f = ev.target.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { const img = new Image(); img.onload = () => { const s2 = Math.min(1, 1400 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+    cv.width = Math.round(img.width * s2); cv.height = Math.round(img.height * s2); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+    const url = cv.toDataURL("image/jpeg", 0.86); snap(); const ar = cv.height / cv.width, e = I(1.4,0.8,1.6,Math.min(3, 1.6*ar),url,{name:f.name.replace(/\.[^.]+$/,"")});
+    cur().els.push(e); selIds = [e.id]; commit(); setStatus("Photo added"); }; img.src = rd.result; };
+  rd.readAsDataURL(f); ev.target.value = ""; };
+
+// ----------------------------------------------------------------------------------------------- try a design (curated looks)
+const LOOKS = [
+  {name:"Sunny", bg:"#fffad6", frame:"rounded", deco:[S("sparkle",2.42,0.3,0.3,0.3,C.yellow)], head:C.navy},
+  {name:"Blue offset", bg:"#ffffff", frame:"offset", deco:[S("box",0,0,0.14,4.25,C.blue,{radius:0})], head:C.navy},
+  {name:"Confetti dots", bg:"#ffffff", frame:"circle", deco:[S("dots",2.75,3.55,2.4,0.4,"#cfe0fb")], head:C.blue},
+  {name:"Pale blue card", bg:"#e8f0fc", frame:"polaroid", deco:[S("box",0.2,0.2,2.55,3.85,"#ffffff",{radius:14})], head:C.navy},
+  {name:"Big sun", bg:"#ffffff", frame:"circle", deco:[S("circle",2.6,0.25,2.8,2.8,C.sun)], head:C.navy},
+  {name:"Corner stripe", bg:"#ffffff", frame:"plain", deco:[S("stripe",0,3.35,2.6,0.9,C.yellow)], head:C.navy},
+  {name:"Arch + blue", bg:"#ffffff", frame:"arch", deco:[], head:C.blue},
+  {name:"Wave bottom", bg:"#ffffff", frame:"rounded", deco:[S("wave",0,3.6,5.5,0.65,C.sun)], head:C.navy},
+  {name:"Minimal rule", bg:"#ffffff", frame:"plain", deco:[S("line",0.32,0.86,2.3,0.06,C.blue)], head:C.navy},
+  {name:"Mint fresh", bg:"#e3f5ec", frame:"rounded", deco:[S("sparkle",0.36,3.72,0.22,0.22,C.blue)], head:C.navy},
+  {name:"Checker corner", bg:"#ffffff", frame:"offset", deco:[S("check",4.65,3.45,0.72,0.72,"#cfe0fb")], head:C.navy},
+  {name:"Burst badge", bg:"#ffffff", frame:"plain", deco:[S("burst",4.3,0.18,0.95,0.95,C.yellow)], head:C.blue},
+  {name:"Hearts", bg:"#ffffff", frame:"rounded", deco:[S("heart",2.42,3.5,0.3,0.3,C.coral)], head:C.navy},
+  {name:"Sky", bg:"#eef6ff", frame:"offset", deco:[S("circle",-0.4,-0.4,1.3,1.3,"#d9e9ff")], head:C.navy},
+];
+let lookIdx = -1;
+$("#tryBtn").onclick = () => { snap(); lookIdx = (lookIdx + 1) % LOOKS.length; const Lk = LOOKS[lookIdx], d = cur();
+  d.els = d.els.filter(e => !e.deco); d.bg = side === "back" ? "#ffffff" : Lk.bg;
+  const deco = Lk.deco.map(x => Object.assign(JSON.parse(JSON.stringify(x)), {id:nid(), deco:true, name:"Look: " + x.name}))
+    .filter(x => side === "front" || (x.x + x.w < 2.85 && x.y + x.h < H - ZONE));
+  d.els.unshift(...deco);
+  d.els.forEach(e => { if (e.type === "img" && /emily|duo|data:/.test(e.src)) e.frame = Lk.frame; if (e.type === "text" && e.font === "display" && e.color !== C.blue) e.color = Lk.head; });
+  selIds = []; commit(); $("#tryName").textContent = "Look " + (lookIdx + 1) + " of " + LOOKS.length + ": " + Lk.name + ". Click again for the next."; };
+
+// ----------------------------------------------------------------------------------------------- circle for variations
+$("#circleBtn").onclick = () => { drawMode = !drawMode; $("#circleBtn").setAttribute("aria-pressed", drawMode); selIds = []; render(); setStatus(drawMode ? "Drag a circle on the card" : "Ready"); };
+function overlay(){
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns,"svg");
+  svg.setAttribute("class","overlay" + (drawMode ? " drawing" : "")); svg.setAttribute("viewBox","0 0 550 425");
+  reqs.filter(r => r.side === side && r.status !== "done").forEach(r => {
+    const e = document.createElementNS(ns,"ellipse");
+    e.setAttribute("cx",(r.x + r.w/2)*IN); e.setAttribute("cy",(r.y + r.h/2)*IN); e.setAttribute("rx",r.w/2*IN); e.setAttribute("ry",r.h/2*IN);
+    e.setAttribute("fill","rgba(224,36,94,.05)"); e.setAttribute("stroke","#e0245e"); e.setAttribute("stroke-width","2.5"); e.setAttribute("stroke-dasharray","8 6"); svg.append(e); });
+  if (drawMode) svg.addEventListener("pointerdown", startCircle);
+  return svg;
+}
+function startCircle(ev){
+  ev.preventDefault(); const p0 = cardPt(ev), svg = ev.currentTarget, ns = "http://www.w3.org/2000/svg", e = document.createElementNS(ns,"ellipse");
+  e.setAttribute("fill","rgba(224,36,94,.08)"); e.setAttribute("stroke","#e0245e"); e.setAttribute("stroke-width","3"); svg.append(e);
+  let box = {x:p0.x, y:p0.y, w:0, h:0};
+  const mv = m => { const p = cardPt(m); box = {x:Math.min(p0.x,p.x), y:Math.min(p0.y,p.y), w:Math.abs(p.x-p0.x), h:Math.abs(p.y-p0.y)};
+    e.setAttribute("cx",(box.x+box.w/2)*IN); e.setAttribute("cy",(box.y+box.h/2)*IN); e.setAttribute("rx",box.w/2*IN); e.setAttribute("ry",box.h/2*IN); };
+  const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); if (box.w < 0.1 || box.h < 0.1){ e.remove(); return; } askNote(box); };
+  window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+}
+function askNote(box){
+  const pop = document.createElement("div"); pop.className = "pop";
+  const cr = $("#card").getBoundingClientRect(), st = $("#stage").getBoundingClientRect(), kk = k();
+  pop.style.left = Math.min(st.width - 280, Math.max(8, cr.left - st.left + $("#stage").scrollLeft + (box.x + box.w) * IN * kk + 10)) + "px";
+  pop.style.top = Math.max(8, cr.top - st.top + $("#stage").scrollTop + box.y * IN * kk) + "px";
+  pop.innerHTML = '<label class="hint" for="vnote">What should Claude try here?</label><textarea id="vnote"></textarea><div class="row"><button class="primary" type="button" id="vsave">Run variations</button><button type="button" id="vcancel">Cancel</button></div>';
+  $("#stage").append(pop); const ta = pop.querySelector("textarea"); ta.value = "Run high-variation edits on this."; ta.select();
+  ta.addEventListener("keydown", ev => ev.stopPropagation());
+  pop.querySelector("#vcancel").onclick = () => { pop.remove(); render(); };
+  pop.querySelector("#vsave").onclick = async () => {
+    const id = "v" + Date.now().toString(36), req = Object.assign({id, side, note:ta.value.trim(), status:"new", at:new Date().toISOString(), design:JSON.stringify(cur())}, box);
+    reqs.push(req); pop.remove(); render();
+    try { await store.put("variation_requests", id, req); setStatus("Request saved. Claude will run the variations."); } catch(e){ setStatus("Not saved to Franchise OS (" + ((e && e.message) || "offline") + "). It is still on the card here."); }
+  };
+}
+function renderReqs(){
+  const L = $("#reqList"); L.innerHTML = ""; const mine = reqs.filter(r => r.status !== "done");
+  if (!mine.length){ L.innerHTML = '<span class="hint">None yet. Use "Circle something".</span>'; return; }
+  mine.forEach((r, n) => { const d = document.createElement("div"); d.className = "req"; const b = document.createElement("b"); b.textContent = "#" + (n+1) + " · " + r.side;
+    const p = document.createElement("span"); p.textContent = r.note || "(no note)"; d.append(b, p); d.style.cursor = "pointer"; d.onclick = () => setSide(r.side); L.append(d); });
+}
+
+// ----------------------------------------------------------------------------------------------- side, history, zoom, keys, save
+function setSide(s){ side = s; selIds = []; $("#sideFront").setAttribute("aria-pressed", s === "front"); $("#sideBack").setAttribute("aria-pressed", s === "back"); render(); fit(); }
+$("#sideFront").onclick = () => setSide("front"); $("#sideBack").onclick = () => setSide("back");
+function undo(){ if (!hist[side].length) return; fut[side].push(JSON.stringify(cur())); cards[side] = JSON.parse(hist[side].pop()); selIds = []; commit(); }
+function redo(){ if (!fut[side].length) return; hist[side].push(JSON.stringify(cur())); cards[side] = JSON.parse(fut[side].pop()); selIds = []; commit(); }
+$("#undoBtn").onclick = undo; $("#redoBtn").onclick = redo;
+["#guides","#gridOn"].forEach(s => $(s).onchange = render);
+$("#tplSel").innerHTML = '<option value="">Choose a starting design…</option>' + Object.entries(TEMPLATES).map(([key, t]) => `<option value="${key}">${t.label}</option>`).join("");
+$("#tplSel").onchange = ev => { const t = TEMPLATES[ev.target.value]; if (!t) return; setSide(t.side); snap(); cards[t.side] = t.make(); selIds = []; commit(); ev.target.value = ""; setStatus("Template loaded (Undo brings back your card)"); };
+$("#mergeSel").innerHTML = SAMPLES.map((s, i) => `<option value="${i}">${s.label}</option>`).join(""); $("#mergeSel").value = "1";
+$("#mergeSel").onchange = ev => { merge = SAMPLES[+ev.target.value]; render(); };
+$("#zoomSel").onchange = ev => { zoom = ev.target.value; fit(); };
+function fit(){ const st = $("#stage").getBoundingClientRect(); let z = zoom === "fit" ? Math.min((st.width - 150)/550, (st.height - 150)/425, 2.4) : +zoom;
+  z = Math.max(0.4, z); $("#card").style.transform = `scale(${z})`; $("#cardwrap").style.width = 550*z + "px"; $("#cardwrap").style.height = 425*z + "px"; }
+new ResizeObserver(fit).observe($("#stage"));
+document.addEventListener("keydown", ev => {
+  const a = document.activeElement; if (a && (a.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(a.tagName))) return;
+  const mod = ev.metaKey || ev.ctrlKey, ss = sels().filter(e => !e.locked);
+  if (mod && ev.key.toLowerCase() === "z"){ ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
+  if (mod && ev.key.toLowerCase() === "d"){ ev.preventDefault(); duplicate(); return; }
+  if (mod && ev.key.toLowerCase() === "c" && ss.length){ clip = JSON.stringify(ss); setStatus("Copied"); return; }
+  if (mod && ev.key.toLowerCase() === "v" && clip){ ev.preventDefault(); snap(); const cs = JSON.parse(clip).map(e => Object.assign(e, {id:nid(), x:e.x + 0.15, y:e.y + 0.15}));
+    cur().els.push(...cs); selIds = cs.map(c => c.id); commit(); return; }
+  if (mod && ev.key.toLowerCase() === "a"){ ev.preventDefault(); selIds = cur().els.filter(e => !e.locked && !e.hidden).map(e => e.id); render(); return; }
+  if (ev.key === "Escape"){ selIds = []; drawMode = false; $("#circleBtn").setAttribute("aria-pressed", false); render(); return; }
+  if ((ev.key === "Delete" || ev.key === "Backspace") && ss.length){ ev.preventDefault(); $("#delBtn").click(); return; }
+  if (ev.key.startsWith("Arrow") && ss.length){ ev.preventDefault(); const s2 = ev.shiftKey ? 0.1 : 0.01; snap();
+    ss.forEach(e => { if (ev.key === "ArrowLeft") e.x -= s2; if (ev.key === "ArrowRight") e.x += s2; if (ev.key === "ArrowUp") e.y -= s2; if (ev.key === "ArrowDown") e.y += s2; e.x = +e.x.toFixed(3); e.y = +e.y.toFixed(3); }); commit(); return; }
+  if (ev.key === "]" && ss.length) $("#fwd").click(); if (ev.key === "[" && ss.length) $("#bwd").click();
+});
+$("#saveBtn").onclick = async () => {
+  const id = "d" + Date.now().toString(36), name = $("#designName").value.trim() || ("Design " + new Date().toLocaleString());
+  const doc = {name, front:JSON.stringify(cards.front), back:JSON.stringify(cards.back), at:new Date().toISOString()};
+  try { await store.put("studio_designs", id, doc); setStatus("Saved: " + name); $("#designName").value = ""; } catch(e){ saved.unshift(Object.assign({id}, doc)); fillSaved(); setStatus("Not saved to Franchise OS (" + ((e && e.message) || "offline") + "). It is in Open saved until you leave this page."); }
+};
+function fillSaved(){ $("#savedSel").innerHTML = '<option value="">Open saved…</option>' + saved.map((d, i) => `<option value="${i}">${(d.name||"Design").replace(/</g,"&lt;")}</option>`).join(""); }
+$("#savedSel").onchange = ev => { const d = saved[+ev.target.value]; if (!d) return; hist.front.push(JSON.stringify(cards.front)); hist.back.push(JSON.stringify(cards.back));
+  try { cards = {front:JSON.parse(d.front), back:JSON.parse(d.back)}; } catch(e){ setStatus("That design could not be opened"); return; } selIds = []; commit(); ev.target.value = ""; setStatus("Opened: " + d.name + " (Undo brings back your card)"); };
+
+render(); fit();
+document.fonts && document.fonts.ready.then(() => render());
+// ----------------------------------------------------------------------------------------------- sign in (owner + managers only)
+const SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+const AUTH_EMAIL_DOMAIN = "staff.franchise-os.local"; // src/lib/auth.ts
+const ALLOWED_ROLES = ["hq_admin", "manager"];
+const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+function normalizePhone(input){ const d = String(input || "").replace(/\D/g, ""); return d.length === 10 ? "+1" + d : "+" + d; }
+async function signedIn(){
+  if (DEMO) return window.PostcardStudioStore.memoryStore();
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } });
+  for (;;){
+    const { data } = await sb.auth.getSession();
+    const uid = data && data.session && data.session.user && data.session.user.id;
+    if (uid){
+      const r = await sb.from("profiles").select("id, role").eq("id", uid).maybeSingle();
+      if (r.data && ALLOWED_ROLES.includes(r.data.role)){ $("#gate").hidden = true; return window.PostcardStudioStore.supabaseStore(sb); }
+      await sb.auth.signOut();
+      $("#gateErr").textContent = "The Postcard Studio is for the owner and managers.";
+    }
+    $("#gate").hidden = false;
+    await new Promise(done => { $("#signin").onsubmit = async ev => { ev.preventDefault(); $("#gateErr").textContent = ""; $("#signinBtn").disabled = true;
+      const r = await sb.auth.signInWithPassword({ email: normalizePhone($("#phone").value).replace("+", "") + "@" + AUTH_EMAIL_DOMAIN, password: "pin-" + $("#pin").value });
+      $("#pin").value = ""; $("#signinBtn").disabled = false;
+      if (r.error) $("#gateErr").textContent = "Phone number or PIN is incorrect."; else done(); }; });
+  }
+}
+(async () => {
+  try { db = await signedIn(); } catch(e){ db = null; }
+  setStatus(db ? (DEMO ? "Demo: nothing is saved" : "Saves go to Franchise OS") : "Working in this browser (not signed in)");
+  store.watch("variation_requests", docs => { reqs = docs; render(); });
+  store.watch("studio_designs", docs => { saved = docs.sort((a,b) => String(b.at).localeCompare(String(a.at))); fillSaved(); });
+})();
+})();
+</script>
+</body></html>
