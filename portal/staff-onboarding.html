@@ -114,7 +114,7 @@
       tax_h: "Tax forms", tax_p: "Download the forms, fill them in and sign, then add a photo or PDF of each. They go straight into a private, encrypted vault.", w4_dl: "Download the federal W-4", w4s_dl: "Download the Minnesota W-4MN", w4: "W-4 (federal tax withholding form)", w4s: "Minnesota W-4MN (state form)",
       forms_default: "Add these now, or bring them to your manager.", add: "Add a file", added: "Added", remove: "Remove", vault_note_default: "These are stored encrypted. Only the owner and the HR managers they name can open them, and every time one is opened it is recorded.",
       i9_h: "I-9 identity documents", i9_p: "Add clear photos of the documents you will use to show who you are and that you can work in the US (for example a passport, or a driver's license with a Social Security card). Your manager may still ask to see the originals.", i9_dl: "Download the I-9 form", i9: "Photos of my documents", add_more: "Add another file",
-      bank_h: "Direct deposit", bank_default: "Add a photo of a voided check, or type your bank routing and account numbers. They are encrypted before they are saved and are never shown in the app.", bank_how: "How would you like to add it?", bank_check: "A photo of a voided check", bank_type: "Type my bank numbers", bank_later: "Later, with my manager",
+      bank_h: "Direct deposit", bank_default: "Add a photo of a voided check, or type your bank routing and account numbers. They are encrypted before they are saved and are never shown in the app.", bank_how: "How would you like to add it?", bank_check: "A photo of a voided check", bank_type: "Type my bank numbers", bank_later: "Later, with my manager", bank_mercury: "We pay by direct deposit from our bank, Mercury. Mercury will email you a secure link where you type in your own bank details. We never see your account number.", bank_mercury_to: "The link will go to: {e}", bank_mercury_noemail: "Add your email on the first step so Mercury can send you the link. Or skip this and set it up later with your manager.", bank_mercury_edit: "Change my email",
       check_slot: "Voided check", routing: "Routing number (9 digits)", account: "Account number", acct_type: "Account type", checking: "Checking", savings: "Savings", bank_save: "Save my bank details", bank_saved: "Saved: account ending {n}. Only the last four digits are ever shown.", bank_change: "Change it",
       b_routing: "That routing number does not look right. It is the 9 digits at the bottom left of a check.", b_account: "The account number should be 4 to 17 digits.", b_type: "Choose checking or savings.",
       training_h: "Training", training_p: "Your first lessons start here and carry on in the Learn screen of the app.", course_line: "{name}: {n} lessons, about {m} minutes in all", mark_done: "I did this", done_mark: "Done", open_lesson: "Open the lesson", videos_h: "Onboarding videos", watch: "Watch the video", watched: "I watched it",
@@ -155,7 +155,7 @@
       tax_h: "Formularios de impuestos", tax_p: "Descarga los formularios, llénalos y fírmalos, y agrega una foto o PDF de cada uno. Van directo a una bóveda privada y cifrada.", w4_dl: "Descargar el W-4 federal", w4s_dl: "Descargar el W-4MN de Minnesota", w4: "W-4 (formulario federal de retención de impuestos)", w4s: "W-4MN de Minnesota (formulario estatal)",
       forms_default: "Agrégalos ahora o llévaselos a tu gerente.", add: "Agregar un archivo", added: "Agregado", remove: "Quitar", vault_note_default: "Se guardan cifrados. Solo la persona propietaria y las personas de recursos humanos que designe pueden abrirlos, y cada vez que se abre uno queda registrado.",
       i9_h: "Documentos de identidad para el I-9", i9_p: "Agrega fotos claras de los documentos que usarás para mostrar quién eres y que puedes trabajar en EE. UU. (por ejemplo un pasaporte, o una licencia de conducir con una tarjeta de Seguro Social). Tu gerente todavía puede pedir ver los originales.", i9_dl: "Descargar el formulario I-9", i9: "Fotos de mis documentos", add_more: "Agregar otro archivo",
-      bank_h: "Depósito directo", bank_default: "Agrega una foto de un cheque anulado o escribe los números de ruta y de cuenta de tu banco. Se cifran antes de guardarse y nunca se muestran en la app.", bank_how: "¿Cómo quieres agregarlo?", bank_check: "Una foto de un cheque anulado", bank_type: "Escribir mis números del banco", bank_later: "Después, con mi gerente",
+      bank_h: "Depósito directo", bank_default: "Agrega una foto de un cheque anulado o escribe los números de ruta y de cuenta de tu banco. Se cifran antes de guardarse y nunca se muestran en la app.", bank_how: "¿Cómo quieres agregarlo?", bank_check: "Una foto de un cheque anulado", bank_type: "Escribir mis números del banco", bank_later: "Después, con mi gerente", bank_mercury: "Pagamos por depósito directo desde nuestro banco, Mercury. Mercury te enviará por correo un enlace seguro donde escribes tus propios datos bancarios. Nunca vemos tu número de cuenta.", bank_mercury_to: "El enlace llegará a: {e}", bank_mercury_noemail: "Agrega tu correo en el primer paso para que Mercury pueda enviarte el enlace. O sáltalo y configúralo después con tu gerente.", bank_mercury_edit: "Cambiar mi correo",
       check_slot: "Cheque anulado", routing: "Número de ruta (9 dígitos)", account: "Número de cuenta", acct_type: "Tipo de cuenta", checking: "Cuenta de cheques", savings: "Cuenta de ahorros", bank_save: "Guardar mis datos bancarios", bank_saved: "Guardado: cuenta que termina en {n}. Solo se muestran los últimos cuatro dígitos.", bank_change: "Cambiarlo",
       b_routing: "Ese número de ruta no parece correcto. Son los 9 dígitos abajo a la izquierda de un cheque.", b_account: "El número de cuenta debe tener de 4 a 17 dígitos.", b_type: "Elige cuenta de cheques o de ahorros.",
       training_h: "Capacitación", training_p: "Tus primeras lecciones empiezan aquí y siguen en la pantalla Aprender de la app.", course_line: "{name}: {n} lecciones, unos {m} minutos en total", mark_done: "Ya lo hice", done_mark: "Listo", open_lesson: "Abrir la lección", videos_h: "Videos de bienvenida", watch: "Ver el video", watched: "Ya lo vi",
@@ -187,7 +187,8 @@
     var s = ["about", "application", "emergency", "avail", "photo"];
     if (cfg && cfg.intro && cfg.intro.enabled) s.push("intro");
     s.push("uniform");
-    if (cfg && cfg.vault && cfg.vault.enabled) s.push("tax", "i9", "bank");
+    if (cfg && cfg.vault && cfg.vault.enabled) s.push("tax", "i9");
+    if (cfg && ((cfg.vault && cfg.vault.enabled) || mercuryDeposit())) s.push("bank");
     s.push("training", "agree", "finish");
     return s;
   }
@@ -577,7 +578,16 @@
     return (3 * (n[0] + n[3] + n[6]) + 7 * (n[1] + n[4] + n[7]) + (n[2] + n[5] + n[8])) % 10 === 0;
   }
   function accountOk(s) { return /^\d{4,17}$/.test(String(s || "").replace(/[\s-]/g, "")); }
+  // 3010 (payroll 2026-12-07): with deposit.via = "mercury_invite" the person types their bank details into Mercury's own form, never here.
+  function mercuryDeposit() { return !!(cfg && cfg.deposit && cfg.deposit.via === "mercury_invite"); }
+  function stepBankMercury() {
+    var em = String(d.email || "").trim();
+    return h("div", { class: "card" }, header(), h("h2", { text: t("bank_h") }), h("p", { text: t("bank_mercury") }),
+      em ? h("p", { class: "ok", text: fmt(t("bank_mercury_to"), { e: em }) }) : h("p", { class: "note", text: t("bank_mercury_noemail") }),
+      h("button", { class: "small ghost", onclick: function () { var i = STEPS().indexOf("about"); step = i >= 0 ? i : 0; render(); top(); }, text: t("bank_mercury_edit") }), nav(null));
+  }
   function stepBank() {
+    if (mercuryDeposit()) return stepBankMercury();
     var m = d.bank_method;
     if (!bankSaved && kindFiles("direct_deposit_entry").length && m === "entry") bankSaved = "••••";
     var radio = function (v, label) { return h("label", { class: "radio" }, h("input", { type: "radio", name: "bm", checked: m === v, onchange: function () { d.bank_method = v; render(); } }), h("span", { text: label })); };
