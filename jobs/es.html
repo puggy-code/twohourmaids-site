@@ -71,7 +71,7 @@
 <section class="sec" id="apply" data-channel-hide="careers_page"><div class="wrap narrow">
   <h2>Aplica en 2 minutos</h2>
   <p>Contesta unas preguntas. Alguien de nuestro equipo te enviará un mensaje sobre una entrevista.</p>
-  <form class="job-form" data-endpoint="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/public-signup" data-org="two-hour-maids" data-lang="es" data-msg-need="Escribe tu nombre y un número de celular." data-msg-all="Contesta todas las preguntas (por lo menos un empleo)." data-msg-adult="Este empleo es para personas de 18 años o más." data-msg-sending="Enviando..." data-msg-done="¡Gracias! Recibimos tu solicitud. Alguien de nuestro equipo te enviará un mensaje sobre una entrevista." data-msg-fail="No se pudo enviar. Revisa tu número de celular e inténtalo otra vez." novalidate>
+  <form class="job-form" data-endpoint="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/public-signup" data-org="two-hour-maids" data-lang="es" data-msg-need="Escribe tu nombre y un número de celular." data-msg-all="Contesta todas las preguntas (por lo menos un empleo)." data-msg-adult="Este empleo es para personas de 18 años o más." data-msg-sending="Enviando..." data-msg-done="¡Gracias! Recibimos tu solicitud. Un paso más: una prueba corta de personalidad." data-msg-fail="No se pudo enviar. Revisa tu número de celular e inténtalo otra vez." novalidate>
     <label for="jf-name">Tu nombre</label><input id="jf-name" autocomplete="name">
     <label for="jf-phone">Número de celular</label><input id="jf-phone" type="tel" autocomplete="tel">
     <label for="jf-email">Correo electrónico (opcional)</label><input id="jf-email" type="email" autocomplete="email">
@@ -88,6 +88,22 @@
     <button type="submit" class="btn">Enviar mi solicitud</button>
     <p class="jf-out" role="status" aria-live="polite"></p>
   </form>
+  <script>
+  // Application -> personality check (Jack 2026-12-07). site/site.js (locked) swaps the form for a .jf-done line when it is sent; this adds the
+  // next step under it. Name and phone ride along in this tab's sessionStorage (never in the link) so the check can fill them in.
+  (function () {
+    var f = document.querySelector('.job-form'); if (!f || !window.MutationObserver) return;
+    f.addEventListener('submit', function () {
+      try { sessionStorage.setItem('thm_applicant', JSON.stringify({ name: f.querySelector('#jf-name').value, phone: f.querySelector('#jf-phone').value })); } catch (e) {}
+    }, true);
+    var box = f.parentNode, mo = new MutationObserver(function () {
+      var d = box.querySelector('.jf-done'); if (!d) return; mo.disconnect();
+      var a = document.createElement('a'); a.className = 'btn'; a.href = "/jobs/es/personalidad"; a.textContent = "Hacer la prueba (7 minutos)";
+      var p = document.createElement('p'); p.appendChild(a); d.parentNode.insertBefore(p, d.nextSibling);
+    });
+    mo.observe(box, { childList: true });
+  })();
+  </script>
   <div class="tbox"><h3>Para saber</h3><p class="note">Empleo W-2. Debes tener 18 años o más. Empleador con igualdad de oportunidades. Nunca te pediremos que pagues nada.</p>
   <p class="note">O envía JOB por mensaje al (763) 230-6795.</p></div>
 </div></section>

@@ -72,7 +72,7 @@
 <section class="sec" id="apply" data-channel-hide="careers_page"><div class="wrap narrow">
   <h2>Apply in 2 minutes</h2>
   <p>Answer a few questions. Someone from our team will text you about an interview.</p>
-  <form class="job-form" data-endpoint="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/public-signup" data-org="two-hour-maids" data-lang="en" data-msg-need="Please add your name and a mobile number." data-msg-all="Please answer every question (at least one job)." data-msg-adult="This job is for people 18 or older." data-msg-sending="Sending..." data-msg-done="Thank you! We have your application. Someone from our team will text you about an interview." data-msg-fail="That did not send. Please check your phone number and try again." novalidate>
+  <form class="job-form" data-endpoint="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/public-signup" data-org="two-hour-maids" data-lang="en" data-msg-need="Please add your name and a mobile number." data-msg-all="Please answer every question (at least one job)." data-msg-adult="This job is for people 18 or older." data-msg-sending="Sending..." data-msg-done="Thank you! We have your application. One more step: a short personality check." data-msg-fail="That did not send. Please check your phone number and try again." novalidate>
     <label for="jf-name">Your name</label><input id="jf-name" autocomplete="name">
     <label for="jf-phone">Mobile number</label><input id="jf-phone" type="tel" autocomplete="tel">
     <label for="jf-email">Email (optional)</label><input id="jf-email" type="email" autocomplete="email">
@@ -89,6 +89,22 @@
     <button type="submit" class="btn">Send my application</button>
     <p class="jf-out" role="status" aria-live="polite"></p>
   </form>
+  <script>
+  // Application -> personality check (Jack 2026-12-07). site/site.js (locked) swaps the form for a .jf-done line when it is sent; this adds the
+  // next step under it. Name and phone ride along in this tab's sessionStorage (never in the link) so the check can fill them in.
+  (function () {
+    var f = document.querySelector('.job-form'); if (!f || !window.MutationObserver) return;
+    f.addEventListener('submit', function () {
+      try { sessionStorage.setItem('thm_applicant', JSON.stringify({ name: f.querySelector('#jf-name').value, phone: f.querySelector('#jf-phone').value })); } catch (e) {}
+    }, true);
+    var box = f.parentNode, mo = new MutationObserver(function () {
+      var d = box.querySelector('.jf-done'); if (!d) return; mo.disconnect();
+      var a = document.createElement('a'); a.className = 'btn'; a.href = "/jobs/personality"; a.textContent = "Take the 7-minute check";
+      var p = document.createElement('p'); p.appendChild(a); d.parentNode.insertBefore(p, d.nextSibling);
+    });
+    mo.observe(box, { childList: true });
+  })();
+  </script>
   <div class="tbox"><h3>Good to know</h3><p class="note">W-2 employee. Must be 18+. Equal opportunity employer. We will never ask you to pay for anything.</p>
   <p class="note">Or text JOB to (763) 230-6795.</p></div>
 </div></section>
