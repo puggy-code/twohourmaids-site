@@ -273,6 +273,26 @@
     return '<div class="bo-panel"><div class="bo-head"><b>' + esc(title) + "</b>" + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">Open</a>' : "") + "</div>" + body + "</div>";
   }
 
+  // Tax autopilot (3015/3016, owner only): what pays itself, why anything waits, and the upload cards for returns no machine can file.
+  function autopilotPanel(r) {
+    if (!r.ok) return '<div class="bo-panel" style="margin-top:12px"><div class="bo-head"><b>Tax autopilot</b></div>' + off(r) + "</div>";
+    var d = r.d || {}, sw = d.switches || {}, lines = [];
+    lines.push('<div class="bo-line">Payments: <b>' + (sw.payments_on ? "on" : "off") + "</b> · cap " + esc(money(sw.cap_cents || 0)) + " each · bank " + esc(sw.bank || "none") +
+      (sw.payroll_provider_pays_taxes ? " · payroll taxes paid by Chase Payroll" : "") + (sw.irs_transmitter_live ? " · 941/940 e-filed by the app" : " · 941/940 on paper until the IRS approves us") + "</div>");
+    (d.payments || []).slice(0, 4).forEach(function (p) {
+      lines.push('<div class="bo-line">' + esc(p.kind) + " " + esc(money(p.amount_cents)) + '<span class="bo-chip">' + esc(p.status) + "</span>" +
+        '<div class="bo-note">' + esc(p.send_on) + (p.confirmed_on ? " · bank confirmed " + esc(p.confirmed_on) : "") + (p.error ? " · " + esc(p.error) : "") + "</div></div>");
+    });
+    (d.uploads || []).forEach(function (u) {
+      lines.push('<div class="bo-line"><b>' + esc(u.action) + "</b>: " + esc(u.title) + '<span class="bo-chip">' + esc(u.days < 0 ? "late" : u.days === 0 ? "today" : "in " + u.days + "d") + "</span>" +
+        (u.amount_cents != null ? '<div class="bo-note">' + esc(money(u.amount_cents)) + "</div>" : "") +
+        '<ol class="bo-note" style="margin:4px 0 0 18px;padding:0">' + (u.steps || []).map(function (st) { return "<li>" + esc(st) + "</li>"; }).join("") + "</ol>" +
+        (u.link ? '<div class="bo-note"><a href="' + esc(u.link) + '" target="_blank" rel="noopener">Open the site</a></div>' : "") + "</div>");
+    });
+    if (!(d.uploads || []).length) lines.push('<div class="bo-line">No uploads due in the next 3 weeks.</div>');
+    return '<div class="bo-panel" style="margin-top:12px"><div class="bo-head"><b>Tax autopilot</b></div>' + lines.join("") + "</div>";
+  }
+
   function render(pane, ctx) {
     css();
     pane.innerHTML = '<div class="bo"><p class="bo-sub">Money, taxes and commercial accounts. Read only: you tap transfers in Mercury, and you or the CPA file and pay.</p>' +
@@ -281,13 +301,17 @@
     var DEMO = {
       today: { since: "2026-12-01", transfer_week: { week_start: "2026-11-30" }, tax_due: [{ title: "Federal payroll tax deposit for November 2026", due: "2026-12-15", cents: 3900 }], exceptions: [{ label: "Purchases over $75 with no receipt", count: 1 }] },
       cal: [{ title: "Federal payroll tax deposit for November 2026", due: "2026-12-15", amount_cents: 3900, status: "open", days: 6 }, { title: "MN sales tax for November 2026", due: "2026-12-21", amount_cents: 10159, status: "open", days: 12 }],
-      owe: [{ amount_due_cents: 23703, held: false }, { amount_due_cents: 20180, held: true }]
+      owe: [{ amount_due_cents: 23703, held: false }, { amount_due_cents: 20180, held: true }],
+      autopilot: { switches: { payments_on: false, cap_cents: 500000, enrolled: [], payroll_provider_pays_taxes: true, irs_transmitter_live: false }, payments: [],
+        uploads: [{ obligation_id: "demo", title: "MN sales tax for November 2026", due: "2026-12-21", days: 12, amount_cents: 10159, action: "Upload the sales tax return",
+          link: "https://www.mndor.state.mn.us/tp/eservices/_/", steps: ["Open Finance > Sales tax by city for this period.", "Sign in to MN e-Services and File return.", "Type the lines and submit."] }] }
     };
     Promise.all([
       soft(loadBank(ctx)), soft(call(ctx, "cfo_buckets", { p_weeks: 8 }, null)),
       soft(call(ctx, "back_office_today", null, DEMO.today)), soft(call(ctx, "compliance_calendar", { p_days: 45 }, DEMO.cal)),
       soft(call(ctx, "who_owes_us", { p_days: 120 }, DEMO.owe)), soft(call(ctx, "commercial_renewals_due", { p_days: 90 }, [])),
-      soft(call(ctx, "pm_turnover_price_check", { p_back: 60, p_ahead: 30 }, []))
+      soft(call(ctx, "pm_turnover_price_check", { p_back: 60, p_ahead: 30 }, [])),
+      ctx.canEdit ? soft(call(ctx, "tax_autopilot_board", null, DEMO.autopilot)) : Promise.resolve(null)
     ]).then(function (r) {
       var bank = r[0].ok ? r[0].d : null, html = [];
       var owe = r[4].ok ? (r[4].d || []).filter(function (x) { return !x.held; }) : null;
@@ -341,6 +365,7 @@
           (!tv.ok ? "" : '<div class="bo-line">' + (tv.d || []).length + " turnovers under the price floor</div>") +
           '<div class="bo-muted"><a href="waiting-cards.html" target="_blank" rel="noopener">Waiting cards</a> (saved cards that need a yes)</div>' +
           (ctx.canEdit ? '<div class="bo-muted"><a href="access-codes.html" target="_blank" rel="noopener">Access codes</a> (owner only)</div>' : "")) + "</div>");
+      if (r[7]) html.push(autopilotPanel(r[7]));
       main.innerHTML = html.join("");
       var ch = main._charts;
       if (ch) {
