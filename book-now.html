@@ -3571,7 +3571,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
 
       
       <p class="bw-card-note" id="bw-card-save-note">
-        You pay now to book. We securely save your card for your tip and any changes to this booking. You can ask us to remove it at any time.
+        Nothing is charged today. We securely save your card and charge it after your visit is completed, with your tip. You can ask us to remove it at any time.
       </p>
 
       
@@ -3582,7 +3582,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
 
       
       <div class="bw-field" id="bw-paymethod" hidden>
-        <span>Pay for the visits after your first</span>
+        <span>Pay for your visits with</span>
         <div class="bw-tip-options">
           <button type="button" class="bw-tip-btn is-on" data-method="card">Card</button>
           <button type="button" class="bw-tip-btn" data-method="bank">Pay by bank</button>
@@ -6637,8 +6637,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     return { target_cents: target, options_cents: out };
   }
   // TIPPLAN-END
-  // Pay now (default on) charges the price plus the tip when booking; "Pay after" saves the card and charges after the clean. One-time bookings only.
-  var DEFAULT_PAY_NOW = true; // and there is no way to switch it off: every booking is paid up front (Jack, 2026-10-17)
+  // Nothing is charged at booking (Jack, 2026-12-08, migration 3053): the card is saved and each visit is charged after it is completed.
+  var DEFAULT_PAY_NOW = false; // replaces "every booking is paid up front" (Jack, 2026-10-17); create-booking decides it, never the page
   var payNow = DEFAULT_PAY_NOW;
   function paysNowNow() { return payNow && selectedFrequency === "one_time"; }
   var tipChoice = "none"; // "none" | cents as a string | "custom"
@@ -6736,15 +6736,15 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     orderTotalNow = total == null ? 0 : total; // the wallet shows this (the credit-card total until a card is known)
     if (eceElements && orderTotalNow > 0) { try { eceElements.update({ amount: orderTotalNow }); } catch (e) { /* the wallet keeps the last amount */ } }
     var html = rows.map(function (r) { return "<div class='bw-order-row'><span>" + r[0] + "</span><span>" + r[1] + "</span></div>"; }).join("");
-    var chargedNow = recurring || paysNowNow();
-    var planWhen = "before each visit";   // the per-visit wording switch was removed (#1293); the consent line below still uses this
-    var totalInfo = (recurring ? "Charged now, then before each visit. Cancel your plan anytime." : "Charged now. Our cancellation policy applies.") +
+    var chargedNow = false; // 3053: nothing is charged at booking, so the button never says "Pay"
+    var planWhen = "after each completed visit";   // DRAFT WORDING (3053, Jack's OK): the consent line below uses this
+    var totalInfo = (recurring ? "Nothing is charged today. Your card is saved and charged after each completed visit. Cancel your plan anytime." : "Nothing is charged today. Your card is saved and charged after your visit is completed. Our cancellation policy applies.") +
       (SALES_TAX.enabled && !(tax > 0) ? "<br><span>Enter your ZIP to see taxes and fees.</span>" : "") + (tip > 0 ? "<br><span>Tips are not taxed.</span>" : "");
     html += "<div class='bw-order-row bw-order-total'><span>Total" + infoBtn("About this charge", totalInfo) + "</span><span>" + (total == null ? "—" : formatPrice(total)) + "</span></div>";
     renderPayMethod();
-    // Paid up front, always: the card note and, for a plan, the agreement to the automatic charges.
+    // Nothing charged at booking (3053): the card note and, for a plan, the agreement to the charges after each completed visit.
     var saveNote = document.getElementById("bw-card-save-note");
-    if (saveNote) saveNote.textContent = recurring ? "Your card is saved securely for your plan." : "Your card is saved securely for your tip and any changes. Ask us to remove it anytime.";
+    if (saveNote) saveNote.textContent = recurring ? "Nothing is charged today. Your card is saved securely and charged after each completed visit." : "Nothing is charged today. Your card is saved securely and charged after your visit is completed. Ask us to remove it anytime.";
     var consentWrap = document.getElementById("bw-recurring-consent-wrap");
     if (consentWrap) {
       consentWrap.hidden = !recurring;
@@ -6760,8 +6760,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       var tipNote = bankTip > 0 ? " (paid by bank, including your " + formatPrice(bankTip) + " tip for the crew)" : "";
       document.getElementById("bw-recurring-consent-text").textContent = recurring
         ? (today === each && !tipNote
-            ? "Yes, charge " + today + " today and " + planWhen + ", " + every + ". I can cancel my plan anytime."
-            : "Yes, charge " + today + " today, then " + each + tipNote + " " + planWhen + ", " + every + ". I can cancel my plan anytime.")
+            ? "Yes, save my card and charge " + each + " " + planWhen + ", " + every + ". Nothing is charged today. I can cancel my plan anytime."
+            : "Yes, save my card and charge " + today + " after my first visit is completed, then " + each + tipNote + " " + planWhen + ", " + every + ". Nothing is charged today. I can cancel my plan anytime.")
         : "";
     }
     var sl = document.getElementById("bw-submit-label");
@@ -6784,7 +6784,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     tipOptionsEl.innerHTML = html;
     tipCustom.hidden = tipChoice !== "custom";
     var c = tipCents();
-    document.getElementById("bw-tip-note").textContent = (c > 0 ? "Tip: " + formatPrice(c) + ". " : "") + "Tips go 100% to the people who clean your home, and are charged with your booking.";
+    document.getElementById("bw-tip-note").textContent = (c > 0 ? "Tip: " + formatPrice(c) + ". " : "") + "Tips go 100% to the people who clean your home, and are charged with your visit after it is completed.";
     renderOrder();
   }
   tipOptionsEl.addEventListener("click", function (e) {
@@ -6816,8 +6816,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     for (var i = 0; i < mb.length; i++) mb[i].classList.toggle("is-on", mb[i].getAttribute("data-method") === payMethod);
     var off = Math.max(0, Number(CONFIG.BANK_DISCOUNT_CENTS) || 0);
     document.getElementById("bw-paymethod-note").textContent = payMethod === "bank"
-      ? "Your first clean is charged to the card above today. After you confirm, you connect your bank securely through Stripe, and the visits after that are paid from your bank account." + (off > 0 ? " You save " + formatPrice(off) + " on each visit paid by bank." : "")
-      : "Every visit is charged to the card above." + (off > 0 ? " Pay by bank and save " + formatPrice(off) + " on each visit after your first." : "");
+      ? "Nothing is charged today. After you confirm, you connect your bank securely through Stripe, and each visit is paid from your bank account after it is completed." + (off > 0 ? " You save " + formatPrice(off) + " on each visit paid by bank." : "")
+      : "Each visit is charged to the card above after it is completed." + (off > 0 ? " Pay by bank and save " + formatPrice(off) + " on each visit paid by bank." : "");
     // J3 (0676): the one-tap "add the saving to your crew's tip". DRAFT WORDING (attorney/CPA before the switch goes on).
     var tipWrap = document.getElementById("bw-bank-tip-wrap");
     if (tipWrap) {
@@ -6825,7 +6825,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       tipWrap.hidden = !(saving > 0);
       if (!(saving > 0)) document.getElementById("bw-bank-tip").checked = false;
       else document.getElementById("bw-bank-tip-text").textContent = "Paying by bank has no card service fee, so you save " + formatPrice(saving) +
-        " on each visit after your first. Add it to your crew's tip instead? Optional. Tips go 100% to the people who clean your home.";
+        " on each visit paid by bank. Add it to your crew's tip instead? Optional. Tips go 100% to the people who clean your home.";
     }
   }
   // J3 (0676): what paying by bank saves on each visit after the first: the card's "Taxes and fees" minus sales tax alone (a bank payer pays
@@ -6903,7 +6903,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var box = document.getElementById("bw-bank-mandate");
     var biz = CONFIG.BUSINESS_NAME;
     document.getElementById("bw-bank-mandate-text").textContent =
-      "By clicking \u201cAuthorize bank payments\u201d, you authorize " + biz + " to debit the bank account you just connected for each cleaning visit on your plan after your first, and for other amounts you owe " + biz + " for its services, under " + biz + "'s terms, until you cancel this authorization. " +
+      "By clicking \u201cAuthorize bank payments\u201d, you authorize " + biz + " to debit the bank account you just connected for each cleaning visit on your plan, after that visit is completed, and for other amounts you owe " + biz + " for its services, under " + biz + "'s terms, until you cancel this authorization. " +
       "You may change or cancel it at any time by giving " + biz + " 30 days' notice (reply to any of our texts). " +
       "Payments outside your regular visits will only be debited after we get your authorization." +
       // J3 (0676), DRAFT WORDING for the attorney/CPA: the tip the customer chose rides with each visit's debit.
@@ -7039,7 +7039,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     note.hidden = false; note.textContent = "Checking...";
     fetch(CONFIG.CREATE_BOOKING_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "check_gift", org_slug: CONFIG.ORG_SLUG, gift_code: code }) })
       .then(function (r) { return r.json(); })
-      .then(function (d) { note.textContent = d && d.valid ? "Gift card balance: " + formatPrice(d.balance_cents) + ". It comes off the amount you pay now (one-time cleans only; your tip is not covered)." : "We could not find a gift card with that code."; })
+      .then(function (d) { note.textContent = d && d.valid ? "Gift card balance: " + formatPrice(d.balance_cents) + ". It comes off what your visit is charged (one-time cleans only; your tip is not covered)." : "We could not find a gift card with that code."; })
       .catch(function () { giftChecked = ""; note.textContent = "Could not check the card right now."; });
   }
   (function () {
@@ -7471,7 +7471,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       city: selectedCity || null,
       route_shown_cents: routeShownCents(),
       home_condition: (document.getElementById("bw-gate-condition") || {}).value || null,
-      gift_code: ((document.getElementById("bw-gift-code") || {}).value || "").trim().toUpperCase() || null, // one-time cleans only; the server checks it and lowers the amount charged now
+      gift_code: ((document.getElementById("bw-gift-code") || {}).value || "").trim().toUpperCase() || null, // one-time cleans only; the server checks it and lowers what the visit is charged
       promo_code: currentPromoCode() || null,
       promo_applied: promoAppliesFor(selectedFrequency),
       beds_baths_confirmed: selectedService === "works" ? document.getElementById("bw-accuracy-confirm").checked : null,
@@ -7609,8 +7609,13 @@ body.qz-gone #fb.fb-center { transform: none !important; }
             payment_method: paymentMethodData
           }).then(function (result) {
             if (result.error) throw new Error(result.error.message || "Card was declined.");
-            // No money has moved. We have permission to charge this card later.
-            return finalizeBooking(data.booking_id, null, result.setupIntent.payment_method, result.setupIntent.id, null);
+            // No money has moved. We have permission to charge this card after each completed visit. A plan paying by bank links it now.
+            return linkBank(data, payload).then(function (bankSetupId) {
+              return finalizeBooking(data.booking_id, null, result.setupIntent.payment_method, result.setupIntent.id, bankSetupId);
+            }).then(function (res) {
+              if (res) res.bank_wanted = data.pay_method === "bank";
+              return res;
+            });
           });
         }
 
@@ -7723,9 +7728,9 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var pretty = prettyDate(selected.dateStr);
     document.getElementById("bw-done-detail").textContent =
       pretty + " at " + selected.slotLabel + " with " + CONFIG.BUSINESS_NAME + "." +
-      (res && res.bank_linked ? " Your visits after this one will be paid from your bank account." +
+      (res && res.bank_linked ? " Your visits will be paid from your bank account after each one is completed." +
          (Number(res.bank_fee_tip_cents) > 0 ? " The " + formatPrice(Number(res.bank_fee_tip_cents)) + " you save on each one goes to your crew as a tip. Thank you!" : "") :
-       res && res.bank_wanted ? " Your bank wasn't connected, so your card will be used for later visits. Text us any time to switch to bank." : "");
+       res && res.bank_wanted ? " Your bank wasn't connected, so your card will be charged after each completed visit. Text us any time to switch to bank." : "");
     try { sessionStorage.removeItem("bw_ref"); } catch (e) {}
     renderNameThreeShares(res && res.name_three);
     fillDone(res);
