@@ -15,7 +15,7 @@
    Customer-facing words are Jack's. Every text and email still goes through the outbox, test mode and the existing guards. */
 (function () {
   var S = { sub: "seq", board: null, twilio: null, inbox: null, ifilter: "", err: "", busy: false };
-  var SUBS = [["seq", "Emails & texts"], ["ads", "Ad copy"], ["drafts", "Drafts"], ["twilio", "Twilio"], ["machines", "Machines"], ["inbox", "Inbox"]];
+  var SUBS = [["seq", "Emails & texts"], ["ads", "Ad copy"], ["drafts", "Drafts"], ["twilio", "Twilio"], ["machines", "Machines"], ["inbox", "Unibox"]];
   // Until the mac-machines session ships its status RPC, these show as not connected (2026-11-30).
   var MACHINES = [{ key: "iphone_a", name: "Phone A", what: "Phone on the Mac." }, { key: "iphone_b", name: "Phone B", what: "Phone on the Mac." },
                   { key: "image_runner", name: "Image runner", what: "Makes ad and postcard images on the Mac." },

@@ -18,8 +18,8 @@
   .card { background: #fff; border: 1px solid #e3e7ee; border-radius: 12px; padding: 18px; margin-bottom: 12px; }
   .note { color: #5E6776; font-size: 13px; } .warn { color: #8a5a00; font-size: 14px; }
   .tabs button, .btn { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid #c9d0db; background: #fff; cursor: pointer; }
-  .tabs button[aria-pressed="true"] { background: #004AAD; border-color: #004AAD; color: #fff; }
-  .btn.primary { background: #004AAD; border-color: #004AAD; color: #fff; }
+  .tabs button[aria-pressed="true"] { background: #1F4FD8; border-color: #1F4FD8; color: #fff; }
+  .btn.primary { background: #1F4FD8; border-color: #1F4FD8; color: #fff; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #eef1f5; }
   th { color: #5E6776; font-weight: 600; font-size: 12px; }
   select, input { font: inherit; font-size: 14px; padding: 5px 6px; border: 1px solid #c9d0db; border-radius: 6px; max-width: 100%; }
@@ -30,6 +30,90 @@
   .tier h3 { font-size: 15px; margin: 0; } .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #FFED00; color: #10151E; }
   [hidden] { display: none !important; }
 </style>
+<!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
+<style id="fos-sky">
+/*
+ * Franchise OS "Puggy sky" look for the manager and owner web pages (redesign 2026-12-08, Jack: "the Mercury bank app ... the sky blue
+ * look of Go High Level ... clean macOS-style tiles and text blocks, exactly how the front page looks").
+ * The same tokens as the app (src/lib/theme.ts `sky`): a pale sky page, white cards with a thin sky line and a soft shadow, the accent
+ * blue #1F4FD8 for things you tap, dark ink text, one type scale (13 / 15 / 18 / 28). Linked AFTER each page's own <style>, so it wins
+ * over a page's element rules but not over its class rules. Customer pages and the locked pages do not link it.
+ */
+:root {
+  --sky-accent: #1F4FD8; --sky-accent-text: #1A45BE; --sky-accent-soft: #E8EFFC;
+  --sky-ink: #10151F; --sky-ink2: #525A69; --sky-ink3: #5E6776;
+  --sky-line: #D3E0F6; --sky-line-strong: #C9D8F5; --sky-hair: #E8EEF8; --sky-tile: #EEF3FB; --sky-page: #E9EFF7;
+  --sky-good: #1E7A46; --sky-good-bg: #EAF7EF; --sky-warn: #A4600A; --sky-warn-bg: #FCF1DE; --sky-bad: #B42318; --sky-bad-bg: #FCEBE9;
+  --sky-shadow: 0 3px 10px rgba(17, 24, 39, .05);
+  --sky-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* The variable names several pages already use, pointed at the sky tokens. */
+  --brand: var(--sky-accent); --ink: var(--sky-ink); --muted: var(--sky-ink3); --line: var(--sky-line); --bg: var(--sky-page);
+}
+html { background: #F1F2F5; }
+body {
+  font-family: var(--sky-font); color: var(--sky-ink); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(900px 420px at 88% -40px, rgba(153, 199, 255, .38), transparent 70%),
+    linear-gradient(180deg, #D9E7FA 0%, #E9EFF7 420px, #F1F2F5 100%) no-repeat;
+  background-color: #F1F2F5; min-height: 100vh;
+}
+main { padding-top: 32px; padding-bottom: 64px; }
+h1 { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.4px; color: var(--sky-ink); margin-bottom: 4px; }
+h2 { font-size: 18px; line-height: 24px; font-weight: 600; color: var(--sky-ink); }
+h3 { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--sky-ink); }
+a { color: var(--sky-accent); text-decoration: none; } a:hover { text-decoration: underline; }
+body * { text-transform: none !important; }
+small, .note, .sub, .muted, .meta, .hint { color: var(--sky-ink3); }
+
+/* Cards and tiles: white, a thin sky line, a soft shadow, 16pt corners. */
+section, .card, .panel, .box { background: #fff; border: 1px solid var(--sky-line); border-radius: 16px; box-shadow: var(--sky-shadow); }
+section { padding: 16px 20px; }
+section section, section .card, .card .card, .card section { box-shadow: none; }
+/* A section that only holds a grid of cards (the owner portal's pane) stays open, so cards never sit inside a card. */
+#pane { background: none; border: 0; box-shadow: none; padding: 0; }
+.tile { background: linear-gradient(180deg, #EEF3FB, #F8FAFE); border: 1px solid var(--sky-line); border-radius: 14px; box-shadow: none; }
+
+/* Buttons: white with a sky line; the chosen one and the main action in the accent. */
+button { font-family: inherit; font-size: 14px; font-weight: 600; color: var(--sky-ink); background: #fff; border: 1px solid var(--sky-line-strong);
+  border-radius: 10px; padding: 8px 14px; cursor: pointer; transition: background .12s, border-color .12s; }
+button:hover:not(:disabled) { background: #F4F8FE; border-color: #B9CDF2; }
+button.on, button.primary, button[aria-current="page"], button[aria-selected="true"], button[type="submit"] {
+  background: var(--sky-accent); border-color: var(--sky-accent); color: #fff; }
+button.on:hover, button.primary:hover, button[aria-current="page"]:hover, button[type="submit"]:hover:not(:disabled) { background: #1A45BE; border-color: #1A45BE; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid rgba(31, 79, 216, .45); outline-offset: 2px; }
+
+/* Fields */
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="search"], input[type="date"], input[type="tel"],
+input:not([type]), select, textarea {
+  font-family: inherit; font-size: 15px; color: var(--sky-ink); background: #fff; border: 1px solid var(--sky-line); border-radius: 10px; padding: 8px 12px; }
+input::placeholder, textarea::placeholder { color: #8A93A1; }
+label { color: var(--sky-ink2); }
+
+/* Tables: quiet header in small gray, hairline rows, numbers that line up. */
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { background: transparent; color: var(--sky-ink3); font-size: 13px; font-weight: 500; letter-spacing: 0; text-align: left; border-bottom: 1px solid var(--sky-line); padding: 8px 10px; }
+td { border-bottom: 1px solid var(--sky-hair); padding: 9px 10px; font-size: 14px; }
+tr:last-child td { border-bottom: 0; }
+
+/* Tabs / pill nav */
+nav { background: transparent; }
+nav button { border-radius: 999px; }
+nav button[aria-current="page"], nav button.on { background: var(--sky-accent); border-color: var(--sky-accent); color: #fff; }
+nav button[aria-current="page"] b { color: #fff; }
+
+details > summary { cursor: pointer; color: var(--sky-ink2); }
+pre, code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
+hr { border: 0; border-top: 1px solid var(--sky-line); }
+
+@media (max-width: 600px) {
+  main { padding-left: 16px !important; padding-right: 16px !important; padding-top: 20px; }
+  h1 { font-size: 24px; line-height: 30px; }
+  /* A wide table scrolls inside its card instead of squeezing every column. */
+  section, .card { overflow-x: auto; }
+  section table, .card table { min-width: 560px; }
+}
+</style>
+<!-- fos-sky: end -->
 </head>
 <body>
 <main>

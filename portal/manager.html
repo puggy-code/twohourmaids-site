@@ -1538,7 +1538,7 @@
       $("sec-cancel").hidden = false; $("c-ask").hidden = true;
       var text = "Cancelled." + (out.refund ? " Refunded " + money(out.refund.refund_cents) + (out.refund.fee_kept_cents ? ", kept " + money(out.refund.fee_kept_cents) + "." : ".") : "") +
         (fee && !prepaid ? (out.feeQueued ? " $50 fee queued for the card on file." : " $50 fee owed; no card on file.") : "");
-      show($("c-msg"), out.refundError ? "warn" : "ok", out.refundError ? text + " Refund failed: " + out.refundError + " Retry from the app's Dispatch." : text);
+      show($("c-msg"), out.refundError ? "warn" : "ok", out.refundError ? text + " Refund failed: " + out.refundError + " Retry from the app's Schedule." : text);
     }).catch(function (err) { show($("c-msg"), "err", friendly(err)); })
       .then(function () { busy(false); });
   });

@@ -122,7 +122,7 @@
       cleaning_plans: [{ id: 's1', label: svc, frequency: 'biweekly', time: '09:00:00', status: 'active', paused_until: null, can_pause: true, can_pick_time: false, pause_min_date: ymd, pause_max_date: plus(56), restart_due: false }], org: { name: 'Two Hour Maids' },
       customer: { first_name: 'Jane', texts_on: false, contact_pref: 'text', photos_opt_out: false }, has_card: true, saved_card: null,
       current: [{ id: 'j1', can_move: false, date: ymd, time: '09:00:00', status: phase === 'arrived' ? 'in_progress' : 'on_the_way', service: svc, two_hour: !checklist, crew: ['Tatiana', 'Maria'], progress: { done: 3, total: 7 }, report_token: null, tip_options_cents: null },
-        { id: 'j2', can_move: true, date: plus(14), time: '09:00:00', status: 'scheduled', service: svc, two_hour: !checklist, crew: ['Tatiana', 'Maria'], progress: null, report_token: null, tip_options_cents: null }],
+        { id: 'j2', can_move: true, date: plus(14), time: '09:00:00', status: 'scheduled', service: svc, two_hour: !checklist, fresh_linens: false, crew: ['Tatiana', 'Maria'], progress: null, report_token: null, tip_options_cents: null }],
       past: [{ id: 'j0', date: plus(-14), time: '09:00:00', status: 'completed', service: svc, crew: ['Tatiana', 'Maria'], report_token: 'demo', tip_options_cents: [1000, 2000, 3000] },
         { id: 'j00', date: plus(-28), time: '09:00:00', status: 'completed', service: svc, crew: ['Tatiana', 'Maria'], report_token: 'demo', tip_options_cents: null }],
       two_hour: !checklist, max_requests: 2, photos: [], documents: [], balance: { owed_cents: 0, due_now_cents: 0 }, plans: [], invoices: [],
@@ -227,10 +227,18 @@
   var BOOK_URL = 'https://www.twohourmaids.com/book-now';
   function bigMoveHtml(j) {
     return '<div class="bigbtns">' + (j.can_move ? '<button type="button" data-move="' + esc(j.id) + '">Change day/time</button><button type="button" class="btn alt" data-cancel="' + esc(j.id) + '">Skip this one</button>' : '') +
-      '<a class="btn alt" href="' + BOOK_URL + '">Book another</a></div>' + (j.can_move ? '' : '<p class="sub">This clean is less than 48 hours away. Message us below to change it.</p>') + '<div id="mv-' + esc(j.id) + '"></div>';
+      '<a class="btn alt" href="' + BOOK_URL + '">Book another</a></div>' + (j.can_move ? '' : '<p class="sub">This clean is less than 48 hours away. Message us below to change it.</p>') + linensHtml(j) + '<div id="mv-' + esc(j.id) + '"></div>';
+  }
+  // Fresh linens (Jack 2026-12-08): the crew makes every bed and changes the sheets only when asked. One tap asks for this visit
+  // (customer-portal fresh_linens). null on a visit that is not a house clean. Taking it off: message us.
+  function linensHtml(j) {
+    if (!j.can_move || j.fresh_linens == null) return '';
+    return j.fresh_linens
+      ? '<div class="sub ok" id="ln-' + esc(j.id) + '">Fresh linens: your team will put fresh sheets on the beds.</div>'
+      : '<div class="sub" id="ln-' + esc(j.id) + '"><a href="#" data-linens="' + esc(j.id) + '">Add fresh linens</a> (we put fresh sheets on the beds; otherwise we make the beds as they are)</div>';
   }
   function moveHtml(j) {
-    return j.can_move ? '<div class="sub"><a href="#" data-move="' + esc(j.id) + '">Change date</a> · <a href="#" data-cancel="' + esc(j.id) + '">Skip or cancel</a></div><div id="mv-' + esc(j.id) + '"></div>' : '';
+    return j.can_move ? '<div class="sub"><a href="#" data-move="' + esc(j.id) + '">Change date</a> · <a href="#" data-cancel="' + esc(j.id) + '">Skip or cancel</a></div>' + linensHtml(j) + '<div id="mv-' + esc(j.id) + '"></div>' : '';
   }
   // One upcoming visit as a row (the visits after the next one).
   function jobRow(j) {
@@ -824,6 +832,18 @@
           });
         };
       }).catch(function () { box.innerHTML = '<div class="sub err">That did not load. Please try again.</div>'; });
+    };
+    var lns = document.querySelectorAll('[data-linens]');
+    for (var li = 0; li < lns.length; li++) lns[li].onclick = function (ev) {
+      ev.preventDefault();
+      var id = this.getAttribute('data-linens'), box = document.getElementById('ln-' + id);
+      this.style.pointerEvents = 'none';
+      fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'fresh_linens', job_id: id }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) { box.className = 'sub err'; box.textContent = res.j.error === 'two_hour_requests_full' ? 'This Two Hour Clean already has its 2 special requests. Message us below to swap one.' : 'That did not save. Please message us below.'; return; }
+          box.className = 'sub ok'; box.textContent = 'Fresh linens: your team will put fresh sheets on the beds.';
+        }).catch(function () { box.className = 'sub err'; box.textContent = 'That did not save. Please try again.'; });
     };
     var cnl = document.querySelectorAll('[data-cancel]');
     for (var ci = 0; ci < cnl.length; ci++) cnl[ci].onclick = function (ev) {
