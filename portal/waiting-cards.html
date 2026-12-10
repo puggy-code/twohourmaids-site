@@ -117,6 +117,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <h1>Waiting cards</h1>
   <p class="sub">Cards saved through twohourmaids.com/card that need a yes on who they belong to. Nothing is charged or sent from this page.</p>
   <div id="open"><div class="card note">Loading…</div></div>
+  <div class="card"><h2>Booked by phone</h2><p class="note" style="margin:0 0 10px">Visits booked by phone or text (Emily or the office). Each customer gets their own add-card link; the slot stays on the calendar, and if no card comes in, Emily follows up once. When the card is saved the visit is charged at booking (a draft while charges are frozen). Nothing is sent from this page.</p><div id="switches" class="note" style="margin:0 0 8px"></div><div id="phone" class="note">Loading…</div></div>
   <div class="card"><h2>No card yet</h2><p class="note" style="margin:0 0 10px">Customers with a visit coming up and no card saved in the app. Copy the text and send it from your phone: their own link puts the card straight on their account. They drop off this list once it arrives.</p><div id="nocard" class="note">Loading…</div></div>
   <div class="card"><h2>Recently handled</h2><div id="done" class="note">Loading…</div></div>
   <div class="card note">Each card is saved with Stripe only (we keep the brand and last 4, never the number). A card goes on its own when the
@@ -195,7 +196,34 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     var c = NOCARD[+b.getAttribute("data-copy")]; if (!c || !c.text) return;
     navigator.clipboard.writeText(c.text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy text"; }, 1500); }, function () { b.textContent = "Select the text and copy it"; });
   });
-  function load() { call({ action: "no_card" }).then(renderNoCard); return call({ action: "list" }).then(render); }
+  // Booked by phone (3150, module phone-card-hold). Status wording mirrors src/lib/phoneCardHold.ts holdStatus.
+  function holdStatus(r, sw) {
+    if (r.visit_status === "cancelled") return "Visit cancelled";
+    if (r.card_saved_at) {
+      if (r.charge_state === "queued") return '<span class="ok">Card saved, charged at booking</span>';
+      if (r.charge_state === "drafted") return '<span class="ok">Card saved</span>, charge draft waiting (charges are frozen)';
+      if (r.charge_state && r.charge_state.indexOf("skipped") === 0) return '<span class="ok">Card saved</span>, not charged (' + esc(r.charge_state.replace(/^skipped:\s*/, "")) + ")";
+      return '<span class="ok">Card saved</span>' + (sw.charge ? "" : ", charged after the visit");
+    }
+    if (r.followup_at) return '<span class="bad">No card yet</span>, Emily followed up ' + esc(when(r.followup_at));
+    return '<span class="bad">No card yet</span>, ' + (r.texted ? "link texted " + esc(when(r.asked_at)) : "covered by their other visit");
+  }
+  function onOff(b) { return b ? "on" : "off"; }
+  function renderPhone(d) {
+    if (!d || d.error) { $("phone").innerHTML = '<span class="bad">' + esc(d && d.error === "managers_only" ? "Managers only." : "Could not load: " + (d && (d.message || d.error))) + "</span>"; return; }
+    var sw = d.switches || {};
+    $("switches").innerHTML = "Link text " + onOff(sw.link) + " · Emily follow-up " + onOff(sw.followup) + " · Charge at booking " + onOff(sw.charge) + (sw.frozen ? " · Charges frozen" : "");
+    var rows = d.rows || [];
+    $("phone").innerHTML = rows.length ? "<table><tr><th>Customer</th><th>Visit</th><th>Price</th><th>Card</th></tr>" + rows.map(function (r) {
+      return "<tr><td><b>" + esc(r.customer) + '</b><div class="note">' + esc(phone(r.phone)) + "</div></td><td>" + esc(day(r.visit_date)) + (r.visit_time ? " at " + esc(r.visit_time) : "") +
+        "</td><td>$" + ((r.price_cents || 0) / 100).toFixed(2) + "</td><td>" + holdStatus(r, sw) + (r.card ? '<div class="note">' + esc(brand(r.card.split(" ")[0])) + " " + esc(r.card.split(" ")[1] || "") + "</div>" : "") + "</td></tr>";
+    }).join("") + "</table>" : "No phone bookings waiting on a card.";
+  }
+  function loadPhone() {
+    if (DEMO) return Promise.resolve(renderPhone(demo({ action: "phone_holds" })));
+    return sb.rpc("phone_card_holds", { p_days: 30 }).then(function (r) { renderPhone(r.error ? { error: r.error.message } : r.data); });
+  }
+  function load() { loadPhone(); call({ action: "no_card" }).then(renderNoCard); return call({ action: "list" }).then(render); }
   var timer = null;
   document.addEventListener("input", function (e) {
     if (!e.target.hasAttribute("data-q")) return;
@@ -240,7 +268,11 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function demo(body) {
     if (body.action === "search") return { customers: [{ id: "00000000-0000-4000-8000-000000000002", full_name: "Ann Sample", email: "ann@example.com", phone: "+16125550111" }] };
     if (body.action === "dismiss") return { ok: true, already: false };
-    if (body.action === "no_card") return { with_visits: 3, customers: [{ name: "Ann Sample", phone: "+16125550111", email: "ann@example.com", next_visit: "2026-12-09", visits: 4, text: "Hi Ann! Here's a secure link to save your card for your cleanings: https://www.twohourmaids.com/card?t=0123 Nothing is charged now." }] };
+    if (body.action === "phone_holds") return { switches: { link: false, followup: false, charge: false, frozen: true }, rows: [
+      { customer: "Ann Sample", phone: "+16125550111", visit_date: "2026-12-15", visit_time: "2:40 PM", visit_status: "scheduled", price_cents: 20180, asked_at: new Date(Date.now() - 3 * 3600e3).toISOString(), texted: true, followup_at: null, card_saved_at: null, card: null, charge_state: null },
+      { customer: "Pat Sample", phone: "+16125550101", visit_date: "2026-12-16", visit_time: "9:00 AM", visit_status: "scheduled", price_cents: 18900, asked_at: new Date(Date.now() - 30 * 3600e3).toISOString(), texted: true, followup_at: new Date(Date.now() - 5 * 3600e3).toISOString(), card_saved_at: null, card: null, charge_state: null },
+      { customer: "Lee Sample", phone: "+16125550199", visit_date: "2026-12-18", visit_time: "12:00 PM", visit_status: "scheduled", price_cents: 22200, asked_at: new Date(Date.now() - 26 * 3600e3).toISOString(), texted: true, followup_at: null, card_saved_at: new Date().toISOString(), card: "visa 4242", charge_state: "drafted" }] };
+    if (body.action === "no_card") return { with_visits: 3, customers: [{ name: "Ann Sample", phone: "+16125550111", email: "ann@example.com", next_visit: "2026-12-09", visits: 4, text: "Hi Ann! Here's a secure link to save your card for your cleanings: https://www.twohourmaids.com/card?t=0123" }] };
     if (body.action !== "list") return { ok: true, customerId: "x", customer_name: body.name || "Ann Sample", brand: "visa", last4: "4242", madeDefault: true };
     return { open: [
       { id: "00000000-0000-4000-8000-000000000001", created_at: new Date().toISOString(), reason: "email_mismatch", typed_phone: "+16125550101", typed_email: "pat@example.com", card_name: "Pat Sample", card_brand: "visa", card_last4: "4242", candidate_customer_id: "00000000-0000-4000-8000-000000000003", candidate_name: "Pat Sample" },
@@ -257,7 +289,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       return cc.auth.getSession().then(function (t) {
         if (t.data && t.data.session) { sb = cc; return load(); }
         $("open").innerHTML = '<div class="card">Sign in on the <a href="manager.html">manager page</a> or <a href="channels.html">Channel Control</a> first, then come back.</div>';
-        $("done").textContent = ""; $("nocard").textContent = "";
+        $("done").textContent = ""; $("nocard").textContent = ""; $("phone").textContent = "";
       });
     });
   }

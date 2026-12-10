@@ -20,7 +20,7 @@
   th { color: #5E6776; font-weight: 600; font-size: 12px; } td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .note { color: #5E6776; font-size: 13px; } .tag { font-size: 12px; color: #5E6776; display: block; margin-top: 2px; }
   .state { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #eef1f5; }
-  .state.OPEN { background: #e6f2ea; color: #1d5e33; } .state.PAUSED { background: #fdf1d8; color: #7a5300; }
+  .state.OPEN { background: #e6f2ea; color: #1d5e33; } .state.ess { background: #e3ecf7; color: #0b3a6e; } .state.alert { background: #fdf1d8; color: #7a5300; } .state.PAUSED { background: #fdf1d8; color: #7a5300; }
   .warn { background: #fdf1d8; border-color: #f0d79b; }
   input.cap { width: 90px; padding: 5px 6px; font-size: 14px; } select { padding: 5px; font-size: 14px; }
   button { padding: 6px 10px; font-size: 13px; border-radius: 8px; border: 1px solid #c9d1dc; background: #fff; cursor: pointer; margin: 2px 0; }
@@ -117,7 +117,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
 <body>
 <main>
   <h1>Spend caps</h1>
-  <p class="sub">Every company expense on its own Privacy.com card with a hard cap. Change a cap or pause a card here. Every change is logged.</p>
+  <p class="sub">Every company expense on its own Privacy.com card. Most have a hard cap. Essentials (Twilio, Emily's Anthropic key, ElevenLabs, Supabase, Google Workspace) have a soft cap: you get an alert at 80% and 100% of the month budget, and the card keeps running up to 3 times the budget. Every change is logged.</p>
   <div class="card" id="banner"><div class="note">Loading…</div></div>
   <div class="card"><div class="row"><h2 style="margin:0;flex:1">Cards</h2><button id="sync" disabled>Sync now</button></div>
     <div id="cards"><div class="note">Loading…</div></div></div>
@@ -167,9 +167,14 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     $("cards").innerHTML = cards.length ? "<table><tr><th>Vendor</th><th>Card</th><th class=n>Cap now</th><th class=n>Spent this month</th><th>State</th><th>Proposed</th><th>Change cap</th><th></th></tr>" +
       cards.map(function (r, i) {
         var pct = r.spend_limit_cents > 0 && r.spend_limit_duration === "MONTHLY" ? Math.min(100, Math.round(100 * r.spent_month_cents / r.spend_limit_cents)) : null;
-        return "<tr><td><b>" + esc(r.vendor) + '</b><span class="tag">' + esc(r.category) + (r.plan_note ? " · " + esc(r.plan_note) : "") + "</span></td>" +
+        var soft = r.cap_mode === "soft" && r.alert_budget_cents > 0;
+        if (soft) pct = Math.min(100, Math.round(100 * r.spent_month_cents / r.alert_budget_cents));
+        return "<tr><td><b>" + esc(r.vendor) + "</b>" + (r.essential ? ' <span class="state ess">essential</span>' : "") +
+          (r.alert_level ? ' <span class="state alert">' + r.alert_level + "% of budget</span>" : "") +
+          '<span class="tag">' + (soft ? "Soft cap: alerts at " + money(r.alert_budget_cents * 0.8) + " and " + money(r.alert_budget_cents) + ", keeps running · " : "") +
+          esc(r.category) + (r.plan_note ? " · " + esc(r.plan_note) : "") + "</span></td>" +
           "<td>" + esc(r.last_four) + '<span class="tag">' + esc(r.memo) + " · " + esc((r.card_type || "").toLowerCase().replace("_", " ")) + "</span></td>" +
-          "<td class=n>" + cap(r.spend_limit_cents, r.spend_limit_duration) + "</td>" +
+          "<td class=n>" + cap(r.spend_limit_cents, r.spend_limit_duration) + (soft ? '<span class="tag">card stops here</span>' : "") + "</td>" +
           "<td class=n>" + money(r.spent_month_cents) + (pct != null ? '<div class="bar"><i class="' + (pct >= 80 ? "hi" : "") + '" style="width:' + pct + '%"></i></div>' : "") +
           (r.declines_month ? '<span class="tag">' + r.declines_month + " declined · " + esc(DECLINE[r.last_decline_reason] || r.last_decline_reason || "") + "</span>" : "") + "</td>" +
           '<td><span class="state ' + esc(r.state) + '">' + esc(r.state === "OPEN" ? "active" : (r.state || "").toLowerCase()) + "</span></td>" +
@@ -186,7 +191,9 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     $("plans").innerHTML = plans.length || off.length ? "<table><tr><th>Vendor</th><th class=n>Typical month</th><th class=n>Proposed cap</th><th>Status</th><th>Note</th></tr>" +
       plans.concat(off).map(function (r) {
         return "<tr><td><b>" + esc(r.vendor) + '</b><span class="tag">' + esc(r.category) + "</span></td><td class=n>" + (r.typical_month_cents ? money(r.typical_month_cents) : "unknown") +
-          "</td><td class=n>" + (r.plan_status === "not_on_privacy" ? "stays on the bank" : cap(r.proposed_limit_cents, r.proposed_duration)) + "</td><td>" + esc(r.plan_status) +
+          "</td><td class=n>" + (r.plan_status === "not_on_privacy" ? "stays on the bank" : (r.cap_mode === "soft" && r.alert_budget_cents > 0 ?
+            "budget " + money(r.alert_budget_cents) + '<span class="tag">card stops at ' + money(r.proposed_limit_cents) + "</span>" : cap(r.proposed_limit_cents, r.proposed_duration))) +
+          "</td><td>" + esc(r.plan_status) + (r.essential ? ' <span class="state ess">essential</span>' : "") +
           '</td><td class="note">' + esc(r.plan_note) + "</td></tr>";
       }).join("") + "</table>" : '<div class="note">Nothing waiting.</div>';
   }
@@ -232,8 +239,8 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     if (demo) {
       var rows = [
         { card_token: "demo-1", last_four: "1441", memo: "Amazon", card_type: "MERCHANT_LOCKED", state: "OPEN", spend_limit_cents: 45000, spend_limit_duration: "ANNUALLY",
-          spent_month_cents: 0, declines_month: 28, last_decline_reason: "ACCOUNT_STATE_REVIEW", vendor: "Google Workspace", category: "software",
-          proposed_limit_cents: 2500, proposed_duration: "MONTHLY", plan_status: "proposed", plan_note: "Memo says Amazon; only Google Workspace charges it.", writes_on: false, sync_on: false },
+          spent_month_cents: 0, declines_month: 28, last_decline_reason: "ACCOUNT_STATE_REVIEW", vendor: "Google Workspace", category: "software", cap_mode: "soft", alert_budget_cents: 2500, essential: true, alert_level: 100,
+          proposed_limit_cents: 7500, proposed_duration: "MONTHLY", plan_status: "proposed", plan_note: "Memo says Amazon; only Google Workspace charges it.", writes_on: false, sync_on: false },
         { card_token: "demo-2", last_four: "2210", memo: "Amazon supplies", card_type: "MERCHANT_LOCKED", state: "PAUSED", spend_limit_cents: 130000, spend_limit_duration: "MONTHLY",
           spent_month_cents: 104000, declines_month: 0, vendor: "Amazon (supplies)", category: "supplies", plan_status: "applied" },
         { card_token: null, vendor: "GotPrint (postcards)", category: "marketing", proposed_limit_cents: 250000, proposed_duration: "MONTHLY", typical_month_cents: 205600, plan_status: "proposed", plan_note: "New card." },
