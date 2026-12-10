@@ -36,6 +36,7 @@
       <li>Postcard and door-hanger routes in a neighborhood</li>
       <li>Yard signs and community boards</li>
       <li>Our booth at fairs and events</li>
+      <li>Brand ambassador: when neighbors in local Facebook or Nextdoor groups ask for a house cleaner, reply and say you work with us</li>
     </ul>
     <p style="margin-top:10px">You pick the work you want; nobody is scheduled or assigned. Leave your details and someone from our team will reach out about what is open near you.</p>
   </div>
@@ -46,6 +47,8 @@
     <div class="row"><div><label for="p">Mobile phone</label><input id="p" type="tel" autocomplete="tel" inputmode="tel"></div>
       <div><label for="z">ZIP code</label><input id="z" inputmode="numeric" maxlength="10" autocomplete="postal-code"></div></div>
     <label for="m">Email (optional)</label><input id="m" type="email" autocomplete="email">
+    <label for="i">What would you like to do?</label>
+    <select id="i"><option value="">Anything that is open</option><option value="Routes">Routes: flyers, yard signs, community boards</option><option value="Brand ambassador">Brand ambassador: Facebook and Nextdoor groups</option><option value="Both">Both</option></select>
     <label for="a">When are you usually free?</label><input id="a" placeholder="For example: weekends, weekday afternoons">
     <label for="c">Do you have a car?</label>
     <select id="c"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select>
@@ -66,7 +69,7 @@
     if (v('n').length < 2 || v('p').replace(/\D/g, '').length < 10) { note.className = 'err'; note.textContent = 'Please add your name and a mobile number.'; return; }
     b.disabled = true; note.className = ''; note.textContent = 'Sending...';
     fetch(SUPABASE_URL + '/functions/v1/public-signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-      kind: 'field_marketer', org_slug: ORG_SLUG, name: v('n'), phone: v('p'), email: v('m'), zip: v('z'), availability: v('a'),
+      kind: 'field_marketer', org_slug: ORG_SLUG, name: v('n'), phone: v('p'), email: v('m'), zip: v('z'), availability: (v('i') ? 'Interest: ' + v('i') + '. ' : '') + v('a'),
       has_car: v('c') === 'yes' ? true : v('c') === 'no' ? false : null, how_heard: v('h'), sms_ok: document.getElementById('ok').checked, website: v('w') }) })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function () { document.getElementById('form').innerHTML = '<h2>Thank you!</h2><p class="ok">We have your details. Someone from our team will reach out about what is open near you.</p>'; })
