@@ -571,6 +571,10 @@
 
     <div id="bw-hold" class="bw-hold" aria-live="polite" hidden></div>
     <div id="bw-selected-summary" class="bw-summary"></div>
+    <!-- Crew wave cards (module crew-waves, build queue 2026-12-10 item 7; Jack 12-10: "booking flow, swipeable, app as well"): a swipeable
+         strip of 3-4 s clips of our crew waving from 3-4 ft, so the customer sees who might come. OFF until Jack's OK and real clips with each
+         crew member's consent (CREW_WAVES.live below); placeholders until then. Shot spec: bridge-os knowledge/marketing/brand-stripe/crew-wave-video-shot-spec.md. -->
+    <div id="bw-waves" class="bw-waves" aria-label="Meet the team" hidden></div>
     <!-- Good to know, shown once a clean is picked (Jack, 2026-11-08: roll-out ideas 10, 12, 13, 18). -->
     <div class="bw-know" aria-label="Good to know">
       <div class="bw-know-i"><b>Photo report</b><span>After every visit: rooms done, photos, who came, and a PDF to keep.</span></div>
@@ -7547,6 +7551,33 @@
 </style>
 <!-- Measurement (Meta, Google Analytics 4, Google Ads, Clarity; every ID empty = off), the notice, "No thanks" and the booking's first
      and last touch: pixel.js, next to this page. On twohourmaids.com the page layout adds it instead (scripts/build-site.cjs). -->
+<style>
+  #bw-root .bw-waves { margin: 14px 0 6px; }
+  #bw-root .bw-waves h4 { margin: 0 0 8px; font-size: 1rem; }
+  #bw-root .bw-waves-row { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+  #bw-root .bw-wave { flex: 0 0 132px; min-width: 0; scroll-snap-align: start; border-radius: 14px; overflow: hidden; background: #0a2f51; color: #fff; position: relative; aspect-ratio: 9 / 16; }
+  #bw-root .bw-wave video, #bw-root .bw-wave img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #bw-root .bw-wave .bw-wave-stripe { position: absolute; left: 0; right: 0; bottom: 34px; height: 8px; background: linear-gradient(to bottom, #0047ab 0 32%, #fff 32% 38%, #ffed00 38% 62%, #fff 62% 68%, #0047ab 68%); }
+  #bw-root .bw-wave .bw-wave-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 10px; font-weight: 700; font-size: .9375rem; background: #0a2f51; }
+  #bw-root .bw-wave .bw-wave-soon { position: absolute; top: 40%; left: 10px; right: 10px; text-align: center; font-size: .8125rem; opacity: .85; }
+</style>
+<script>
+  // Crew wave cards: live = false keeps the strip hidden. clips = [{ name: "First name", mp4: "https://...", poster: "https://..." }],
+  // each approved by the office with the crew member's signed media release. Videos are muted, loop and play inline.
+  var CREW_WAVES = { live: false, clips: [] };
+  (function () {
+    var box = document.getElementById("bw-waves");
+    if (!box || !CREW_WAVES.live) return;
+    var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]; }); };
+    var clips = CREW_WAVES.clips.length ? CREW_WAVES.clips : [{ name: "Your team" }, { name: "Your team" }, { name: "Your team" }];
+    box.innerHTML = "<h4>Who might be coming</h4><div class='bw-waves-row'>" + clips.map(function (c) {
+      var media = c.mp4 ? "<video src='" + esc(c.mp4) + "'" + (c.poster ? " poster='" + esc(c.poster) + "'" : "") + " muted loop autoplay playsinline preload='metadata' aria-label='" + esc(c.name) + " waving'></video>"
+        : "<div class='bw-wave-soon'>Wave video coming soon</div>";
+      return "<div class='bw-wave'>" + media + "<div class='bw-wave-stripe'></div><div class='bw-wave-name'>" + esc(c.name) + "</div></div>";
+    }).join("") + "</div>";
+    box.hidden = false;
+  })();
+</script>
 <script src="pixel.js" defer></script>
 <script>
   // Steer note for a really dirty home (Jack 2026-11-23): shown under the condition question, wording only; nothing is changed in the booking.
