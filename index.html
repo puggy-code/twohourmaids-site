@@ -364,11 +364,29 @@ new IntersectionObserver(function(e){if(done)return;if(e[0].isIntersecting){clea
   <!-- Jack 2026-12-03 mark: the "Get to know us" box became the Book Now bottom tiles: the video on the left, more questions on the right. -->
   
   <div class="bnb home-bnb">
-    <div class="bnb-vid"><button type="button" class="bnb-play" aria-label="How Two Hour Maids works: video coming soon">
+    <div class="bnb-vid"><button type="button" class="bnb-play" data-video="/assets/video/before-you-book.mp4" aria-label="Play the video: how Two Hour Maids works">
       <img src="/assets/photos/how-stovetop-1400.webp" width="1400" height="787" alt="A Two Hour Maids cleaner in gloves scrubbing a gas stovetop" loading="lazy" decoding="async">
       <span class="bnb-btn" aria-hidden="true"></span>
       <span class="bnb-cap"><b>How <span class="bnb-brand">Two Hour Maids</span> works</b></span>
     </button></div>
+    <script>/* Torb Dec 6 videos (2026-12-10): tap the poster to swap in the video at the same size and corners. Nothing downloads until the tap,
+   so the poster, caption and page weight stay exactly as they were. Used by the home and Book Now video tiles and the after-booking page. */
+(function () {
+  document.querySelectorAll('[data-video]').forEach(function (b) {
+    if (b.dataset.vw) return;
+    b.dataset.vw = '1';
+    b.addEventListener('click', function () {
+      var v = document.createElement('video');
+      var r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+      v.src = b.getAttribute('data-video');
+      v.controls = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', '');
+      v.style.cssText = 'display:block;width:100%;height:' + Math.round(r.height) + 'px;border-radius:' + cs.borderRadius + ';background:#0a2f51;object-fit:contain;box-shadow:' + cs.boxShadow + ';margin:' + cs.margin + ';max-width:' + cs.maxWidth;
+      b.replaceWith(v);
+      var p = v.play && v.play(); if (p && p.catch) p.catch(function () {});
+    });
+  });
+})();
+</script>
     <div class="bnb-faq">
       <h2>Common questions</h2>
       <div class="faq">

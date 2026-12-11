@@ -2844,11 +2844,29 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   <!-- Jack 2026-12-03: the bottom of Book Now as one row the width of the booking card: the video on the left, the questions on the right
        (stacked on phones, video first). The video is a placeholder (the team photo and a play button) until the Before you book video is filmed. -->
   <div class="bnb">
-    <div class="bnb-vid"><button type="button" class="bnb-play" aria-label="Before you book video, coming soon">
+    <div class="bnb-vid"><button type="button" class="bnb-play" data-video="/assets/video/before-you-book.mp4" aria-label="Play the Before You Book video">
       <img src="/assets/photos/about-ch2-800.webp" width="800" height="450" alt="A Two Hour Maids cleaner detailing a cooktop" loading="lazy" decoding="async">
       <span class="bnb-btn" aria-hidden="true"></span>
       <span class="bnb-cap"><small>How your first clean works</small><b>Before You Book</b></span>
     </button></div>
+    <script>/* Torb Dec 6 videos (2026-12-10): tap the poster to swap in the video at the same size and corners. Nothing downloads until the tap,
+   so the poster, caption and page weight stay exactly as they were. Used by the home and Book Now video tiles and the after-booking page. */
+(function () {
+  document.querySelectorAll('[data-video]').forEach(function (b) {
+    if (b.dataset.vw) return;
+    b.dataset.vw = '1';
+    b.addEventListener('click', function () {
+      var v = document.createElement('video');
+      var r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+      v.src = b.getAttribute('data-video');
+      v.controls = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', '');
+      v.style.cssText = 'display:block;width:100%;height:' + Math.round(r.height) + 'px;border-radius:' + cs.borderRadius + ';background:#0a2f51;object-fit:contain;box-shadow:' + cs.boxShadow + ';margin:' + cs.margin + ';max-width:' + cs.maxWidth;
+      b.replaceWith(v);
+      var p = v.play && v.play(); if (p && p.catch) p.catch(function () {});
+    });
+  });
+})();
+</script>
     <div class="bnb-faq">
       <h2>Common questions</h2>
       <div class="faq">

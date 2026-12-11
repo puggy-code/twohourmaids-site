@@ -43,6 +43,7 @@
 <section class="sec byc"><div class="wrap">
   <style>
   .byc .byc-video { display: block; position: relative; width: 100%; max-width: 880px; aspect-ratio: 16 / 9; height: auto; margin: 0 auto; border-radius: 22px; overflow: hidden; background: #0a2f51; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3); }
+  .byc .byc-tap { padding: 0; border: 0; cursor: pointer; font: inherit; color: inherit; text-align: left; }
   .byc .byc-soon img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
   .byc .byc-soon::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 47, 81, 0.05) 30%, rgba(10, 47, 81, 0.88) 100%); }
   .byc .byc-cap { position: absolute; z-index: 2; left: 24px; right: 24px; bottom: 20px; color: #fff; }
@@ -81,7 +82,24 @@
     .byc-tag { display: block; }
   }
   </style>
-  <div class="byc-video byc-soon" role="img" aria-label="Before Your Clean video, coming soon"><img src="/assets/photos/about-ch2-800.webp" width="800" height="450" alt="" loading="eager" decoding="async"><span class="bnb-btn" aria-hidden="true"></span><span class="byc-cap"><small>Video 2 &middot; coming soon</small><b>Before Your Clean</b></span></div>
+  <button type="button" class="byc-video byc-soon byc-tap" data-video="/assets/video/now-that-youve-booked.mp4" aria-label="Play the Before Your Clean video"><img src="/assets/photos/about-ch2-800.webp" width="800" height="450" alt="" loading="eager" decoding="async"><span class="bnb-btn" aria-hidden="true"></span><span class="byc-cap"><small>Video 2</small><b>Before Your Clean</b></span></button><script>/* Torb Dec 6 videos (2026-12-10): tap the poster to swap in the video at the same size and corners. Nothing downloads until the tap,
+   so the poster, caption and page weight stay exactly as they were. Used by the home and Book Now video tiles and the after-booking page. */
+(function () {
+  document.querySelectorAll('[data-video]').forEach(function (b) {
+    if (b.dataset.vw) return;
+    b.dataset.vw = '1';
+    b.addEventListener('click', function () {
+      var v = document.createElement('video');
+      var r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+      v.src = b.getAttribute('data-video');
+      v.controls = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', '');
+      v.style.cssText = 'display:block;width:100%;height:' + Math.round(r.height) + 'px;border-radius:' + cs.borderRadius + ';background:#0a2f51;object-fit:contain;box-shadow:' + cs.boxShadow + ';margin:' + cs.margin + ';max-width:' + cs.maxWidth;
+      b.replaceWith(v);
+      var p = v.play && v.play(); if (p && p.catch) p.catch(function () {});
+    });
+  });
+})();
+</script>
   <p class="byc-series">Video 2 of our series. Video 1 is <a href="/book-now">Before You Book</a>.</p>
 </div></section>
 <section class="byc-motto"><p>Expect excellence, <span>not perfection.</span></p><small>Please be welcoming, and open the app before your visit to see who is coming.</small></section>
