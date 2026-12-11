@@ -14,12 +14,13 @@
   main { max-width: 1000px; margin: 0 auto; padding: 20px; } h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 8px; }
   .sub, .note { color: #5E6776; font-size: 14px; } section { background: #fff; border-radius: 12px; padding: 14px 16px; margin: 14px 0; }
   .tabs { display: flex; gap: 8px; margin: 12px 0; } button { padding: 8px 12px; border: 1px solid #d5dae2; background: #fff; border-radius: 8px; cursor: pointer; font-size: 14px; }
-  button.on, button.go { background: #0A47A8; color: #fff; border-color: #0A47A8; } input, select, textarea { padding: 7px 9px; border: 1px solid #d5dae2; border-radius: 8px; font-size: 14px; font-family: inherit; }
+  button.on, button.go { background: #1F4FD8; color: #fff; border-color: #1F4FD8; } button:disabled { opacity: .5; cursor: default; } input, select, textarea { padding: 7px 9px; border: 1px solid #d5dae2; border-radius: 8px; font-size: 14px; font-family: inherit; }
   textarea { width: 100%; box-sizing: border-box; min-height: 70px; } .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
-  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eef0f4; font-size: 13px; vertical-align: top; } th { background: #f0f3f8; }
-  .crit { display: grid; grid-template-columns: 200px auto; gap: 6px 12px; align-items: center; margin: 8px 0; } .stars button { padding: 4px 9px; margin-right: 2px; } .stars button.on { background: #FFED00; color: #10151E; border-color: #e5d400; }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eef0f4; font-size: 13px; vertical-align: top; } th { background: #f0f3f8; color: #5E6776; font-weight: 600; }
+  .crit { display: grid; grid-template-columns: 200px auto; gap: 6px 12px; align-items: center; margin: 8px 0; } .stars button { padding: 4px 9px; margin-right: 2px; } .stars button.on { background: #1F4FD8; color: #fff; border-color: #1F4FD8; }
   .draft { background: #f5f7fa; border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; font-size: 13px; } .ok { color: #157347; font-weight: 600; }
   [hidden] { display: none !important; }
+  @media (max-width: 600px) { main { padding: 16px; } section { overflow-x: auto; } section table { min-width: 560px; } .crit { grid-template-columns: 1fr; gap: 4px; } .tabs { flex-wrap: wrap; } }
 </style>
 </head>
 <body>

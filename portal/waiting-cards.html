@@ -18,14 +18,14 @@
   .big { font-size: 18px; font-weight: 700; } .note { color: #5E6776; font-size: 13px; } .why { font-size: 14px; margin: 8px 0 12px; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0; font-size: 14px; } dt { color: #5E6776; }
   button { font: inherit; font-size: 14px; border-radius: 8px; padding: 7px 12px; border: 1px solid #c9d1dc; background: #fff; cursor: pointer; }
-  button.go { background: #1F4FD8; border-color: #1F4FD8; color: #fff; font-weight: 600; } button:disabled { opacity: .5; cursor: default; }
+  button.go { background: var(--sky-accent); border-color: var(--sky-accent); color: #fff; font-weight: 600; } button:disabled { opacity: .5; cursor: default; }
   input[type=text], input[type=email] { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid #c9d1dc; border-radius: 8px; min-width: 220px; }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .pick { margin-top: 10px; display: none; } .pick.on { display: block; }
   .hit { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid #eef1f5; font-size: 14px; }
   .nc { padding: 10px 0; border-bottom: 1px solid #eef1f5; font-size: 14px; } .nc pre { white-space: pre-wrap; font: inherit; background: #f5f7fa; border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
-  .ok { color: #1b6b3a; font-weight: 600; } .bad { color: #8a4b00; }
+  .ok { color: var(--sky-good); font-weight: 600; } .bad { color: var(--sky-bad); }
   table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #eef1f5; }
-  th { color: #5E6776; font-weight: 600; font-size: 12px; }
+  th { color: var(--sky-ink3); font-weight: 600; font-size: 13px; }
 </style>
 <!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
 <style id="fos-sky">
@@ -169,8 +169,8 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
         '<div class="why">' + why + "</div>" +
         '<div class="acts">' + (w.candidate_customer_id ? '<button class="go" data-act="approve" data-cust="' + esc(w.candidate_customer_id) + '">Put on ' + esc(w.candidate_name || "this customer") + "</button>" : "") +
         '<button data-act="find">Someone else</button><button data-act="new">New customer</button><button data-act="dismiss">Set aside</button></div>' +
-        '<div class="pick" data-pane="find"><input type="text" placeholder="Name, email or phone" data-q><div data-hits></div></div>' +
-        '<div class="pick" data-pane="new"><div class="acts"><input type="text" data-name placeholder="Full name" value="' + esc(w.card_name || "") + '"><input type="email" data-email placeholder="Email" value="' + esc(w.typed_email || "") + '">' +
+        '<div class="pick" data-pane="find"><input type="text" placeholder="Name, email or phone" aria-label="Find a customer by name, email or phone" data-q><div data-hits></div></div>' +
+        '<div class="pick" data-pane="new"><div class="acts"><input type="text" data-name placeholder="Full name" aria-label="Full name" value="' + esc(w.card_name || "") + '"><input type="email" data-email placeholder="Email" aria-label="Email" value="' + esc(w.typed_email || "") + '">' +
         '<label class="note"><input type="checkbox" data-test> This is a test</label><button class="go" data-act="create">Make customer and put card on</button></div>' +
         '<div class="note">New customers are made without a phone number, so a number never matches two people. Add it on their record later.</div></div>' +
         '<div class="note" data-say style="margin-top:8px"></div></div>';

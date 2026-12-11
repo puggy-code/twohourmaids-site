@@ -16,7 +16,7 @@
   .big { font-size: 40px; font-weight: 800; letter-spacing: -1px; color: #15121f; } .per { color: #6b6880; font-size: 16px; font-weight: 600; }
   .row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1eff7; } .row:last-child { border-bottom: 0; }
   input { width: 100%; font: inherit; border: 1px solid #ddd9ea; border-radius: 12px; padding: 12px; margin: 6px 0 12px; }
-  button { background: #004aad; color: #fff; border: 0; border-radius: 12px; padding: 14px 20px; font-size: 16px; font-weight: 700; cursor: pointer; width: 100%; }
+  button { background: #0047ab; color: #fff; border: 0; border-radius: 12px; padding: 14px 20px; font-size: 16px; font-weight: 700; cursor: pointer; width: 100%; }
   button[disabled] { opacity: .5; }
   .ok { color: #166534; font-weight: 700; } .err { color: #b91c1c; }
 </style>
@@ -64,7 +64,7 @@
       if (name.length < 2) { note.className = 'err'; note.textContent = 'Please type your name.'; return; }
       go.disabled = true;
       fetch(FN + '/quote-view', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'accept', name: name }) })
-        .then(function (r) { return r.ok ? r.json().then(function (j) { return load().then(function () { if (j.account_url) root.innerHTML += '<div class="card"><p class="ok">Your service agreement is ready to read and accept on your own account page.</p><a href="' + esc(j.account_url) + '" style="display:block;text-align:center;background:#004aad;color:#fff;border-radius:12px;padding:14px;font-weight:700;text-decoration:none">Open my account page</a></div>'; }); }) : Promise.reject(); })
+        .then(function (r) { return r.ok ? r.json().then(function (j) { return load().then(function () { if (j.account_url) root.innerHTML += '<div class="card"><p class="ok">Your service agreement is ready to read and accept on your own account page.</p><a href="' + esc(j.account_url) + '" style="display:block;text-align:center;background:#0047ab;color:#fff;border-radius:12px;padding:14px;font-weight:700;text-decoration:none">Open my account page</a></div>'; }); }) : Promise.reject(); })
         .catch(function () { go.disabled = false; note.className = 'err'; note.textContent = 'That did not go through. Please try again or reply to us.'; });
     };
     document.title = d.company + ' proposal';

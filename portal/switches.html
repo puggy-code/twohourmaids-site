@@ -13,10 +13,10 @@
   main { max-width: 980px; margin: 0 auto; padding: 20px; }
   h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: #5E6776; font-size: 14px; margin: 0 0 14px; }
   .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; } input { flex: 1; min-width: 200px; padding: 8px 10px; border: 1px solid #d5dae2; border-radius: 8px; font-size: 14px; }
-  button { padding: 8px 12px; border: 1px solid #d5dae2; background: #fff; border-radius: 8px; cursor: pointer; font-size: 14px; } button.on { background: #1F4FD8; color: #fff; border-color: #1F4FD8; }
+  button { padding: 8px 12px; border: 1px solid #d5dae2; background: #fff; border-radius: 8px; cursor: pointer; font-size: 14px; } button.on { background: var(--sky-accent); color: #fff; border-color: var(--sky-accent); }
   table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; } th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef0f4; font-size: 14px; vertical-align: top; }
-  th { background: #f0f3f8; font-weight: 600; } .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-  .yes { background: #e6f4ea; color: #157347; } .hold { background: #FFF7B8; color: #10151E; } .no { background: #eef0f4; color: #5E6776; } .name { font-family: ui-monospace, Menlo, monospace; font-size: 13px; } .note { color: #5E6776; }
+  th { background: #f0f3f8; font-weight: 600; } .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 13px; white-space: nowrap; font-weight: 600; }
+  .yes { background: var(--sky-good-bg); color: var(--sky-good); } .hold { background: var(--sky-warn-bg); color: var(--sky-warn); } .no { background: var(--sky-tile); color: var(--sky-ink3); } .name { font-family: ui-monospace, Menlo, monospace; font-size: 13px; color: var(--sky-ink3); overflow-wrap: anywhere; } .note { color: #5E6776; }
 </style>
 <!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
 <style id="fos-sky">
@@ -107,7 +107,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
 <main>
   <h1>All switches</h1>
   <p class="sub" id="sub">Every on/off switch in Franchise OS, what it does, and whether it is on. Read-only: tell Claude which one to change.</p>
-  <div class="bar"><input id="q" placeholder="Search switches"><button id="all" class="on">All</button><button id="onlyOn">On</button><button id="onlyOff">Off</button></div>
+  <div class="bar"><input id="q" placeholder="Search switches" aria-label="Search switches"><button id="all" class="on">All</button><button id="onlyOn">On</button><button id="onlyOff">Off</button></div>
   <table><thead><tr><th>Switch</th><th>State</th><th>What it does</th></tr></thead><tbody id="rows"><tr><td colspan="3" class="note">Loading…</td></tr></tbody></table>
 </main>
 <script>

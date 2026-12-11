@@ -65,8 +65,8 @@
   <div class="tbox"><h3>Why it helps</h3><ul><li>Is someone you care about going through a hard time? A clean home is one less thing to carry.</li><li>Send a Two Hour Maids gift card they can use whenever they are ready.</li><li>There is no rush. It never expires, and there are no fees.</li></ul></div>
   <div id="status"></div>
   <div class="card" id="form">
-    <label>How much would you like to give?</label>
-    <div class="amts" id="amts"></div>
+    <label id="amts-label">How much would you like to give?</label>
+    <div class="amts" id="amts" role="group" aria-labelledby="amts-label"></div>
     <label for="rname">Who is it for?</label><input id="rname" autocomplete="off">
     <label for="remail">Their email (we send the card to them, only by email)</label><input id="remail" type="email" aria-describedby="remail-hint">
     <p class="note" id="remail-hint">Leave blank to give it in person; we'll email the card to you.</p>

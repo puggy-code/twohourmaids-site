@@ -18,6 +18,7 @@
   table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #eef1f5; vertical-align: top; }
   th { color: #5E6776; font-weight: 600; font-size: 12px; } td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; } .note { color: #5E6776; font-size: 13px; }
   .ok { color: #157347; font-weight: 600; } details summary { cursor: pointer; color: #1F4FD8; font-size: 13px; }
+  .note.bad { color: var(--sky-bad, #B42318); font-weight: 600; } #tax { overflow-x: auto; }
 </style>
 <!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
 <style id="fos-sky">
@@ -129,7 +130,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function showTax(items) {
     $("tax").innerHTML = items.length ? "<table><tr><th>Due</th><th>What</th><th class=n>Amount</th><th>Status</th></tr>" + items.map(function (t) {
       var prep = (t.prep || []).map(function (p) { return "<li>" + esc(p.line) + (p.cents != null ? ": " + money(p.cents) : "") + "</li>"; }).join("");
-      return "<tr><td>" + esc(t.due) + (t.status === "open" ? '<div class="note">' + (t.days < 0 ? "late" : "in " + esc(t.days) + " days") + "</div>" : "") + "</td><td>" + esc(t.title) +
+      return "<tr><td>" + esc(t.due) + (t.status === "open" ? '<div class="note' + (t.days < 0 ? ' bad' : '') + '">' + (t.days < 0 ? "late" : "in " + esc(t.days) + " days") + "</div>" : "") + "</td><td>" + esc(t.title) +
         '<div class="note">' + esc(t.form || "") + (t.where_to ? ' · <a href="' + esc(t.where_to) + '" target="_blank" rel="noopener">official site</a>' : "") + "</div>" +
         (prep ? "<details><summary>Prep sheet</summary><ul>" + prep + "</ul></details>" : "") + "</td><td class=n>" + money(t.amount_cents) + "</td><td>" +
         (t.status === "paid" ? '<span class="ok">Paid</span><div class="note">' + esc(t.paid_on) + " " + esc(t.paid_evidence) + "</div>" : "Open") + "</td></tr>";

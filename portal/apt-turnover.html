@@ -18,8 +18,9 @@
   .card { background: #fff; border: 1px solid #e3e7ee; border-radius: 12px; padding: 18px; margin-bottom: 12px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #eef1f5; vertical-align: top; }
   th { color: #5E6776; font-weight: 600; font-size: 12px; } td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; } .note { color: #5E6776; font-size: 13px; }
-  a { color: #0047ab; } .muted { color: #8a93a2; } .score { font-weight: 600; }
-  details { margin-top: 4px; } summary { cursor: pointer; color: #0047ab; font-size: 13px; }
+  a { color: var(--sky-accent, #1F4FD8); } .muted { color: var(--sky-ink3, #5E6776); } .score { font-weight: 600; }
+  details { margin-top: 4px; } summary { cursor: pointer; color: var(--sky-accent, #1F4FD8); font-size: 13px; }
+  #list { overflow-x: auto; }
   pre { white-space: pre-wrap; font-family: inherit; font-size: 13px; background: #f5f7fa; border-radius: 8px; padding: 10px; margin: 6px 0; }
   button { font: inherit; font-size: 13px; padding: 4px 10px; border: 1px solid #cfd6e0; border-radius: 6px; background: #fff; cursor: pointer; }
   .prices { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; } .prices b { font-variant-numeric: tabular-nums; }
@@ -126,6 +127,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function money(c) { return "$" + (Math.round(c || 0) / 100).toFixed(c % 100 ? 2 : 0); }
+  function prettyPhone(p) { var d = String(p || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6) : (p || ""); }
   function num(v) { return v == null ? '<span class="muted">-</span>' : esc(v); }
   var STATE = { ok: "", no_count: "no count on page", blocked: "site blocks bots: skipped", robots: "robots.txt says no: skipped", error: "could not load",
                estimate: "estimate: no public availability page; score = expected move-outs a month from the city rental license (units x 45% a year / 12)" };
@@ -145,7 +147,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       return "<tr><td>" + (i + 1) + "</td><td><b>" + esc(r.name) + "</b><div class=note>" + esc([r.address, r.city].filter(Boolean).join(", ")) + (r.mgmt ? " · " + esc(r.mgmt) : "") + (r.state === "estimate" && r.total ? " · " + esc(r.total) + " units" : "") +
         (r.url ? ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">availability page</a>' : "") + "</div>" + (sz ? '<div class="note">' + esc(sz) + "</div>" : "") + st + d +
         "</td><td class=n>" + num(r.state === "estimate" ? null : r.open_now) + "</td><td class=n>" + num(r.soon) + "</td><td class=n>" + num(r.new_per_week) + "</td><td class='n score'>" + num(r.score) +
-        "</td><td>" + (r.phone ? '<a href="tel:' + esc(r.phone) + '">' + esc(r.phone) + "</a>" : "") + (r.email ? "<div class=note>" + esc(r.email) + "</div>" : "") + "</td></tr>";
+        "</td><td>" + (r.phone ? '<a href="tel:' + esc(r.phone) + '">' + esc(prettyPhone(r.phone)) + "</a>" : "") + (r.email ? "<div class=note>" + esc(r.email) + "</div>" : "") + "</td></tr>";
     }).join("") + "</table>";
   }
   function fail(msg) { $("list").innerHTML = '<div class="note">' + msg + "</div>"; $("prices").innerHTML = ""; }

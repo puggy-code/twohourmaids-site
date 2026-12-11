@@ -19,7 +19,7 @@
   table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid #eef1f5; vertical-align: middle; }
   th { color: #5E6776; font-weight: 600; font-size: 12px; } .note { color: #5E6776; font-size: 13px; } .code { font-family: ui-monospace, Menlo, monospace; }
   input { font: inherit; padding: 6px 8px; border: 1px solid #cfd6e0; border-radius: 8px; width: 110px; } button { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #cfd6e0; background: #fff; cursor: pointer; }
-  input[type=search] { width: 260px; margin-bottom: 10px; }
+  input[type=search] { width: 260px; max-width: 100%; margin-bottom: 10px; } #list { overflow-x: auto; }
 </style>
 <!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
 <style id="fos-sky">
@@ -110,7 +110,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
 <main>
   <h1>Access codes</h1>
   <p class="sub">Owner only. Codes show only their last character. To change one, type the new code and save; leave it empty to clear it.</p>
-  <div class="card"><input type="search" id="q" placeholder="Find a customer" autocomplete="off"><div id="list"><div class="note">Loading…</div></div></div>
+  <div class="card"><input type="search" id="q" placeholder="Find a customer" aria-label="Find a customer" autocomplete="off"><div id="list"><div class="note">Loading…</div></div></div>
 </main>
 <script>
   var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
@@ -121,7 +121,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function cell(r, kind) {
     var m = kind === "gate" ? r.gate : r.alarm;
     return '<span class="code">' + esc(m || "none") + '</span> <input type="password" autocomplete="new-password" data-id="' + esc(r.customer_id) + '" data-kind="' + kind +
-      '" placeholder="new code"> <button data-save="' + esc(r.customer_id) + '" data-kind="' + kind + '">Save</button>';
+      '" placeholder="new code" aria-label="New ' + kind + ' code for ' + esc(r.customer_name) + '"> <button data-save="' + esc(r.customer_id) + '" data-kind="' + kind + '">Save</button>';
   }
   function draw() {
     var q = ($("q").value || "").toLowerCase();

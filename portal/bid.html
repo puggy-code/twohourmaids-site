@@ -10,23 +10,24 @@
       https://<your-host>/bid.html?t=<token>      The token in the URL is the only credential. Nothing here needs a Supabase key. English only.
 -->
 <style>
+  :root { --brand: #0047ab; --ink: #10151E; --muted: #5E6776; --line: #DDE1E7; --bg: #F4F5F7; }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: #f6f5fb; color: #15121f; margin: 0; padding: 20px 16px 48px; line-height: 1.5; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--ink); margin: 0; padding: 20px 16px 48px; line-height: 1.5; }
   .wrap { max-width: 560px; margin: 0 auto; }
   .card { background: #fff; border-radius: 18px; padding: 22px; margin: 0 0 16px; }
   h1 { font-size: 24px; margin: 0 0 4px; }
-  p { color: #6b6880; margin: 0 0 12px; }
+  p { color: var(--muted); margin: 0 0 12px; }
   table { width: 100%; border-collapse: collapse; margin: 10px 0; }
-  td { padding: 6px 0; border-bottom: 1px solid #eee; }
+  td { padding: 6px 0; border-bottom: 1px solid var(--line); }
   td:last-child { text-align: right; }
   .total td { font-weight: 800; border-bottom: 0; font-size: 18px; }
-  .btn { display: block; width: 100%; background: #6d4aff; color: #fff; border: 0; border-radius: 12px; padding: 14px; font: inherit; font-weight: 800; margin-top: 12px; cursor: pointer; }
-  .btn.alt { background: #fff; color: #6d4aff; border: 1px solid #6d4aff; }
+  .btn { display: block; width: 100%; background: var(--brand); color: #fff; border: 0; border-radius: 12px; padding: 14px; font: inherit; font-weight: 800; margin-top: 12px; cursor: pointer; }
+  .btn.alt { background: #E8EFFC; color: var(--brand); border: 0; }
   .btn[disabled] { opacity: .55; }
-  textarea { width: 100%; padding: 10px; border: 1px solid #d9d6e8; border-radius: 10px; font: inherit; }
+  textarea { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
   .photos { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
   .photos img { width: 84px; height: 84px; object-fit: cover; border-radius: 10px; }
-  .small { font-size: 12px; color: #6b6880; }
+  .small { font-size: 13px; color: var(--muted); }
   .ok { color: #0f7a53; font-weight: 800; }
 </style>
 </head>
@@ -45,8 +46,8 @@
     if (d.preferred_date) return card('<h1>Approved. Thank you!</h1><p class="ok">We have your request for ' + esc(d.preferred_date) + ' (' + esc(d.preferred_window === 'any' ? 'any time of day' : d.preferred_window) + '). We will text you to confirm the exact time.</p>');
     var min = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10), max = new Date(Date.now() + 42 * 86400000).toISOString().slice(0, 10);
     card('<h1>Approved. Thank you!</h1><p>When would you like us to come? Pick the day you prefer and we will confirm the exact time by text.</p>' +
-      '<label class="small">Preferred day (Monday to Saturday)</label><input type="date" id="pd" min="' + min + '" max="' + max + '" style="width:100%;padding:10px;border:1px solid #d9d6e8;border-radius:10px;font:inherit">' +
-      '<label class="small" style="display:block;margin-top:10px">Part of the day</label><select id="pw" style="width:100%;padding:10px;border:1px solid #d9d6e8;border-radius:10px;font:inherit"><option value="any">Any time</option><option value="morning">Morning</option><option value="afternoon">Afternoon</option></select>' +
+      '<label class="small">Preferred day (Monday to Saturday)</label><input type="date" id="pd" min="' + min + '" max="' + max + '" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit">' +
+      '<label class="small" style="display:block;margin-top:10px">Part of the day</label><select id="pw" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit"><option value="any">Any time</option><option value="morning">Morning</option><option value="afternoon">Afternoon</option></select>' +
       '<button class="btn" id="pick">Request this day</button><div id="msg" class="small" style="margin-top:10px"></div>');
     document.getElementById('pick').onclick = function () {
       var v = document.getElementById('pd').value; if (!v) { document.getElementById('msg').textContent = 'Please pick a day.'; return; }

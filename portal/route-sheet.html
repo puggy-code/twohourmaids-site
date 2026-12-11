@@ -46,7 +46,7 @@
   .dont { border-color: #dc2626; }
   .do h2 { color: #166534; }
   .dont h2 { color: #991b1b; }
-  .empty { color: #888; font-style: italic; }
+  .empty { color: #5E6776; font-style: italic; }
   footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid #ccc; text-align: center; font-size: 13px; color: #444; }
   .lang-toggle { text-align: center; margin-bottom: 10px; font-size: 12px; }
   .lang-toggle a { color: #444; text-decoration: underline; margin: 0 6px; }
@@ -84,6 +84,8 @@ const STR = {
 var SUPABASE_URL = 'https://isbhlmihbibdnajvicrj.supabase.co';
 function qs(name) { return new URL(location.href).searchParams.get(name); }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// Show a +1 number as (612) 555-0123; anything else stays as it is.
+function fmtPhone(p) { const d = String(p || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : String(p || ''); }
 function field(k, v) { return v ? `<p class="row"><span class="k">${esc(k)}:</span> <span>${esc(v)}</span></p>` : ''; }
 
 async function main() {
@@ -134,7 +136,7 @@ async function main() {
     <header>
       <div>
         <p class="org-name">${esc(data.org.name)}</p>
-        ${data.org.phone ? `<p class="org-phone">${esc(data.org.phone)}</p>` : ''}
+        ${data.org.phone ? `<p class="org-phone">${esc(fmtPhone(data.org.phone))}</p>` : ''}
       </div>
       ${data.crew.length ? `<div class="crew">${t.crewLabel}: ${esc(data.crew.join(', '))}</div>` : ''}
     </header>

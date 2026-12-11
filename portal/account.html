@@ -16,10 +16,10 @@
 -->
 <style>
   /* The staff app's look, like pm-portal.html: the blue-to-white gradient and frosted white tiles (60% white, blurred). Light only, like the app. */
-  :root { --bg: rgba(255,255,255,.55); --card: rgba(255,255,255,.6); --ink: #10151E; --muted: #3B4452; --line: rgba(16,21,30,.08); --brand: #004aad; --ok: #166534; --err: #b91c1c; color-scheme: light; }
+  :root { --bg: rgba(255,255,255,.55); --card: rgba(255,255,255,.6); --ink: #10151E; --muted: #3B4452; --line: rgba(16,21,30,.08); --brand: #0047ab; --ok: #166534; --err: #b91c1c; color-scheme: light; }
   * { box-sizing: border-box; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Arial, sans-serif; color: var(--ink); margin: 0; padding: 20px 16px 48px; line-height: 1.5; min-height: 100vh;
-    background: #f7faff linear-gradient(to bottom, #004aad 0, #1a5ec3 120px, #4a80d8 220px, #8fb3ec 320px, #cfe0f8 440px, #eaf1fc 600px, #f7faff 900px) no-repeat; }
+    background: #f7faff linear-gradient(to bottom, #0047ab 0, #1a5ec3 120px, #4a80d8 220px, #8fb3ec 320px, #cfe0f8 440px, #eaf1fc 600px, #f7faff 900px) no-repeat; }
   .wrap { max-width: 680px; margin: 0 auto; }
   .card { background: var(--card); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); border: 1px solid rgba(255,255,255,.7); box-shadow: 0 6px 24px rgba(0,40,110,.10); border-radius: 20px; padding: 18px; margin: 0 0 12px; }
   .hero { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; padding: 6px 4px 14px; }
@@ -285,8 +285,8 @@
             if (!LIVE.map) {
               LIVE.map = window.L.map('livemap', { zoomControl: false, attributionControl: true });
               window.L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, maxNativeZoom: 16, attribution: 'Basemap: USGS The National Map' }).addTo(LIVE.map);
-              LIVE.me = window.L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#004aad', fillOpacity: 1 }).addTo(LIVE.map);
-              if (dest) LIVE.home = window.L.marker([dest.lat, dest.lng], { icon: window.L.divIcon({ html: '🏠', className: '', iconSize: [24, 24] }) }).addTo(LIVE.map);
+              LIVE.me = window.L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#0047ab', fillOpacity: 1 }).addTo(LIVE.map);
+              if (dest) LIVE.home = window.L.marker([dest.lat, dest.lng], { icon: window.L.divIcon({ html: '<span style="display:block;width:16px;height:16px;border-radius:4px;background:#10151E;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)" aria-label="Your home"></span>', className: '', iconSize: [22, 22] }) }).addTo(LIVE.map);
             } else LIVE.me.setLatLng([p.lat, p.lng]);
             if (dest) LIVE.map.fitBounds([[p.lat, p.lng], [dest.lat, dest.lng]], { padding: [30, 30], maxZoom: 16 }); else LIVE.map.setView([p.lat, p.lng], 14);
           });
@@ -337,7 +337,7 @@
       (rd.video_url ? '<a class="chip" href="' + esc(rd.video_url) + '" target="_blank" rel="noopener">Watch how we clean</a>' : '') +
       '<a class="chip" href="#home">Add a house note</a></div>' +
       '<div class="panel" id="p-plan">' + (rd.plan && rd.plan.length ? rd.plan.map(function (r) { return '<div class="room"><b>' + esc(r.room) + '</b><ul>' + r.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></div>'; }).join('') : '<p>Your cleaning plan will appear here once your clean is scheduled.</p>') + '</div>' +
-      '<div class="panel" id="p-team">' + (rd.team && rd.team.length ? rd.team.map(function (m) { return '<div class="room"><b>' + esc(m.first_name) + '</b>' + (m.video_url ? '<video controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin:8px 0" src="' + esc(m.video_url) + '"></video>' : '') + (m.fun_facts && m.fun_facts.length ? '<ul>' + m.fun_facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '<p class="sub">' + (m.insured ? '✅ Insured' : '') + (m.cleans ? ' &nbsp; ' + m.cleans + ' cleans' : '') + (m.avg_rating ? ' &nbsp; ★ ' + m.avg_rating : '') + '</p></div>'; }).join('') : '<p>' + (crewNames.length ? 'Your team on this clean: <b>' + esc(crewNames.join(', ')) + '</b>.' : '') + '</p>') + '</div>';
+      '<div class="panel" id="p-team">' + (rd.team && rd.team.length ? rd.team.map(function (m) { return '<div class="room"><b>' + esc(m.first_name) + '</b>' + (m.video_url ? '<video controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin:8px 0" src="' + esc(m.video_url) + '"></video>' : '') + (m.fun_facts && m.fun_facts.length ? '<ul>' + m.fun_facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '<p class="sub">' + (m.insured ? 'Insured' : '') + (m.cleans ? ' &nbsp; ' + m.cleans + ' cleans' : '') + (m.avg_rating ? ' &nbsp; ★ ' + m.avg_rating : '') + '</p></div>'; }).join('') : '<p>' + (crewNames.length ? 'Your team on this clean: <b>' + esc(crewNames.join(', ')) + '</b>.' : '') + '</p>') + '</div>';
     var later = d.current.slice(1);
     if (later.length || (ex.free_skips && ex.free_skips.total != null && ex.free_skips.left != null)) {
       h += '<details class="inner" id="status"><summary>Also coming up' + (later.length ? ' (' + later.length + ')' : '') + '</summary>' +
@@ -365,7 +365,7 @@
       '<div id="punchopts" hidden><select id="proom" aria-label="Which room"><option value="">Which room? (optional)</option><option>Kitchen</option><option>Bathroom</option><option>Bedroom</option><option>Living room</option><option>Entry</option><option>Laundry</option><option>Other</option></select>' +
       '<label id="ptiedwrap" class="sub" style="display:none"><input type="checkbox" id="ptied"> Tie my tip to this item (needs a photo)</label>' +
       '<div id="pbwrap" style="display:none"><label class="sub" for="pbounty">Bounty for the team (optional)</label><select id="pbounty"><option value="0">No bounty</option><option value="100">$1</option><option value="200">$2</option><option value="300">$3</option></select><select id="prelease" aria-label="When the bounty is paid"><option value="after_ok">Hold it until I OK the after photo</option><option value="when_done">Give it once they mark it done</option></select></div></div>' +
-      '<div class="btns"><label class="ghost" id="askphotowrap">&#128247; Add a photo<input type="file" id="askphoto" accept="image/*" hidden></label><button type="button" id="asksend">Send</button> <span id="asknote" class="sub" role="status"></span></div>' +
+      '<div class="btns"><label class="ghost" id="askphotowrap">Add a photo<input type="file" id="askphoto" accept="image/*" hidden></label><button type="button" id="asksend">Send</button> <span id="asknote" class="sub" role="status"></span></div>' +
       '<div id="tiptie" hidden><h3>Your tip tied to results</h3><div id="tipbody"></div></div>' +
       '<details class="inner" id="punch"><summary>Your next-visit list <span id="pcount"></span></summary><p class="sub" id="pbn" style="margin-top:6px"></p><div id="plist"></div></details>' +
       '<details class="inner" id="messages"><summary>Your messages' + (d.messages.length ? ' (' + d.messages.length + ')' : '') + '</summary><div id="thread" style="margin-top:8px">' + (d.messages.length ? d.messages.map(function (m) { return '<div class="msg ' + (m.from === 'customer' ? 'customer' : 'staff') + '">' + (m.kind === 'request' ? '<b>' + esc(REQ[m.request_type] || 'Request') + '</b><br>' : '') + esc(m.body) + '<span class="sub">' + (m.from === 'customer' ? 'You' : esc(d.org.name)) + ' · ' + esc(day(m.at)) + '</span></div>'; }).join('') : '<p class="sub">No messages yet. Ask us anything.</p>') + '</div></details></div>';
@@ -992,7 +992,7 @@
         var done = a.status === 'accepted';
         return '<div class="row"><div><b>' + esc(a.title) + '</b><div class="sub">' + (done ? 'Accepted by ' + esc(a.accepted_name) + ' on ' + esc(day((a.accepted_at || '').slice(0, 10))) : 'Sent ' + esc(day(a.date)) + ', waiting for you') + '</div></div>' +
           (a.pdf_url ? '<a class="btn alt" href="' + esc(a.pdf_url) + '" target="_blank" rel="noopener">PDF</a>' : '') + '</div>' +
-          (done ? '' : '<details style="margin:6px 0 12px"><summary style="cursor:pointer;font-weight:700;color:#004aad">Read and accept</summary>' +
+          (done ? '' : '<details style="margin:6px 0 12px"><summary style="cursor:pointer;font-weight:700;color:#0047ab">Read and accept</summary>' +
             (a.sections || []).map(function (s) { return '<div class="room" style="margin-top:10px"><b>' + esc(s.heading) + '</b>' + s.paragraphs.map(function (p) { return '<p style="color:#15121f">' + esc(p) + '</p>'; }).join('') + '</div>'; }).join('') +
             '<label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="ag-ok-' + esc(a.id) + '"> <span>I have read this agreement and I agree to it.</span></label>' +
             '<input id="ag-name-' + esc(a.id) + '" placeholder="Type your full name" autocomplete="name" style="width:100%;font:inherit;border:1px solid #ddd9ea;border-radius:12px;padding:10px 12px;margin:0 0 10px">' +
@@ -1217,9 +1217,10 @@
       };
     }
     function loadExtras(msg) { cp({ action: 'extras_options' }).then(function (r) { if (r.ok) { drawExtras(r.j); var n = document.getElementById('xnote'); if (n && msg) n.textContent = msg; } }); }
+    function prettyPhone(s) { var d = String(s || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : (s || ''); }
     function drawPhones(list, pending) {
       var el = document.getElementById('hh-slot'); if (!el) return;
-      el.innerHTML = list.map(function (p) { return '<div class="row"><div><b>' + esc(p.name || p.phone) + '</b><div class="sub">' + esc(p.phone) + '</div></div><div><span class="tag ' + (p.confirmed ? 'good' : 'warn') + '">' + (p.confirmed ? 'Can sign in' : 'Waiting for the code') + '</span> <button class="btn alt" data-hr="' + esc(p.id) + '">Remove</button></div></div>'; }).join('') +
+      el.innerHTML = list.map(function (p) { return '<div class="row"><div><b>' + esc(p.name || prettyPhone(p.phone)) + '</b><div class="sub">' + esc(prettyPhone(p.phone)) + '</div></div><div><span class="tag ' + (p.confirmed ? 'good' : 'warn') + '">' + (p.confirmed ? 'Can sign in' : 'Waiting for the code') + '</span> <button class="btn alt" data-hr="' + esc(p.id) + '">Remove</button></div></div>'; }).join('') +
         (pending ? '<label class="sub" for="hhcode">6-digit code</label><input id="hhcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><button class="btn" id="hhok">Confirm</button>'
           : list.length < 2 ? '<label class="sub" for="hhname">Their name</label><input id="hhname" maxlength="60"><label class="sub" for="hhphone">Phone number</label><input id="hhphone" type="tel" autocomplete="off"><button class="btn alt" id="hhsend">Text them a code</button>' : '') +
         '<p id="hhnote" class="sub" role="status"></p>';

@@ -17,16 +17,16 @@
   main { max-width: 860px; margin: 0 auto; padding: 20px 16px; }
   h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: #5E6776; font-size: 14px; margin: 0 0 14px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  .chip { border: 1px solid #d5dde9; background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 13px; cursor: pointer; font: inherit; font-size: 13px; }
-  .chip.on { background: #1F4FD8; border-color: #1F4FD8; color: #fff; }
+  .chip { border: 1px solid var(--sky-line, #d5dde9); background: #fff; border-radius: 999px; padding: 5px 11px; cursor: pointer; font: inherit; font-size: 13px; }
+  .chip.on { background: var(--sky-accent, #1F4FD8); border-color: var(--sky-accent, #1F4FD8); color: #fff; }
   .day { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #5E6776; margin: 16px 0 6px; }
   .card { background: #fff; border: 1px solid #e3e7ee; border-radius: 12px; padding: 2px 14px; }
   .line { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid #eef1f5; font-size: 15px; line-height: 1.4; }
   .line:first-child { border-top: 0; }
   .time { color: #5E6776; font-size: 13px; padding-top: 2px; }
-  .kind { font-size: 11px; font-weight: 700; color: #1F4FD8; text-transform: uppercase; letter-spacing: .04em; }
+  .kind { font-size: 11px; font-weight: 700; color: var(--sky-ink2, #525A69); text-transform: uppercase; letter-spacing: .04em; }
   .src { color: #5E6776; font-size: 12px; margin-left: 6px; }
-  .flag { display: inline-block; font-size: 11px; font-weight: 700; color: #8A5A00; background: #FFF4DC; border-radius: 6px; padding: 0 6px; margin-left: 6px; }
+  .flag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--sky-warn, #A4600A); background: var(--sky-warn-bg, #FCF1DE); border-radius: 6px; padding: 0 6px; margin-left: 6px; }
   .note { color: #5E6776; font-size: 13px; }
 </style>
 <!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->

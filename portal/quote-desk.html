@@ -16,7 +16,7 @@
   main { max-width: 900px; margin: 0 auto; padding: 20px 16px; }
   h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 0 0 10px; } .sub { color: #5E6776; font-size: 14px; margin: 0 0 16px; }
   .card { background: #fff; border: 1px solid #e3e7ee; border-radius: 12px; padding: 18px; margin-bottom: 12px; }
-  .note { color: #5E6776; font-size: 13px; } .warn { color: #8a5a00; font-size: 14px; }
+  .note { color: #5E6776; font-size: 13px; } .warn { color: var(--sky-warn, #A4600A); font-size: 14px; }
   .tabs button, .btn { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px; border: 1px solid #c9d0db; background: #fff; cursor: pointer; }
   .tabs button[aria-pressed="true"] { background: #1F4FD8; border-color: #1F4FD8; color: #fff; }
   .btn.primary { background: #1F4FD8; border-color: #1F4FD8; color: #fff; }
@@ -27,7 +27,8 @@
   .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 10px; } .row label { font-size: 13px; color: #5E6776; display: flex; flex-direction: column; gap: 4px; }
   .tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
   .tier { border: 1px solid #e3e7ee; border-radius: 10px; padding: 14px; } .tier .p { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0; }
-  .tier h3 { font-size: 15px; margin: 0; } .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #FFED00; color: #10151E; }
+  .tier h3 { font-size: 15px; margin: 0; } .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--sky-tile, #EEF3FB); color: var(--sky-ink2, #525A69); }
+  @media (max-width: 600px) { #carpet table { display: block; overflow-x: auto; white-space: nowrap; } }
   [hidden] { display: none !important; }
 </style>
 <!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
