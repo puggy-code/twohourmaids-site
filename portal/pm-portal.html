@@ -99,6 +99,29 @@
   .uacc { margin: 0 0 8px; font-size: 13px; }
   .uacc select { width: 100%; }
   .linkbtn { background: none; border: 0; padding: 0; margin-top: 4px; color: #004AAD; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+  /* 2026-12-11 (Jack): the sign-in screen only gets the homepage hero look: team photo under navy, glass card, Poppins, yellow button. */
+  @font-face{font-family:Poppins;font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/poppins-700-latin.woff2) format("woff2")}
+  @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/assets/fonts/inter-latin.woff2) format("woff2")}
+  body.signin { color-scheme: dark; color: #fff; padding: 0 16px 48px; min-height: 100dvh; font: 1.0625rem/1.6 Inter,-apple-system,"Segoe UI",Arial,sans-serif;
+    background: #0a2f51 url('/assets/photos/hero-team-800.webp') center 40% / cover no-repeat fixed; }
+  @media (min-width: 800px) { body.signin { background-image: url('/assets/photos/hero-team-1920.webp'); } }
+  body.signin::before { content: ""; position: fixed; inset: 0; background: #0a2f51; opacity: .75; z-index: 0; }
+  body.signin > * { position: relative; z-index: 1; }
+  .signin .si-top { display: flex; justify-content: center; padding: 22px 0 8px; } .signin .si-top img { width: 115px; height: 89px; display: block; }
+  .signin .si-kw { text-align: center; color: #fff; opacity: .95; font: 600 .8rem/1.4 Inter,Arial,sans-serif; letter-spacing: 3px; text-transform: uppercase; margin: 10px 0 6px; }
+  .signin .card.si { max-width: 480px; margin: 0 auto; padding: 28px 24px 24px; border-radius: 22px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 20px 50px rgba(0,0,0,.3); text-align: center; }
+  .signin .si h1 { font: 700 clamp(1.9rem, 8.4vw, 2.6rem)/1.1 Poppins,"Segoe UI",Arial,sans-serif; text-transform: uppercase; color: #fff; margin: 0 0 14px; }
+  .signin .si h1 .y { color: #ffed00; }
+  .signin .si p { color: rgba(255,255,255,.92); margin: 0 0 16px; }
+  .signin .si input { width: 100%; font: inherit; font-size: 18px; color: #0a2f51; background: #fff; border: 0; border-radius: 14px; padding: 15px 16px; margin: 0 0 14px; }
+  .signin .si input:focus { outline: 3px solid #ffed00; outline-offset: 2px; }
+  .signin .si button { display: block; width: 100%; font: 800 1.3rem/1.2 Poppins,"Segoe UI",Arial,sans-serif; background: #ffed00; color: #0a2f51; border: 0; border-radius: 16px; padding: 18px; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+  .signin .si button[disabled] { opacity: .55; }
+  .signin .si #li-msg { display: block; margin-top: 12px; font-weight: 600; } .signin .si #li-msg:empty { display: none; }
+  .signin .si .ok { color: #9ff0b4; } .signin .si .err { color: #ffd2cc; }
+  .signin .si .small { margin: 16px 0 0; font-size: .95rem; color: rgba(255,255,255,.85); }
+  .signin .si .small a { color: #ffed00; font-weight: 700; text-decoration: none; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -956,9 +979,10 @@
       .catch(function () { root.innerHTML = '<div class="card"><p class="err">This link is not valid or has expired. Ask us for a new one.</p></div>'; });
   } else if (!/^[0-9a-f]{32}$/.test(token)) {
     // No link: sign in by email or by text. We send the link to the address or number we hold for that manager; the page never says whether one is known.
-    root.innerHTML = '<div class="card"><p class="brand">Facilities by Two Hour Maids</p><h1>Property manager portal</h1><p>Type your email or your mobile number and we will send your portal link: your buildings, your turnovers, your statements and your points, and a way to book a turnover.</p>' +
-      '<input id="li-email" autocomplete="username" placeholder="you@company.com or (612) 555-0123" aria-label="Email or mobile number"><button type="button" id="li-go">Send my link</button> <span id="li-msg"></span>' +
-      '<p class="small">No email or number on file, or not sure? Text or call ' + TEXT_NUMBER + ' and we will set you up.</p></div>';
+    document.body.classList.add('signin');
+    root.innerHTML = '<a class="si-top" href="/"><img src="/assets/wordmark-230.webp" alt="Two Hour Maids home" width="115" height="89"></a><p class="si-kw">Facilities by Two Hour Maids</p><div class="card si"><h1>Property manager <span class="y">portal</span></h1><p>Type your email or your mobile number and we will send your portal link: your buildings, your turnovers, your statements and your points, and a way to book a turnover.</p>' +
+      '<input id="li-email" autocomplete="username" placeholder="Email or mobile number" aria-label="Email or mobile number"><button type="button" id="li-go">Send my link</button> <span id="li-msg"></span>' +
+      '<p class="small">No email or number on file, or not sure? Text or call <a href="tel:' + TEXT_NUMBER.replace(/\D/g, '') + '">' + TEXT_NUMBER + '</a> and we will set you up.</p></div>';
     document.getElementById('li-go').onclick = function () {
       var go = this, m = document.getElementById('li-msg'), v = document.getElementById('li-email').value.trim();
       var isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), isPhone = v.replace(/\D/g, '').length >= 10 && v.indexOf('@') < 0;
