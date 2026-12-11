@@ -261,7 +261,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   else {
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
     sb.auth.getSession().then(function (s) {
-      if (!s.data || !s.data.session) { $("banner").innerHTML = '<div class="note">Sign in on the <a href="manager.html">manager page</a> first, then come back. Owner only.</div>'; return; }
+      if (!s.data || !s.data.session) { $("banner").innerHTML = '<div class="note">Sign in on the <a href="manager.html">manager page</a> first, then come back. Owner only.</div>'; ["cards", "plans", "log"].forEach(function (id) { $(id).innerHTML = ""; }); return; }
       $("sync").onclick = function () { call({ action: "sync" }, $("sync")); };
       load();
     });

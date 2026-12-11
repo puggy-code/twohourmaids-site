@@ -184,7 +184,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   else {
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
     sb.auth.getSession().then(function (s) {
-      if (!s.data || !s.data.session) { document.getElementById("rows").innerHTML = "<tr><td colspan=\"5\" class=\"note\">Sign in on the <a href=\"manager.html\">manager page</a> first, then come back.</td></tr>"; return; }
+      if (!s.data || !s.data.session) { document.getElementById("rows").innerHTML = "<tr><td colspan=\"5\" class=\"note\">Sign in on the <a href=\"manager.html\">manager page</a> first, then come back.</td></tr>"; document.getElementById("weeks").innerHTML = ""; return; }
       load();
     });
   }
