@@ -13,25 +13,49 @@
   Host next to account.html. ?demo=1 answers every call here (code 123456) for walkthroughs.
 -->
 <style>
-  :root { color-scheme: light; }
+  /* 2026-12-11 (Jack): same look as the homepage hero: team photo under navy, frosted glass card, Poppins, yellow button. */
+  @font-face{font-family:Poppins;font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/poppins-700-latin.woff2) format("woff2")}
+  @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/assets/fonts/inter-latin.woff2) format("woff2")}
+  :root { color-scheme: dark; --navy:#0a2f51; --navy-d:#072340; --yellow:#ffed00; --teal:#2dc3e5; --head:Poppins,"Segoe UI",Arial,sans-serif; --body:Inter,-apple-system,"Segoe UI",Arial,sans-serif; }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: #f6f5fb; color: #15121f; margin: 0; padding: 18px 16px 56px; line-height: 1.5; }
-  .card { background: #fff; border-radius: 20px; padding: 22px 18px; max-width: 460px; margin: 40px auto 0; box-shadow: 0 1px 3px rgba(20, 16, 40, .06); }
-  h1 { font-size: 25px; margin: 0 0 6px; }
-  p { color: #6b6880; margin: 0 0 14px; }
-  label { display: block; font-size: 14px; color: #6b6880; margin: 0 0 4px; }
-  input { width: 100%; font: inherit; font-size: 17px; border: 1px solid #ddd9ea; border-radius: 12px; padding: 12px; margin: 0 0 12px; }
-  button { width: 100%; font: inherit; font-weight: 700; background: #004aad; color: #fff; border: 0; border-radius: 12px; padding: 13px; cursor: pointer; }
-  button[disabled] { opacity: .5; }
-  .link { background: none; color: #004aad; padding: 10px 0 0; font-weight: 600; width: auto; }
-  .ok { color: #157347; }
-  .err { color: #b42318; }
+  html { min-height: 100%; background: var(--navy); }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; color: #fff; font: 1.0625rem/1.6 var(--body); padding: 0 16px 48px; position: relative;
+    background: #000 url('/assets/photos/hero-team-800.webp') center 40% / cover no-repeat fixed; }
+  @media (min-width: 800px) { body { background-image: url('/assets/photos/hero-team-1920.webp'); } }
+  body::before { content: ""; position: fixed; inset: 0; background: var(--navy); opacity: .75; z-index: 0; }
+  body > * { position: relative; z-index: 1; }
+  .top { display: flex; justify-content: center; padding: 22px 0 8px; }
+  .top img { width: 115px; height: 89px; display: block; }
+  .kw { text-align: center; color: #fff; opacity: .95; font: 600 .8rem/1.4 var(--body); letter-spacing: 3px; text-transform: uppercase; margin: 10px 0 6px; }
+  .card { max-width: 480px; margin: 0 auto; padding: 28px 24px 24px; border-radius: 22px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  h1 { font: 700 clamp(2rem, 9vw, 2.75rem)/1.1 var(--head); text-transform: uppercase; text-align: center; color: #fff; margin: 0 0 14px; }
+  h1 .y { color: var(--yellow); }
+  p { color: rgba(255,255,255,.92); margin: 0 0 16px; text-align: center; }
+  label { display: block; font: 700 .95rem/1.4 var(--head); color: #fff; margin: 0 0 6px; }
+  input { width: 100%; font: inherit; font-size: 18px; color: var(--navy); background: #fff; border: 0; border-radius: 14px; padding: 15px 16px; margin: 0 0 14px; }
+  input::placeholder { color: #8a96a3; }
+  input:focus { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  button { width: 100%; font: 800 1.3rem/1.2 var(--head); background: var(--yellow); color: var(--navy); border: 0; border-radius: 16px; padding: 18px; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,0,0,.3); transition: transform .18s ease, box-shadow .18s ease; }
+  button:hover, button:focus-visible { transform: translateY(-2px); box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 0 26px 6px rgba(255,230,0,.5); outline: 0; }
+  button[disabled] { opacity: .55; transform: none; box-shadow: none; }
+  .link, .link:hover, .link:focus-visible { background: none; box-shadow: none; transform: none; color: #fff; font: 600 1rem/1.4 var(--body); text-decoration: underline; text-underline-offset: 3px; padding: 14px 0 0; }
+  #note { text-align: center; font-weight: 600; }
+  #note:empty { display: none; }
+  .ok { color: #9ff0b4 !important; }
+  .err { color: #ffd2cc !important; }
+  .help { text-align: center; color: rgba(255,255,255,.85); font-size: .95rem; margin: 18px auto 0; max-width: 480px; }
+  .help a { color: var(--yellow); font-weight: 700; text-decoration: none; white-space: nowrap; }
   [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
 </head>
 <body>
+<a class="top" href="/"><img src="/assets/wordmark-230.webp" alt="Two Hour Maids home" width="115" height="89"></a>
+<p class="kw">Minneapolis &middot; St. Paul</p>
 <div class="card">
-  <h1>Your account</h1>
+  <h1>Your <span class="y">account</span></h1>
   <form id="fphone">
     <p>Type the phone number you booked with. We will text you a code to open your account: your cleanings, your team, house notes and more.</p>
     <label for="phone">Phone number</label>
@@ -54,6 +78,7 @@
   <p id="note" role="status" style="margin-top:12px"></p>
   <button class="link" id="swap" type="button" hidden>Use my email instead</button><!-- text code only (Jack, 2026-11-19) -->
 </div>
+<p class="help">Need help? Text or call <a href="tel:+17632306795">(763) 230-6795</a></p>
 <script>
   var FN = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1';
   var DEMO = new URLSearchParams(location.search).get('demo') === '1';
