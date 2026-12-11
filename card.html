@@ -41,6 +41,13 @@
   <svg class="curve" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,0 C0,62 268,113 600,113 C932,113 1200,62 1200,0 V121 H0 Z" fill="#fff"/></svg>
 </header>
 <main id="main">
+<style>/* 2026-12-11 (Jack: "Restyle all three"): the card form as a white card with the hero's big yellow button. Style only. */
+#card-ask,#card-go,#card-saved,#card-not-saved{max-width:480px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px 24px 22px;box-shadow:0 20px 50px rgba(10,47,81,0.16)}
+#card-form{max-width:none}#card-form label{font:700 1rem/1.4 var(--head);color:var(--navy)}
+#card-form input{height:58px;font-size:18px;border:2px solid var(--navy);border-radius:14px;padding:0 16px}
+#card-form .btn,#card-go .btn{width:100%;justify-self:stretch;min-height:62px;margin-top:16px;border-radius:16px;background:var(--yellow);color:var(--navy);font:800 1.3rem/1.2 var(--head);box-shadow:0 8px 24px rgba(10,47,81,0.25)}
+#card-form .btn:hover,#card-go .btn:hover{background:#ffe100;color:var(--navy)}
+#card-ask .note{margin:16px auto 0}#card-ask .lead-in,#card-go .lead-in{margin-top:0}</style>
 <section class="sec"><div class="wrap center">
   <div id="card-ask">
     <p class="lead-in">Enter the mobile number on your account. Next, you will add your card on Stripe, our payment processor.</p>

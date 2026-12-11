@@ -122,7 +122,42 @@
   .signin .si .ok { color: #9ff0b4; } .signin .si .err { color: #ffd2cc; }
   .signin .si .small { margin: 16px 0 0; font-size: .95rem; color: rgba(255,255,255,.85); }
   .signin .si .small a { color: #ffed00; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  /* 2026-12-11 (Jack: "Make this look like the website"): the website's look inside the portal. Team photo under navy at the top, white
+     cards like the site, Poppins headings, teal section labels, yellow main buttons with navy text. Colors and type only; layout and every action unchanged. */
+  @font-face{font-family:Poppins;font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/poppins-700-latin.woff2) format("woff2")}
+  @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/assets/fonts/inter-latin.woff2) format("woff2")}
+  body:not(.signin) { --brand: #0a2f51; --ink: #0a2f51; --muted: #5b6573; --card: #fff; --line: #e2e8ef; --bg: #f2f6fa;
+    font-family: Inter, -apple-system, "Segoe UI", Arial, sans-serif; color: #333; background: #f2f6fa; position: relative; }
+  body:not(.signin)::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 340px; z-index: 0; pointer-events: none;
+    background: linear-gradient(rgba(10,47,81,.8), rgba(10,47,81,.8)), url('/assets/photos/hero-team-800.webp') center 40% / cover no-repeat;
+    -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+  @media (min-width: 800px) { body:not(.signin)::before { background-image: linear-gradient(rgba(10,47,81,.8), rgba(10,47,81,.8)), url('/assets/photos/hero-team-1920.webp'); } }
+  body:not(.signin) > * { position: relative; z-index: 1; }
+  body:not(.signin) .card, body:not(.signin) .mgroup, body:not(.signin) details.more { background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(10,47,81,.12);
+    -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body:not(.signin) .mgroup details.more, body:not(.signin) details.more .card { box-shadow: none; border-left: 0; border-right: 0; border-bottom: 0; }
+  body:not(.signin) details.more .card { border: 0; }
+  body:not(.signin) .hero { background: transparent; border: 0; box-shadow: none; }
+  body:not(.signin) .hero h1 { font: 700 30px/1.15 Poppins, "Segoe UI", Arial, sans-serif; text-transform: uppercase; color: #fff; }
+  body:not(.signin) .hero .brand { color: #ffed00; letter-spacing: 3px; font-weight: 700; }
+  body:not(.signin) h1, body:not(.signin) .big, body:not(.signin) .next .when, body:not(.signin) .next b.when { font-family: Poppins, "Segoe UI", Arial, sans-serif; color: #0a2f51; }
+  body:not(.signin) .hero h1 { color: #fff; }
+  body:not(.signin) h2, body:not(.signin) .sec, body:not(.signin) .brand { color: #0e7490; letter-spacing: 2px; font-weight: 700; }
+  body:not(.signin) .sec { color: #0a2f51; }
+  body:not(.signin) a { color: #0b69a8; }
+  body:not(.signin) .btn, body:not(.signin) button { background: #ffed00; color: #0a2f51; font-family: Poppins, "Segoe UI", Arial, sans-serif; font-weight: 700; border-radius: 14px; }
+  body:not(.signin) .btn:hover, body:not(.signin) button:hover { background: #ffe100; }
+  body:not(.signin) .btn.alt, body:not(.signin) button.alt, body:not(.signin) .ghost { background: #fff; color: #0a2f51; border: 2px solid #0a2f51; }
+  body:not(.signin) .chip, body:not(.signin) .seg button { background: rgba(10,47,81,.07); color: #0a2f51; font-family: Inter, Arial, sans-serif; border-radius: 999px; }
+  body:not(.signin) .chip.on, body:not(.signin) .seg button.on { background: #fff; border-color: #0a2f51; }
+  body:not(.signin) .textus .ic { background: #0a2f51; }
+  body:not(.signin) textarea, body:not(.signin) select, body:not(.signin) input:not([type=checkbox]):not([type=file]):not([type=radio]) { background: #fff; border: 1px solid #b9c6d4; }
+  body:not(.signin) .bar { background: rgba(10,47,81,.12); } body:not(.signin) .bar > i { background: #0a2f51; }
+  body:not(.signin) ul.ready li::before { color: #0e7490; }
+  body:not(.signin) .ring { background: conic-gradient(#ffed00 calc(var(--p) * 1%), rgba(10,47,81,.1) 0); }
+  body:not(.signin) .ring b { color: #0a2f51; font-family: Poppins, Arial, sans-serif; }
 </style>
+
 </head>
 <body>
 <div class="wrap" id="root"><div class="card"><p>Loading...</p></div></div>
