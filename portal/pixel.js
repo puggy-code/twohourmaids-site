@@ -13,7 +13,7 @@
     Consent Mode v2: granted by default here (MODE 'notice', Jack 2026-10-21), denied after "No thanks". MODE = 'ask' loads nothing
     until the visitor taps OK (stricter; fewer numbers).
   - Never loads a tool on an address that carries a token, code or personal detail: only utm_*, gclid, fbclid, msclkid, org, theme and
-    the booking page's service, beds and baths may be in the query (the booking page drops its zip, date and time from the address bar
+    the booking page's service, beds, baths and quick, and /quick-book's city, may be in the query (the booking page drops its zip, date and time from the address bar
     once read). Do not add this file to private pages (reports, accounts, reviews) anyway.
   - Events, window.thmTrack(name, params): view_item (pages marked data-view-item), zip_check {served}, begin_checkout, add_payment_info,
     purchase {value, transaction_id = the booking id}, generate_lead {form}, click_to_call and click_to_text (every tel: and sms: tap is
@@ -36,7 +36,7 @@
   var MODE = 'policy'; // 'policy' = load with no notice; the privacy policy says so and has the off button (Jack, 2026-11-21: "No banner,
   // policy line"). 'notice' = load and show the notice with "No thanks" (2026-10-21 to 11-21); 'ask' = load only after "OK"
   var OPT_KEY = 'thm_ads_optout', SEEN_KEY = 'thm_ads_notice', OK_KEY = 'thm_ads_ok', ATTR_KEY = 'thm_attribution';
-  var ALLOWED = /^(utm_(source|medium|campaign|content|term|id)|gclid|fbclid|msclkid|org|theme|service|beds|baths)$/;
+  var ALLOWED = /^(utm_(source|medium|campaign|content|term|id)|gclid|fbclid|msclkid|org|theme|service|beds|baths|quick|city)$/; // quick=1: the quick sheet (its zip, date and time leave the address first); city: a Meta ad set's city slug
   var TOUCH = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid', 'msclkid'];
   var KEEP_DAYS = 90, DAY = 864e5;
   var cfg = window.THM_CONFIG || {};
