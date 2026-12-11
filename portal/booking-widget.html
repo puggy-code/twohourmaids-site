@@ -106,7 +106,7 @@
           </label>
         </div>
         <!-- Suggested for this home (Jack, 2026-11-04: "suggest ... the proper amount of time for that home ... an estimator"). Same rule as the
-             "Fits your home" line on the service list (twoHourFits): the Two Hour Clean up to 4 beds and 3 baths, else The Checklist Clean. -->
+             "Fits your home" line on the service list (twoHourFits): the Two Hour Clean up to 4 beds and 2.5 baths, else The Checklist Clean. -->
         <!-- Jack's mark 2026-12-01: the same white card and type as the steps beside it, the facts as a bulleted list (renderEstimate fills it). -->
         <div id="bw-est" class="bw-est" aria-live="polite">
           <div class="bw-est-head"><span class="bw-est-tag">Suggested for your home</span></div>
@@ -1647,9 +1647,9 @@
       recurRevealSeen = true;
     }, recurRevealSeen ? 700 : RECUR_REVEAL_MS);
   }
-  // What the Two Hour Clean is sized for (_shared/intake.ts fitsTwoHour): a kitchen, floors, up to 3 baths and 2 to 4 bedrooms (fewer
+  // What the Two Hour Clean is sized for (_shared/intake.ts fitsTwoHour): a kitchen, floors, up to 2.5 baths and 2 to 4 bedrooms (fewer
   // is fine), kept up. One rule for the cards' "Fits your home" and the chooser; a test holds it to the server's.
-  function twoHourFitsFor(beds, baths) { return Number(baths) <= 3 && Number(beds) <= 4; }
+  function twoHourFitsFor(beds, baths) { return Number(baths) <= 2.5 && Number(beds) <= 4; }
   function twoHourFits() { return twoHourFitsFor(gateBedroomSelect.value, gateBathroomSelect.value); }
   // The chooser's answer (Jack, 2026-11-05): the Two Hour Clean for a home it fits that is kept up and wants a quick refresh, else the
   // Checklist Clean. Only these two.

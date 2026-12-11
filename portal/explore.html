@@ -61,8 +61,8 @@
   function usd(c) { return c == null ? null : '$' + Math.round(c / 100).toLocaleString('en-US'); }
   function opts() { return { last: state.last, pets: document.getElementById('pets').checked, kids: document.getElementById('kids').checked, isNew: document.getElementById('isnew').checked }; }
   function bathsParam() { return (counts.bath || 1) + (counts.half ? 0.5 : 0); }
-  // The booking page's rule (twoHourFitsFor in booking-widget.html, fitsTwoHour in _shared/intake.ts): up to 4 bedrooms and 3 baths.
-  function twoHourFitsFor(beds, baths) { return Number(baths) <= 3 && Number(beds) <= 4; }
+  // The booking page's rule (twoHourFitsFor in booking-widget.html, fitsTwoHour in _shared/intake.ts): up to 4 bedrooms and 2.5 baths (Jack 2026-12-11).
+  function twoHourFitsFor(beds, baths) { return Number(baths) <= 2.5 && Number(beds) <= 4; }
   function suggested() { return twoHourFitsFor(counts.bed || 0, bathsParam()) && state.last === 'recent' ? 'two_hour' : 'checklist'; }
   var loadTimer = null;
   function loadServer() {
@@ -102,7 +102,7 @@
     var f = HomeExplorer.fit(res, 'basic', 2);
     var two = '<div class="clean' + (rec === 'two_hour' ? ' rec' : '') + '"><b>Two Hour Clean</b>' + (rec === 'two_hour' ? '<span class="badge">Suggested for your home</span>' : '') +
       '<p class="muted" style="margin:2px 0 0">A team of two, two hours. Kitchen, floors, baths and bedrooms, in order.</p>' +
-      (fits ? '<div class="ok">Fits your home</div>' : '<div class="later">More than two hours covers (up to 4 bedrooms and 3 baths).</div>') +
+      (fits ? '<div class="ok">Fits your home</div>' : '<div class="later">More than two hours covers (up to 4 bedrooms and 2½ baths).</div>') +
       '<div class="big">' + usd(TWO_HOUR.every_4_weeks) + '</div><div class="muted">a visit, monthly · ' + usd(TWO_HOUR.every_other_week) + ' every 2 weeks · ' + usd(TWO_HOUR.one_time) + ' one time</div>' +
       '<details><summary>What we do in 2 hours</summary>' + (f.done.length ? '<ul>' + f.done.map(function (l) { return '<li>' + esc(l.label) + (l.count > 1 ? ' (' + l.count + ')' : '') + '</li>'; }).join('') + '</ul>' : '') +
       (f.later.length ? '<p class="later">If time runs out: ' + f.later.map(function (l) { return esc(l.label); }).join(', ') + '. At two hours the team moves on and sends photos of anything left.</p>' : '<p class="ok" style="margin-top:8px">Everything you picked fits.</p>') + '</details>' +
