@@ -116,6 +116,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
   var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
   function $(id) { return document.getElementById(id); }
+  function safeUrl(u) { return /^https:\/\//i.test(String(u || "")) ? u : ""; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function money(c) { return c == null ? "" : "$" + (Math.round(c) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function showToday(d) {
@@ -130,8 +131,8 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function showTax(items) {
     $("tax").innerHTML = items.length ? "<table><tr><th>Due</th><th>What</th><th class=n>Amount</th><th>Status</th></tr>" + items.map(function (t) {
       var prep = (t.prep || []).map(function (p) { return "<li>" + esc(p.line) + (p.cents != null ? ": " + money(p.cents) : "") + "</li>"; }).join("");
-      return "<tr><td>" + esc(t.due) + (t.status === "open" ? '<div class="note' + (t.days < 0 ? ' bad' : '') + '">' + (t.days < 0 ? "late" : "in " + esc(t.days) + " days") + "</div>" : "") + "</td><td>" + esc(t.title) +
-        '<div class="note">' + esc(t.form || "") + (t.where_to ? ' · <a href="' + esc(t.where_to) + '" target="_blank" rel="noopener">official site</a>' : "") + "</div>" +
+      return "<tr><td>" + esc(t.due) + (t.status === "open" ? '<div class="note' + (t.days < 0 ? ' bad' : '') + '">' + (t.days < 0 ? "due date passed" : (t.days === 1 ? "in 1 day" : "in " + esc(t.days) + " days")) + "</div>" : "") + "</td><td>" + esc(t.title) +
+        '<div class="note">' + esc(t.form || "") + (safeUrl(t.where_to) ? ' · <a href="' + esc(t.where_to) + '" target="_blank" rel="noopener">official site</a>' : "") + "</div>" +
         (prep ? "<details><summary>Prep sheet</summary><ul>" + prep + "</ul></details>" : "") + "</td><td class=n>" + money(t.amount_cents) + "</td><td>" +
         (t.status === "paid" ? '<span class="ok">Paid</span><div class="note">' + esc(t.paid_on) + " " + esc(t.paid_evidence) + "</div>" : "Open") + "</td></tr>";
     }).join("") + "</table>" : '<div class="note">Nothing due in the next 120 days.</div>';

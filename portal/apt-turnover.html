@@ -125,6 +125,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
   var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
   function $(id) { return document.getElementById(id); }
+  function safeUrl(u) { return /^https:\/\//i.test(String(u || "")) ? u : ""; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function money(c) { return "$" + (Math.round(c || 0) / 100).toFixed(c % 100 ? 2 : 0); }
   function prettyPhone(p) { var d = String(p || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6) : (p || ""); }
@@ -145,7 +146,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       var d = r.draft_body ? '<details><summary>Draft email (' + esc(r.draft_status || "draft") + ")</summary><pre id=d" + i + ">Subject: " + esc(r.draft_subject) + "\n\n" + esc(r.draft_body) +
         "</pre><button id=b" + i + ' onclick="copy(' + i + ')">Copy</button></details>' : "";
       return "<tr><td>" + (i + 1) + "</td><td><b>" + esc(r.name) + "</b><div class=note>" + esc([r.address, r.city].filter(Boolean).join(", ")) + (r.mgmt ? " · " + esc(r.mgmt) : "") + (r.state === "estimate" && r.total ? " · " + esc(r.total) + " units" : "") +
-        (r.url ? ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">availability page</a>' : "") + "</div>" + (sz ? '<div class="note">' + esc(sz) + "</div>" : "") + st + d +
+        (safeUrl(r.url) ? ' · <a href="' + esc(r.url) + '" target="_blank" rel="noopener">availability page</a>' : "") + "</div>" + (sz ? '<div class="note">' + esc(sz) + "</div>" : "") + st + d +
         "</td><td class=n>" + num(r.state === "estimate" ? null : r.open_now) + "</td><td class=n>" + num(r.soon) + "</td><td class=n>" + num(r.new_per_week) + "</td><td class='n score'>" + num(r.score) +
         "</td><td>" + (r.phone ? '<a href="tel:' + esc(r.phone) + '">' + esc(prettyPhone(r.phone)) + "</a>" : "") + (r.email ? "<div class=note>" + esc(r.email) + "</div>" : "") + "</td></tr>";
     }).join("") + "</table>";

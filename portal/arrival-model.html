@@ -153,6 +153,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     ]);
   }).then(function (res) {
     if (!res) return;
+    if (res[0].error || res[1].error) { sub.textContent = "Could not load right now. Please try again in a minute."; return; }
     var s = window.ArrivalLearning.summarize((res[0].data || [])[0] || null, res[1].data || [], res[2].data || []);
     sub.textContent = "Every visit with a real arrival time teaches the model. Read only.";
     $("line").textContent = s.line;

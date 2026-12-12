@@ -128,7 +128,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     var list = rows.filter(function (r) { return !q || String(r.customer_name || "").toLowerCase().indexOf(q) >= 0 || String(r.address || "").toLowerCase().indexOf(q) >= 0; });
     $("list").innerHTML = list.length ? "<table><tr><th>Customer</th><th>Gate</th><th>Alarm</th><th>Key note</th><th>Last change</th></tr>" + list.map(function (r) {
       return "<tr><td>" + esc(r.customer_name) + '<div class="note">' + esc(r.address) + "</div></td><td>" + cell(r, "gate") + "</td><td>" + cell(r, "alarm") + "</td><td>" + (r.has_key_note ? "yes" : "") +
-        "</td><td class=note>" + esc(r.last_change ? new Date(r.last_change).toLocaleDateString() : "") + "</td></tr>";
+        "</td><td class="note">" + esc(r.last_change ? new Date(r.last_change).toLocaleDateString() : "") + "</td></tr>";
     }).join("") + "</table>" : '<div class="note">No customers with codes' + (q ? " match" : "") + ".</div>";
   }
   function load() {
@@ -141,8 +141,9 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-save]"); if (!b) return;
     var input = document.querySelector('input[data-id="' + b.getAttribute("data-save") + '"][data-kind="' + b.getAttribute("data-kind") + '"]');
-    var code = input.value; input.value = "";
+    var code = input.value;
     if (!confirm(code ? "Replace this " + b.getAttribute("data-kind") + " code?" : "Clear this " + b.getAttribute("data-kind") + " code?")) return;
+    input.value = "";
     if (demo) return;
     b.disabled = true;
     sb.rpc("access_code_set", { p_customer: b.getAttribute("data-save"), p_kind: b.getAttribute("data-kind"), p_code: code }).then(function (r) {

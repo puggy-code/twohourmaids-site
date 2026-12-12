@@ -64,7 +64,7 @@
     if (d.status === 'approved') return timePicker(d);
     if (d.status === 'declined' || d.status === 'closed') return card('<h1>This estimate is closed</h1><p>If you change your mind, just text us and we will take care of you.</p>');
     if (d.status === 'expired') return card('<h1>This estimate has expired</h1><p>Prices can change. Text us and we will send a fresh one.</p>');
-    var rows = (d.lines || []).map(function (l) { return '<tr><td>' + esc(l.label) + ' &times; ' + l.qty + '</td><td>' + usd(l.line_cents) + '</td></tr>'; }).join('');
+    var rows = (d.lines || []).map(function (l) { return '<tr><td>' + esc(l.label) + ' &times; ' + esc(l.qty) + '</td><td>' + usd(l.line_cents) + '</td></tr>'; }).join('');
     var photos = (d.photos || []).map(function (u) { return '<img src="' + esc(u) + '" alt="">'; }).join('');
     var notes = (d.notes || []).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
     // Carpet stains we saw and what we treat them with (J12).
@@ -81,7 +81,7 @@
       '<div id="msg" class="small" style="margin-top:10px"></div>');
     document.getElementById('ok').onclick = function () {
       this.disabled = true;
-      post({ action: 'approve' }).then(function (r) { if (r.ok) { d.status = 'approved'; timePicker(d); } else { document.getElementById('msg').textContent = r.error === 'expired' ? 'This estimate has expired. Please text us for a fresh one.' : 'We could not approve this right now. Please text us.'; } });
+      post({ action: 'approve' }).then(function (r) { if (r.ok) { d.status = 'approved'; timePicker(d); } else { document.getElementById('ok').disabled = false; document.getElementById('msg').textContent = r.error === 'expired' ? 'This estimate has expired. Please text us for a fresh one.' : 'We could not approve this right now. Please text us.'; } });
     };
     document.getElementById('ask').onclick = function () { document.getElementById('ask-box').style.display = 'block'; };
     document.getElementById('send').onclick = function () {

@@ -292,6 +292,7 @@
   };
   var root = document.getElementById('root');
 
+  function safeUrl(u) { return /^https:\/\//i.test(String(u || '')) ? u : ''; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(c) { var d = c / 100; return '$' + d.toLocaleString('en-US', { minimumFractionDigits: c % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 }); }
   function day(d) { return d ? new Date(d.length > 10 ? d : d + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''; }
@@ -468,7 +469,7 @@
     h += '<div class="chips">' +
       '<button type="button" class="chip" data-panel="p-plan">Our cleaning plan</button>' +
       ((rd.team && rd.team.length) || crewNames.length ? '<button type="button" class="chip" data-panel="p-team">Meet your team</button>' : '') +
-      (rd.video_url ? '<a class="chip" href="' + esc(rd.video_url) + '" target="_blank" rel="noopener">Watch how we clean</a>' : '') +
+      (safeUrl(rd.video_url) ? '<a class="chip" href="' + esc(rd.video_url) + '" target="_blank" rel="noopener">Watch how we clean</a>' : '') +
       '<a class="chip" href="#home">Add a house note</a></div>' +
       '<div class="panel" id="p-plan">' + (rd.plan && rd.plan.length ? rd.plan.map(function (r) { return '<div class="room"><b>' + esc(r.room) + '</b><ul>' + r.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></div>'; }).join('') : '<p>Your cleaning plan will appear here once your clean is scheduled.</p>') + '</div>' +
       '<div class="panel" id="p-team">' + (rd.team && rd.team.length ? rd.team.map(function (m) { return '<div class="room"><b>' + esc(m.first_name) + '</b>' + (m.video_url ? '<video controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin:8px 0" src="' + esc(m.video_url) + '"></video>' : '') + (m.fun_facts && m.fun_facts.length ? '<ul>' + m.fun_facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '<p class="sub">' + (m.insured ? 'Insured' : '') + (m.cleans ? ' &nbsp; ' + m.cleans + ' cleans' : '') + (m.avg_rating ? ' &nbsp; ★ ' + m.avg_rating : '') + '</p></div>'; }).join('') : '<p>' + (crewNames.length ? 'Your team on this clean: <b>' + esc(crewNames.join(', ')) + '</b>.' : '') + '</p>') + '</div>';
@@ -488,7 +489,7 @@
         (j.status === 'completed' && j.report_token ? '<a href="report.html?t=' + esc(j.report_token) + '">See the report</a>' : '<span class="sub">' + esc(st2[0]) + '</span>') + '</td></tr>' +
         (tip ? '<tr><td></td><td colspan="2" style="padding-top:0">' + tip + '</td></tr>' : '');
     }).join('') + '</table>' : '<p class="sub" style="margin:0">After each clean, its report and photos show up here.</p>') +
-      (d.photos.length ? '<details class="inner" id="photos"><summary>Photos (' + d.photos.length + ')</summary><div class="photos">' + d.photos.map(function (p) { return '<a href="' + esc(p.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(p.url) + '" alt="' + esc(p.kind) + ' photo ' + esc(day(p.date)) + '"></a>'; }).join('') + '</div></details>' : '') + '</div>';
+      (d.photos.length ? '<details class="inner" id="photos"><summary>Photos (' + d.photos.length + ')</summary><div class="photos">' + d.photos.map(function (p) { return !safeUrl(p.url) ? '' : '<a href="' + esc(p.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(p.url) + '" alt="' + esc(p.kind) + ' photo ' + esc(day(p.date)) + '"></a>'; }).join('') + '</div></details>' : '') + '</div>';
 
     // 6. Your plan: the clean, how often, the price (plan_options, filled by loadPlanBits); change how often (0934); pause (0580).
     var plans = d.cleaning_plans || [];
@@ -1126,7 +1127,7 @@
       el.innerHTML = items.map(function (a) {
         var done = a.status === 'accepted';
         return '<div class="row"><div><b>' + esc(a.title) + '</b><div class="sub">' + (done ? 'Accepted by ' + esc(a.accepted_name) + ' on ' + esc(day((a.accepted_at || '').slice(0, 10))) : 'Sent ' + esc(day(a.date)) + ', waiting for you') + '</div></div>' +
-          (a.pdf_url ? '<a class="btn alt" href="' + esc(a.pdf_url) + '" target="_blank" rel="noopener">PDF</a>' : '') + '</div>' +
+          (safeUrl(a.pdf_url) ? '<a class="btn alt" href="' + esc(a.pdf_url) + '" target="_blank" rel="noopener">PDF</a>' : '') + '</div>' +
           (done ? '' : '<details style="margin:6px 0 12px"><summary style="cursor:pointer;font-weight:700;color:#0047ab">Read and accept</summary>' +
             (a.sections || []).map(function (s) { return '<div class="room" style="margin-top:10px"><b>' + esc(s.heading) + '</b>' + s.paragraphs.map(function (p) { return '<p style="color:#15121f">' + esc(p) + '</p>'; }).join('') + '</div>'; }).join('') +
             '<label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0"><input type="checkbox" id="ag-ok-' + esc(a.id) + '"> <span>I have read this agreement and I agree to it.</span></label>' +

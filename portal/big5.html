@@ -33,6 +33,7 @@
   .err { color: #B42318; font-weight: 600; } .ok { color: #067647; font-weight: 600; }
   .hp { position: absolute; left: -9999px; }
 </style>
+<meta name="robots" content="noindex">
 </head>
 <body>
 <div class="wrap" id="form">
@@ -101,7 +102,7 @@
 </div>
 <script>
 (function () {
-  var URL = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/big5';
+  var ENDPOINT = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/big5';
   document.getElementById('go').onclick = function () {
     var note = document.getElementById('note'), b = this, v = function (id) { return document.getElementById(id).value.trim(); };
     var a = [];
@@ -110,7 +111,7 @@
     var miss = a.indexOf(0);
     if (miss >= 0) { note.className = 'err'; note.textContent = 'Please answer number ' + (miss + 1) + '.'; return; }
     b.disabled = true; note.className = ''; note.textContent = 'Sending...';
-    fetch(URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ org_slug: 'two-hour-maids', name: v('n'), phone: v('p'), answers: a, website: v('w') }) })
+    fetch(ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ org_slug: 'two-hour-maids', name: v('n'), phone: v('p'), answers: a, website: v('w') }) })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function () { document.getElementById('form').innerHTML = '<div class="card"><h1>Thank you!</h1><p class="ok">We got your answers. We will text you about the group interview.</p></div>'; })
       .catch(function () { b.disabled = false; note.className = 'err'; note.textContent = 'That did not send. Please check your phone number and try again.'; });
