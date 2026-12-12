@@ -112,7 +112,9 @@
       .then(show)
       .catch(function () { out.textContent = 'Times did not load. Tap below to see every open time.'; });
   }
-  if (city) look('city=' + encodeURIComponent(city));
+  // A ZIP this visitor already gave in this tab (site.js's ZIP checker, /get-started) shows its times at once, with no ZIP to type again.
+  var known = ''; try { known = window.sessionStorage.getItem('thm_zip') || ''; } catch (e) { known = ''; }
+  if (/^[0-9]{5}$/.test(known)) { zipIn.value = known; zip = known; look('zip=' + known); } else if (city) look('city=' + encodeURIComponent(city));
   zipIn.addEventListener('input', function () {
     var z = zipIn.value.replace(/[^0-9]/g, '').slice(0, 5); if (zipIn.value !== z) zipIn.value = z;
     if (z.length === 5) { zip = z; zipIn.blur(); look('zip=' + z); } else if (zip) { zip = ''; if (!city) { list.textContent = ''; out.textContent = ''; } }
