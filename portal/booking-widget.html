@@ -4547,7 +4547,7 @@
     ok.onclick = function () { pop.hidden = true; if (then) then(); };
   }
   function selectSlot(dStr, slot) {
-    showCatchUp();
+    if (!quickMode) showCatchUp(); // Jack 2026-12-11 ("skip it 3 taps only"): no pop-up on the quick sheet (ad links); its Catch-Up line (bw-triage) still shows
     var slotKey = slot.key, slotLabel = slot.label;
     selected = {
       dateStr: dStr, slotKey: slotKey, slotLabel: slotLabel,
