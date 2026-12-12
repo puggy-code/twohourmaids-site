@@ -18,6 +18,7 @@
   input, select { padding: 8px 10px; border: 1px solid #d5dae2; border-radius: 8px; font-size: 14px; }
   button { padding: 9px 14px; border: 1px solid #1F4FD8; background: #1F4FD8; color: #fff; border-radius: 8px; cursor: pointer; font-size: 14px; }
   button[disabled] { opacity: .5; cursor: default; }
+  button.end { padding: 4px 10px; font-size: 13px; background: #fff; color: #1F4FD8; }
   table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; } th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef0f4; font-size: 14px; }
   th { background: #f0f3f8; font-weight: 600; } .note { color: #5E6776; font-size: 13px; } .msg { margin-top: 10px; font-size: 14px; }
   .weeks { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
@@ -131,7 +132,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <div class="weeks" id="weeks"><div class="note">Loading…</div></div>
 
   <h2>Settings so far (newest first)</h2>
-  <div class="scroll"><table><thead><tr><th>Crews</th><th>From</th><th>To</th><th>Note</th><th>Set</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="note">Loading…</td></tr></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>Crews</th><th>From</th><th>To</th><th>Note</th><th>Set</th><th></th></tr></thead><tbody id="rows"><tr><td colspan="6" class="note">Loading…</td></tr></tbody></table></div>
 </main>
 <script>
   var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
@@ -144,9 +145,23 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function msg(t) { document.getElementById("msg").textContent = t; }
   function drawPeriods(list) {
     document.getElementById("rows").innerHTML = list.length ? list.map(function (r) {
-      return "<tr><td><b>" + esc(r.crews) + "</b></td><td>" + esc(nice(r.start_date)) + "</td><td>" + esc(nice(r.end_date)) + "</td><td>" + esc(r.note || "") + "</td><td class=\"note\">" + esc(new Date(r.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + "</td></tr>";
-    }).join("") : "<tr><td colspan=\"5\" class=\"note\">Nothing set yet: the website counts teams that have people on them.</td></tr>";
+      return "<tr><td><b>" + esc(r.crews) + "</b></td><td>" + esc(nice(r.start_date)) + "</td><td>" + esc(nice(r.end_date)) + "</td><td>" + esc(r.note || "") + "</td><td class=\"note\">" + esc(new Date(r.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + "</td><td>" +
+        (!r.end_date || r.end_date >= iso(new Date()) ? "<button class=\"end\" data-id=\"" + esc(r.id) + "\" data-start=\"" + esc(r.start_date) + "\">End</button>" : "") + "</td></tr>";
+    }).join("") : "<tr><td colspan=\"6\" class=\"note\">Nothing set yet: the website counts teams that have people on them.</td></tr>";
   }
+  // End a period early (3305 end_crew_period, owner only): it only shortens the period; nothing is deleted and booked visits never move.
+  document.getElementById("rows").addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button.end"); if (!b) return;
+    var today = iso(new Date()), start = b.getAttribute("data-start"), last = window.prompt("Last day this setting applies (YYYY-MM-DD):", start > today ? start : today);
+    if (!last) return;
+    if (q.get("demo") === "1") return msg("Demo: nothing saved.");
+    b.disabled = true; msg("Saving…");
+    sb.rpc("end_crew_period", { p_id: Number(b.getAttribute("data-id")), p_last_day: last }).then(function (r) {
+      b.disabled = false;
+      if (r.error) return msg(/Only the owner/.test(r.error.message) ? "Only the owner can change this." : "Could not end it: " + r.error.message);
+      msg("Ended: it now runs through " + nice(last) + "."); load();
+    });
+  });
   function drawWeeks(days) {
     var by = {};
     days.forEach(function (r) { var d = new Date(r.day + "T12:00:00"); if (d.getDay() === 0 || d.getDay() === 6) return; var k = iso(monday(d)); (by[k] = by[k] || []).push(r.crews); });
@@ -158,7 +173,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function load() {
     var from = monday(new Date()), to = new Date(from); to.setDate(to.getDate() + 69);
     return Promise.all([sb.rpc("crew_periods"), sb.rpc("crew_days", { p_from: iso(from), p_to: iso(to) })]).then(function (r) {
-      if (r[0].error) { document.getElementById("rows").innerHTML = "<tr><td colspan=\"5\" class=\"note\">Owners and managers only.</td></tr>"; return; }
+      if (r[0].error) { document.getElementById("rows").innerHTML = "<tr><td colspan=\"6\" class=\"note\">Owners and managers only.</td></tr>"; return; }
       drawPeriods(r[0].data || []); drawWeeks(r[1].data || []);
     });
   }
@@ -184,7 +199,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   else {
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
     sb.auth.getSession().then(function (s) {
-      if (!s.data || !s.data.session) { document.getElementById("rows").innerHTML = "<tr><td colspan=\"5\" class=\"note\">Sign in on the <a href=\"manager.html\">manager page</a> first, then come back.</td></tr>"; document.getElementById("weeks").innerHTML = ""; return; }
+      if (!s.data || !s.data.session) { document.getElementById("rows").innerHTML = "<tr><td colspan=\"6\" class=\"note\">Sign in on the <a href=\"manager.html\">manager page</a> first, then come back.</td></tr>"; document.getElementById("weeks").innerHTML = ""; return; }
       load();
     });
   }
