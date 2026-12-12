@@ -92,6 +92,15 @@
       '<span class="ab-tag ' + (P.send_on ? "ab-good" : "ab-plain") + '">' + (P.send_on ? "● Sending on" : "○ Sending off") + "</span>" +
       (P.spend_sync_on != null ? '<span class="ab-tag ' + (P.spend_sync_on ? "ab-good" : "ab-plain") + '">' + (P.spend_sync_on ? "● Spend read on" : "○ Spend read off") + "</span>" : "") + "</div>");
     if (st.msg) h.push('<p class="ab-msg">' + esc(st.msg) + "</p>");
+    if (st.schedule && st.schedule.length) {   // 3370: Jack's dated weekly budgets; each date moves the dial, the approval card follows
+      var SN = { now: ["Now", "now"], next: ["Next", "todo"], later: ["Later", "todo"], done: ["Done", "done"] };
+      h.push('<div class="ab-camp"><div class="ab-ch"><b>Budget schedule</b><span class="ab-tag ab-plain">Moves the dial on each date · you still approve</span></div><ul class="ab-steps">' +
+        st.schedule.map(function (x) {
+          var sn = SN[x.state] || SN.later;
+          return '<li class="ab-' + sn[1] + '"><span>' + esc(sn[0]) + " · " + usd0(x.weekly_cents) + " a week (" + usd(x.daily_cents) + " a day)" + (x.note ? " · " + esc(x.note) : "") + "</span><time>from " +
+            esc(new Date(x.starts_on + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })) + "</time></li>";
+        }).join("") + "</ul>" + (st.schedule[0].jack_words ? '<div class="ab-sub">Jack: “' + esc(st.schedule[0].jack_words) + "”</div>" : "") + "</div>");
+    }
     if (!P.targets.length) h.push('<p class="ab-sub">This budget is a target only. No campaign is linked yet, so ' + (c.key.indexOf("meta") >= 0 ? "Meta" : "Google") + " never sees it.</p>");
     P.targets.forEach(function (t) {
       var tg = tag(t), f = flow(t), why = blocked(t, P, c.weekly_budget_cents || 0) || (t.push && ["blocked", "failed", "stale", "recorded_only"].indexOf(t.push.status) >= 0 ? reason(t.push.reason) : "");
@@ -199,9 +208,15 @@
         calls: [{ purpose: "dry_run", ok: true, http_status: 200, created_at: "2026-11-30T14:10:02Z" }, { purpose: "read", ok: true, http_status: 200, created_at: "2026-11-30T14:10:00Z" }] }] };
   }
 
+  function demoSchedule() {
+    return [["2026-12-12", 15000, "done", "Start: $150 a week"], ["2027-01-15", 25000, "now", "$250 a week"], ["2027-02-15", 30000, "next", "$300 a week"], ["2027-03-15", 50000, "later", "Ongoing: $500 a week"]]
+      .map(function (a) { return { starts_on: a[0], weekly_cents: a[1], daily_cents: Math.floor(a[1] / 7), state: a[2], note: a[3], jack_words: "" }; });
+  }
+
   function load(box, o) {
     var st = STATE[o.channel.key];
-    if (o.demo) { st.panel = demoPanel(o.channel.key); return draw(box, o); }
+    if (o.demo) { st.panel = demoPanel(o.channel.key); st.schedule = o.channel.key === "meta_ads" ? demoSchedule() : []; return draw(box, o); }
+    o.sb.rpc("ad_budget_schedule_view", { p_channel: o.channel.key }).then(function (r) { st.schedule = (r && !r.error && r.data) || []; if (st.panel) draw(box, o); });
     return o.sb.rpc("ad_budget_panel", { p_channel: o.channel.key }).then(function (r) {
       if (r.error || !r.data) { st.err = r.error ? r.error.message : "not available"; } else { st.panel = r.data; st.err = ""; }
       draw(box, o);
