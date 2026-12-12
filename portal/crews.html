@@ -158,7 +158,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     b.disabled = true; msg("Saving…");
     sb.rpc("end_crew_period", { p_id: Number(b.getAttribute("data-id")), p_last_day: last }).then(function (r) {
       b.disabled = false;
-      if (r.error) return msg(/Only the owner/.test(r.error.message) ? "Only the owner can change this." : "Could not end it: " + r.error.message);
+      if (r.error) return msg(/Only the owner/.test(r.error.message) ? "Only the owner (or a manager, when the owner turns that on) can change this." : "Could not end it: " + r.error.message);
       msg("Ended: it now runs through " + nice(last) + "."); load();
     });
   });
@@ -185,7 +185,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     var b = this; b.disabled = true; msg("Saving…");
     sb.rpc("set_crews", { p_start: start, p_end: end, p_crews: crews, p_note: document.getElementById("note").value }).then(function (r) {
       b.disabled = false;
-      if (r.error) return msg(/Only the owner/.test(r.error.message) ? "Only the owner can change this." : "Could not save: " + r.error.message);
+      if (r.error) return msg(/Only the owner/.test(r.error.message) ? "Only the owner (or a manager, when the owner turns that on) can change this." : "Could not save: " + r.error.message);
       msg("Saved: " + crews + " crew" + (crews === 1 ? "" : "s") + " from " + nice(start) + (end ? " to " + nice(end) : ", until you change it") + ". The website and Emily use it right away.");
       load();
     });
