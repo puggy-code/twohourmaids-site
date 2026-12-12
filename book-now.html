@@ -6865,7 +6865,12 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       var bankTip = perVisit == null ? 0 : bankTipCents();
       var each = perVisit == null ? "the plan price" : formatPrice(perVisit + bankTip);
       var tipNote = bankTip > 0 ? " (paid by bank, including your " + formatPrice(bankTip) + " tip for the crew)" : "";
-      document.getElementById("bw-recurring-consent-text").textContent = recurring
+      // Charge at booking (Jack 2026-12-12: "change it to charge at booking"): while website charge-at-booking is ON (ownerCardNote is
+      // set, 3310) the plan agreement says the first visit is charged now and each later visit before it, matching the card note.
+      // OFF (today): the words below are unchanged.
+      document.getElementById("bw-recurring-consent-text").textContent = recurring && ownerCardNote
+        ? "Yes, save my card and charge " + today + " now for this visit, then " + each + tipNote + " before each later visit, " + every + ". I can cancel my plan anytime."
+        : recurring
         ? (today === each && !tipNote
             ? "Yes, save my card and charge " + each + " " + planWhen + ", " + every + ". Nothing is charged today. I can cancel my plan anytime."
             : "Yes, save my card and charge " + today + " after my first visit is completed, then " + each + tipNote + " " + planWhen + ", " + every + ". Nothing is charged today. I can cancel my plan anytime.")
