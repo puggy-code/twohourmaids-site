@@ -141,7 +141,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     document.getElementById("sub").textContent = (left ? left + " things left" : "Everything is ready") + " before the app takes over. BookingKoala export loaded " + (r.export_date ? String(r.export_date).slice(0, 10) : "never") + ". This page only reads.";
     document.getElementById("out").innerHTML =
       "<div class=\"hold\">" + (h.test_mode || h.charges_frozen ? "Cutover hold is ON: the app charges no one and every customer message goes to your test phone (" + (r.redirected_14d || 0) + " redirected in 14 days)." : "Cutover hold is OFF: the app is live with customers.") + "</div>" +
-      "<ul class=\"check\">" + items.map(function (i, n) { return "<li class=\"" + (i[0] ? "done" : "todo") + "\"><div class=\"head\"><span class=\"mark\">" + (i[0] ? "✓" : n + 1) + "</span><b>" + esc(i[1]) + "</b></div><div class=\"how\">" + esc(i[2]) + "</div>" + i[3] + "</li>"; }).join("") + "</ul>";
+      "<ul class=\"check\">" + items.map(function (i, n) { return "<li class=\"" + (i[0] ? "done" : "todo") + "\"><div class=\"head\"><span class=\"mark\">" + (i[0] ? "✓" : n + 1) + "</span><span style=\"position:absolute;left:-9999px\">" + (i[0] ? "Done" : "To do") + "</span><b>" + esc(i[1]) + "</b></div><div class=\"how\">" + esc(i[2]) + "</div>" + i[3] + "</li>"; }).join("") + "</ul>";
   }
   function fail(m) { document.getElementById("out").innerHTML = "<p class=\"note\">" + m + "</p>"; }
   if (q.get("demo") === "1") {
@@ -154,7 +154,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
     sb.auth.getSession().then(function (s) {
       if (!s.data || !s.data.session) return fail('Sign in on the <a href="manager.html">manager page</a> first, then come back.');
-      return Promise.all([sb.rpc("cutover_readiness"), sb.rpc("cutover_cadence_check")]).then(function (res) { var x = res[0]; if (x.error) return fail(/managers only/.test(x.error.message) ? "Owners and managers only." : "Could not load: " + esc(x.error.message)); var d = x.data || {}; if (!res[1].error) d.cadence = res[1].data; render(d); });
+      return Promise.all([sb.rpc("cutover_readiness"), sb.rpc("cutover_cadence_check")]).then(function (res) { var x = res[0]; if (x.error) return fail(/managers only/.test(x.error.message) ? "Owners and managers only." : "Could not load: " + esc(x.error.message)); var d = x.data || {}; if (!res[1].error) d.cadence = res[1].data; else d.cadenceErr = "Rhythm check not available yet."; render(d); });
     });
   }
 </script>

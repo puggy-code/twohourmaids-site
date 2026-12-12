@@ -9,7 +9,7 @@
      organizations.kit_tags_enabled (2004) is switched on. Kits come from kits_status() (2004); the switch from switch_list() (2009);
      who gets restock reports (2006: the covering market maker, else managers, else the owner) from profiles. Stickers are written on the
      phone (app: Kit tags), because that is where the NFC reader is. Nothing is changed or sent. Manager sign-in. ?demo=1 = sample data. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
   main { max-width: 760px; margin: 0 auto; padding: 20px; }
@@ -19,7 +19,7 @@
   .done .mark { background: #e6f4ea; color: #157347; } .todo .mark { background: #eef0f4; color: #5E6776; }
   .how { color: #5E6776; font-size: 13px; margin-top: 2px; }
   table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; } th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #eef0f4; font-size: 14px; }
-  th { background: #f0f3f8; font-weight: 600; } .note { color: #5E6776; } .ready { background: #FFF7B8; border-radius: 10px; padding: 12px 14px; font-weight: 600; }
+  th { background: #f0f3f8; font-weight: 600; } .note { color: #5E6776; } .ready { background: var(--sky-accent-soft); border-radius: 10px; padding: 12px 14px; font-weight: 600; }
 </style>
 <!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
 <style id="fos-sky">
@@ -135,7 +135,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       (on ? "<p class=\"ready\">Kit tags are live.</p>" : ready ? "<p class=\"ready\">Everything is ready. Tell Claude \"turn kit tags on\" when you want it live.</p>" : "") +
       "<ul class=\"check\">" + steps.map(function (s, i) { return "<li class=\"" + (s[0] ? "done" : "todo") + "\"><span class=\"mark\">" + (s[0] ? "✓" : i + 1) + "</span><div><div>" + esc(s[1]) + "</div><div class=\"how\">" + esc(s[2]) + "</div></div></li>"; }).join("") + "</ul>" +
       "<h2>Kits</h2><table><thead><tr><th>Kit</th><th>Number</th><th>Sticker written</th><th>Open items</th><th>Last restocked</th></tr></thead><tbody>" +
-      (kits.map(function (k) { return "<tr><td>" + esc(k.label || k.slug) + "</td><td>" + (k.number == null ? "–" : esc(k.number)) + "</td><td>" + day(k.tag_written_at) + "</td><td>" + esc(k.open_items) + "</td><td>" + day(k.last_restocked_at) + "</td></tr>"; }).join("") || "<tr><td colspan=\"5\" class=\"note\">No kits yet.</td></tr>") + "</tbody></table>";
+      (kits.map(function (k) { return "<tr><td>" + esc(k.label || k.slug) + "</td><td>" + (k.number == null ? "–" : esc(k.number)) + "</td><td>" + esc(day(k.tag_written_at)) + "</td><td>" + esc(k.open_items) + "</td><td>" + esc(day(k.last_restocked_at)) + "</td></tr>"; }).join("") || "<tr><td colspan=\"5\" class=\"note\">No kits yet.</td></tr>") + "</tbody></table>";
   }
   function fail(m) { document.getElementById("out").innerHTML = "<p class=\"note\">" + m + "</p>"; }
   if (q.get("demo") === "1") {

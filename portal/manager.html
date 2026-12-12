@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <style>
   :root {
     --t-ink: #10151F; --t-ink-2: #525A69; --t-muted: #5E6776; --t-line: #E3E9F3; --t-soft: #F3F7FE;
@@ -314,12 +314,12 @@
       <button class="link" id="signout" type="button">Sign out</button>
     </div>
     <div class="nav">
-      <div class="tabs" role="tablist">
+      <div class="tabs">
         <a class="tab" href="#/bookings" data-tab="bookings">Bookings</a>
         <a class="tab" href="#/calendar" data-tab="calendar">Calendar</a>
         <a class="tab" href="#/customers" data-tab="customers">Customers</a>
       </div>
-      <a class="newbtn" id="newbtn" href="#/new">+<span>New booking</span></a>
+      <a class="newbtn" id="newbtn" href="#/new" aria-label="New booking">+<span>New booking</span></a>
     </div>
     <div id="demo-note" class="demo" hidden>Demo data. Nothing is saved.</div>
     <div id="ro-note" class="ro" hidden>View only</div>
@@ -824,7 +824,7 @@
     var r = parseHash();
     if (r.page === "new" && !canEdit) r.page = "bookings";
     var tab = r.page === "customer" ? "customers" : r.page;
-    document.querySelectorAll(".tab").forEach(function (t) { t.classList.toggle("is-on", t.getAttribute("data-tab") === tab); });
+    document.querySelectorAll(".tab").forEach(function (t) { t.classList.toggle("is-on", t.getAttribute("data-tab") === tab); if (t.getAttribute("data-tab") === tab) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
     $("newbtn").classList.toggle("is-on", r.page === "new");
     var v = $("view");
     if (r.page === "calendar") return pageCalendar(v, r);
@@ -850,7 +850,7 @@
     return '<button type="button" class="row' + (j.status === "cancelled" ? " is-cancelled" : "") + '" data-job="' + esc(j.id) + '">' +
       // On a customer page (no day headers) the date sits above the time.
       '<span class="rtime">' + (noName ? '<i class="rdate">' + esc(new Date(j.scheduled_date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })) + "</i>" : "") + esc(t) + "<small>" + ap + "</small></span>" +
-      '<span class="tdot" title="' + esc(j.team ? j.team.name : "No team") + '"><small>' + esc(num) + '</small><i style="background:' + esc(color) + '"></i></span>' +
+      '<span class="tdot" title="' + esc(j.team ? j.team.name : "No team") + '"><small>' + esc(num) + '</small><i style="background:' + safeColor(color) + '"></i></span>' +
       (noName
         ? '<span class="rmain"><b>' + esc(serviceName(j)) + "</b><small>" + esc(j.team ? "Team " + teamNo(j.team.name) + (teamLead(j.team.name) ? " · " + teamLead(j.team.name) : "") : "No team") + "</small></span>"
         : '<span class="rmain"><b>' + esc(j.customer ? j.customer.full_name : "No customer") + "</b><small>" + esc(serviceName(j)) + "</small></span>") +
@@ -892,7 +892,7 @@
     $("range").addEventListener("click", function (e) {
       var b = e.target.closest("[data-days]"); if (!b) return;
       bookingsRange = Number(b.getAttribute("data-days"));
-      $("range").querySelectorAll("button").forEach(function (x) { x.classList.toggle("is-on", x === b); });
+      $("range").querySelectorAll("button").forEach(function (x) { x.classList.toggle("is-on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
       load();
     });
     function load() {
@@ -966,11 +966,12 @@
     function jobDot(j, cont) {
       var who = j.customer ? j.customer.full_name : "Booking";
       return '<button type="button" class="tdot' + (cont ? " cont" : "") + '" data-job="' + esc(j.id) + '" title="' + esc(who) + '" aria-label="' + esc(who + (j.team ? ", " + j.team.name : ", no team")) + '">' +
-        '<i style="background:' + esc(j.team ? j.team.color || "#6B7790" : NO_TEAM) + '"></i></button>';
+        '<i style="background:' + safeColor(j.team ? j.team.color : NO_TEAM) + '"></i></button>';
     }
   }
   var NO_TEAM = "#F2B84B";
-  function dot(num, color) { return '<span class="tdot">' + (num ? "<small>" + esc(num) + "</small>" : "") + '<i style="background:' + esc(color) + '"></i></span>'; }
+  function safeColor(c) { return /^#[0-9a-f]{6}$/i.test(c || "") ? c : "#6B7790"; }
+  function dot(num, color) { return '<span class="tdot">' + (num ? "<small>" + esc(num) + "</small>" : "") + '<i style="background:' + safeColor(color) + '"></i></span>'; }
   function teamLead(name) { var p = String(name || "").split(" - "); return p.length > 1 ? p[1].split(/[\/,&]/)[0].trim() : ""; }
   // "Team #2 - Hadhabia/Tatiana" -> "2"; a team named without a number gets its place in the list.
   function teamNo(name) {
@@ -1016,7 +1017,7 @@
     // The team is the numbered dot. A paused plan says when it comes back instead of the service.
     var bits = p.status === "paused" ? (p.paused_until ? "Back " + shortDate(p.paused_until) + " · " : "") + clock(p.start_time).toLowerCase()
       : clock(p.start_time).toLowerCase() + " · " + serviceName(p);
-    return '<div class="row prow"><span class="recur-ico">↻</span><span class="tdot"><small>' + esc(num) + '</small><i style="background:' + esc(color) + '"></i></span>' +
+    return '<div class="row prow"><span class="recur-ico">↻</span><span class="tdot"><small>' + esc(num) + '</small><i style="background:' + safeColor(color) + '"></i></span>' +
       '<span class="rmain"><b>' + esc(planWhen(p)) + "</b><small>" + esc(bits) + "</small></span>" +
       '<span class="rprice">' + (p.price_cents != null ? esc(money(p.price_cents)) : "") +
       (p.status === "paused" ? '<small class="bad">Paused</small>' : "<small>a visit</small>") + "</span></div>";
@@ -1078,8 +1079,8 @@
           esc(missing ? "Missing " + missing : summary) + '</span><i class="chev2">›</i></button><div class="fold-body"><div><div class="fold-in">' + body +
           (canEdit ? '<button class="btn primary c-save" type="button">Save</button><div class="c-save-msg"></div>' : "") + "</div></div></div></div>";
       }
-      v.querySelectorAll(".fold-head").forEach(function (h) { h.addEventListener("click", function () { h.parentNode.classList.toggle("closed"); }); });
-      setTimeout(function () { v.querySelectorAll(".fold:not([data-keep])").forEach(function (f) { f.classList.add("closed"); }); }, 1100);
+      v.querySelectorAll(".fold-head").forEach(function (h) { h.addEventListener("click", function () { var f = h.parentNode; f.classList.toggle("closed"); var b = f.querySelector(".fold-body"); if (b) b.inert = f.classList.contains("closed"); }); });
+      setTimeout(function () { v.querySelectorAll(".fold:not([data-keep])").forEach(function (f) { if (f.contains(document.activeElement)) return; f.classList.add("closed"); var b = f.querySelector(".fold-body"); if (b) b.inert = true; }); }, 1100);
       if (!canEdit) return;
       v.querySelectorAll(".c-save").forEach(function (btn) {
         btn.addEventListener("click", function () {
@@ -1176,8 +1177,8 @@
     function minutes() { var qq = quote(); return qq ? qq.minutes : 120; }
     function priceCents() { var qq = quote(); return st.override != null ? st.override : qq ? qq.cents : null; }
     function paint() {
-      $("b-svc").querySelectorAll("[data-svc]").forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-svc") === st.service); });
-      $("b-freq").querySelectorAll("[data-freq]").forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-freq") === st.freq); });
+      $("b-svc").querySelectorAll("[data-svc]").forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-svc") === st.service); b.setAttribute("aria-pressed", String(b.getAttribute("data-svc") === st.service)); });
+      $("b-freq").querySelectorAll("[data-freq]").forEach(function (b) { b.classList.toggle("is-on", b.getAttribute("data-freq") === st.freq); b.setAttribute("aria-pressed", String(b.getAttribute("data-freq") === st.freq)); });
       $("b-size").hidden = st.service !== "works";
       $("b-bed").value = st.bed; $("b-bath").value = st.bath;
       $("b-sponge-row").hidden = !(st.service === "two_hour" && st.freq === "one_time");
@@ -1200,7 +1201,7 @@
       if (st.slot && !states.filter(function (x) { return x.key === st.slot && x.ok; }).length) st.slot = null;
       $("b-slots").innerHTML = states.map(function (x) {
         var s = slotByKey(x.key);
-        return '<button type="button" class="opt' + (x.ok ? "" : " full") + (st.slot === x.key ? " is-on" : "") + '" data-slot="' + x.key + '"' + (x.ok ? "" : " disabled") + ">" +
+        return '<button type="button" class="opt' + (x.ok ? "" : " full") + (st.slot === x.key ? " is-on" : "") + '" aria-pressed="' + (st.slot === x.key) + '" data-slot="' + x.key + '"' + (x.ok ? "" : " disabled") + ">" +
           s.label + " " + s.ampm.toLowerCase() + "<small>" + esc(x.note) + "</small></button>";
       }).join("");
       show($("b-slot-msg"), "", "");
@@ -1216,8 +1217,8 @@
       var opts = [{ id: "auto", name: "First free" }].concat(teams).concat([{ id: "none", name: "No team" }]);
       $("b-teams").innerHTML = opts.map(function (t) {
         var busy = free && t.color !== undefined && free.indexOf(t.id) < 0;
-        return '<button type="button" class="opt' + (st.team === t.id ? " is-on" : "") + '" data-team="' + esc(t.id) + '"' + (busy ? " disabled" : "") + ">" +
-          (t.color ? '<i class="dot" style="width:10px;height:10px;background:' + esc(t.color) + '"></i>' : "") + esc(t.name) + (busy ? "<small>busy</small>" : "") + "</button>";
+        return '<button type="button" class="opt' + (st.team === t.id ? " is-on" : "") + '" aria-pressed="' + (st.team === t.id) + '" data-team="' + esc(t.id) + '"' + (busy ? " disabled" : "") + ">" +
+          (t.color ? '<i class="dot" style="width:10px;height:10px;background:' + safeColor(t.color) + '"></i>' : "") + esc(t.name) + (busy ? "<small>busy</small>" : "") + "</button>";
       }).join("");
       if (free && st.team !== "auto" && st.team !== "none" && free.indexOf(st.team) < 0) { st.team = "auto"; paintTeams(); }
     }
@@ -1293,7 +1294,6 @@
     }
 
     paint(); loadSlots(); paintTeams();
-    if (st.date) $("b-date").value = st.date;
   }
 
   // ---- the booking sheet ----
@@ -1314,7 +1314,7 @@
     $("sec-cancel").hidden = !(canEdit && j.status !== "cancelled" && j.status !== "completed");
     $("sec-customer").hidden = !j.customer_id;
     $("s-cust").href = "#/customer/" + encodeURIComponent(j.customer_id || "");
-    $("s-cust").textContent = j.customer ? j.customer.full_name.split(" ")[0] + "'s details and bookings" : "Customer";
+    $("s-cust").textContent = j.customer ? (j.customer.full_name || "").split(" ")[0] + "'s details and bookings" : "Customer";
     var notesOpen = canEdit && j.status !== "cancelled";
     $("n-notes").value = j.notes || "";
     $("n-notes").readOnly = !notesOpen; $("n-save").hidden = !notesOpen; $("r-add").hidden = !notesOpen; $("r-add").dataset.open = notesOpen ? "1" : "";
@@ -1363,7 +1363,7 @@
     var b = e.target.closest(".opt[data-slot]");
     if (!b || b.disabled) return;
     pickedSlot = b.getAttribute("data-slot");
-    $("m-slots").querySelectorAll(".opt").forEach(function (x) { x.classList.toggle("is-on", x === b); });
+    $("m-slots").querySelectorAll(".opt").forEach(function (x) { x.classList.toggle("is-on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
     $("m-save").disabled = false; $("m-noteam").hidden = true; $("m-msg").innerHTML = "";
   });
   $("m-save").addEventListener("click", function () { doMove(false); });
@@ -1409,7 +1409,7 @@
     var opts = [{ id: null, name: "No team", color: null }].concat(teams);
     $("t-chips").innerHTML = opts.map(function (t) {
       return '<button type="button" class="opt' + ((j.team_id || null) === t.id ? " is-on" : "") + '" data-team="' + esc(t.id || "") + '"' + (canEdit && j.status === "scheduled" ? "" : " disabled") + ">" +
-        (t.color ? '<i class="dot" style="width:10px;height:10px;background:' + esc(t.color) + '"></i>' : "") + esc(t.name) + "</button>";
+        (t.color ? '<i class="dot" style="width:10px;height:10px;background:' + safeColor(t.color) + '"></i>' : "") + esc(t.name) + "</button>";
     }).join("");
   }
   $("t-chips").addEventListener("click", function (e) {

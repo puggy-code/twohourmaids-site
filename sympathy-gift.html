@@ -63,7 +63,7 @@
 <div class="embed-sympathy">
 <div class="wrap">
   <div class="tbox"><h3>Why it helps</h3><ul><li>Is someone you care about going through a hard time? A clean home is one less thing to carry.</li><li>Send a Two Hour Maids gift card they can use whenever they are ready.</li><li>There is no rush. It never expires, and there are no fees.</li></ul></div>
-  <div id="status"></div>
+  <div id="status" role="status" aria-live="polite"></div>
   <div class="card" id="form">
     <label id="amts-label">How much would you like to give?</label>
     <div class="amts" id="amts" role="group" aria-labelledby="amts-label"></div>
@@ -89,13 +89,14 @@
   var box = document.getElementById('amts');
   [10000, 20000, 30000, 50000].forEach(function (c) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = '$' + c / 100; if (c === cents) b.className = 'on';
-    b.onclick = function () { cents = c; [].forEach.call(box.children, function (x) { x.className = ''; }); b.className = 'on'; };
+    b.setAttribute('aria-pressed', c === cents ? 'true' : 'false');
+    b.onclick = function () { cents = c; [].forEach.call(box.children, function (x) { x.className = ''; x.setAttribute('aria-pressed', 'false'); }); b.className = 'on'; b.setAttribute('aria-pressed', 'true'); };
     box.appendChild(b);
   });
   function v(id) { return document.getElementById(id).value.trim(); }
   go.onclick = function () {
     status.innerHTML = '';
-    if (!v('pname') || !v('pemail') || !v('remail')) { status.innerHTML = '<div class="msg bad">Please add their email, and your name and email.</div>'; return; }
+    if (!v('pname') || !v('pemail')) { status.innerHTML = '<div class="msg bad">Please add your name and email.</div>'; return; }
     go.disabled = true; go.textContent = 'One moment...';
     fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ org_slug: ORG, kind: 'sympathy', amount_cents: cents, purchaser_name: v('pname'), purchaser_email: v('pemail'), recipient_name: v('rname'), recipient_email: v('remail'), message: v('msg'), return_url: location.href }) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
@@ -103,7 +104,7 @@
         if (x.ok && x.d.url) { location.href = x.d.url; return; }
         // test_mode_only: real gift-card sales wait on Jack's switch (gift_cards_live).
         var m = x.d && x.d.error === 'test_mode_only' ? 'Gift cards open soon. Call (763) 230-6795.' : (x.d && x.d.message) || 'Something went wrong. Please try again.';
-        status.innerHTML = '<div class="msg bad">' + m.replace(/[<>&]/g, '') + '</div>'; go.disabled = false; go.textContent = 'Continue to payment';
+        var msgEl = document.createElement('div'); msgEl.className = 'msg bad'; msgEl.textContent = m; status.innerHTML = ''; status.appendChild(msgEl); go.disabled = false; go.textContent = 'Continue to payment';
       })
       .catch(function () { status.innerHTML = '<div class="msg bad">Something went wrong. Please try again.</div>'; go.disabled = false; go.textContent = 'Continue to payment'; });
   };

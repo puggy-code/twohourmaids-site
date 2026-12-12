@@ -10,7 +10,7 @@
      scripts/build-quote-core.cjs (Jest fails if stale). Every price is a DRAFT for Jack (SERVICE-LINES.md).
      Save: create_service_quote() (2360, needs 2107; both NOT APPLIED) stores a DRAFT home_quotes row. Nothing is sent, nothing is charged.
      Uses the manager page's sign-in (same saved session) for saving only; the calculator works without it. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
   main { max-width: 900px; margin: 0 auto; padding: 20px 16px; }
@@ -185,9 +185,9 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function addArea(a) {
     a = a || { name: "", area: "room", fiber: "unknown", stain: "none" };
     var tr = document.createElement("tr");
-    tr.innerHTML = '<td><input data-k="name" maxlength="40" placeholder="Living room" value="' + esc(a.name) + '"></td><td><select data-k="area">' + opts(AREAS, a.area) +
-      '</select></td><td><select data-k="fiber">' + opts(FIBERS, a.fiber) + '</select></td><td><select data-k="stain">' + opts(STAINS, a.stain) +
-      '</select></td><td><button type="button" class="btn" aria-label="Remove area">Remove</button></td>';
+    tr.innerHTML = '<td><input data-k="name" aria-label="Area name" maxlength="40" placeholder="Living room" value="' + esc(a.name) + '"></td><td><select data-k="area" aria-label="Area size">' + opts(AREAS, a.area) +
+      '</select></td><td><select data-k="fiber" aria-label="Fiber type">' + opts(FIBERS, a.fiber) + '</select></td><td><select data-k="stain" aria-label="Stain level">' + opts(STAINS, a.stain) +
+      '</select></td><td><button type="button" class="btn" aria-label="Remove area ' + ($("areas").children.length + 1) + '">Remove</button></td>';
     tr.querySelector("button").onclick = function () { tr.remove(); render(); };
     tr.querySelectorAll("input,select").forEach(function (el) { el.oninput = render; });
     $("areas").appendChild(tr);
@@ -237,7 +237,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     $("p1").value = e.panes[1] || 0; $("p2").value = e.panes[2] || 0; $("p3").value = e.panes[3] || 0;
     $("e-note").textContent = e.note + " (" + (e.source === "photo_count" ? "from photos" : "from square feet") + ")"; render();
   };
-  $("copy").onclick = function () { navigator.clipboard.writeText(summary()).then(function () { $("save-msg").textContent = "Summary copied."; }); };
+  $("copy").onclick = function () { navigator.clipboard.writeText(summary()).then(function () { $("save-msg").textContent = "Summary copied."; }).catch(function () { $("save-msg").textContent = "Could not copy. Select the text and copy it by hand."; }); };
   $("save").onclick = function () {
     if (!window.supabase) { $("save-msg").textContent = "Could not load. Check your connection and reload."; return; }
     sb = sb || client();
@@ -253,6 +253,9 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
         } else if (!r.data || !r.data.ok) $("save-msg").textContent = "Could not save: " + ((r.data && r.data.error) || "unknown");
         else $("save-msg").textContent = "Saved as a draft quote. Nothing was sent.";
       });
+    }).catch(function () {
+      $("save").disabled = false;
+      $("save-msg").textContent = "Could not save. Try again.";
     });
   };
 

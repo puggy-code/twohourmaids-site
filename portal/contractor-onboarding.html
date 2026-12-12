@@ -42,7 +42,7 @@
   .chk input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; }
   .days { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .days label { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-weight: 700; font-size: 14px; cursor: pointer; background: var(--bg); }
-  .days input { display: none; } .days label:has(input:checked) { border-color: var(--brand); background: var(--soft); color: var(--brand); }
+  .days input { position: absolute; opacity: 0; } .days label:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; } .days label:has(input:checked) { border-color: var(--brand); background: var(--soft); color: var(--brand); }
   button { width: 100%; background: var(--brand); color: var(--brand-ink); border: 0; border-radius: 999px; padding: 14px; font: inherit; font-size: 17px; font-weight: 800; margin-top: 14px; cursor: pointer; }
   button.ghost { background: transparent; color: var(--brand); border: 1px solid var(--line); }
   button.small { width: auto; padding: 8px 14px; font-size: 14px; margin: 6px 6px 0 0; }
@@ -191,14 +191,14 @@
       step > 0 && step < S.length ? h("div", null, h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(pct) }, h("i", { style: "width:" + pct + "%" })), h("div", { class: "steps", text: S[step] + " (" + step + "/" + (S.length - 1) + ")" })) : null];
   }
   function nav(valid) {
-    return h("div", { class: "nav" },
+    return h("div", { class: "nav" }, err("_save"),
       step > 1 ? h("button", { class: "ghost", onclick: function () { step--; render(); top(); }, text: t("back") }) : null,
       h("button", { id: "nx", onclick: function () {
         errors = {};
         if (valid && valid()) { render(); return; }
         var b = document.getElementById("nx"); b.disabled = true; b.textContent = t("saving");
         step++;
-        persist().then(function () { render(); top(); }).catch(function () { render(); top(); });
+        persist().then(function () { render(); top(); }).catch(function () { step--; errors = { _save: t("e_fail") }; render(); top(); });
       }, text: t("next") }));
   }
 
@@ -278,7 +278,7 @@
     return h("div", { class: "slot" }, h("b", { text: title }), hint ? h("p", { text: hint }) : null,
       cur ? h("p", { class: "ok", text: "✓ " + t("added") + ": " + cur.name }) : null, inp,
       h("button", { class: "small", onclick: function () { inp.click(); }, text: cur ? t("replace") : t("add") }),
-      cur ? h("button", { class: "small ghost", onclick: function () { post({ action: "remove_upload", token: token, kind: kind }).then(function (r) { uploads = r.uploads || []; render(); }); }, text: t("remove") }) : null, err(kind));
+      cur ? h("button", { class: "small ghost", onclick: function () { post({ action: "remove_upload", token: token, kind: kind }).then(function (r) { uploads = r.uploads || []; render(); }).catch(function () { errors[kind] = t("file_try"); render(); }); }, text: t("remove") }) : null, err(kind));
   }
   function stepInsurance() {
     var gl = cfg.gl_cents ? money(cfg.gl_cents) : "$1,000,000";

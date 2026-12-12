@@ -12,7 +12,7 @@
   It shows soft areas of about 3 km with a count, built from positions that are 15+ minutes old. No names, no addresses, no exact
   locations: a crew's position is a customer's home, so none of that ever leaves the database. Nothing here needs a Supabase key.
 -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous">
 <style>
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
@@ -23,7 +23,8 @@
   h1 { font-size: 17px; margin: 0; letter-spacing: -.2px; }
   .sub { font-size: 13px; opacity: .65; margin-top: 1px; }
   .live { margin-left: auto; font-size: 11px; font-weight: 800; letter-spacing: .8px; color: #0f9d6b; background: rgba(15,157,107,.14); padding: 4px 9px; border-radius: 999px; display: none; }
-  .live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #0f9d6b; margin-right: 5px; animation: pulse 1.8s ease-out infinite; }
+  .live::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #0f9d6b; margin-right: 5px; animation: none; }
+  @media (prefers-reduced-motion: no-preference) { .live::before { animation: pulse 1.8s ease-out infinite; } }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(15,157,107,.55); } 100% { box-shadow: 0 0 0 9px rgba(15,157,107,0); } }
   #map { flex: 1; min-height: 200px; border-radius: 16px; margin: 0 12px; background: #dfe6f1; }
   footer { font-size: 11px; opacity: .55; padding: 8px 16px 12px; }
@@ -38,10 +39,10 @@
     <div><h1 id="title">Our crews around town</h1><div class="sub" id="sub">Loading…</div></div>
     <span class="live" id="live">LIVE</span>
   </header>
-  <div id="map"></div>
+  <div id="map" role="img" aria-label="Map of crew areas around town"></div>
   <footer>Areas are approximate and slightly delayed. We never show names or addresses.</footer>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
 <script>
   // Same project as account.html and report.html (the project URL is not a secret).
   var FN = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1';
@@ -49,7 +50,7 @@
   var org = (q.get('org') || '').toLowerCase();
   if (q.get('theme') === 'dark') document.body.classList.add('dark');
 
-  var map = L.map('map', { zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: true }).setView([44.98, -93.26], 10);
+  var map = L.map('map', { zoomControl: true, attributionControl: true, scrollWheelZoom: false, dragging: true }).setView([44.98, -93.26], 10);
   L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxZoom: 12, minZoom: 8, attribution: 'Basemap: USGS The National Map' }).addTo(map);
   var layer = L.layerGroup().addTo(map);
 
@@ -58,7 +59,7 @@
     var pts = [];
     d.cells.forEach(function (c) {
       var size = 54 + Math.min(c.crews, 4) * 6;
-      var icon = L.divIcon({ className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2], html: '<div class="area" style="width:' + size + 'px;height:' + size + 'px">' + c.crews + '</div>' });
+      var icon = L.divIcon({ className: '', iconSize: [size, size], iconAnchor: [size / 2, size / 2], html: '<div class="area" style="width:' + size + 'px;height:' + size + 'px">' + Number(c.crews) + '</div>' });
       L.marker([c.lat, c.lng], { icon: icon, interactive: false, keyboard: false }).addTo(layer);
       pts.push([c.lat, c.lng]);
     });

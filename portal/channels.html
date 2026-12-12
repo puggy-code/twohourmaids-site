@@ -509,6 +509,7 @@
     };
   }
 
+  if (!DEMO && !window.supabase) { document.body.insertAdjacentHTML("afterbegin", '<p style="padding:20px">Could not load. Check your connection and reload.</p>'); return; }
   var api = DEMO ? demoApi() : liveApi();
   var S = { me: null, canEdit: false, chans: [], kpi: {}, items: null, changes: null, mac: null, macErr: "", tab: "overview",
             mfilter: "all", hfilter: "all", q: "", iq: "", ikind: "all", iarea: "all", timers: {} };
@@ -586,7 +587,7 @@
   $("tabs").addEventListener("click", function (ev) {
     var t = ev.target.closest(".tab"); if (!t) return;
     S.tab = t.getAttribute("data-tab");
-    document.querySelectorAll(".tab").forEach(function (x) { x.classList.toggle("is-on", x === t); });
+    document.querySelectorAll(".tab").forEach(function (x) { x.classList.toggle("is-on", x === t); x.setAttribute("aria-selected", x === t ? "true" : "false"); });
     document.querySelectorAll("[data-pane]").forEach(function (p) { p.hidden = p.getAttribute("data-pane") !== S.tab; });
     try { localStorage.setItem("chc-tab", S.tab); } catch (e) { /* private window */ }
     render();
@@ -679,7 +680,7 @@
     });
     var cats = [], by = {};
     list.forEach(function (c) { if (!by[c.category]) { by[c.category] = []; cats.push(c.category); } by[c.category].push(c); });
-    var html = '<div class="bar"><input class="search" id="q-' + area + '" placeholder="Search channels" value="' + esc(S.q) + '">' +
+    var html = '<div class="bar"><input class="search" id="q-' + area + '" aria-label="Search channels" placeholder="Search channels" value="' + esc(S.q) + '">' +
       ["all", "on", "off"].map(function (f) { return '<button class="chip' + (S[fkey] === f ? " is-on" : "") + '" data-f="' + f + '">' + ({ all: "All", on: "On", off: "Off" })[f] + "</button>"; }).join("") + "</div>" +
       '<p class="note">The switch turns a channel on or off; the slider sets how hard its agents work; the dial sets its weekly budget. ' +
       "Anything that spends money or texts or calls someone still asks you in the Approve inbox first." + (S.canEdit ? "" : " You're viewing; only the owner can change these.") + "</p>";
@@ -779,7 +780,7 @@
       (b && b.dial_meaning ? '<div class="ch-dialm">' + esc(b.dial_meaning) + "</div>" : "") + (b && b.gaps ? '<div class="ch-dialm">Gap: ' + esc(b.gaps) + "</div>" : "") + "</div>";
   }
   // 2620/2625: what the Mac's gated jobs did this week for this channel, next to its dial; and a warning when the Mac stopped reporting.
-  var MAC_ST = { done: "done", awaiting_approval: "waiting for you", skipped_off: "skipped: off", skipped_cap: "week used up", skipped_budget: "budget used up", held: "held", failed: "failed" };
+  var MAC_ST = { done: "done", awaiting_approval: "waiting for you", skipped_off: "skipped: off", skipped_cap: "week used up", skipped_budget: "budget used up", held: "held", failed: "didn't finish" };
   function macLine(c) {
     var jobs = (S.macJobs || {})[c.key];
     if (!jobs || !jobs.length) return "";
@@ -870,7 +871,7 @@
         msg.textContent = "Saved · every app sees this now"; S.changes = null; renderStats(); if (after) after();
         if (turnedOff) leversOff(c, msg);
         setTimeout(function () { if (msg.textContent.indexOf("Saved") === 0) msg.textContent = msg.id === "mix-msg" ? "All saved" : ""; }, 2500);
-      }).catch(function (e) { msg.style.color = "var(--t-ink-2)"; msg.textContent = "Not saved yet: " + (e.message || "try again"); });
+      }).catch(function (e) { msg.style.color = "var(--ink-2)"; msg.textContent = "Not saved yet: " + (e.message || "try again"); });
     }, 600);
   }
 
@@ -888,7 +889,7 @@
       return Promise.all(on.map(function (l) { return api.setLever(l.channel_key, l.lever_key, false).then(function (st) { return st; }, function () { return "error"; }); }))
         .then(function (res) {
           var bad = res.filter(function (x) { return x === "error"; }).length;
-          msg.style.color = bad ? "var(--t-ink-2)" : "";
+          msg.style.color = bad ? "var(--ink-2)" : "";
           msg.textContent = bad ? "Channel off; " + bad + " of " + on.length + " switches could not be turned off (Control board > Levers)"
             : "Channel and " + on.length + " switch" + (on.length > 1 ? "es" : "") + " behind it off" + (res.indexOf("queued") >= 0 ? " (Mac ones at its next check-in)" : "");
           S.changes = null;
@@ -927,7 +928,7 @@
           '<div class="amt"><input inputmode="numeric" value="' + Math.round(v / 100) + '" aria-label="' + esc(c.name) + ' dollars a week"' + dis + "></div>" +
           '<div class="pct"></div></div>';
       }).join("") + "</div>" +
-      (S.canEdit ? '<div class="addrow"><select id="mix-add"><option value="">Add a channel to the mix…</option>' +
+      (S.canEdit ? '<div class="addrow"><select id="mix-add" aria-label="Add a channel to the mix"><option value="">Add a channel to the mix…</option>' +
         addable.map(function (c) { return '<option value="' + esc(c.key) + '">' + esc(c.name) + " · " + esc(c.category) + "</option>"; }).join("") + "</select></div>" : "") +
       '<p class="note" style="margin:12px 0 0">Budgets are weekly caps for each channel\'s agent. Anything that actually spends money still waits for your tap in the Approve inbox.</p></div>' +
       '<div class="card pad c4"><div class="hd"><h3>Where the budget goes</h3></div><div id="donut"></div></div>' +
@@ -1121,7 +1122,7 @@
     var cats = {}, order = [];
     list.forEach(function (i) { if (!cats[i.category]) { cats[i.category] = []; order.push(i.category); } cats[i.category].push(i); });
     order.sort(function (a, b) { var ga = /^(Guerrilla|Monthly)/.test(a), gb = /^(Guerrilla|Monthly)/.test(b); return ga !== gb ? (ga ? 1 : -1) : cats[b].length - cats[a].length; });
-    var html = '<div class="bar"><input class="search" id="iq" placeholder="Search ideas, workflows, agents" value="' + esc(S.iq) + '">' +
+    var html = '<div class="bar"><input class="search" id="iq" aria-label="Search ideas" placeholder="Search ideas, workflows, agents" value="' + esc(S.iq) + '">' +
       Object.keys(KINDS).map(function (k) { return '<button class="chip' + (S.ikind === k ? " is-on" : "") + '" data-k="' + k + '">' + KINDS[k] + "</button>"; }).join("") +
       '<button class="chip' + (S.iarea === "hiring" ? " is-on" : "") + '" data-a="hiring">Hiring only</button></div>' +
       '<p class="note">' + num(list.length) + " items from Oct 1 to today, filed by category. The Mac adds new ones every morning.</p>";
@@ -1153,7 +1154,7 @@
   function itemRow(i) {
     var sub = [i.detail, i.status, i.made_on ? dateOnly(i.made_on) : "", i.source].filter(Boolean).join(" · ");
     var t = i.link ? '<a href="' + esc(i.link) + '" target="_blank" rel="noopener">' + esc(i.title) + "</a>" : esc(i.title);
-    return '<div class="it"><span class="kind">' + esc(i.kind.replace("_", " ")) + "</span><div>" + t + "<small>" + esc(sub) + "</small></div></div>";
+    return '<div class="it"><span class="kind">' + esc(i.kind.replace(/_/g, " ")) + "</span><div>" + t + "<small>" + esc(sub) + "</small></div></div>";
   }
 
   // ------------------------------------------------------------------ Review Hub

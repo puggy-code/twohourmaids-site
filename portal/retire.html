@@ -28,19 +28,19 @@
   fetch(FN + '?org=' + encodeURIComponent(ORG)).then(function (r) { return r.json(); }).then(function (d) {
     if (!d.ready) { root.innerHTML = '<h1>For cleaning company owners</h1><p class="muted">This page is not open yet. If you received a letter, please call the number on it.</p>'; return; }
     var buys = d.buys === 'lead_list' ? 'your lead list' : d.buys === 'client_list' ? 'your client list' : 'your client list or your lead list';
-    var vid = d.video_url ? (/\.(mp4|mov|webm)(\?|$)/i.test(d.video_url) ? '<video controls preload="metadata" src="' + esc(d.video_url) + '"></video>' : '<iframe src="' + esc(d.video_url) + '" allowfullscreen></iframe>') : '';
+    var vid = d.video_url && /^https:\/\//.test(d.video_url) ? (/\.(mp4|mov|webm)(\?|$)/i.test(d.video_url) ? '<video controls preload="metadata" src="' + esc(d.video_url) + '"></video>' : '<iframe src="' + esc(d.video_url) + '" allowfullscreen></iframe>') : '';
     root.innerHTML =
       '<h1>A different way to be paid for the company you built</h1>' +
       '<p>' + esc(d.business) + ' partners with cleaning company owners. We buy ' + esc(buys) + ' and you receive <b>' + esc(d.royalty_pct) + ' percent</b> of what those customers pay us, every month, ' + esc(d.term_text) + '. Your customers keep getting careful service from a team that treats them well.</p>' +
       (vid ? '<div class="card"><h2 style="margin-top:0">See how it works</h2>' + vid + '</div>' : '') +
       '<div class="card"><h2 style="margin-top:0">If you ever want to retire, we have that</h2><p>We can take over your whole business, your customers and your team, and make sure they are looked after. No pressure and no timeline.</p></div>' +
       '<div class="card"><h2 style="margin-top:0">Tell us a little about your company</h2><form id="f">' +
-      '<label>Your name</label><input name="name" autocomplete="name" required>' +
-      '<label>Company</label><input name="company" autocomplete="organization">' +
-      '<label>Phone</label><input name="phone" type="tel" autocomplete="tel">' +
-      '<label>Email</label><input name="email" type="email" autocomplete="email">' +
-      '<label>Anything you would like us to know?</label><textarea name="message" maxlength="600"></textarea>' +
-      '<div class="hp"><label>Website</label><input name="website" tabindex="-1" autocomplete="off"></div>' +
+      '<label for="f-name">Your name</label><input id="f-name" name="name" autocomplete="name" required>' +
+      '<label for="f-company">Company</label><input id="f-company" name="company" autocomplete="organization">' +
+      '<label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel">' +
+      '<label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email">' +
+      '<label for="f-message">Anything you would like us to know?</label><textarea id="f-message" name="message" maxlength="600"></textarea>' +
+      '<div class="hp" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" name="website" tabindex="-1" autocomplete="off"></div>' +
       '<button id="go" type="submit">Send</button><p id="msg" class="muted"></p></form></div>' +
       '<p class="muted">This page is an invitation to talk, not a contract. Any real agreement is put in writing and reviewed by your own attorney first. ' + esc(d.sender_name) + ', ' + esc(d.business) + '.</p>';
     var f = document.getElementById('f'), go = document.getElementById('go'), msg = document.getElementById('msg');

@@ -10,7 +10,7 @@
      the FOS decision queue (1929), and "What changed": what his answers changed in the rules the builders read, each with Undo.
      Reads/writes only through owner_portal_queue / owner_portal_answer / owner_portal_undo and owner_decision_queue / owner_decide.
      The Mac (bridge-os team/bos_portal.py) pushes items and pulls answers through the portal-agent function. Owner only. ?demo=1 = sample data. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <style>
   :root { --ink: #10151E; --muted: #5E6776; --line: #d5dae2; --brand: #1F4FD8; --bg: #f5f7fa; --love: #b4235a; --keep: #157347; --warn: #9a6700; }
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); margin: 0; background: var(--bg); }
@@ -30,7 +30,7 @@
   .rate { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
   @media (max-width: 820px) { .rate { grid-template-columns: 1fr; } }
   .done { color: var(--keep); font-weight: 600; font-size: 14px; } .held { color: var(--warn); font-weight: 600; font-size: 14px; } .note { color: var(--muted); }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; } .tile { cursor: pointer; } .tile .n { font-size: 30px; font-weight: 700; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; } .tile { cursor: pointer; font: inherit; color: inherit; text-align: left; width: 100%; } .tile .n { font-size: 30px; font-weight: 700; }
   details pre { white-space: pre-wrap; font-size: 12px; background: var(--bg); padding: 8px; border-radius: 6px; max-height: 260px; overflow: auto; }
   kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; }
 </style>
@@ -170,7 +170,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function today() {
     var c = counts(), names = { rate: "Designs to rate", duel: "This-or-that pairs", questions: "Questions and asks", approvals: "Approval cards", decisions: "Time off and timesheets", changes: "Changes held for your OK" };
     return '<div class="tiles">' + Object.keys(names).map(function (k) {
-      return '<div class="card tile" data-go="' + k + '"><div class="n">' + c[k] + "</div><div>" + esc(names[k]) + "</div></div>";
+      return '<button type="button" class="card tile" data-go="' + k + '"><div class="n">' + c[k] + "</div><div>" + esc(names[k]) + "</div></button>";
     }).join("") + "</div>" + '<p class="note">What your answers changed is under "What changed"; each change has Undo.</p>';
   }
   function rate() {
@@ -199,7 +199,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       var opts = (it.options || []).map(function (o) { return '<button type="button" class="v" data-item="' + esc(it.id) + '" data-choice="' + esc(o) + '">' + esc(o) + "</button>"; }).join("");
       return '<div class="card"><div class="kind">' + esc(it.kind) + (it.source ? " · " + esc(it.source) : "") + '</div><div class="title">' + esc(it.title) + "</div>" +
         (it.body ? '<div class="body">' + esc(it.body) + "</div>" : "") + img(it) +
-        (it.link ? '<a href="' + esc(it.link) + '" target="_blank" rel="noopener">Open</a>' : "") +
+        (/^https?:\/\//.test(it.link || '') ? '<a href="' + esc(it.link) + '" target="_blank" rel="noopener">Open</a>' : "") +
         (it.answer ? answered(it) : (extra ? extra(it) : (opts ? '<div class="row">' + opts + "</div>" : "") +
           '<textarea rows="2" data-note="' + esc(it.id) + '" placeholder="Your answer"></textarea><div class="row"><button type="button" class="v" data-item="' + esc(it.id) + '" data-choice="">Save</button>' +
           '<button type="button" class="v" data-item="' + esc(it.id) + '" data-later="1">Later</button></div>')) +
@@ -212,6 +212,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       '<div class="note">' + (it.detail && it.detail.applies ? "The Mac carries this out on its next pull." : "Saved here; carried out on the Mac once portal approvals are switched on (until then use the Open link).") + "</div>";
   }
   function decisions() {
+    if (S.decisionsErr) return '<p class="note">Could not load decisions.</p>';
     if (!S.decisions.length) return '<p class="note">No time off or timesheets waiting.</p>';
     return '<div class="grid">' + S.decisions.map(function (d, n) {
       return '<div class="card"><div class="kind">' + esc(d.kind === "time_off" ? "Time off" : "Timesheet") + '</div><div class="title">' + esc(d.label) + "</div>" +
@@ -256,12 +257,12 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function decide(n, yes) {
     var d = S.decisions[n];
     if (!sb) { d.result = "Demo: " + (yes ? "approved" : "not approved") + " (nothing saved)"; return render(); }
-    sb.rpc("owner_decide", { p_kind: d.kind, p_id: String(d.id), p_yes: yes }).then(function (r) { d.result = r.error ? "Could not save: " + r.error.message : r.data; render(); });
+    sb.rpc("owner_decide", { p_kind: d.kind, p_id: String(d.id), p_yes: yes }).then(function (r) { d.result = r.error ? "Could not save: " + r.error.message : r.data; render(); }).catch(function (e) { d.result = "Could not save: " + e.message; render(); });
   }
   function undo(id) {
     var c = S.changes.filter(function (x) { return x.id === id; })[0];
     if (!sb) { c.undo_requested = "demo"; return render(); }
-    sb.rpc("owner_portal_undo", { p_change: id }).then(function (r) { if (!r.error) c.undo_requested = new Date().toISOString(); render(); });
+    sb.rpc("owner_portal_undo", { p_change: id }).then(function (r) { if (!r.error) c.undo_requested = new Date().toISOString(); render(); }).catch(function () { render(); });
   }
   document.addEventListener("keydown", function (e) {
     if (/input|textarea/i.test((e.target || {}).tagName || "")) return;
@@ -272,13 +273,13 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function load() {
     return Promise.all([sb.rpc("owner_portal_queue", { p_tab: "all" }), sb.rpc("owner_decision_queue")]).then(function (rs) {
       if (rs[0].error) return fail(/owner only/.test(rs[0].error.message) ? "This page is for the owner." : "Could not load: " + esc(rs[0].error.message));
-      S.items = rs[0].data.items || []; S.changes = rs[0].data.changes || []; S.decisions = rs[1].error ? [] : (rs[1].data || []);
+      S.items = rs[0].data.items || []; S.changes = rs[0].data.changes || []; S.decisions = rs[1].error ? [] : (rs[1].data || []); S.decisionsErr = !!rs[1].error;
       var paths = []; S.items.forEach(function (i) { if (i.image_path) paths.push(i.image_path); var d = i.detail || {}; if (d.a_image) paths.push(d.a_image); if (d.b_image) paths.push(d.b_image); });
       if (!paths.length) return render();
       return sb.storage.from("portal").createSignedUrls(paths, 3600).then(function (r) {
         (r.data || []).forEach(function (x) { if (x.signedUrl) S.urls[x.path] = x.signedUrl; }); render();
       });
-    });
+    }).catch(function () { fail("Could not load. Check your connection and reload."); });
   }
   if (q.get("demo") === "1") {
     S.items = [
@@ -296,7 +297,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     sb.auth.getSession().then(function (s) {
       if (!s.data || !s.data.session) return fail('Sign in on the <a href="manager.html">manager page</a> first, then come back.');
       return load();
-    });
+    }).catch(function () { fail("Could not load. Check your connection and reload."); });
   }
 </script>
 </body>

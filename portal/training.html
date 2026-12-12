@@ -16,6 +16,7 @@
   .wrap { overflow-x: auto; } table { border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; min-width: 100%; }
   th, td { padding: 7px 9px; border-bottom: 1px solid #eef0f4; font-size: 13px; text-align: center; white-space: nowrap; }
   th:first-child, td:first-child { text-align: left; } th { background: #f0f3f8; font-weight: 600; }
+  tbody th { background: none; color: #10151E; font-weight: 600; }
   .bar { display: inline-block; width: 60px; height: 6px; background: var(--sky-hair); border-radius: 3px; vertical-align: middle; margin-right: 6px; } .bar i { display: block; height: 100%; background: var(--sky-ink3); border-radius: 3px; }
   td.full { color: var(--sky-good); font-weight: 600; } td.full .bar i { background: var(--sky-good); } .note { color: #5E6776; }
 </style>
@@ -109,7 +110,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <h1>Training progress</h1>
   <p class="sub" id="sub">Each person's required items done in each course.</p>
   <p class="sub"><a href="staff-training.html">Staff training path, shot list, checklists and scripts</a></p>
-  <div class="wrap"><table><thead id="head"></thead><tbody id="rows"><tr><td class="note">Loading…</td></tr></tbody></table></div>
+  <div class="wrap"><table><caption class="note" style="text-align:left;padding:0 0 6px">Training progress by person and course</caption><thead id="head"></thead><tbody id="rows"><tr><td class="note">Loading…</td></tr></tbody></table></div>
 </main>
 <script>
   var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
@@ -122,8 +123,8 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     items.forEach(function (i) { (need[i.course_id] = need[i.course_id] || {})[i.id] = 1; });
     done.forEach(function (d) { has[d.profile_id + "|" + d.item_id] = 1; });
     courses = courses.filter(function (c) { return need[c.id]; });
-    document.getElementById("head").innerHTML = "<tr><th>Person</th>" + courses.map(function (c) { return "<th>" + esc(c.name) + "</th>"; }).join("") + "<th>All courses</th></tr>";
-    var finished = 0;
+    document.getElementById("head").innerHTML = "<tr><th scope=\"col\">Person</th>" + courses.map(function (c) { return "<th scope=\"col\">" + esc(c.name) + "</th>"; }).join("") + "<th scope=\"col\">All courses</th></tr>";
+    var finished = 0, counted = 0;
     document.getElementById("rows").innerHTML = people.map(function (p) {
       var tDone = 0, tNeed = 0;
       var cells = courses.map(function (c) {
@@ -131,10 +132,11 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
         tDone += n; tNeed += ids.length;
         return "<td class=\"" + (n === ids.length ? "full" : "") + "\"><span class=\"bar\"><i style=\"width:" + Math.round(100 * n / ids.length) + "%\"></i></span>" + n + "/" + ids.length + "</td>";
       }).join("");
+      if (tNeed) counted++;
       if (tNeed && tDone === tNeed) finished++;
-      return "<tr><td>" + esc(p.full_name) + "</td>" + cells + "<td class=\"" + (tNeed && tDone === tNeed ? "full" : "") + "\">" + (tNeed ? Math.round(100 * tDone / tNeed) + "%" : "–") + "</td></tr>";
+      return "<tr><th scope=\"row\">" + esc(p.full_name) + "</th>" + cells + "<td class=\"" + (tNeed && tDone === tNeed ? "full" : "") + "\">" + (tNeed ? Math.round(100 * tDone / tNeed) + "%" : "–") + "</td></tr>";
     }).join("") || "<tr><td class=\"note\">No active staff.</td></tr>";
-    document.getElementById("sub").textContent = finished + " of " + people.length + " people have finished every required item. Green = course finished.";
+    document.getElementById("sub").textContent = finished + " of " + counted + " people with required items have finished every required item. Green = course finished.";
   }
   function fail(m) { document.getElementById("rows").innerHTML = "<tr><td class=\"note\">" + m + "</td></tr>"; }
   if (q.get("demo") === "1") {
@@ -144,13 +146,21 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   } else if (!window.supabase) { fail("Could not load. Check your connection and reload."); }
   else {
     var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    // PostgREST caps each response (1000 rows by default), so read completions a page at a time.
+    function allCompletions(from, acc) {
+      return sb.from("training_completions").select("profile_id, item_id").order("profile_id").order("item_id").range(from, from + 999).then(function (r) {
+        if (r.error) return r;
+        var all = acc.concat(r.data || []);
+        return (r.data || []).length === 1000 ? allCompletions(from + 1000, all) : { data: all, error: null };
+      });
+    }
     sb.auth.getSession().then(function (s) {
       if (!s.data || !s.data.session) return fail('Sign in on the <a href="manager.html">manager page</a> first, then come back.');
       return Promise.all([
         sb.from("profiles").select("id, full_name").eq("is_active", true).not("role", "in", "(hq_admin,manager)").order("full_name"),
         sb.from("training_courses").select("id, name").eq("is_active", true).order("position"),
         sb.from("training_items").select("id, course_id").eq("is_required", true),
-        sb.from("training_completions").select("profile_id, item_id").limit(10000)
+        allCompletions(0, [])
       ]).then(function (r) {
         var bad = r.filter(function (x) { return x.error; })[0];
         if (bad) return fail("Could not load training: " + esc(bad.error.message));

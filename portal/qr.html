@@ -24,7 +24,7 @@
 <body>
 <div class="bar"><button onclick="window.print()">Print</button><span id="info"></span></div>
 <div class="sheet" id="sheet"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous"></script>
 <script>
   var p = new URLSearchParams(location.search);
   var u = p.get('u') || '';
@@ -33,6 +33,8 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   if (!/^https:\/\//.test(u)) {
     document.getElementById('sheet').innerHTML = '<p>Open this page from the app (Marketing batches > Print QR).</p>';
+  } else if (typeof qrcode !== 'function') {
+    document.getElementById('sheet').innerHTML = '<p>Could not load the QR library. Check your connection and reload the page.</p>';
   } else {
     var qr = qrcode(0, 'M');
     qr.addData(u);

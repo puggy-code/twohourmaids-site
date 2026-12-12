@@ -7,7 +7,7 @@
 <title>All switches · Two Hour Maids</title>
 <!-- Every on/off switch in one view (Jack 2026-11-26, set 13; web + desktop only). Read-only: turning one on stays Jack's word.
      Uses the manager page's sign-in (same saved session). ?demo=1 shows sample data. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
   main { max-width: 980px; margin: 0 auto; padding: 20px; }
@@ -106,8 +106,8 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
 <body>
 <main>
   <h1>All switches</h1>
-  <p class="sub" id="sub">Every on/off switch in Franchise OS, what it does, and whether it is on. Read-only: tell Claude which one to change.</p>
-  <div class="bar"><input id="q" placeholder="Search switches" aria-label="Search switches"><button id="all" class="on">All</button><button id="onlyOn">On</button><button id="onlyOff">Off</button></div>
+  <p class="sub" id="sub">Every on/off switch in Franchise OS, what it does, and whether it is on. Read-only. To change one, ask Jack.</p>
+  <div class="bar"><input id="q" placeholder="Search switches" aria-label="Search switches"><button id="all" class="on" aria-pressed="true">All</button><button id="onlyOn" aria-pressed="false">On</button><button id="onlyOff" aria-pressed="false">Off</button></div>
   <table><thead><tr><th>Switch</th><th>State</th><th>What it does</th></tr></thead><tbody id="rows"><tr><td colspan="3" class="note">Loading…</td></tr></tbody></table>
 </main>
 <script>
@@ -121,12 +121,12 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     var term = document.getElementById("q").value.trim().toLowerCase();
     var list = rows.filter(function (r) { return (filter === "all" || (filter === "on") === r.is_on) && (!term || (r.name + " " + (r.description || "")).toLowerCase().indexOf(term) >= 0); });
     var on = rows.filter(function (r) { return r.is_on && !HOLDS[r.name]; }).length, holding = rows.filter(function (r) { return r.is_on && HOLDS[r.name]; }).length;
-    document.getElementById("sub").textContent = (holding ? "Cutover hold is ON: customers get no texts, emails or charges from the app. " : "") + on + (on === 1 ? " switch is" : " switches are") + " on. Read-only: tell Claude which one to change.";
+    document.getElementById("sub").textContent = (holding ? "Cutover hold is ON: customers get no texts, emails or charges from the app. " : "") + on + (on === 1 ? " switch is" : " switches are") + " on. Read-only. To change one, ask Jack.";
     document.getElementById("rows").innerHTML = list.length ? list.map(function (r) {
       return "<tr><td><b>" + esc(plain(r.name)) + "</b><br><span class=\"name\">" + esc(r.name) + "</span></td><td>" + (HOLDS[r.name] ? "<span class=\"pill hold\">" + (r.is_on ? "Holding" : "Released") + "</span>" : "<span class=\"pill " + (r.is_on ? "yes\">On" : "no\">Off") + "</span>") + "</td><td>" + (r.description ? esc(r.description) : "<span class=\"note\">No description yet.</span>") + "</td></tr>";
     }).join("") : "<tr><td colspan=\"3\" class=\"note\">No switch matches.</td></tr>";
   }
-  function setFilter(f, id) { filter = f; ["all", "onlyOn", "onlyOff"].forEach(function (b) { document.getElementById(b).className = b === id ? "on" : ""; }); render(); }
+  function setFilter(f, id) { filter = f; ["all", "onlyOn", "onlyOff"].forEach(function (b) { var el = document.getElementById(b), on = b === id; el.className = on ? "on" : ""; el.setAttribute("aria-pressed", on ? "true" : "false"); }); render(); }
   document.getElementById("all").onclick = function () { setFilter("all", "all"); };
   document.getElementById("onlyOn").onclick = function () { setFilter("on", "onlyOn"); };
   document.getElementById("onlyOff").onclick = function () { setFilter("off", "onlyOff"); };

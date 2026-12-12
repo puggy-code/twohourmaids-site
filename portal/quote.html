@@ -48,14 +48,14 @@
       ? '<div class="big">' + esc(money(d.per_visit.per_visit_cents)) + '<span class="per"> a visit</span></div>' + (d.per_visit.drive_fee_cents > 0 ? '<p>Includes a ' + esc(money(d.per_visit.drive_fee_cents)) + ' travel and logistics fee (' + esc(money(d.per_visit.cleaning_cents)) + ' cleaning).</p>' : '') + (d.per_visit.minimum_applied ? '<p>This is our minimum price for a visit.</p>' : '') + '<p>About ' + esc(money(d.monthly_cents)) + ' a month at ' + esc(String(d.per_visit.visits_per_month)) + ' visits a month. You are billed per visit, on one monthly statement, before sales tax.</p><p>Supplies and equipment included.</p></div>'
       : '<div class="big">' + esc(money(d.monthly_cents)) + '<span class="per"> a month</span></div><p>Supplies and equipment included.</p></div>');
     if (d.scope && d.scope.length) h += '<div class="card"><h2>Your facility and what is included</h2><p><b>' + esc(d.scope[0]) + '</b><br>' + esc(d.scope[1] || '') + '</p><ul>' + d.scope.slice(2).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul><p style="margin-top:10px">The price is confirmed at a free walkthrough of your space.</p></div>';
-    else h += '<div class="card"><h2>What we will clean</h2>' + d.areas.map(function (a) { return '<div class="row"><span>' + esc(a.area) + '</span><b>' + esc(a.frequency) + '</b></div>'; }).join('') + '</div>';
+    else h += '<div class="card"><h2>What we will clean</h2>' + (d.areas || []).map(function (a) { return '<div class="row"><span>' + esc(a.area) + '</span><b>' + esc(a.frequency) + '</b></div>'; }).join('') + '</div>';
     h += '<div class="card"><h2>Terms</h2><ul>' + termItems(d.terms_text || {}).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '<li>We carry general liability insurance of $1,000,000 per occurrence and $2,000,000 in total. A certificate is available on request.</li><li>Payment: net 15 on one monthly statement, by ACH bank transfer. A card stays on file as a backup.</li><li>We bring all supplies and equipment.</li></ul></div>';
     if (d.accepted_at) {
       h += '<div class="card"><p class="ok">Accepted by ' + esc(d.accepted_name) + ' on ' + esc(new Date(d.accepted_at).toLocaleDateString()) + '. Thank you! We will be in touch to set your start date.</p></div>';
     } else if (d.status === 'lost') {
       h += '<div class="card"><p>This proposal is closed. Reply to us if you would like a fresh one.</p></div>';
     } else {
-      h += '<div class="card"><h2>Ready to go?</h2><p>Type your name to accept this proposal. We will then confirm a start date with you. You can also reply to us with questions first.</p><input id="nm" placeholder="Your full name" autocomplete="name"><button id="go">Accept this proposal</button><p id="note"></p></div>';
+      h += '<div class="card"><h2>Ready to go?</h2><p>Type your name to accept this proposal. We will then confirm a start date with you. You can also reply to us with questions first.</p><label for="nm">Your full name</label><input id="nm" placeholder="Your full name" autocomplete="name"><button id="go">Accept this proposal</button><p id="note"></p></div>';
     }
     root.innerHTML = h;
     var go = document.getElementById('go');
@@ -64,10 +64,10 @@
       if (name.length < 2) { note.className = 'err'; note.textContent = 'Please type your name.'; return; }
       go.disabled = true;
       fetch(FN + '/quote-view', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'accept', name: name }) })
-        .then(function (r) { return r.ok ? r.json().then(function (j) { return load().then(function () { if (j.account_url) root.innerHTML += '<div class="card"><p class="ok">Your service agreement is ready to read and accept on your own account page.</p><a href="' + esc(j.account_url) + '" style="display:block;text-align:center;background:#0047ab;color:#fff;border-radius:12px;padding:14px;font-weight:700;text-decoration:none">Open my account page</a></div>'; }); }) : Promise.reject(); })
+        .then(function (r) { return r.ok ? r.json().then(function (j) { return load().then(function () { if (/^https:\/\//.test(j.account_url || '')) root.insertAdjacentHTML('beforeend', '<div class="card"><p class="ok">Your service agreement is ready to read and accept on your own account page.</p><a href="' + esc(j.account_url) + '" style="display:block;text-align:center;background:#0047ab;color:#fff;border-radius:12px;padding:14px;font-weight:700;text-decoration:none">Open my account page</a></div>'); }); }) : Promise.reject(); })
         .catch(function () { go.disabled = false; note.className = 'err'; note.textContent = 'That did not go through. Please try again or reply to us.'; });
     };
-    document.title = d.company + ' proposal';
+    document.title = (d.company || 'Your') + ' proposal';
   }
   function load() {
     return fetch(FN + '/quote-view?t=' + encodeURIComponent(token)).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }).then(render)

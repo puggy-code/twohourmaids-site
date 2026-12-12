@@ -20,6 +20,7 @@
   button { font: inherit; font-size: 14px; border-radius: 8px; padding: 7px 12px; border: 1px solid #c9d1dc; background: #fff; cursor: pointer; }
   button.go { background: var(--sky-accent); border-color: var(--sky-accent); color: #fff; font-weight: 600; } button:disabled { opacity: .5; cursor: default; }
   input[type=text], input[type=email] { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid #c9d1dc; border-radius: 8px; min-width: 220px; }
+  @media (max-width: 600px) { input[type=text], input[type=email] { min-width: 0; width: 100%; } }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .pick { margin-top: 10px; display: none; } .pick.on { display: block; }
   .hit { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid #eef1f5; font-size: 14px; }
   .nc { padding: 10px 0; border-bottom: 1px solid #eef1f5; font-size: 14px; } .nc pre { white-space: pre-wrap; font: inherit; background: #f5f7fa; border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
@@ -191,11 +192,6 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
         (c.text ? "<pre>" + esc(c.text) + '</pre><button data-copy="' + i + '">Copy text</button>' : '<div class="note">No link for this customer yet.</div>') + "</div>";
     }).join("") : '<span class="ok">Everyone with a visit coming up has a card saved.</span>';
   }
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-copy]"); if (!b) return;
-    var c = NOCARD[+b.getAttribute("data-copy")]; if (!c || !c.text) return;
-    navigator.clipboard.writeText(c.text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy text"; }, 1500); }, function () { b.textContent = "Select the text and copy it"; });
-  });
   // Booked by phone (3150, module phone-card-hold). Status wording mirrors src/lib/phoneCardHold.ts holdStatus.
   function holdStatus(r, sw) {
     if (r.visit_status === "cancelled") return "Visit cancelled";
@@ -205,8 +201,8 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       if (r.charge_state && r.charge_state.indexOf("skipped") === 0) return '<span class="ok">Card saved</span>, not charged (' + esc(r.charge_state.replace(/^skipped:\s*/, "")) + ")";
       return '<span class="ok">Card saved</span>' + (sw.charge ? "" : ", charged after the visit");
     }
-    if (r.followup_at) return '<span class="bad">No card yet</span>, Emily followed up ' + esc(when(r.followup_at));
-    return '<span class="bad">No card yet</span>, ' + (r.texted ? "link texted " + esc(when(r.asked_at)) : "covered by their other visit");
+    if (r.followup_at) return '<b>No card yet</b>, Emily followed up ' + esc(when(r.followup_at));
+    return '<b>No card yet</b>, ' + (r.texted ? "link texted " + esc(when(r.asked_at)) : "covered by their other visit");
   }
   function onOff(b) { return b ? "on" : "off"; }
   function renderPhone(d) {
@@ -241,6 +237,12 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     }, 250);
   });
   document.addEventListener("click", function (e) {
+    var cp = e.target.closest("button[data-copy]");
+    if (cp) {
+      var c = NOCARD[+cp.getAttribute("data-copy")];
+      if (c && c.text) navigator.clipboard.writeText(c.text).then(function () { cp.textContent = "Copied"; setTimeout(function () { cp.textContent = "Copy text"; }, 1500); }, function () { cp.textContent = "Select the text and copy it"; });
+      return;
+    }
     var b = e.target.closest("button[data-act]"); if (!b) return;
     var card = b.closest("[data-id]"), id = card.getAttribute("data-id"), box = card.querySelector("[data-say]"), act = b.getAttribute("data-act");
     if (act === "find" || act === "new") { card.querySelectorAll(".pick").forEach(function (p) { p.classList.toggle("on", p.getAttribute("data-pane") === act && !p.classList.contains("on")); }); return; }

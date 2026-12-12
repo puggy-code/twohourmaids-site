@@ -42,7 +42,7 @@
     html += '<div class="grid">' + d.reviews.map(function (r) {
       return '<div class="card"><div class="stars" role="img" aria-label="' + esc(r.rating) + ' out of 5 stars">' + stars(r.rating) + '</div><p>' + esc(r.text) + '</p><div class="who">' + esc(r.name) + '</div></div>';
     }).join('') + '</div>';
-    if (d.review_url) html += '<a class="more" href="' + esc(d.review_url) + '" target="_blank" rel="noopener">See all reviews on Google</a>';
+    if (d.review_url && /^https:\/\//.test(d.review_url)) html += '<a class="more" href="' + esc(d.review_url) + '" target="_blank" rel="noopener">See all reviews on Google</a>';
     root.innerHTML = html;
   }).catch(function () { root.innerHTML = '<p class="empty">Reviews are unavailable right now.</p>'; });
 })();

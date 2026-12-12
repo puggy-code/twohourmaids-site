@@ -62,7 +62,7 @@
 
   function ask(d) {
     root.innerHTML = '<h1>Unsubscribe</h1><p>Stop all emails from ' + esc(d.company || 'us') + (d.email ? ' to ' + esc(d.email) : '') + '?</p>' +
-      '<button id="go">Unsubscribe</button><div class="err" id="err" hidden></div>';
+      '<button id="go">Unsubscribe</button><div class="err" id="err" role="alert" hidden></div>';
     var go = document.getElementById('go');
     go.addEventListener('click', function () {
       go.disabled = true;
@@ -82,7 +82,7 @@
   var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0';
   var ra = (new URLSearchParams(location.search).get('ra') || '').trim().toLowerCase();
   function reviewUnsub() {
-    root.innerHTML = '<h1>Unsubscribe</h1><p>Stop review emails from Two Hour Maids?</p><button id="go">Unsubscribe</button><div class="err" id="err" hidden></div>';
+    root.innerHTML = '<h1>Unsubscribe</h1><p>Stop review emails from Two Hour Maids?</p><button id="go">Unsubscribe</button><div class="err" id="err" role="alert" hidden></div>';
     var go = document.getElementById('go');
     go.addEventListener('click', function () {
       go.disabled = true;
@@ -98,7 +98,7 @@
   else fetch(FN + '?t=' + encodeURIComponent(token))
     .then(function (r) { return r.json(); })
     .then(function (d) { if (!d || !d.ok) invalid(); else if (d.unsubscribed) done(d); else ask(d); })
-    .catch(invalid);
+    .catch(function () { root.innerHTML = '<h1>Unsubscribe</h1><p>Could not reach us. Reload this page to try again, or reply "unsubscribe" to the email.</p>'; });
 </script>
 </body>
 </html>

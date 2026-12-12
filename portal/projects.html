@@ -8,7 +8,7 @@
 <!-- Projects workspace (module agent-projects, migration 3070; Claude for Jack, 2026-12-08). Every Claude session's work: goal, status, Jack's decisions,
      PRs, switches, open items and the handoff for the next agent. Owner and managers; uses the manager page's sign-in. ?demo=1 shows sample data.
      Read-only: agents write through the agent-projects edge function (bridge-os team/bos_projects.py). Nothing here sends anything. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; font-size: 14px; }
   main { max-width: 1100px; margin: 0 auto; padding: 16px; }
@@ -146,14 +146,13 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     var rows = all.filter(function (p) {
       return (filter === "all" || p.status === filter) && (!t || (p.name + " " + p.slug + " " + (p.goal || "") + " " + (p.next_action || "")).toLowerCase().indexOf(t) >= 0);
     }).map(function (p) {
-      return '<tr class="p" data-s="' + esc(p.slug) + '"><td><b>' + esc(p.name) + '</b><div class="q">' + esc(p.slug) + "</div></td><td>" + pill(p.status) + "</td><td>" + esc(p.next_action || "") +
+      return '<tr class="p" data-s="' + esc(p.slug) + '"><td><a href="#p=' + esc(p.slug) + '"><b>' + esc(p.name) + '</b></a><div class="q">' + esc(p.slug) + "</div></td><td>" + pill(p.status) + "</td><td>" + esc(p.next_action || "") +
         '</td><td class="num">' + esc(p.open_items) + '</td><td class="num hide-sm">' + esc(p.open_prs) + '</td><td class="hide-sm n">' + day(p.updated_at) + "</td></tr>";
     }).join("");
-    $("view").innerHTML = '<div class="tabs">' + tabs + ' <input type="search" id="q" placeholder="Search projects" value="' + esc(text) + '"></div>' +
+    $("view").innerHTML = '<div class="tabs">' + tabs + ' <input type="search" id="q" aria-label="Search projects" placeholder="Search projects" value="' + esc(text) + '"></div>' +
       "<table><tr><th>Project</th><th>Status</th><th>Next action</th><th class=num>Open items</th><th class='num hide-sm'>Open PRs</th><th class=hide-sm>Updated</th></tr>" +
       (rows || '<tr><td colspan=6 class="n">No projects here yet.</td></tr>') + "</table>";
     Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function (b) { b.onclick = function () { filter = b.getAttribute("data-f"); list(); }; });
-    Array.prototype.forEach.call(document.querySelectorAll("tr.p"), function (r) { r.onclick = function () { location.hash = "p=" + r.getAttribute("data-s"); }; });
     var q = $("q"); q.oninput = function () { text = q.value; var pos = q.selectionStart; list(); var n = $("q"); n.focus(); n.setSelectionRange(pos, pos); };
   }
 

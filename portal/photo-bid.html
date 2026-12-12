@@ -92,13 +92,14 @@
       blobs = blobs.filter(Boolean);
       if (!blobs.length) throw new Error('We could not read those photos. Please try JPEG or PNG.');
       return post({ action: 'start', org_slug: org, service: service, name: name, phone: phone, email: document.getElementById('email').value.trim(), address: document.getElementById('address').value.trim(),
-        answers: { notes: document.getElementById('notes').value.trim() }, consent: true, photos: blobs.length, content_type: 'image/jpeg' })
+        answers: { notes: document.getElementById('notes').value.trim() }, consent: document.getElementById('consent').checked, photos: blobs.length, content_type: 'image/jpeg' })
         .then(function (s) {
           if (!s.uploads) throw new Error(s.error === 'not_available' ? 'Photo estimates are not open yet. Please call or text us.' : s.error === 'slow_down' || s.error === 'rate_limited' ? 'Please try again a little later.' : 'Something went wrong. Please try again.');
-          return Promise.all(s.uploads.map(function (u, i) { return fetch(u.url, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: blobs[i] }); })).then(function () { return s.token; });
+          return Promise.all(s.uploads.map(function (u, i) { return fetch(u.url, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: blobs[i] }).then(function (r) { if (!r.ok) throw new Error('Upload failed. Please try again.'); }); })).then(function () { return s.token; });
         });
     }).then(function (token) { return post({ action: 'submit', token: token }); })
-      .then(function (r) { if (r.error) throw new Error('We could not finish. Please try again.'); if (window.thmTrack) window.thmTrack('generate_lead', { form: 'photo_bid' });document.getElementById('form-card').style.display = 'none'; document.getElementById('done-card').style.display = 'block'; })
+      .then(function (r) { if (r.error) throw new Error('We could not finish. Please try again.'); if (window.thmTrack) window.thmTrack('generate_lead', { form: 'photo_bid' });
+        document.getElementById('form-card').style.display = 'none'; document.getElementById('done-card').style.display = 'block'; })
       .catch(function (e) { btn.disabled = false; say(e.message || 'Something went wrong.', true); });
   });
 </script>

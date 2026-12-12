@@ -97,12 +97,12 @@
       '<h1>A reference for ' + esc(first) + '</h1>' +
       '<p>' + esc(first) + ' applied to clean homes with ' + esc(d.company || 'us') + ' and gave your name. About 2 minutes. Skip anything you prefer not to answer.</p>' +
       '<form id="f">' + qs +
-      '<label class="q">Would you hire them or work with them again?</label>' +
+      '<fieldset style="border:0;padding:0;margin:0"><legend class="q">Would you hire them or work with them again?</legend>' +
       '<div class="choices">' +
         '<label><input type="radio" name="rehire" value="yes"><span>Yes</span></label>' +
         '<label><input type="radio" name="rehire" value="unsure"><span>Not sure</span></label>' +
         '<label><input type="radio" name="rehire" value="no"><span>No</span></label>' +
-      '</div>' +
+      '</div></fieldset>' +
       '<button type="submit" id="go">Send</button>' +
       '<div class="err" id="err" hidden></div>' +
       '<button type="button" class="stop" id="stop">Do not contact me again</button>' +

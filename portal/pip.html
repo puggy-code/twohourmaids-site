@@ -31,7 +31,7 @@
   button[disabled] { opacity: .5; cursor: default; }
   .page { background: #fff; max-width: 816px; min-height: 1056px; margin: 0 auto 18px; padding: 56px 56px 48px; position: relative; border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 20, 60, .08); display: flex; flex-direction: column; }
   .page > .body { flex: 1; }
-  .pno { position: absolute; bottom: 22px; left: 56px; right: 56px; display: flex; justify-content: space-between; color: #9c99ab; font-size: 11px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .pno { position: absolute; bottom: 22px; left: 56px; right: 56px; display: flex; justify-content: space-between; color: #6b6880; font-size: 11px; border-top: 1px solid var(--line); padding-top: 8px; }
   .kicker { color: var(--blue); font-size: 12px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; margin: 0 0 6px; }
   h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -.4px; line-height: 1.15; }
   h2 { font-size: 22px; margin: 0 0 14px; letter-spacing: -.2px; }
@@ -118,7 +118,7 @@
 </div>
 <div id="root"><div class="msg"><p>Loading the plan…</p></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js" integrity="sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3" crossorigin="anonymous"></script>
 <script>
   // ---- configure this once, to match your Supabase project ----------------
   var SUPABASE_URL = 'https://isbhlmihbibdnajvicrj.supabase.co';
@@ -130,6 +130,7 @@
   var DATA = null;
 
   // Same table as supabase/functions/_shared/propertyImprovement.ts (PIP_AREAS, FINDINGS_PAGES); keep them in step.
+  function pdfMsg(m) { var w = document.getElementById('who'); if (w) w.textContent = m; }
   var AREAS = {
     exterior: ['Exterior & entrance', 'Entry doors and glass, mats, cobwebs, lights, cigarette butts, signage at the door'],
     lobby: ['Lobby & common areas', 'Floors, furniture, mailboxes, elevators, glass, dust on ledges and vents'],
@@ -205,7 +206,7 @@
   function render(d) {
     DATA = d;
     var p = d.plan, s = d.stats, g = !!d.generic;
-    var prop = p.property_name || (g ? 'Your property' : 'Your property');
+    var prop = p.property_name || 'Your property';
     document.title = 'Property Elevation Plan' + (p.property_name ? ' · ' + p.property_name : '');
     document.getElementById('who').textContent = g ? 'Property Elevation Plan (sample template)' : prop;
     var byArea = {}; d.areas.forEach(function (a) { byArea[a.area] = a; });
@@ -249,7 +250,7 @@
       '<b>' + (s.actionable ? s.fixed + ' of ' + s.actionable + ' items fixed (' + s.pct + '%)' : 'Progress') + '</b><div class="bar"><i style="width:' + s.pct + '%"></i></div>' +
       '<h3>Top priorities</h3>' +
       (top.length ? '<table><tr><th>Item</th><th>Area</th><th>Severity</th><th>Status</th></tr>' + top.map(function (i) {
-        return '<tr><td>' + esc(i.description) + (i.location ? '<div class="muted small">' + esc(i.location) + '</div>' : '') + '</td><td>' + esc(AREAS[i._area][0]) + '</td><td>' + chip('sev-' + i.severity, i.severity_label) + '</td><td>' + chip(i.status, i.status_label) + '</td></tr>';
+        return '<tr><td>' + esc(i.description) + (i.location ? '<div class="muted small">' + esc(i.location) + '</div>' : '') + '</td><td>' + esc((AREAS[i._area] || ['Other'])[0]) + '</td><td>' + chip('sev-' + i.severity, i.severity_label) + '</td><td>' + chip(i.status, i.status_label) + '</td></tr>';
       }).join('') + '</table>' : (g ? '<table><tr><th>Item</th><th>Area</th><th>Severity</th><th>Status</th></tr>' + '<tr class="blank-row"><td></td><td></td><td></td><td></td></tr>'.repeat(5) + '</table>' : '<p class="muted">No safety or major items open.</p>')) +
       (s.safetyOpen ? '<div class="note" style="border-color:var(--red);background:#fef2f2"><b>' + s.safetyOpen + ' safety item' + (s.safetyOpen === 1 ? '' : 's') + ' open.</b> These come first.</div>' : '')));
 
@@ -270,8 +271,8 @@
           inner += '<div class="finding"><div class="top"><div><div class="desc">' + esc(i.description) + '</div>' +
             '<div class="loc">' + esc(i.location || '') + (est ? (i.location ? ' · ' : '') + 'Estimate: ' + esc(est) : '') + (i.fixed_at ? ' · Fixed ' + esc(short(i.fixed_at)) : '') + '</div></div>' +
             '<div>' + chip('sev-' + i.severity, i.severity_label) + ' ' + chip(i.status, i.status_label) + '</div></div>' +
-            '<div class="pair"><figure>' + (i.before[0] ? '<img src="' + esc(i.before[0]) + '" alt="Before">' : '<div class="ph">No photo</div>') + '<figcaption>Before</figcaption></figure>' +
-            '<figure>' + (i.after[0] ? '<img src="' + esc(i.after[0]) + '" alt="After">' : '<div class="ph">' + (i.status === 'refer_pm' ? 'Referred to your maintenance' : i.status === 'fixed' ? 'No photo' : 'Not fixed yet') + '</div>') + '<figcaption>After</figcaption></figure></div></div>';
+            '<div class="pair"><figure>' + ((i.before || [])[0] ? '<img src="' + esc((i.before || [])[0]) + '" alt="Before">' : '<div class="ph">No photo</div>') + '<figcaption>Before</figcaption></figure>' +
+            '<figure>' + ((i.after || [])[0] ? '<img src="' + esc((i.after || [])[0]) + '" alt="After">' : '<div class="ph">' + (i.status === 'refer_pm' ? 'Referred to your maintenance' : i.status === 'fixed' ? 'No photo' : 'Not fixed yet') + '</div>') + '<figcaption>After</figcaption></figure></div></div>';
         });
         if (a.items.length > 8) inner += '<p class="small muted">+ ' + (a.items.length - 8) + ' more in this area (in the app and the PDF).</p>';
         inner += '</div>';
@@ -288,11 +289,11 @@
     out.push(page(9,
       '<p class="kicker">Page 9</p><h2>Schedule & what\'s next</h2>' +
       '<table><tr><th style="width:44%">Item</th><th>Area</th><th>When</th><th>Estimate</th><th>Status</th></tr>' +
-      (next.length ? rows(next, [function (i) { return esc(i.description); }, function (i) { return esc(AREAS[i._area][0]); }, function (i) { return esc(short(i.scheduled_for) || 'Next visit'); }, function (i) { return esc([mins(i.est_minutes), money(i.est_cost_cents)].filter(Boolean).join(' · ')); }, function (i) { return chip(i.status, i.status_label); }])
+      (next.length ? rows(next, [function (i) { return esc(i.description); }, function (i) { return esc((AREAS[i._area] || ['Other'])[0]); }, function (i) { return esc(short(i.scheduled_for) || 'Next visit'); }, function (i) { return esc([mins(i.est_minutes), money(i.est_cost_cents)].filter(Boolean).join(' · ')); }, function (i) { return chip(i.status, i.status_label); }])
         : (g ? '<tr class="blank-row"><td></td><td></td><td></td><td></td><td></td></tr>'.repeat(5) : '<tr><td colspan="5" class="muted">Everything on the plan is done.</td></tr>')) + '</table>' +
       '<h3>Items for your maintenance team</h3><p class="small muted">Repairs we found while walking the building. We photograph them and pass them on; we do not take them on.</p>' +
       '<table><tr><th style="width:50%">Item</th><th>Area</th><th>Location</th><th>Severity</th></tr>' +
-      (refer.length ? rows(refer, [function (i) { return esc(i.description); }, function (i) { return esc(AREAS[i._area][0]); }, function (i) { return esc(i.location || ''); }, function (i) { return chip('sev-' + i.severity, i.severity_label); }])
+      (refer.length ? rows(refer, [function (i) { return esc(i.description); }, function (i) { return esc((AREAS[i._area] || ['Other'])[0]); }, function (i) { return esc(i.location || ''); }, function (i) { return chip('sev-' + i.severity, i.severity_label); }])
         : (g ? '<tr class="blank-row"><td></td><td></td><td></td><td></td></tr>'.repeat(4) : '<tr><td colspan="4" class="muted">None.</td></tr>')) + '</table>' +
       (aside.length ? '<h3>Set aside</h3><table>' + rows(aside, [function (i) { return esc(i.description); }, function (i) { return chip('', i.status_label); }]) + '</table>' : '')));
 
@@ -323,10 +324,10 @@
   }
 
   function buildPdf(d, btn) {
-    if (!window.jspdf) { alert('Could not build the PDF. Please try again.'); return; }
+    if (!window.jspdf) { pdfMsg('Could not build the PDF. Please try again.'); return; }
     var label = btn.textContent; btn.disabled = true; btn.textContent = 'Building…';
     var all = []; d.areas.forEach(function (a) { a.items.forEach(function (i) { i._area = a.area; all.push(i); }); });
-    var urls = []; all.forEach(function (i) { if (i.before[0]) urls.push(i.before[0]); if (i.after[0]) urls.push(i.after[0]); });
+    var urls = []; all.forEach(function (i) { if ((i.before || [])[0]) urls.push((i.before || [])[0]); if ((i.after || [])[0]) urls.push((i.after || [])[0]); });
     Promise.all(urls.map(asDataUrl)).then(function (datas) {
       var imgs = {}; urls.forEach(function (u, k) { if (datas[k]) imgs[u] = datas[k]; });
       var doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
@@ -379,7 +380,7 @@
       var top = all.filter(function (i) { return ['found', 'scheduled', 'in_progress', 'refer_pm'].indexOf(i.status) >= 0 && (i.severity === 'safety' || i.severity === 'major'); }).slice(0, 8);
       font('bold', 11); ink(21, 18, 31); doc.text('Top priorities', M, y); y += 15;
       if (!top.length) para(g ? '________________________________________________\n________________________________________________\n________________________________________________' : 'No safety or major items open.', 10);
-      top.forEach(function (i) { para('- ' + i.description + ' (' + AREAS[i._area][0] + ', ' + i.severity_label + ', ' + i.status_label + ')', 10); y -= 3; });
+      top.forEach(function (i) { para('- ' + i.description + ' (' + (AREAS[i._area] || ['Other'])[0] + ', ' + i.severity_label + ', ' + i.status_label + ')', 10); y -= 3; });
       newPage();
 
       // 4-8 findings
@@ -393,7 +394,7 @@
           para('What we check: ' + AREAS[k][1] + '.', 9, [107, 104, 128]);
           if (!a.items.length) para(g ? 'Item: ______________________  Location: ____________  Severity: ________  Status: ________' : 'Nothing to fix here.', 10);
           a.items.forEach(function (i) {
-            var hasPhotos = imgs[i.before[0]] || imgs[i.after[0]];
+            var hasPhotos = imgs[(i.before || [])[0]] || imgs[(i.after || [])[0]];
             if (y + (hasPhotos ? PH + 50 : 40) > H - 50) cont();
             font('bold', 11); ink(21, 18, 31);
             var dl = doc.splitTextToSize(i.description, W - M * 2 - 150); doc.text(dl, M, y);
@@ -403,7 +404,7 @@
             var sub = [i.location, est ? 'Estimate: ' + est : '', i.fixed_at ? 'Fixed ' + short(i.fixed_at) : ''].filter(Boolean).join(' · ');
             if (sub) { doc.text(sub, M, y); y += 12; }
             if (hasPhotos) {
-              [['BEFORE', i.before[0]], ['AFTER', i.after[0]]].forEach(function (pair, j) {
+              [['BEFORE', (i.before || [])[0]], ['AFTER', (i.after || [])[0]]].forEach(function (pair, j) {
                 var x = M + j * (PW + 12);
                 if (imgs[pair[1]]) { try { doc.addImage(imgs[pair[1]], 'JPEG', x, y + 4, PW, PH); } catch (e) { /* a bad image must not take the document down */ } }
                 else { doc.setDrawColor(230, 227, 240); doc.rect(x, y + 4, PW, PH); }
@@ -421,7 +422,7 @@
       contTitle = 'Schedule'; title('Page 9', "Schedule & what's next");
       var next = all.filter(function (i) { return ['found', 'scheduled', 'in_progress'].indexOf(i.status) >= 0; }).sort(function (a, b) { return String(a.scheduled_for || '9999').localeCompare(String(b.scheduled_for || '9999')); });
       if (!next.length) para(g ? '________________________________________________\n________________________________________________' : 'Everything on the plan is done.', 10);
-      next.forEach(function (i) { para('- ' + i.description + ' (' + AREAS[i._area][0] + ') · ' + (short(i.scheduled_for) || 'next visit') + ' · ' + i.status_label, 10); y -= 3; });
+      next.forEach(function (i) { para('- ' + i.description + ' (' + (AREAS[i._area] || ['Other'])[0] + ') · ' + (short(i.scheduled_for) || 'next visit') + ' · ' + i.status_label, 10); y -= 3; });
       y += 8; font('bold', 12); ink(21, 18, 31); doc.text('Items for your maintenance team', M, y); y += 15;
       para('Repairs we found while walking the building. We photograph them and pass them on; we do not take them on.', 9, [107, 104, 128]);
       var refer = all.filter(function (i) { return i.status === 'refer_pm'; });
@@ -446,7 +447,7 @@
       foot();
 
       doc.save('Property-Improvement-Plan' + (p.property_name ? '-' + p.property_name.replace(/[^A-Za-z0-9]+/g, '-') : '') + '.pdf');
-    }).catch(function (e) { if (window.console) console.error(e); alert('Could not build the PDF. Please try again.'); })
+    }).catch(function (e) { if (window.console) console.error(e); pdfMsg('Could not build the PDF. Please try again.'); })
       .then(function () { btn.disabled = false; btn.textContent = label; });
   }
 </script>

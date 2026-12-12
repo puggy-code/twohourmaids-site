@@ -9,7 +9,7 @@
      what it is, first started, last launched, every committed change, research, locked attributes, Jack's decisions, Q&As, and the SOPs and documents
      that link to each other with [[slug]]. One search over all of it. Owner and managers; uses the manager page's sign-in. ?demo=1 shows sample data.
      Read-only: agents write through the agent-projects edge function (bridge-os team/bos_projects.py). Nothing is ever edited or deleted: a change is a new entry. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; font-size: 14px; }
   main { max-width: 1100px; margin: 0 auto; padding: 16px; }
@@ -121,7 +121,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <h1>FOS Vault</h1>
   <p class="sub"><b>Library</b> &nbsp;|&nbsp; <a href="projects.html">Projects</a></p>
   <p class="sub">The company's detailed record: every piece of the system, its history, locked rules, Jack's decisions, Q&amp;As and SOPs. Projects holds each Claude session's work and handoff.</p>
-  <div class="bar"><input type="search" id="q" placeholder="Search everything: a piece, a rule, a question, an SOP"><button id="go">Search</button></div>
+  <div class="bar"><input type="search" id="q" aria-label="Search the library" placeholder="Search everything: a piece, a rule, a question, an SOP"><button id="go">Search</button></div>
   <div class="bar" id="tabs"></div>
   <div id="view" class="card">Loading...</div>
 </main>
@@ -193,8 +193,8 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
         "</td><td>" + pill(c.status) + '</td><td class="hide-sm">' + day(c.first_started) + '</td><td class="hide-sm">' + day(c.last_launched) +
         '</td><td class="num">' + c.changes + '</td><td class="num">' + c.locks + '</td><td class="num hide-sm">' + c.qa + '</td><td class="num hide-sm">' + c.research + "</td></tr>";
     }).join("");
-    $("view").innerHTML = '<div class="bar"><input type="search" id="pft" placeholder="Filter ' + idx.components.length + ' pieces by name" value="' + esc(pf.text) + '">' +
-      '<select id="pfs">' + opts(uniq("system"), pf.sys, "All systems") + '</select><select id="pfk">' + opts(uniq("kind"), pf.kind, "All kinds") + "</select></div>" +
+    $("view").innerHTML = '<div class="bar"><input type="search" id="pft" aria-label="Filter pieces by name" placeholder="Filter ' + idx.components.length + ' pieces by name" value="' + esc(pf.text) + '">' +
+      '<select id="pfs" aria-label="Filter by system">' + opts(uniq("system"), pf.sys, "All systems") + '</select><select id="pfk" aria-label="Filter by kind">' + opts(uniq("kind"), pf.kind, "All kinds") + "</select></div>" +
       '<p class="q">' + list.length + " match" + (list.length > LIMIT ? ", first " + LIMIT + " shown: filter to narrow" : "") + "</p>" +
       "<table><tr><th>Piece</th><th>System</th><th class=hide-sm>Area</th><th>Status</th><th class=hide-sm>First started</th><th class=hide-sm>Last launched</th><th class=num>Changes</th><th class=num>Locked</th><th class='num hide-sm'>Q&amp;A</th><th class='num hide-sm'>Research</th></tr>" +
       (rows || '<tr><td colspan=10 class="n">Nothing here.</td></tr>') + "</table>";
@@ -206,7 +206,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     var t = df.text.toLowerCase(), by = {};
     idx.docs.forEach(function (d) { if (!t || (d.slug + " " + d.title).toLowerCase().indexOf(t) >= 0) (by[d.kind] = by[d.kind] || []).push(d); });
     var NAMES = { sop: "SOPs", session: "Claude sessions (owner only)", memory: "Claude memory (owner only)" };
-    $("view").innerHTML = '<div class="bar"><input type="search" id="dft" placeholder="Filter ' + idx.docs.length + ' documents by title" value="' + esc(df.text) + '"></div>' +
+    $("view").innerHTML = '<div class="bar"><input type="search" id="dft" aria-label="Filter documents by title" placeholder="Filter ' + idx.docs.length + ' documents by title" value="' + esc(df.text) + '"></div>' +
       (Object.keys(by).sort().map(function (k) {
         var xs = by[k];
         return "<details" + (t || k === "sop" ? " open" : "") + '><summary><b>' + esc(NAMES[k] || (k.charAt(0).toUpperCase() + k.slice(1))) + "</b> (" + xs.length + ")</summary><ul>" + xs.slice(0, LIMIT).map(function (d) {

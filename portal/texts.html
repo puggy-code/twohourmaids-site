@@ -9,7 +9,7 @@
      One read, messaging_health() (2410, managers only): test mode, the approved-texts switch, problems the failure watch sees,
      last 7 days of texts by status, top errors, and the last 100 texts and emails test mode held back (what would have gone out).
      Read-only: turning a switch on stays Jack's word. Uses the manager page's sign-in. ?demo=1 shows sample data. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
   main { max-width: 980px; margin: 0 auto; padding: 20px; }
@@ -24,7 +24,7 @@
   th { background: #f0f3f8; font-weight: 600; } td.when { white-space: nowrap; color: #5E6776; } td.body { white-space: pre-wrap; }
   .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--sky-tile); color: var(--sky-ink3); }
   .pill.live { background: var(--sky-good-bg); color: var(--sky-good); } .note { color: #5E6776; }
-  @media (max-width: 640px) { td.who, th.who { display: none; } }
+  @media (max-width: 640px) { table { display: block; overflow-x: auto; } }
 </style>
 <!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
 <style id="fos-sky">
@@ -114,7 +114,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
 <body>
 <main>
   <h1>Texts</h1>
-  <p class="sub">Are texts reaching people? What test mode held back. Read-only: tell Claude which switch to change.</p>
+  <p class="sub">Are texts reaching people? What test mode held back. Read-only. To change a switch, ask Jack.</p>
   <div id="out"><p class="note">Loading…</p></div>
 </main>
 <script>
@@ -137,10 +137,10 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       card("Approved texts go out", h.approved_texts_on ? "<span class=\"pill live\">On</span>" : "<span class=\"pill\">Off</span>") +
       card("Staff texts live", h.staff_live ? "<span class=\"pill live\">On</span>" : "<span class=\"pill\">Off</span>") +
       card("Texts sent, 7 days", String(s.sent || 0)) +
-      card("Texts failed, 7 days", String(s.failed || 0)) +
+      card("Could not send, 7 days", String(s.failed || 0)) +
       card("Last text sent", esc(when(h.last_sent_at))) + "</div>";
     var errs = h.errors_7d || [];
-    if (errs.length) html += "<h2>Why texts failed (7 days)</h2><table><thead><tr><th>Reason</th><th>Count</th></tr></thead><tbody>" +
+    if (errs.length) html += "<h2>Why texts could not send (7 days)</h2><table><thead><tr><th>Reason</th><th>Count</th></tr></thead><tbody>" +
       errs.map(function (e) { return "<tr><td>" + esc(e.error) + "</td><td>" + esc(e.count) + "</td></tr>"; }).join("") + "</tbody></table>";
     var held = h.held || [];
     html += "<h2>Held back by test mode (last " + held.length + ")</h2>";
@@ -155,9 +155,9 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function fail(m) { document.getElementById("out").innerHTML = "<p class=\"note\">" + m + "</p>"; }
   if (q.get("demo") === "1") {
     render({ test_mode: true, test_mode_since: "2026-10-13T05:04:48Z", test_phone_last4: "9124", staff_live: false, approved_texts_on: false,
-      problems: [{ label: "Test mode is on and the test phone texted STOP: no text reaches anyone. Texts page.", detail: "Twilio 400 21610: Attempt to send to unsubscribed recipient" }],
+      problems: [{ label: "Test mode is on and the test phone texted STOP: no text reaches anyone.", detail: "Twilio 400 21610: Attempt to send to unsubscribed recipient" }],
       sms_7d: { failed: 19 }, last_sent_at: "2026-11-19T18:28:01Z", errors_7d: [{ error: "Twilio 400 21610: Attempt to send to unsubscribed recipient", count: 19 }],
-      held: [{ at: "2026-11-26T18:30:00Z", type: "sms", action: "redirected", who: "Annie · customer", to: "+16125550100", body: "Hi Annie, this is Two Hour Maids. Your team is running a little behind." }] });
+      held: [{ at: "2026-11-26T18:30:00Z", type: "sms", action: "redirected", who: "Annie · customer", to: "+16125550100", body: "Hi Annie, this is Two Hour Maids. Your team is on the way." }] });
   } else if (!window.supabase) { fail("Could not load. Check your connection and reload."); }
   else {
     var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
