@@ -288,6 +288,7 @@
       <button class="tab" data-tab="hub" role="tab">Review Hub<span class="n" id="n-hub"></span></button>
       <button class="tab" data-tab="execute" role="tab" id="tab-execute" hidden>Execute</button>
       <button class="tab" data-tab="week" role="tab" id="tab-week" hidden>This week</button>
+      <button class="tab" data-tab="worklists" role="tab" id="tab-worklists" hidden>Worklists</button>
       <button class="tab" data-tab="field" role="tab" id="tab-field" hidden>Field</button>
       <button class="tab" data-tab="leads" role="tab" id="tab-leads" hidden>Lead sources</button>
       <button class="tab" data-tab="golive" role="tab" id="tab-golive" hidden>Go-live</button>
@@ -306,6 +307,7 @@
     <section data-pane="hub" class="stackp" hidden></section>
     <section data-pane="execute" hidden></section>
     <section data-pane="week" hidden></section>
+    <section data-pane="worklists" hidden></section>
     <section data-pane="field" hidden></section>
     <section data-pane="leads" hidden></section>
     <section data-pane="golive" hidden></section>
@@ -331,6 +333,8 @@
 <script src="comms-tab.js"></script>
 <!-- Execute (2026-11-30): what you control here vs what is still to be built, and who carries out each channel. Reads live functions only. -->
 <script src="execute-tab.js"></script>
+<!-- Worklists (3501/3502, written, not applied): the list behind each person-run channel's weekly command, and field ZIP gaps. Sends nothing. -->
+<script src="worklist-tab.js"></script>
 <script src="lead-sources-tab.js"></script>
 <!-- Ad budgets on a Google / Meta channel card (2580/2581): live budget, approval card, spend read back, caps, owner setup. Shows only once ad-budgets-panel.js is published next to this page. -->
 <script src="ad-budgets-panel.js"></script>
@@ -525,6 +529,7 @@
         $("tab-controls").hidden = !window.ControlBoardTab; // owner + managers (switches owner only); Jack 2026-11-28
         $("tab-execute").hidden = !window.ExecuteTab; // owner + managers; Run now is owner only (request_mac_machine_run checks)
         $("tab-field").hidden = !window.FieldTab; // field hub: owner approves wording and sets prices; managers read
+        $("tab-worklists").hidden = !window.WorklistTab; // owner + managers; the switch is owner only (set_channel_worklists checks)
         $("tab-week").hidden = !window.FieldWeekTab; // this week's field-marketing plan from the dials (2490); owner + managers, read-only
         $("tab-leads").hidden = !window.LeadSourcesTab; // lead sources + untagged customers (2600/2601); owner edits, managers tag customers
         $("tab-backoffice").hidden = !window.BackOfficeTab; // owner + managers; hidden until back-office-tab.js is published next to this page (Jack 2026-11-26)
@@ -652,6 +657,7 @@
     else if (S.tab === "hub") renderHub(pane);
     else if (S.tab === "execute" && window.ExecuteTab) window.ExecuteTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit, openChannel: openChannel });
     else if (S.tab === "field" && window.FieldTab) window.FieldTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    else if (S.tab === "worklists" && window.WorklistTab) window.WorklistTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "week" && window.FieldWeekTab) window.FieldWeekTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "leads" && window.LeadSourcesTab) window.LeadSourcesTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "golive" && window.GoLiveTab) window.GoLiveTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
