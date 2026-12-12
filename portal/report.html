@@ -1663,7 +1663,7 @@
 
   // ---- A property manager's report (Jack, 2026-11-12): the staff app's look on the phone, a clean page when printed, and the same as a PDF.
   // Before and after by room, what the crew found in clear groups, the Elevation Plan, every item we cleaned, then a summary table. No rating, no referral.
-  var PM_KIND = { turnover: 'Turnover cleaning report', common_area: 'Common area cleaning report', office: 'Office cleaning report' };
+  var PM_KIND = { turnover: 'Turnover cleaning report', common_area: 'Common area cleaning report', office: 'Office cleaning report', clinic: 'Clinic cleaning report' };
   function pmWhere(p) { return [p.unit ? 'Unit ' + p.unit : '', p.building || ''].filter(function (x) { return x; }).join(' · '); }
   function pmCleaned(d) {
     return (d.tasks.rooms || []).map(function (r) {
