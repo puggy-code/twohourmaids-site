@@ -136,6 +136,27 @@
   body:not(.signin) ul.ready li::before { color: #0e7490; }
   body:not(.signin) .ring { background: conic-gradient(#ffed00 calc(var(--p) * 1%), rgba(10,47,81,.1) 0); }
   body:not(.signin) .ring b { color: #0a2f51; font-family: Poppins, Arial, sans-serif; }
+  /* Customize your next clean (2026-12-11) */
+  body:not(.signin) #ask h2 { font: 700 22px/1.2 Poppins, "Segoe UI", Arial, sans-serif; color: #0a2f51; letter-spacing: 0; text-transform: none; }
+  .cz-lead { margin: 0 0 12px; }
+  .cz-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; gap: 8px; margin: 0 0 10px; }
+  .cz[open] { order: 9; }
+  .cz { background: #f2f6fa; border-radius: 14px; padding: 10px 8px; }
+  .cz > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: #0a2f51; position: relative; }
+  .cz > summary::-webkit-details-marker { display: none; }
+  .cz > summary svg { width: 34px; height: 34px; padding: 6px; border-radius: 50%; background: #0a2f51; color: #ffed00; }
+  .cz > summary b { font: 700 13px/1.25 Poppins, "Segoe UI", Arial, sans-serif; }
+  .cz .i { position: absolute; top: -2px; right: 0; width: 18px; height: 18px; border-radius: 50%; background: #0e7490; color: #fff; font: 700 11px/18px Georgia, serif; font-style: italic; }
+  .cz[open] { grid-column: 1 / -1; background: #fff; border: 2px solid #0a2f51; }
+  .cz[open] > summary { flex-direction: row; justify-content: flex-start; }
+  .cz[open] .i { position: static; margin-left: auto; }
+  .cz p { margin: 8px 2px 2px; color: #333; font-size: 14px; }
+  .cz-soon { display: flex; gap: 10px; align-items: center; background: #0a2f51; color: #fff; border-radius: 14px; padding: 10px 12px; margin: 0 0 14px; }
+  .cz-soon svg { flex: none; color: #ffed00; }
+  .cz-soon b { display: block; color: #ffed00; font: 700 14px/1.3 Poppins, "Segoe UI", Arial, sans-serif; } .cz-soon span { font-size: 13px; line-height: 1.4; }
+  body:not(.signin) .cz-photo { display: inline-flex; align-items: center; gap: 6px; }
+  .cz-photo svg { width: 20px; height: 20px; }
+  @media (max-width: 360px) { .cz-tiles { grid-template-columns: 1fr; } }
 </style>
 
 </head>
@@ -348,6 +369,29 @@
     if (qs.get('card') === 'added') h += '<div class="card"><p class="ok" style="margin:0">Thank you, your card is saved.</p></div>';
     if (qs.get('tip') === 'thanks') h += '<div class="card"><p class="ok" style="margin:0">Thank you! Your tip goes to your team.</p></div>';
 
+    // 2026-12-11 (Jack): "Customize your next clean" moved to the top, with requests first, photo first, bounties and rewards explained, and what is coming May 15.
+    // Was: 5. Anything you want done? One box: a message to us, the next-visit list (the punch list, with a photo), or a last-minute idea for
+    // today's team (0602, shown only while it is open). Same server actions as before: message, punch_add, idea_chat / idea_submit.
+    h += '<div class="card" id="ask"><h2>Customize your next clean</h2>' +
+      '<p class="sub cz-lead">Every clean can be made yours. Snap a photo of what you want done and your team handles it on your next visit.</p>' +
+      '<div class="cz-tiles">' +
+      '<details class="cz"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>Special requests</b><span class="i" aria-hidden="true">i</span></summary><p>Take a photo of any spot you want done, pick the room and send it. Your team does it on your next visit and shows you an after photo. The Two Hour Clean includes up to ' + (window.MAX_REQUESTS || 2) + ' special requests a visit.</p></details>' +
+      '<details class="cz"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.1 0 2.8 6 1.4 6 4.3 0 1.2-1.3 2.1-3 2.1-1.4 0-2.6-.6-3.1-1.6M12 6.5v11"/></svg><b>Bounties</b><span class="i" aria-hidden="true">i</span></summary><p>Want something extra done? Add a $1 to $3 bounty to a request. Your team earns it when it is done, and you can hold it until you OK the after photo. 100% goes to the people who clean your home. Bounties show up below on the cleans that offer them.</p></details>' +
+      '<details class="cz"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18M12 9v11M12 9c-1-3-5-4-5-1.5S12 9 12 9zm0 0c1-3 5-4 5-1.5S12 9 12 9z"/></svg><b>Earn rewards</b><span class="i" aria-hidden="true">i</span></summary><p>Buy six, gift one: every 6th clean earns a free clean to give a friend. Your progress is under Perks, further down this page.</p></details>' +
+      '</div>' +
+      '<div class="cz-soon"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><div><b>Coming May 15</b><span>Window cleaning, air duct cleaning and carpet cleaning. Add them right here when they launch.</span></div></div>' +
+      '<div class="seg" role="group" aria-label="Who it is for"><button type="button" class="on" data-mode="punch">Special request</button><button type="button" data-mode="msg">Message us</button><button type="button" data-mode="idea" id="mode-idea" hidden>Today\'s team</button></div>' +
+      '<p class="sub" id="askhint"></p><div id="ichat"></div>' +
+      '<textarea id="asktext" maxlength="1000" placeholder="Tell us here. We read every one."></textarea>' +
+      '<div id="punchopts" hidden><select id="proom" aria-label="Which room"><option value="">Which room? (optional)</option><option>Kitchen</option><option>Bathroom</option><option>Bedroom</option><option>Living room</option><option>Entry</option><option>Laundry</option><option>Other</option></select>' +
+      '<label id="ptiedwrap" class="sub" style="display:none"><input type="checkbox" id="ptied"> Tie my tip to this item (needs a photo)</label>' +
+      '<div id="pbwrap" style="display:none"><label class="sub" for="pbounty">Bounty for the team (optional)</label><select id="pbounty"><option value="0">No bounty</option><option value="100">$1</option><option value="200">$2</option><option value="300">$3</option></select><select id="prelease" aria-label="When the bounty is paid"><option value="after_ok">Hold it until I OK the after photo</option><option value="when_done">Give it once they mark it done</option></select></div></div>' +
+      '<div class="btns"><label class="ghost cz-photo" id="askphotowrap"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Take a photo<input type="file" id="askphoto" accept="image/*" hidden></label><button type="button" id="asksend">Send</button> <span id="asknote" class="sub" role="status"></span></div>' +
+      '<p class="sub textline">Rather text? <a href="' + sms + '">' + TEXT_NUMBER + '</a></p>' +
+      '<div id="tiptie" hidden><h3>Your tip tied to results</h3><div id="tipbody"></div></div>' +
+      '<details class="inner" id="punch"><summary>Your next-visit list <span id="pcount"></span></summary><p class="sub" id="pbn" style="margin-top:6px"></p><div id="plist"></div></details>' +
+      '<details class="inner" id="messages"><summary>Your messages' + (d.messages.length ? ' (' + d.messages.length + ')' : '') + '</summary><div id="thread" style="margin-top:8px">' + (d.messages.length ? d.messages.map(function (m) { return '<div class="msg ' + (m.from === 'customer' ? 'customer' : 'staff') + '">' + (m.kind === 'request' ? '<b>' + esc(REQ[m.request_type] || 'Request') + '</b><br>' : '') + esc(m.body) + '<span class="sub">' + (m.from === 'customer' ? 'You' : esc(d.org.name)) + ' · ' + esc(day(m.at)) + '</span></div>'; }).join('') : '<p class="sub">No messages yet. Ask us anything.</p>') + '</div></details></div>';
+
     // 2. Crew on the way (0593/0892): a live map while the team drives to you (first name, ETA, no dot until they have left where they
     // started), then "arrived" and rooms done while they clean. Today only.
     var coming = (d.current || []).some(function (j) { return j.status === 'on_the_way' || (j.status === 'in_progress' && j.date === todayYmd()); });
@@ -390,20 +434,6 @@
         (tip ? '<tr><td></td><td colspan="2" style="padding-top:0">' + tip + '</td></tr>' : '');
     }).join('') + '</table>' : '<p class="sub" style="margin:0">After each clean, its report and photos show up here.</p>') +
       (d.photos.length ? '<details class="inner" id="photos"><summary>Photos (' + d.photos.length + ')</summary><div class="photos">' + d.photos.map(function (p) { return '<a href="' + esc(p.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(p.url) + '" alt="' + esc(p.kind) + ' photo ' + esc(day(p.date)) + '"></a>'; }).join('') + '</div></details>' : '') + '</div>';
-
-    // 5. Anything you want done? One box: a message to us, the next-visit list (the punch list, with a photo), or a last-minute idea for
-    // today's team (0602, shown only while it is open). Same server actions as before: message, punch_add, idea_chat / idea_submit.
-    h += '<div class="card" id="ask"><h2>Anything you want done?</h2><p class="sub textline">Rather text? <a href="' + sms + '">' + TEXT_NUMBER + '</a></p>' +
-      '<div class="seg" role="group" aria-label="Who it is for"><button type="button" class="on" data-mode="msg">Message us</button><button type="button" data-mode="punch">Next visit</button><button type="button" data-mode="idea" id="mode-idea" hidden>Today\'s team</button></div>' +
-      '<p class="sub" id="askhint"></p><div id="ichat"></div>' +
-      '<textarea id="asktext" maxlength="1000" placeholder="Tell us here. We read every one."></textarea>' +
-      '<div id="punchopts" hidden><select id="proom" aria-label="Which room"><option value="">Which room? (optional)</option><option>Kitchen</option><option>Bathroom</option><option>Bedroom</option><option>Living room</option><option>Entry</option><option>Laundry</option><option>Other</option></select>' +
-      '<label id="ptiedwrap" class="sub" style="display:none"><input type="checkbox" id="ptied"> Tie my tip to this item (needs a photo)</label>' +
-      '<div id="pbwrap" style="display:none"><label class="sub" for="pbounty">Bounty for the team (optional)</label><select id="pbounty"><option value="0">No bounty</option><option value="100">$1</option><option value="200">$2</option><option value="300">$3</option></select><select id="prelease" aria-label="When the bounty is paid"><option value="after_ok">Hold it until I OK the after photo</option><option value="when_done">Give it once they mark it done</option></select></div></div>' +
-      '<div class="btns"><label class="ghost" id="askphotowrap">Add a photo<input type="file" id="askphoto" accept="image/*" hidden></label><button type="button" id="asksend">Send</button> <span id="asknote" class="sub" role="status"></span></div>' +
-      '<div id="tiptie" hidden><h3>Your tip tied to results</h3><div id="tipbody"></div></div>' +
-      '<details class="inner" id="punch"><summary>Your next-visit list <span id="pcount"></span></summary><p class="sub" id="pbn" style="margin-top:6px"></p><div id="plist"></div></details>' +
-      '<details class="inner" id="messages"><summary>Your messages' + (d.messages.length ? ' (' + d.messages.length + ')' : '') + '</summary><div id="thread" style="margin-top:8px">' + (d.messages.length ? d.messages.map(function (m) { return '<div class="msg ' + (m.from === 'customer' ? 'customer' : 'staff') + '">' + (m.kind === 'request' ? '<b>' + esc(REQ[m.request_type] || 'Request') + '</b><br>' : '') + esc(m.body) + '<span class="sub">' + (m.from === 'customer' ? 'You' : esc(d.org.name)) + ' · ' + esc(day(m.at)) + '</span></div>'; }).join('') : '<p class="sub">No messages yet. Ask us anything.</p>') + '</div></details></div>';
 
     // 6. Your plan: the clean, how often, the price (plan_options, filled by loadPlanBits); change how often (0934); pause (0580).
     var plans = d.cleaning_plans || [];
@@ -634,7 +664,7 @@
       var box = document.getElementById('asktext'), btn = document.getElementById('asksend'), note = document.getElementById('asknote'), hint = document.getElementById('askhint');
       var photo = document.getElementById('askphoto'), photoWrap = document.getElementById('askphotowrap'), chat = document.getElementById('ichat'), opts = document.getElementById('punchopts');
       if (!box) return;
-      var MODE = 'msg', HINT = { msg: 'A question, a change, anything. We reply here.', punch: 'For your next visit. Your team does it and shows you an after photo.', idea: 'Tell your team today. We may ask a quick question so they get it exactly right.' };
+      var MODE = 'msg', HINT = { msg: 'A question, a change, anything. We reply here.', punch: 'Snap a photo of what you want done. Your team does it on your next visit and shows you an after photo.', idea: 'Tell your team today. We may ask a quick question so they get it exactly right.' };
       var PH = { msg: 'Tell us here. We read every one.', punch: 'The stove top has burned-on spots', idea: 'Could you also wipe the inside of the microwave?' };
       var IDEA = { state: 'none', idea: '', answers: [], pendingQ: null, bullet: null };
       function setMode(m) {
@@ -652,7 +682,7 @@
       }
       Array.prototype.forEach.call(document.querySelectorAll('#ask .seg [data-mode]'), function (b) { b.onclick = function () { setMode(b.getAttribute('data-mode')); }; });
       photo.onchange = function () { note.className = 'sub'; note.textContent = photo.files[0] ? 'Photo added' : ''; };
-      setMode('msg');
+      setMode('punch');
 
       // The next-visit list (punch list).
       var STAT = { open: 'Waiting for the next visit', assigned: 'On your next visit', done: 'Done: please check the photo', confirmed: 'Confirmed, thank you', declined: 'Could not be done' };
