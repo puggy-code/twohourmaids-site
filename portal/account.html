@@ -157,6 +157,59 @@
   body:not(.signin) .cz-photo { display: inline-flex; align-items: center; gap: 6px; }
   .cz-photo svg { width: 20px; height: 20px; }
   @media (max-width: 360px) { .cz-tiles { grid-template-columns: 1fr; } }
+  /* 2026-12-12 (Jack: the Meta landing page and the clean/facility reports' look, "a pop of color", one style for the whole franchise).
+     docs/DESIGN-STYLE.md: royal blue hero with a yellow kicker and underline, royal-blue Poppins section titles, yellow pill buttons with blue
+     text, yellow check circles, blue-outlined next clean, a yellow "coming soon" band. Colors, type and shapes only; layout and actions unchanged. */
+  body:not(.signin) { --brand: #0047ab; --ink: #1f3347; --muted: #4a5b6c; --line: #e3eaf4; --bg: #eef4fd; --ok: #178a43; color: #1f3347; background: #f4f6fa; }
+  body:not(.signin)::before { height: 360px; background: linear-gradient(rgba(0,71,171,.88), rgba(0,71,171,.88)), url('/assets/photos/hero-team-800.webp') center 40% / cover no-repeat;
+    -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  @media (min-width: 800px) { body:not(.signin)::before { background-image: linear-gradient(rgba(0,71,171,.88), rgba(0,71,171,.88)), url('/assets/photos/hero-team-1920.webp'); } }
+  body:not(.signin) .hero .brand { color: #ffe600; font: 700 13px/1.3 Poppins, "Segoe UI", Arial, sans-serif; letter-spacing: 3px; }
+  body:not(.signin) .hero h1 { font: 800 34px/1.05 Poppins, "Segoe UI", Arial, sans-serif; letter-spacing: 0; margin: 2px 0 10px; }
+  body:not(.signin) .hero h1::after { content: ""; display: block; width: 56px; height: 5px; border-radius: 3px; background: #ffe600; margin-top: 12px; }
+  body:not(.signin) .hero p:not(.brand) { color: #fff; font-size: 17px; }
+  body:not(.signin) .card, body:not(.signin) .mgroup, body:not(.signin) details.more { border: 0; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,71,171,.14); }
+  body:not(.signin) details.more .card, body:not(.signin) .mgroup details.more { box-shadow: none; border-radius: 0; }
+  body:not(.signin) .mgroup details.more { border-top: 1px solid var(--line); }
+  body:not(.signin) h2 { font: 800 20px/1.2 Poppins, "Segoe UI", Arial, sans-serif; color: #0047ab; letter-spacing: 0; text-transform: none; }
+  body:not(.signin) #ask h2 { font: 800 22px/1.2 Poppins, "Segoe UI", Arial, sans-serif; color: #0047ab; }
+  body:not(.signin) .sec { font: 800 13px/1.3 Poppins, "Segoe UI", Arial, sans-serif; color: #0047ab; letter-spacing: 2px; }
+  body:not(.signin) h1, body:not(.signin) .big, body:not(.signin) .next .when, body:not(.signin) .next b.when, body:not(.signin) .ring b { color: #0047ab; }
+  body:not(.signin) .hero h1 { color: #fff; }
+  body:not(.signin) a { color: #0047ab; }
+  body:not(.signin) .btn, body:not(.signin) button { background: #ffe600; color: #0047ab; border-radius: 999px; min-height: 48px; padding: 12px 22px; }
+  body:not(.signin) .btn:hover, body:not(.signin) button:hover { background: #ffd900; }
+  body:not(.signin) .btn.alt, body:not(.signin) button.alt, body:not(.signin) .ghost { background: #fff; color: #0047ab; border: 2px solid #0047ab; border-radius: 999px; }
+  body:not(.signin) .tipbox .btn, body:not(.signin) .co-btns .btn { min-height: 40px; padding: 8px 14px; }
+  body:not(.signin) .chip, body:not(.signin) .seg button { background: #eef4fd; color: #0047ab; min-height: 0; padding: 7px 14px; font-weight: 700; }
+  body:not(.signin) .chip.on, body:not(.signin) .seg button.on { background: #0047ab; color: #ffe600; border-color: #0047ab; }
+  body:not(.signin) textarea, body:not(.signin) select, body:not(.signin) input:not([type=checkbox]):not([type=file]):not([type=radio]) { border: 1.5px solid #b9c6d4; border-radius: 12px; font-size: 16px; }
+  body:not(.signin) textarea:focus, body:not(.signin) select:focus, body:not(.signin) input:focus { border-color: #148fd6; outline: none; box-shadow: 0 0 0 3px rgba(56,182,255,.3); }
+  body:not(.signin) .pinrow input, body:not(.signin) #pin input { font: 700 26px/1.2 Poppins, "Segoe UI", Arial, sans-serif; color: #0047ab; letter-spacing: 12px; text-align: center; padding: 12px; border: 2px solid #0047ab; }
+  body:not(.signin) .textus .ic { background: #0047ab; color: #ffe600; }
+  body:not(.signin) .bar { background: #eef4fd; } body:not(.signin) .bar > i { background: #0047ab; }
+  body:not(.signin) .ring { background: conic-gradient(#ffe600 calc(var(--p) * 1%), #eef4fd 0); }
+  body:not(.signin) .next { border: 2px solid #0047ab; box-shadow: none; }
+  body:not(.signin) ul.ready li { padding: 4px 0 4px 32px; }
+  body:not(.signin) ul.ready li::before { content: '\2713'; left: 0; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: #ffe600; color: #0047ab; font-size: 13px; line-height: 22px; text-align: center; }
+  body:not(.signin) .badge { background: #ffe600; color: #0047ab; font-family: Poppins, "Segoe UI", Arial, sans-serif; }
+  body:not(.signin) .dot { border-color: #0047ab; } body:not(.signin) .dot.on { background: #ffe600; border-color: #0047ab; }
+  body:not(.signin) table.rep td:first-child { color: #0047ab; }
+  body:not(.signin) details.more > summary { color: #1f3347; font: 600 16px/1.3 Inter, -apple-system, "Segoe UI", Arial, sans-serif; }
+  body:not(.signin) details.more > summary::after { color: #0047ab; }
+  body:not(.signin) details.inner > summary { color: #0047ab; }
+  body:not(.signin) .msg.customer { background: #eef4fd; }
+  body:not(.signin) .cz { background: #eef4fd; }
+  body:not(.signin) .cz > summary { color: #0047ab; }
+  body:not(.signin) .cz > summary svg { width: 44px; height: 44px; padding: 9px; background: #0047ab; color: #ffe600; }
+  body:not(.signin) .cz .i { background: #ffe600; color: #0047ab; }
+  body:not(.signin) .cz[open] { background: #fff; border-color: #0047ab; }
+  body:not(.signin) .cz p { color: #1f3347; }
+  body:not(.signin) .cz-soon { background: #ffe600; color: #0a2f51; }
+  body:not(.signin) .cz-soon svg { color: #0047ab; }
+  body:not(.signin) .cz-soon b { color: #0047ab; font-weight: 800; }
+  body:not(.signin) .cz-soon span { display: block; line-height: 1.4; }
+  body:not(.signin) .cz-photo { color: #0047ab; }
 </style>
 
 </head>

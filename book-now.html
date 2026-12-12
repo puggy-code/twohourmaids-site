@@ -4077,6 +4077,15 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   var promoWrap = document.getElementById("bw-promo-wrap");
   var promoNote = document.getElementById("bw-promo-note");
   var promoInput = document.getElementById("bw-promo-code");
+  // A postcard or flyer QR can carry the code (?code=, ?promo= or ?coupon=; C5): it is typed into "Have a code?" for the customer, who
+  // can still change it. The server decides what it is worth at booking, as for a typed code.
+  try {
+    var qsCode = new URLSearchParams(location.search), linkCode = qsCode.get("code") || qsCode.get("promo") || qsCode.get("coupon");
+    if (linkCode && promoInput && !promoInput.value) {
+      promoInput.value = String(linkCode).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+      if (promoInput.value && promoWrap) promoWrap.open = true;
+    }
+  } catch (e) { /* no code from the link */ }
   var textOnlyPanel = document.getElementById("bw-textonly-panel");
   var divider1 = document.getElementById("bw-divider-1");
   var calendarBlock = document.getElementById("bw-calendar-block");
@@ -5977,8 +5986,35 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   }
 
   function promoAppliesFor(freq) {
+    if (couponEngine) return freq === "one_time" && engineHit(); // C5 slice 4a: the engine decides; one-time bookings only
     var promo = CONFIG.PROMO_CODES[currentPromoCode()];
     return !!promo && promo.serviceKey === selectedService && promo.frequencyKey === freq;
+  }
+  // C5 coupon engine (slice 4a): while the business has the 'coupon_engine' switch ON (booking-availability flags.coupon_engine), the page
+  // asks create-booking (check_coupon) what a typed code does for this service and home size, instead of its own SPONGE list. Off: as before.
+  var couponEngine = false, engineCoupon = null, engineAskedKey = "", engineTimer = null;
+  function engineKey() { return [currentPromoCode(), selectedService, selectedBedrooms, selectedBathrooms].join("|"); }
+  function engineHit() { return !!engineCoupon && engineCoupon.applies === true && engineCoupon.key === engineKey(); }
+  function promoPriceFor(freq) {
+    if (!couponEngine) return CONFIG.PROMO_CODES[currentPromoCode()].priceCents + extraHalfN() * EXTRA_HALF_CENTS;
+    if (selectedService === "two_hour") return engineCoupon.price_cents + extraHalfN() * EXTRA_HALF_CENTS;
+    return Math.max(0, (rawPriceForFrequency(freq) || 0) - engineCoupon.off_cents);
+  }
+  function promoCodeLabel() { return couponEngine ? ((engineCoupon && engineCoupon.code) || currentPromoCode()) : "SPONGE"; }
+  function askEngine() {
+    var key = engineKey();
+    if (!couponEngine || key === engineAskedKey) return;
+    engineAskedKey = key;
+    if (engineTimer) clearTimeout(engineTimer);
+    if (!currentPromoCode()) { engineCoupon = null; return; }
+    engineTimer = setTimeout(function () {
+      fetch(CONFIG.CREATE_BOOKING_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
+        action: "check_coupon", org_slug: CONFIG.ORG_SLUG, promo_code: currentPromoCode(), service: selectedService,
+        bedrooms: selectedBedrooms, bathrooms: selectedBathrooms, frequency: "one_time" }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (engineKey() !== key) return; engineCoupon = j && j.engine_on ? { key: key, applies: j.applies === true, code: j.code || null, text: j.text || "", price_cents: Number(j.price_cents) || 0, off_cents: Number(j.off_cents) || 0 } : null; updatePricing(); })
+        .catch(function () { /* the server prices the code at booking either way */ });
+    }, 350);
   }
 
   // Price tests (0225): a share of visitors (arm B) sees this service's price raised by the test's %; the arm sticks to the visitor.
@@ -6012,7 +6048,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   function nameRateOn() { return !!nameRate && selectedService === "two_hour" && selectedFrequency !== "one_time"; }
   function priceForFrequency(freq) {
     if (nameRateOn() && freq !== "one_time") return extraHalfOn() ? Math.max(0, rawPriceForFrequency(freq) - EXTRA_HALF_CENTS) : nameRate.price_cents;
-    if (promoAppliesFor(freq)) return CONFIG.PROMO_CODES[currentPromoCode()].priceCents + extraHalfN() * EXTRA_HALF_CENTS;
+    if (promoAppliesFor(freq)) return promoPriceFor(freq);
     var raw = rawPriceForFrequency(freq);
     var t = priceTest();
     if (t && priceArm(t) === 'B' && raw > 0) return Math.round(raw * (1 + Number(t.uplift_pct) / 100) / 100) * 100;
@@ -6040,6 +6076,15 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     if (/^GC-/.test(typed)) { if (typed.length >= 12) checkGiftCode(typed, promoNote); else promoNote.hidden = true; return; }
     var code = currentPromoCode();
     if (!code) { promoNote.hidden = true; return; }
+    if (couponEngine) {
+      askEngine();
+      if (!engineCoupon || engineCoupon.key !== engineKey()) promoNote.textContent = "Checking the code…";
+      else if (engineCoupon.applies && selectedFrequency !== "one_time") promoNote.textContent = engineCoupon.code + " is for a one-time clean.";
+      else if (engineCoupon.applies) promoNote.textContent = "🎉 " + engineCoupon.text + " — " + formatPrice(priceForFrequency("one_time")) + ". First-time and age rules are checked when you book.";
+      else promoNote.textContent = engineCoupon.text || "Code not recognized.";
+      promoNote.hidden = false;
+      return;
+    }
     if (promoAppliesFor(selectedFrequency)) {
       promoNote.textContent = "🎉 SPONGE applied — " + formatPrice(priceForFrequency(selectedFrequency)) + " for a first-time customer's One-Time Two Hour Clean.";
     } else if (CONFIG.PROMO_CODES[code]) {
@@ -6177,7 +6222,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       var price = priceForFrequency(f.key);
       if (price == null) { opt.textContent = f.label + " — —"; return; }
       if (promoAppliesFor(f.key)) {
-        opt.textContent = f.label + " — " + formatPrice(price) + " (SPONGE)";
+        opt.textContent = f.label + " — " + formatPrice(price) + " (" + promoCodeLabel() + ")";
       } else {
         opt.textContent = f.label + " — " + formatPrice(price);
       }
@@ -6211,8 +6256,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     document.getElementById("bw-half-wrap").hidden = selectedService !== "two_hour";
     if (selectedService !== "two_hour" && extraHalf) { extraHalf = 0; document.getElementById("bw-2h-half").checked = false; }
     customFieldsWrap.hidden = selectedService !== "works";
-    promoWrap.hidden = selectedService !== "two_hour";
-    if (selectedService !== "two_hour") promoNote.hidden = true;
+    promoWrap.hidden = selectedService !== "two_hour" && !couponEngine; // the engine's codes can be for any clean
+    if (selectedService !== "two_hour" && !couponEngine) promoNote.hidden = true;
 
     var oneTimeOnly = isCatalog && selectedService !== "checklist_clean";
     freqWrap.hidden = isFourHour || oneTimeOnly;
@@ -7390,7 +7435,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       CONFIG.FREQUENCIES.filter(function (f) { return f.key === selectedFrequency; })[0];
     var freqLabel = freqObj ? freqObj.label : selectedFrequency;
     var price = priceForFrequency(selectedFrequency);
-    var priceHtml = formatPrice(price).replace(/\.00$/, "") + (promoAppliesFor(selectedFrequency) ? " <span class='bw-summary-promo'>SPONGE</span>" : "");
+    var priceHtml = formatPrice(price).replace(/\.00$/, "") + (promoAppliesFor(selectedFrequency) ? " <span class='bw-summary-promo'>" + promoCodeLabel() + "</span>" : "");
     // A recurring price also shows the one-time price beside it (prc-0024: a first-timer defaulted to monthly sees both).
     var oneTime = selectedFrequency !== "one_time" ? priceForFrequency("one_time") : null;
     if (oneTime != null && price != null && oneTime > price) priceHtml += "<span class='bw-summary-onetime'>" + formatPrice(oneTime).replace(/\.00$/, "") + " one time</span>";
@@ -8234,6 +8279,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       try { bookApply(d && d.prices); } catch (e) { /* the built-in prices stay */ }
       // Owner choices (3310): fresh linens options, and the card note A or B (null while website charge-at-booking is OFF: words unchanged).
       try { linensApply(d && d.flags && d.flags.fresh_linens); } catch (e) { /* as before */ }
+      couponEngine = !!(d && d.flags && d.flags.coupon_engine === true); // C5 slice 4a (off: the page's own SPONGE list, as before)
       try {
         if (d && d.flags && typeof d.flags.card_note === "string" && d.flags.card_note) { ownerCardNote = d.flags.card_note; ownerCardNotePlan = d.flags.card_note_plan || d.flags.card_note; renderOrder(); }
       } catch (e) { /* the page keeps its words */ }
