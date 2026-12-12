@@ -12,7 +12,7 @@
 */
 (function (root) {
   "use strict";
-  var MAX = 300, STOP_LINE = "Reply STOP to opt out";
+  var MAX = 300, STOP_LINE = "Reply STOP to opt out", PLAIN_STOP_LINE = "If you'd rather not get these, just text me stop.", STOP_RE = /\b(text|reply)\s+(me\s+)?stop\b/i;
   var SAMPLE = { first_name: "Sarah", day: "Friday", date: "Dec 5", window: "9-10 AM", address: "4521 Abbott Ave S", total: "$222.39",
     booking_link: "thm.co/b/7Kq2", video_b_link: "thm.co/v/b", requests_link: "thm.co/r/7Kq2", video_c_link: "thm.co/v/c",
     team_names: "Maria and Hadhabia", eta: "20", report_link: "thm.co/p/7Kq2", review_link: "thm.co/review", code: "SARAH33",
@@ -30,7 +30,7 @@
     if (/guarantee/i.test(body)) out.push('Never "guarantee". Use "we\'ll make it right".');
     if (/\b(i\s*am|i'm)\s+(a\s+)?(real\s+)?(human|person)\b|\bnot\s+a\s+(bot|robot)\b/i.test(body)) out.push("Emily is an AI assistant and never says she is a person.");
     if (body.length > MAX) out.push("Over " + MAX + " characters (" + body.length + ").");
-    if (first && body.indexOf(STOP_LINE) < 0) out.push('The first text must include "' + STOP_LINE + '".');
+    if (first && !STOP_RE.test(body)) out.push('The first text must say how to stop texts, like "' + PLAIN_STOP_LINE + '"');
     return out;
   }
   function render(body, data) {
