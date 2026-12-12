@@ -362,6 +362,14 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   $('back').addEventListener('click', close);
   $('table').addEventListener('click', (e) => { const r = e.target.closest('tr[data-part]'); if (r) { openPart(r.dataset.part); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && open) close(); });
+  // Keyboard access: parts and table rows act like buttons (Enter or Space).
+  function kb() { document.querySelectorAll('g.part, g.piece, tr[data-part]').forEach((x) => { if (!x.hasAttribute('tabindex')) { x.setAttribute('tabindex', '0'); x.setAttribute('role', 'button'); } }); }
+  new MutationObserver(kb).observe(document.body, { childList: true, subtree: true }); kb();
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const t = e.target.closest && e.target.closest('g.part, g.piece, tr[data-part]');
+    if (t) { e.preventDefault(); t.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  });
 
   keyAndTable();
   render();

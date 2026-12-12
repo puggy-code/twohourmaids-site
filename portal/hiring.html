@@ -8,7 +8,7 @@
 <!-- Hiring desk (Jack 2026-11-26, set 3; web + desktop only). 1930: Indeed CSV -> holding list (never texted; not in job_applicants),
      interview scorecards (one row per scoring, never edited), reference-check DRAFTS (copied by a person; nothing here sends).
      The group interview scheduler already exists in the app (0370) and is not repeated here. Managers and the owner. ?demo=1 = sample data. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
   main { max-width: 1000px; margin: 0 auto; padding: 20px; } h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 8px; }
@@ -42,7 +42,7 @@
     <div class="row"><select id="scorePerson"></select></div>
     <div class="crit" id="crit"></div>
     <textarea id="scoreNote" placeholder="Notes from the interview (optional)"></textarea>
-    <div class="row"><button class="go" id="saveScore">Save scorecard</button><span class="note">Criteria are a first draft: tell Claude to change them.</span></div>
+    <div class="row"><button class="go" id="saveScore">Save scorecard</button><span class="note">Ask the owner to change the criteria.</span></div>
     <table><thead><tr><th>Person</th><th>Average</th><th>Scores</th><th>Note</th><th>When</th></tr></thead><tbody id="scoreRows"></tbody></table>
   </section>
 
@@ -115,14 +115,14 @@
     Array.prototype.forEach.call(document.querySelectorAll(".stars button"), function (b) { b.onclick = function () { picked[b.getAttribute("data-c")] = Number(b.getAttribute("data-n")); render(); }; });
     $("scoreRows").innerHTML = S.scores.map(function (s) {
       var v = Object.keys(s.scores).map(function (k) { return Number(s.scores[k]); }), avg = v.length ? (v.reduce(function (a, b) { return a + b; }, 0) / v.length).toFixed(1) : "–";
-      return "<tr><td>" + esc(nameOf(s)) + "</td><td>" + avg + "</td><td>" + CRITERIA.map(function (c) { return s.scores[c[0]] ? esc(c[1]) + " " + s.scores[c[0]] : ""; }).filter(Boolean).join(" · ") + "</td><td>" + esc(s.note || "") + "</td><td>" + esc(String(s.scored_at).slice(0, 10)) + "</td></tr>";
+      return "<tr><td>" + esc(nameOf(s)) + "</td><td>" + avg + "</td><td>" + CRITERIA.map(function (c) { return (s.scores || {})[c[0]] ? esc(c[1]) + " " + s.scores[c[0]] : ""; }).filter(Boolean).join(" · ") + "</td><td>" + esc(s.note || "") + "</td><td>" + esc(String(s.scored_at).slice(0, 10)) + "</td></tr>";
     }).join("") || "<tr><td colspan=\"5\" class=\"note\">No scorecards yet.</td></tr>";
     $("refDraft").textContent = draftText();
     $("refRows").innerHTML = S.refs.map(function (r, i) {
       return "<tr><td>" + esc(nameOf(r)) + "</td><td>" + esc(r.ref_name) + "<br><span class=\"note\">" + esc([r.ref_phone || r.ref_email, r.relation].filter(Boolean).join(" · ")) + "</span></td><td><div class=\"draft\">" + esc(r.draft) + "</div><button data-copy=\"" + i + "\">Copy</button></td><td>" +
         (r.status === "done" ? "<span class=\"ok\">Done</span>" + (r.answer_note ? "<br>" + esc(r.answer_note) : "") : "<button data-done=\"" + i + "\">Mark done</button>") + "</td></tr>";
     }).join("") || "<tr><td colspan=\"4\" class=\"note\">No reference checks yet.</td></tr>";
-    Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (b) { b.onclick = function () { navigator.clipboard.writeText(S.refs[Number(b.getAttribute("data-copy"))].draft).then(function () { say("Copied. Send it yourself."); }); }; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function (b) { b.onclick = function () { navigator.clipboard.writeText(S.refs[Number(b.getAttribute("data-copy"))].draft).then(function () { say("Copied. Send it yourself."); }).catch(function () { say("Could not copy. Select the text and copy it."); }); }; });
     Array.prototype.forEach.call(document.querySelectorAll("[data-done]"), function (b) { b.onclick = function () { markDone(S.refs[Number(b.getAttribute("data-done"))]); }; });
   }
 
@@ -184,7 +184,7 @@
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
     sb.auth.getSession().then(function (s) {
       if (!s.data || !s.data.session) return say("Sign in on the manager page (manager.html) first, then come back.");
-      return sb.from("profiles").select("org_id").eq("id", s.data.session.user.id).single().then(function (p) { orgId = p.data && p.data.org_id; return loadAll(); });
+      return sb.from("profiles").select("org_id").eq("id", s.data.session.user.id).single().then(function (p) { orgId = p.data && p.data.org_id; if (p.error || !orgId) return say("Could not find your organization. Sign in again."); return loadAll(); });
     });
   }
 </script>

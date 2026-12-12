@@ -7,7 +7,7 @@
 <meta name="description" content="Plain answers about our crews, our supplies, our prices and how booking works.">
 <!--
   Customer FAQ (2026-10-21; 20 answers 2026-11-02, WEBSITE-PAGES-2026-11-02.md, the same copy as on the Zing site). Static and mobile
-  first, no scripts, loads in one request. Plain words (fifth grade level) and only claims the company can stand behind (DIFFERENTIATORS.md
+  first, one small script (pixel.js, consent-aware), loads in one request. Plain words (fifth grade level) and only claims the company can stand behind (DIFFERENTIATORS.md
   Appendix A: "insured" and "background checks for every new hire" until workers' comp and checks of current staff are on record).
   English only (public page). The website (scripts/build-site.cjs) builds its FAQ page and FAQPage data from the <details> below, and
   fails if a number here no longer matches the code: the $40 half hour (housePrice.ts), the 48 hours and $50 (feeRules.ts), the 2
@@ -134,7 +134,7 @@
 {"@type":"Question","name":"I manage rental properties. Can you help?","acceptedAnswer":{"@type":"Answer","text":"Yes. Book unit turnovers by text and track them in a private portal. See Property Manager Portal."}}
 ]}
 </script>
-<!-- Meta Pixel: consent-aware, off until the pixel ID is set in pixel.js (PAID-ADS.md) -->
+<!-- Meta Pixel: consent-aware, runs only where pixel.js allows it (PAID-ADS.md) -->
 <script src="pixel.js" defer></script>
 </body>
 </html>

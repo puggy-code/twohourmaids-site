@@ -8,7 +8,7 @@
 <!-- Air duct job report (migration 2001, enterprise gap #9). Renders job-report JSON for an air_ducts visit, which the server returns
      only after the owner approved the report. "Save as PDF" prints this page on Letter. ?demo=1 shows sample data, nothing is fetched. -->
 <style>
-  :root { --blue: #0047ab; --yellow: #FFED00; --ink: #10151E; --muted: #5E6776; }
+  :root { --blue: #0047ab; --yellow: #FFE600; --ink: #10151E; --muted: #5E6776; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: #f3f5f9; }
   .page { max-width: 820px; margin: 0 auto; background: #fff; min-height: 100vh; }
@@ -45,8 +45,8 @@
   function pairs(before, after) {
     var n = Math.max(before.length, after.length), out = '';
     for (var i = 0; i < n; i++) {
-      out += '<figure>' + (before[i] ? '<figcaption>Before</figcaption><img alt="Before" src="' + esc(safeUrl(before[i])) + '">' : '') + '</figure>';
-      out += '<figure>' + (after[i] ? '<figcaption>After</figcaption><img alt="After" src="' + esc(safeUrl(after[i])) + '">' : '') + '</figure>';
+      out += '<figure>' + (before[i] ? '<figcaption>Before</figcaption><img alt="Before photo ' + (i + 1) + '" src="' + esc(safeUrl(before[i])) + '">' : '') + '</figure>';
+      out += '<figure>' + (after[i] ? '<figcaption>After</figcaption><img alt="After photo ' + (i + 1) + '" src="' + esc(safeUrl(after[i])) + '">' : '') + '</figure>';
     }
     return out;
   }
@@ -62,7 +62,7 @@
         '<div class="stat"><b>' + (r.filter_replaced ? 'Yes' : 'No') + '</b><span>filter replaced</span></div></div>' +
       (r.findings && r.findings.length ? '<h2>What we found</h2><ul>' + r.findings.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '<h2>What we found</h2><p class="note">Nothing unusual.</p>') +
       (r.notes ? '<h2>Notes from your technician</h2><p>' + esc(r.notes) + '</p>' : '') +
-      ((r.before.length || r.after.length) ? '<h2>Before and after</h2><div class="photos">' + pairs(r.before, r.after) + '</div>' : '') +
+      ((r.before || []).length || (r.after || []).length ? '<h2>Before and after</h2><div class="photos">' + pairs(r.before || [], r.after || []) + '</div>' : '') +
       '</main><div class="actions"><button onclick="window.print()">Save as PDF</button></div>' +
       '<footer>Thank you for choosing ' + esc(d.org && d.org.name || 'Two Hour Maids') + '. Questions about your report? Reply to the message this link came in.</footer>';
   }

@@ -10,7 +10,7 @@
      what BookingKoala says happened. Owner (2501-2503 applied 2026-11-30; the close-out stays off until Jack turns on bk_settle_on): close those visits out from BookingKoala's record (under the
      bk_settle_on switch, undo per run) and a week-by-week parallel run of BookingKoala vs the app vs the bank. Read-only apart from loading the history table: nothing is charged, sent or deleted, and BookingKoala
      itself is never touched (exports only). Manager sign-in; loading is owner only. ?demo=1 shows sample data. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
   main { max-width: 1100px; margin: 0 auto; padding: 20px; } h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 8px; }
@@ -115,7 +115,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <p class="sub" id="sub">From the BookingKoala export. Load it once; load a newer export any time (it updates, never duplicates).</p>
   <section>
     <h2>Load the BookingKoala export</h2>
-    <p class="note">The file is <b>bookings-active-all.csv</b> (Puggy OS Data Store, bookingkoala-final-2026-11-21). Owner only. BookingKoala itself is not touched.</p>
+    <p class="note">The file is <b>bookings-active-all.csv</b>. Owner only. BookingKoala itself is not touched.</p>
     <div class="row"><input type="file" id="csv" accept=".csv,text/csv"><span class="note" id="preview"></span><button id="load" disabled>Load history</button></div>
   </section>
   <div class="tiles" id="tiles"></div>
@@ -123,7 +123,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <section><h2>Crews</h2><table><thead><tr><th>Team</th><th class="n">Visits</th><th class="n">Ratings</th><th class="n">Average</th><th>What customers wrote</th></tr></thead><tbody id="teams"></tbody></table></section>
   <section><h2>Haven't booked lately</h2><p class="note">Came at least twice, nothing booked, and it has been well past their usual gap. Highest spend first. A list to look at, not a message.</p>
     <table><thead><tr><th>Customer</th><th>Phone</th><th class="n">Visits</th><th>Last visit</th><th class="n">Usual gap</th><th class="n">Days since</th><th>Frequency</th><th class="n">Spent</th></tr></thead><tbody id="lapsed"></tbody></table></section>
-  <section id="pastSec"><h2>App visits still marked scheduled</h2><p class="note">These dates have passed but the app never closed them out, so pay, revenue and scorecards miss them. BookingKoala's word on that day is shown.</p>
+  <section id="pastSec"><h2>App visits still marked scheduled</h2><p class="note">These dates have passed but the app never closed them out, so pay, revenue and scorecards leave them out. BookingKoala's word on that day is shown.</p>
     <table><thead><tr><th>Date</th><th>Customer</th><th>BookingKoala says</th></tr></thead><tbody id="past"></tbody></table></section>
   <section id="settleSec" hidden><h2>Close out past visits from BookingKoala</h2>
     <p class="note">Past app visits still marked scheduled, what Stripe collected for them and what BookingKoala says happened. Paid in Stripe (at least half the price) or Charged in BookingKoala = done and paid with that amount.
@@ -237,9 +237,9 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     if (!sb || !confirm("Close out these visits from BookingKoala's record? Nothing is sent or charged, and you can undo it.")) return;
     $("settleBtn").disabled = true; $("settleMsg").textContent = "Closing out…";
     sb.rpc("bk_settle_run").then(function (r) {
-      $("settleMsg").textContent = r.error ? "Could not close out: " + r.error.message : "Closed out " + (r.data.done_paid + r.data.done_unpaid) + " visits (" + r.data.done_paid + " paid).";
+      $("settleMsg").textContent = r.error ? "Could not close out: " + r.error.message : "Closed out " + ((r.data || {}).done_paid + (r.data || {}).done_unpaid) + " visits (" + (r.data || {}).done_paid + " paid).";
       ownerBoards();
-    });
+    }).catch(function () { $("settleMsg").textContent = "Could not close out: no connection. Try again."; });
   };
   $("runs").onclick = function (e) {
     var run = e.target && e.target.getAttribute("data-run");
@@ -264,7 +264,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   } else if (!window.supabase) { $("sub").textContent = "Could not load. Check your connection and reload."; }
   else {
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
-    sb.auth.getSession().then(function (s) { if (!s.data || !s.data.session) return $("sub").innerHTML = 'Sign in on the <a href="manager.html">manager page</a> first, then come back.'; return board(); });
+    sb.auth.getSession().then(function (s) { if (!s.data || !s.data.session) return $("sub").innerHTML = 'Sign in on the <a href="manager.html">manager page</a> first, then come back.'; return board(); }).catch(function () { $("sub").textContent = "Could not connect. Reload the page."; });
   }
 </script>
 </body>

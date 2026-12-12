@@ -8,7 +8,7 @@
 <!-- The owner's decision queue (Jack 2026-11-26, set 13; web + desktop only, works on the phone's browser, not a new app screen).
      Lists what waits on Jack (pending time off, timesheet weeks that need a look) via owner_decision_queue() (1929) and decides
      with owner_decide(): the same effect as the app's Time off / Time fixes screens. Owner only. ?demo=1 shows sample data. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <style>
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
   main { max-width: 720px; margin: 0 auto; padding: 20px; }
@@ -132,13 +132,14 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     Array.prototype.forEach.call(btn.parentNode.querySelectorAll("button"), function (b) { b.disabled = true; });
     if (!sb) { it.result = "Demo: " + (yes ? "approved" : "not approved") + " (nothing saved)"; return render(); }
     sb.rpc("owner_decide", { p_kind: it.kind, p_id: String(it.id), p_yes: yes }).then(function (r) {
-      it.result = r.error ? "Could not save: " + r.error.message : r.data.charAt(0).toUpperCase() + r.data.slice(1) + ".";
+      var t = String(r.data || "");
+      it.result = r.error ? "Could not save: " + r.error.message : t.charAt(0).toUpperCase() + t.slice(1) + ".";
       render();
-    });
+    }).catch(function () { it.result = "Could not save: no connection. Try again."; render(); });
   }
   function fail(m) { document.getElementById("list").innerHTML = "<p class=\"note\">" + m + "</p>"; }
   if (q.get("demo") === "1") {
-    items = [{ kind: "time_off", id: "demo-1", label: "Maria off Dec 24-Dec 26 (family)" }, { kind: "timesheet", id: "demo-2", label: "Biya timesheet, week of Nov 16: missing clock-out Tue" }];
+    items = [{ kind: "time_off", id: "demo-1", label: "Sample Person off Dec 24-Dec 26 (family)" }, { kind: "timesheet", id: "demo-2", label: "Sample Person timesheet, week of Nov 16: missing clock-out Tue" }];
     render();
   } else if (!window.supabase) { fail("Could not load. Check your connection and reload."); }
   else {
