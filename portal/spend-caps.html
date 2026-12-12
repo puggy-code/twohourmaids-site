@@ -139,7 +139,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function money(c) { return "$" + (Math.round(c || 0) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function cap(c, d) { return c > 0 ? money(c) + " " + (PER[d] || "") : "no cap"; }
   function durSelect(id, cur) {
-    return '<select id="' + id + '">' + ["MONTHLY", "TRANSACTION", "ANNUALLY", "FOREVER"].map(function (d) {
+    return '<select aria-label="Cap period" id="' + id + '">' + ["MONTHLY", "TRANSACTION", "ANNUALLY", "FOREVER"].map(function (d) {
       return '<option value="' + d + '"' + (d === cur ? " selected" : "") + ">" + PER[d] + "</option>"; }).join("") + "</select>";
   }
 
@@ -173,13 +173,13 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
           (r.alert_level ? ' <span class="state alert">' + r.alert_level + "% of budget</span>" : "") +
           '<span class="tag">' + (soft ? "Soft cap: alerts at " + money(r.alert_budget_cents * 0.8) + " and " + money(r.alert_budget_cents) + ", keeps running · " : "") +
           esc(r.category) + (r.plan_note ? " · " + esc(r.plan_note) : "") + "</span></td>" +
-          "<td>" + esc(r.last_four) + '<span class="tag">' + esc(r.memo) + " · " + esc((r.card_type || "").toLowerCase().replace("_", " ")) + "</span></td>" +
+          "<td>" + esc(r.last_four) + '<span class="tag">' + esc(r.memo) + " · " + esc((r.card_type || "").toLowerCase().replace(/_/g, " ")) + "</span></td>" +
           "<td class=n>" + cap(r.spend_limit_cents, r.spend_limit_duration) + (soft ? '<span class="tag">card stops here</span>' : "") + "</td>" +
           "<td class=n>" + money(r.spent_month_cents) + (pct != null ? '<div class="bar"><i class="' + (pct >= 80 ? "hi" : "") + '" style="width:' + pct + '%"></i></div>' : "") +
           (r.declines_month ? '<span class="tag">' + r.declines_month + " declined · " + esc(DECLINE[r.last_decline_reason] || r.last_decline_reason || "") + "</span>" : "") + "</td>" +
           '<td><span class="state ' + esc(r.state) + '">' + esc(r.state === "OPEN" ? "active" : (r.state || "").toLowerCase()) + "</span></td>" +
           "<td>" + (r.proposed_limit_cents ? cap(r.proposed_limit_cents, r.proposed_duration) + '<span class="tag">' + esc(r.plan_status) + "</span>" : "") + "</td>" +
-          '<td><div class="row"><span>$<input class="cap" id="c' + i + '" inputmode="decimal" value="' + (r.spend_limit_cents / 100) + '"></span>' + durSelect("d" + i, r.spend_limit_duration) +
+          '<td><div class="row"><span>$<input class="cap" aria-label="Cap for ' + esc(r.last_four) + '" id="c' + i + '" inputmode="decimal" value="' + (r.spend_limit_cents / 100) + '"></span>' + durSelect("d" + i, r.spend_limit_duration) +
           '<button class="main" data-save="' + i + '"' + (r.state === "CLOSED" ? " disabled" : "") + ">Save cap</button></div></td>" +
           "<td>" + (r.state === "CLOSED" ? "" : '<button data-pause="' + i + '">' + (r.state === "PAUSED" ? "Unpause" : "Pause") + "</button>") + "</td></tr>";
       }).join("") + "</table>" : '<div class="note">No cards synced yet. Add the Privacy.com key, then press Sync now.</div>';
@@ -203,7 +203,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       function v(x) { if (!x) return ""; if (x.spend_limit_cents != null) return cap(x.spend_limit_cents, x.spend_limit_duration); if (x.state) return x.state.toLowerCase();
         if (x.proposed_limit_cents != null) return "proposed " + cap(x.proposed_limit_cents, x.proposed_duration); return esc(JSON.stringify(x)); }
       return "<tr><td>" + esc(new Date(r.created_at).toLocaleString()) + "</td><td>" + esc(r.changed_by_name) + "</td><td>" + esc(String(r.card_token).slice(0, 13)) +
-        "</td><td>" + esc(r.field.replace("_", " ")) + "</td><td>" + v(r.old_value) + "</td><td>" + v(r.new_value) + "</td><td>" + esc(r.outcome.replace("_", " ")) +
+        "</td><td>" + esc(String(r.field || "").replace(/_/g, " ")) + "</td><td>" + v(r.old_value) + "</td><td>" + v(r.new_value) + "</td><td>" + esc(String(r.outcome || "").replace(/_/g, " ")) +
         (r.error ? '<span class="tag">' + esc(r.error) + "</span>" : "") + "</td></tr>";
     }).join("") + "</table>" : '<div class="note">No changes yet.</div>';
   }
@@ -233,7 +233,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function setSwitch(syncOn, writesOn) {
     if (demo) return alert("Demo: nothing is saved.");
     if (writesOn === true && !confirm("Turn on changes to Privacy.com?\nFrom now on, Save cap and Pause change the real cards.")) return;
-    sb.rpc("set_privacy_switches", { p_sync_on: syncOn, p_writes_on: writesOn }).then(function (r) { if (r.error) alert("Not saved: " + r.error.message); load(); });
+    sb.rpc("set_privacy_switches", { p_sync_on: syncOn, p_writes_on: writesOn }).then(function (r) { if (r.error) alert("Not saved: " + r.error.message); load(); }).catch(function () { alert("Not saved"); });
   }
   function load() {
     if (demo) {
@@ -252,9 +252,10 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     }
     return Promise.all([sb.rpc("privacy_caps_board"), sb.rpc("privacy_card_change_log", { p_limit: 100 })]).then(function (res) {
       if (res[0].error) { $("banner").innerHTML = '<div class="note">Could not load: ' + esc(res[0].error.message) + "</div>"; return; }
-      banner(res[0].data || []); showCards(res[0].data || []); showLog(res[1].data || []);
+      banner(res[0].data || []); showCards(res[0].data || []); showLog(res[1].error ? [] : (res[1].data || []));
+      if (res[1].error) $("banner").insertAdjacentHTML("beforeend", '<div class="note">Could not load the change log.</div>');
       $("sync").disabled = false;
-    });
+    }).catch(function () { $("banner").innerHTML = '<div class="note">Could not load. Check your connection and reload.</div>'; });
   }
   if (demo) load();
   else if (!window.supabase) { $("banner").innerHTML = '<div class="note">Could not load. Check your connection and reload.</div>'; }

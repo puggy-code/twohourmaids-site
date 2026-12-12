@@ -118,7 +118,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <p class="sub" id="sub">Each chemical's safety data sheet and hazard group. Paste the link from the exact product's label.</p>
   <p class="printonly" id="printed"></p>
   <div class="bar"><button id="chem" class="on">Chemicals</button><button id="all">All supplies</button><button id="print">Print binder index</button><span class="note" id="msg"></span></div>
-  <table><thead><tr><th>Supply</th><th>Hazard group</th><th>Safety data sheet link</th><th class="noprint"></th></tr></thead><tbody id="rows"><tr><td colspan="4" class="note">Loading…</td></tr></tbody></table>
+  <div style="overflow-x:auto"><table><thead><tr><th>Supply</th><th>Hazard group</th><th>Safety data sheet link</th><th class="noprint"></th></tr></thead><tbody id="rows"><tr><td colspan="4" class="note">Loading…</td></tr></tbody></table></div>
 </main>
 <script>
   var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
@@ -126,7 +126,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   // Hazard groups from 0527: kept apart in the locker (bleach never with ammonia or acid).
   var GROUPS = [["", "Not set"], ["none", "None"], ["bleach", "Bleach"], ["ammonia", "Ammonia"], ["acid", "Acid"], ["flammable", "Flammable"]];
   // Chemicals = anything already given a sheet or group, or whose name reads like a cleaning chemical.
-  var CHEM = /cleaner|ammonia|alcohol|oil|soap|clorox|bar keepers|disinfect|bleach|polish|degreas/i;
+  var CHEM = /cleaner|ammonia|alcohol|\boil\b|soap|clorox|bar keepers|disinfect|bleach|polish|degreas/i;
   var q = new URLSearchParams(location.search), sb = null, items = [], onlyChem = true;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function isChem(i) { return !!(i.sds_url || (i.hazard_group && i.hazard_group !== "none") || CHEM.test(i.name)); }
@@ -134,11 +134,11 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     var list = items.filter(function (i) { return !onlyChem || isChem(i); });
     var chem = items.filter(isChem), have = chem.filter(function (i) { return i.sds_url; }).length;
     document.getElementById("sub").textContent = have + " of " + chem.length + " chemicals have a safety data sheet. Paste the link from the exact product's label.";
-    document.getElementById("printed").textContent = "Safety data sheet binder index · " + have + " of " + chem.length + " chemicals · printed " + new Date().toISOString().slice(0, 10);
+    document.getElementById("printed").textContent = "Safety data sheet binder index · " + have + " of " + chem.length + " chemicals · printed " + (function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); })(new Date());
     document.getElementById("rows").innerHTML = list.map(function (i) {
-      return "<tr><td>" + esc(i.name) + "</td><td><select data-id=\"" + esc(i.id) + "\">" + GROUPS.map(function (g) { return "<option value=\"" + g[0] + "\"" + ((i.hazard_group || "") === g[0] ? " selected" : "") + ">" + g[1] + "</option>"; }).join("") + "</select></td>" +
-        "<td><input class=\"url\" data-id=\"" + esc(i.id) + "\" value=\"" + esc(i.sds_url || "") + "\" placeholder=\"https://… (from the label)\"></td>" +
-        "<td class=\"noprint\">" + (i.sds_url ? "<a href=\"" + esc(i.sds_url) + "\" target=\"_blank\" rel=\"noopener\">Open</a>" : "") + "</td></tr>";
+      return "<tr><td>" + esc(i.name) + "</td><td><select aria-label=\"Hazard group for " + esc(i.name) + "\" data-id=\"" + esc(i.id) + "\">" + GROUPS.map(function (g) { return "<option value=\"" + g[0] + "\"" + ((i.hazard_group || "") === g[0] ? " selected" : "") + ">" + g[1] + "</option>"; }).join("") + "</select></td>" +
+        "<td><input class=\"url\" aria-label=\"Safety data sheet link for " + esc(i.name) + "\" data-id=\"" + esc(i.id) + "\" value=\"" + esc(i.sds_url || "") + "\" placeholder=\"https://… (from the label)\"></td>" +
+        "<td class=\"noprint\">" + (i.sds_url && /^https:\/\//.test(i.sds_url) ? "<a href=\"" + esc(i.sds_url) + "\" target=\"_blank\" rel=\"noopener\">Open</a>" : "") + "</td></tr>";
     }).join("") || "<tr><td colspan=\"4\" class=\"note\">No supplies.</td></tr>";
     Array.prototype.forEach.call(document.querySelectorAll("select[data-id]"), function (el) { el.onchange = function () { save(el.getAttribute("data-id"), { hazard_group: el.value || null }); }; });
     Array.prototype.forEach.call(document.querySelectorAll("input.url"), function (el) { el.onchange = function () {
@@ -153,7 +153,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     sb.from("supply_items").update(patch).eq("id", id).select("id, name, sds_url, hazard_group").single().then(function (r) {
       if (r.error) { msg.textContent = "Could not save: " + r.error.message; return; }
       Object.assign(it, r.data); msg.textContent = "Saved."; render();
-    });
+    }).catch(function (e) { msg.textContent = "Could not save: " + e.message; });
   }
   function setChem(v) { onlyChem = v; document.getElementById("chem").className = v ? "on" : ""; document.getElementById("all").className = v ? "" : "on"; render(); }
   document.getElementById("chem").onclick = function () { setChem(true); };

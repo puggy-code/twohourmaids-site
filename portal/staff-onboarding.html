@@ -278,6 +278,7 @@
 
   function nav(valid, last) {
     return h("div", { class: "nav" },
+      errors.save ? h("p", { class: "err", role: "alert", text: errors.save }) : null,
       step > 0 ? h("button", { class: "ghost", onclick: function () { stopCamera(); step--; render(); top(); }, text: t("back") }) : null,
       h("button", { id: "nx", onclick: function () {
         errors = {};
@@ -286,7 +287,7 @@
         stopCamera();
         var b = document.getElementById("nx"); b.disabled = true; b.textContent = t("saving");
         step++;
-        persist().then(function () { render(); top(); }).catch(function () { render(); top(); });
+        persist().then(function () { render(); top(); }).catch(function () { step--; errors.save = "Could not save. Check your connection and try again."; render(); });
       }, text: t("next") }));
   }
 
@@ -715,7 +716,7 @@
   var RENDER = { about: stepAbout, application: stepApplication, emergency: stepEmergency, avail: stepAvail, photo: stepPhoto, intro: stepIntro, uniform: stepUniform, tax: stepTax, i9: stepI9, bank: stepBank, training: stepTraining, agree: stepAgree, finish: stepFinish };
   function render() {
     var el;
-    if (!cfg || !cfg.open) el = h("div", { class: "card" }, header(), h("h1", { text: t("closed_h") }), h("p", { text: t("closed_p") }));
+    if (!cfg || !cfg.open) el = h("div", { class: "card" }, header(), h("h1", { text: cfg && cfg.loadFailed ? "Could not load" : t("closed_h") }), h("p", { text: cfg && cfg.loadFailed ? "Check your connection and reload the page." : t("closed_p") }));
     else if (step === 999) el = stepDone();
     else if (!token) el = stepStart();
     else el = RENDER[STEPS()[Math.min(step, STEPS().length - 1)]]();
@@ -726,7 +727,7 @@
     cfg = c;
     if (cfg && cfg.open && URL_T) { token = URL_T; resumeNow(); return; }
     render();
-  }).catch(function () { cfg = { open: false }; render(); });
+  }).catch(function () { cfg = { open: false, loadFailed: true }; render(); });
 })();
 </script>
 </body>

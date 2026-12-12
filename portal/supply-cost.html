@@ -21,7 +21,7 @@
   .card.alert { border-color: #F1B8B2; background: var(--sky-bad-bg); } .alert .line { color: var(--sky-bad); font-weight: 600; }
   .ok .line { color: var(--sky-good); }
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .grid .card { margin: 0; } .k { color: var(--sky-ink3); font-size: 13px; } .v { font-size: 20px; font-weight: 600; margin-top: 4px; }
+  .grid .card { margin: 0; } .k { color: var(--sky-ink3); font-size: 13px; font-weight: 400; margin: 0; } .v { font-size: 20px; font-weight: 600; margin-top: 4px; }
   @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
   .note { color: #5E6776; font-size: 13px; }
 </style>
@@ -116,9 +116,9 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <p class="sub">Last 28 days. The line is $6.00 a clean. This page only: nothing is texted or pushed.</p>
   <div class="card" id="head"><div class="note">Loading…</div></div>
   <div class="grid">
-    <div class="card"><div class="k">Supply orders</div><div class="v" id="orders">–</div></div>
-    <div class="card"><div class="k">Expense reports (supplies)</div><div class="v" id="expenses">–</div></div>
-    <div class="card"><div class="k">Completed cleans</div><div class="v" id="cleans">–</div></div>
+    <div class="card"><h2 class="k">Supply orders</h2><div class="v" id="orders">–</div></div>
+    <div class="card"><h2 class="k">Expense reports (supplies)</h2><div class="v" id="expenses">–</div></div>
+    <div class="card"><h2 class="k">Completed cleans</h2><div class="v" id="cleans">–</div></div>
   </div>
   <p class="note">Counts supply orders that were approved, ordered or received, plus supply expense reports a manager approved or reimbursed.</p>
 </main>
@@ -168,12 +168,12 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
         sb.from("jobs").select("id", { count: "exact", head: true }).eq("status", "completed").gte("completed_at", since),
       ]).then(function (r) {
         var err = r[0].error || r[1].error || r[2].error;
-        if (err) return fail("Could not load: " + String(err.message).replace(/[<>&]/g, ""));
+        if (err) { console.error(err); return fail("Could not load. Check your connection and reload."); }
         var rows = (r[0].data || []).map(function (o) { return { cents: o.total_cents, source: "order" }; })
           .concat((r[1].data || []).map(function (e) { return { cents: e.amount_cents || 0, source: "expense" }; }));
         show(summarize(rows, r[2].count || 0));
       });
-    });
+    }).catch(function () { fail("Could not load. Check your connection and reload."); });
   }
 </script>
 </body>

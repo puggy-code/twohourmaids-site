@@ -121,7 +121,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <p class="sub" id="sub">The last 8 weeks against your goals. Green = on goal. Type a goal in the Goal column to set it.</p>
   <p class="printonly" id="printed"></p>
   <div class="bar"><button id="print">Print (one page)</button><span class="note" id="msg"></span></div>
-  <table><thead id="head"></thead><tbody id="rows"><tr><td class="note">Loading…</td></tr></tbody></table>
+  <div style="overflow-x:auto"><table><thead id="head"></thead><tbody id="rows"><tr><td class="note">Loading…</td></tr></tbody></table></div>
 </main>
 <script>
   var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
@@ -140,7 +140,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     document.getElementById("head").innerHTML = "<tr><th>Number</th><th>Goal</th>" + weeks.map(function (w) { return "<th>" + esc(w.slice(5).replace("-", "/")) + "</th>"; }).join("") + "</tr>";
     document.getElementById("rows").innerHTML = order.map(function (k) {
       var r = byKey[k], g = goals[k];
-      return "<tr><td>" + esc(r.label) + "</td><td><input class=\"goal\" data-key=\"" + esc(k) + "\" value=\"" + (g ? esc(g.goal) : "") + "\" placeholder=\"" + (LOWER[k] ? "at most" : "at least") + "\"></td>" +
+      return "<tr><td>" + esc(r.label) + "</td><td><input class=\"goal\" aria-label=\"Goal for " + esc(r.label) + "\" data-key=\"" + esc(k) + "\" value=\"" + (g ? esc(g.goal) : "") + "\" placeholder=\"" + (LOWER[k] ? "at most" : "at least") + "\"></td>" +
         weeks.map(function (w) { var v = r.vals[w]; return "<td class=\"" + (onGoal(k, v) ? "hit" : "") + "\">" + fmt(v) + "</td>"; }).join("") + "</tr>";
     }).join("") || "<tr><td class=\"note\">No numbers yet.</td></tr>";
     var set = order.filter(function (k) { return goals[k]; }).length, last = weeks[weeks.length - 1];
@@ -153,11 +153,11 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     var msg = document.getElementById("msg"), val = raw.trim() === "" ? null : Number(raw);
     if (val !== null && !isFinite(val)) { msg.textContent = "Goal must be a number."; return; }
     if (!sb) { if (val === null) delete goals[key]; else goals[key] = { goal: val, comparator: LOWER[key] ? "lte" : "gte" }; render(); msg.textContent = "Demo: not saved."; return; }
-    if (val === null) { msg.textContent = "To remove a goal, tell Claude (goals are never deleted here)."; render(); return; }
+    if (val === null) { msg.textContent = "Ask Jack to remove a goal. Nothing is deleted here."; render(); return; }
     var g = goals[key], p = g && g.id
       ? sb.from("eos_measures").update({ goal: val }).eq("id", g.id).select("id, auto_key, goal, comparator").single()
       : sb.from("eos_measures").insert({ org_id: orgId, name: byKey[key].label.slice(0, 80), goal: val, comparator: LOWER[key] ? "lte" : "gte", auto_key: key, position: order.indexOf(key) }).select("id, auto_key, goal, comparator").single();
-    p.then(function (r) { if (r.error) { msg.textContent = "Could not save the goal: " + r.error.message; return; } goals[key] = r.data; msg.textContent = "Goal saved."; render(); });
+    p.then(function (r) { if (r.error) { msg.textContent = "Could not save the goal: " + r.error.message; return; } goals[key] = r.data; msg.textContent = "Goal saved."; render(); }).catch(function (e) { msg.textContent = "Could not save the goal: " + e.message; });
   }
   function load(rowsByWeek) {
     weeks.forEach(function (w, i) { (rowsByWeek[i] || []).forEach(function (r) { if (!byKey[r.auto_key]) { byKey[r.auto_key] = { label: r.label, vals: {} }; order.push(r.auto_key); } byKey[r.auto_key].vals[w] = r.value; }); });

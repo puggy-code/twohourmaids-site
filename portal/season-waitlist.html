@@ -25,6 +25,7 @@
   .btn[disabled] { opacity: .55; }
   #msg { margin-top: 12px; font-weight: 700; font-size: 14px; }
   .err { color: #B42318; }
+  .svc label { margin: 0; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -38,16 +39,16 @@
   <div class="card" id="form-card" data-channel-hide="seasonal_waitlist">
     <h1>Join the spring waitlist</h1>
     <p>Carpet, air duct, window and car cleaning open in the spring. Leave your number and we will text you once when they open.</p>
-    <div class="svc"><input type="checkbox" id="s-carpet_cleaning" checked><label for="s-carpet_cleaning" style="margin:0;font-weight:400">Carpet cleaning</label></div>
-    <div class="svc"><input type="checkbox" id="s-air_ducts"><label for="s-air_ducts" style="margin:0;font-weight:400">Air duct cleaning</label></div>
-    <div class="svc"><input type="checkbox" id="s-window_cleaning"><label for="s-window_cleaning" style="margin:0;font-weight:400">Window cleaning</label></div>
-    <div class="svc"><input type="checkbox" id="s-car_cleaning"><label for="s-car_cleaning" style="margin:0;font-weight:400">Car cleaning</label></div>
+    <div class="svc"><input type="checkbox" id="s-carpet_cleaning" checked><label for="s-carpet_cleaning">Carpet cleaning</label></div>
+    <div class="svc"><input type="checkbox" id="s-air_ducts"><label for="s-air_ducts">Air duct cleaning</label></div>
+    <div class="svc"><input type="checkbox" id="s-window_cleaning"><label for="s-window_cleaning">Window cleaning</label></div>
+    <div class="svc"><input type="checkbox" id="s-car_cleaning"><label for="s-car_cleaning">Car cleaning</label></div>
     <label for="name">Your name</label><input type="text" id="name" autocomplete="name">
     <label for="phone">Mobile number</label><input type="tel" id="phone" autocomplete="tel">
     <label for="email">Email (optional)</label><input type="email" id="email" autocomplete="email">
     <div class="check"><input type="checkbox" id="consent"><label for="consent" style="font-weight:400;margin:0">Yes, text me to confirm and once when these services open. Message and data rates may apply. Reply STOP to opt out.</label></div>
     <button class="btn" id="go">Join the list</button>
-    <div id="msg"></div>
+    <div id="msg" role="status" aria-live="polite"></div>
   </div>
   <div class="card" id="done-card" style="display:none">
     <h1>One more step</h1>
@@ -56,7 +57,7 @@
 </div>
 <script>
   var FN = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/seasonal-waitlist';
-  var org = (new URLSearchParams(location.search).get('org') || '').toLowerCase();
+  var org = (new URLSearchParams(location.search).get('org') || 'two-hour-maids').toLowerCase();
   var SVCS = ['carpet_cleaning', 'air_ducts', 'window_cleaning', 'car_cleaning'];
   var ERR = { bad_phone: 'Please enter a 10-digit mobile number.', bad_name: 'Please add your name.', pick_a_service: 'Please pick at least one service.', bad_email: 'That email does not look right.', too_many: 'You have already tried a few times today.', busy: 'We are busy right now. Please try again in a little while.', opted_out: 'That number has opted out of our texts. Please call us instead.', consent_required: 'Please tick the box so we can text you.', rate_limited: 'Please try again a little later.' };
   function say(t, bad) { var m = document.getElementById('msg'); m.textContent = t; m.className = bad ? 'err' : ''; }

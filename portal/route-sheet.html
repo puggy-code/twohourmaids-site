@@ -29,7 +29,7 @@
   * { box-sizing: border-box; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-    background: #fff; color: #111; margin: 0; padding: 18px; line-height: 1.45; max-width: 720px; margin: 0 auto;
+    background: #fff; color: #111; padding: 18px; line-height: 1.45; max-width: 720px; margin: 0 auto;
   }
   header { border-bottom: 3px solid #111; padding-bottom: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
   .org-name { font-size: 22px; font-weight: 800; margin: 0; }
@@ -58,7 +58,7 @@
 </head>
 <body>
 <div class="lang-toggle noprint" id="langToggle"></div>
-<div id="app">Loading…</div>
+<div id="app" role="status" aria-live="polite">Loading…</div>
 <script>
 const STR = {
   en: {
@@ -97,7 +97,8 @@ async function main() {
 
   const other = lang === 'es' ? 'en' : 'es';
   document.getElementById('langToggle').innerHTML =
-    `<a href="?t=${encodeURIComponent(token || '')}&lang=${other}">${t.switchLang}</a> · <a href="#" onclick="window.print();return false;">${t.printBtn}</a>`;
+    `<a href="?t=${encodeURIComponent(token || '')}&lang=${other}">${t.switchLang}</a> · <a href="#" id="printLink">${t.printBtn}</a>`;
+  document.getElementById('printLink').addEventListener('click', function (e) { e.preventDefault(); window.print(); });
 
   const app = document.getElementById('app');
   if (!token) { app.textContent = t.loadError; return; }
@@ -162,7 +163,7 @@ async function main() {
     </section>
     <footer>
       <p>${t.footer}</p>
-      ${data.org.google_review_url ? `<p><a href="${esc(data.org.google_review_url)}">${t.reviewLink}</a></p>` : ''}
+      ${data.org.google_review_url && /^https:\/\//.test(data.org.google_review_url) ? `<p><a href="${esc(data.org.google_review_url)}">${t.reviewLink}</a></p>` : ''}
     </footer>
   `;
 }
