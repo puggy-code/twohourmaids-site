@@ -66,6 +66,7 @@
   document.getElementById('go').onclick = function () {
     var note = document.getElementById('note'), b = this;
     if (v('n').length < 2 || v('p').replace(/\D/g, '').length < 10) { note.className = 'err'; note.textContent = 'Please add your name and a mobile number.'; return; }
+    if (!document.getElementById('ok').checked) { note.className = 'err'; note.textContent = 'Please tick the box so we can text you about work.'; return; }
     b.disabled = true; note.className = ''; note.textContent = 'Sending...';
     fetch(SUPABASE_URL + '/functions/v1/public-signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
       kind: 'field_marketer', org_slug: ORG_SLUG, name: v('n'), phone: v('p'), email: v('m'), zip: v('z'), availability: (v('i') ? 'Interest: ' + v('i') + '. ' : '') + v('a'),
