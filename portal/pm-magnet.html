@@ -68,7 +68,7 @@
     <div class="card magnet" id="magnet">
       <div class="brand">Two Hour Maids</div>
       <h1>Your <span>last-minute</span> cleaning specialist.</h1>
-      <div class="ask">Need a clean tomorrow? Text us. We can be there.</div>
+      <div class="ask">Need a clean soon? Text us and we will check our openings.</div>
       <div><div class="num" id="mphone">(763) 230-6795</div><div class="foot">W-2 team &middot; Insured, with workers&rsquo; comp &middot; Locally owned</div></div>
     </div>
   </div>
@@ -88,7 +88,8 @@
   var HOURS = [['Studio', 2], ['1 bed / 1 bath', 2.5], ['2 bed / 1 bath', 3], ['2 bed / 2 bath', 3.5], ['3 bed / 1 bath', 4], ['3 bed / 2 bath', 4.5], ['3 bed / 3 bath', 5], ['4 bed / 2 bath', 5.5], ['4 bed / 3 bath', 6]];
   var q = new URLSearchParams(location.search);
   var rate = Math.max(1, Number(q.get('rate')) || 50);
-  var raw = String(q.get('phone') || '7632306795').replace(/\D/g, '').slice(-10);
+  var raw = String(q.get('phone') || '').replace(/\D/g, '').slice(-10);
+  if (raw.length !== 10) raw = '7632306795';
   var phone = '(' + raw.slice(0, 3) + ') ' + raw.slice(3, 6) + '-' + raw.slice(6);
   document.getElementById('mphone').textContent = phone; document.getElementById('hphone').textContent = phone;
   document.getElementById('rows').innerHTML = HOURS.map(function (r) {

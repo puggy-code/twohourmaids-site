@@ -13,8 +13,8 @@
   It does nothing until the owner switches it on in the app. Link it as pm-onboarding.html?org=two-hour-maids. Goes to the separate public web repo with the other pages.
 -->
 <style>
-  :root { --bg: #f6f5fb; --card: #fff; --ink: #15121f; --muted: #6b6880; --line: #e6e3f0; --brand: #0047ab; --brand-ink: #fff; --ok: #166534; --err: #b91c1c; --soft: #f1effa; --gold: #9a6b00; --gold-soft: #fff4d6; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0f0d16; --card: #1a1724; --ink: #f2f0f8; --muted: #a29fb5; --line: #2b2738; --brand: #6ea3ff; --brand-ink: #0f0d16; --ok: #6ee7a0; --err: #fca5a5; --soft: #221f31; --gold: #f1c35a; --gold-soft: #3a2f12; } }
+  :root { --bg: #f6f5fb; --card: #fff; --ink: #15121f; --muted: #6b6880; --line: #e6e3f0; --brand: #0047ab; --brand-ink: #fff; --ok: #166534; --err: #b91c1c; --soft: #f1effa; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f0d16; --card: #1a1724; --ink: #f2f0f8; --muted: #a29fb5; --line: #2b2738; --brand: #6ea3ff; --brand-ink: #0f0d16; --ok: #6ee7a0; --err: #fca5a5; --soft: #221f31; } }
   * { box-sizing: border-box; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--ink); margin: 0; padding: 20px 16px 56px; line-height: 1.5; }
   .wrap { max-width: 640px; margin: 0 auto; }
@@ -39,10 +39,12 @@
   .chk input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; }
   .days { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
   .days label { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-weight: 700; font-size: 14px; cursor: pointer; background: var(--bg); }
-  .days input { display: none; }
+  .days input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .days input:focus-visible + span { outline: 2px solid var(--brand); }
   .days input:checked + span { color: var(--brand); }
   .days label:has(input:checked) { border-color: var(--brand); background: var(--soft); }
   button { background: var(--brand); color: var(--brand-ink); border: 0; border-radius: 12px; padding: 13px 18px; font: inherit; font-weight: 700; cursor: pointer; }
+  a.btn { display: inline-block; text-decoration: none; background: var(--brand); color: var(--brand-ink); padding: 10px 18px; border-radius: 999px; font-weight: 700; }
   button.ghost { background: transparent; color: var(--brand); border: 1px solid var(--line); }
   button.small { padding: 8px 12px; font-size: 13px; border-radius: 9px; }
   button[disabled] { opacity: .5; cursor: default; }
@@ -110,7 +112,6 @@
     el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
   }
   function money(c) { return "$" + (c / 100).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
-  function hrs(n) { return (Math.round(n * 10) / 10) + " hr"; }
   function post(body) {
     body.org = ORG;
     return fetch(FN, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
@@ -160,7 +161,7 @@
     var pct = Math.round((step - 1) / STEPS.length * 100);
     var s = h("div", { class: "card" },
       h("div", { class: "brand", text: cfg.brand }),
-      h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: "width:" + Math.max(6, pct) + "%" })),
+      h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(pct)), "aria-label": "Setup progress" }, h("i", { style: "width:" + Math.max(6, pct) + "%" })),
       h("div", { class: "steps", text: "Step " + step + " of " + STEPS.length + ": " + STEPS[step - 1] }),
       h("h2", { text: title }), intro ? h("p", { text: intro }) : null, body, nav);
     app.replaceChildren(s);
@@ -172,7 +173,7 @@
       h("button", { class: "grow", type: "button", disabled: busy, onclick: opts.next || function () { go(step + 1, true); } }, opts.label || "Continue"));
   }
   function saveLater() {
-    return h("p", { class: "steps", style: "margin-top:10px" }, saved ? saved : h("a", { href: "#", onclick: function (e) { e.preventDefault(); persist(function (ok) { saved = ok ? "Saved. Come back to this page on this device to pick up where you left off." : "Could not save right now."; render(); }); } }, "Save and finish later"));
+    return h("p", { class: "steps", style: "margin-top:10px" }, saved ? saved : h("button", { type: "button", class: "ghost small", onclick: function () { persist(function (ok) { saved = ok ? "Saved. Come back to this page on this device to pick up where you left off." : "Could not save right now."; render(); }); } }, "Save and finish later"));
   }
 
   // ---------- saving ----------
@@ -613,7 +614,7 @@
 
   function renderDone() {
     var j = doneInfo, kids = [h("div", { class: "brand", text: j.brand }), h("h1", { text: "You are all set" }), h("p", { text: j.page_text || "Your portal is ready." })];
-    if (j.portal_url) kids.push(h("p", null, h("a", { href: j.portal_url }, h("button", { type: "button" }, "Open your portal"))), h("p", { class: "steps", text: "Bookmark it: this link is only for you." }));
+    if (j.portal_url) kids.push(h("p", null, h("a", { href: j.portal_url, class: "btn" }, "Open your portal")), h("p", { class: "steps", text: "Bookmark it: this link is only for you." }));
     if (j.emailed && j.email) kids.push(h("p", { class: "steps", text: "We also emailed it to " + j.email + "." }));
     if (j.payment_line) kids.push(h("div", { class: "note", text: "Payment on file: " + j.payment_line + ". Nothing has been charged or debited: we send you a statement first, once a month." }));
     if (j.common_walkthroughs) kids.push(h("div", { class: "note", text: "We will be in touch to set up your free common-area walkthrough." }));

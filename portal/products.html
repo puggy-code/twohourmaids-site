@@ -110,11 +110,11 @@
     <h1>A sparkling home, <em>without the harsh stuff.</em></h1>
     <p class="lede">Gentle, fragrance-free products and a gentle-first method. Here is every product in our kit, exactly where we use it, and what we will never bring into your home.</p>
     <div class="badges">
-      <span class="badge"><i>✓</i>Non-toxic everyday cleaning</span>
-      <span class="badge"><i>✓</i>No perfumes or fragrances</span>
-      <span class="badge"><i>✓</i>Floor-finish safe</span>
-      <span class="badge"><i>✓</i>Dish soap first</span>
-      <span class="badge"><i>✓</i>Trained, insured team</span>
+      <span class="badge"><i aria-hidden="true">✓</i>Everyday cleaners, used gently</span>
+      <span class="badge"><i aria-hidden="true">✓</i>No perfumes or fragrances</span>
+      <span class="badge"><i aria-hidden="true">✓</i>Floor-finish safe</span>
+      <span class="badge"><i aria-hidden="true">✓</i>Dish soap first</span>
+      <span class="badge"><i aria-hidden="true">✓</i>Trained, insured team</span>
     </div>
   </div>
 </header>
@@ -149,7 +149,7 @@
   <div class="wrap">
     <div class="eyebrow">Gentle first, always</div>
     <h2>We start soft and go stronger only when we must.</h2>
-    <p class="lede">Every stain starts at step 1. A cleaner moves up one step only when the step before did not work, and the scrubbing tools at the top need a sign-out and a sign-back-in.</p>
+    <p class="lede">Every stain starts at step 1. A cleaner moves up one step only when the step before did not work, and the stronger scrubbers at the end of the ladder need a sign-out and a sign-back-in.</p>
     <div class="ladder" id="ladder"></div>
   </div>
 </section>
@@ -260,7 +260,7 @@ function drawing(kind, color) {
 document.getElementById('products').innerHTML = PRODUCTS.map((p) => `
   <article class="card">
     <div class="pic">${p.limited ? '<span class="tag limited">Limited use</span>' : '<span class="tag">Everyday</span>'}
-      ${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}">` : drawing(p.kind, p.color)}</div>
+      ${p.photo && String(p.photo).startsWith('https://') ? `<img src="${esc(String(p.photo).startsWith('https://') ? p.photo : '')}" alt="${esc(p.name)}">` : drawing(p.kind, p.color)}</div>
     <div class="body">
       <h3>${esc(p.name)}</h3>
       <p class="why">${esc(p.why)}</p>

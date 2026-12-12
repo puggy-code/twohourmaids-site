@@ -97,7 +97,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
 .check:hover{background:var(--chip)}
 .dot{width:9px;height:9px;border-radius:50%;margin-top:4px}
 .dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}.dot.ok{background:var(--ok)}
-.req{border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:grid;gap:3px;font-size:12px}
+.req{text-align:left;font:inherit;background:none;color:inherit;width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:grid;gap:3px;font-size:12px}
 .req b{color:var(--mark)}
 .kbd{font:600 10.5px var(--body);border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--chip)}
 .sect{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:6px}
@@ -111,7 +111,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
 </head><body>
 <div class="gate" id="gate" hidden>
   <form id="signin" autocomplete="on">
-    <h1>Postcard Studio</h1>
+    <h2>Postcard Studio</h2>
     <p class="hint">For the owner and managers. Sign in with your phone number and PIN.</p>
     <input id="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="Phone number" aria-label="Phone number" required>
     <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" aria-label="PIN" required>
@@ -169,7 +169,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
     <div class="stage" id="stage"><div class="pad"><div class="cardwrap" id="cardwrap"><div class="card" id="card"></div></div></div></div>
     <div class="bottombar">
       <button class="primary" id="saveBtn" type="button">Save design</button>
-      <input type="text" id="designName" placeholder="Name it (optional)" style="flex:1;min-width:140px">
+      <input type="text" id="designName" aria-label="Design name" placeholder="Name it (optional)" style="flex:1;min-width:140px">
       <select id="savedSel" aria-label="Open a saved design"><option value="">Open saved…</option></select>
       <span class="hint"><span class="kbd">Shift</span> click: add to selection · <span class="kbd">Alt</span> drag: no snap · <span class="kbd">Cmd D</span> duplicate · arrows nudge</span>
       <a href="postcard-workflow.html" class="hint">All postcard steps</a>
@@ -251,7 +251,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
     <div id="reqList" style="display:grid;gap:5px"></div>
   </aside>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <script src="postcard-studio-store.js"></script>
 <script>
 (function(){
@@ -315,7 +315,10 @@ const store = {
   async put(col, id, data){ if (!db) throw {code:"offline"}; return db.put(col, id, data); },
   watch(col, fn){ if (db) db.watch(col, fn); }
 };
-function loadLocal(){ try { const j = JSON.parse(localStorage.getItem(LS) || "null"); if (j && j.front && j.back) return j; } catch(e){} return null; }
+const COLOR_OK = /^#[0-9a-fA-F]{3,8}$/;
+function cleanCard(c){ if (c && Array.isArray(c.els)) c.els.forEach(e => { ["color","bc"].forEach(k => { if (e[k] != null && !COLOR_OK.test(String(e[k]))) delete e[k]; }); }); return c; }
+function cleanDesign(d){ if (d) { cleanCard(d.front); cleanCard(d.back); if (d.cards) { cleanCard(d.cards.front); cleanCard(d.cards.back); } } return d; }
+function loadLocal(){ try { const j = JSON.parse(localStorage.getItem(LS) || "null"); if (j && j.front && j.back) { cleanCard(j.front); cleanCard(j.back); return j; } } catch(e){} return null; }
 function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify(cards)); } catch(e){} }
 function setStatus(s){ $("#status").textContent = s; }
 cards = loadLocal() || {front: TEMPLATES["front-hi"].make(), back: TEMPLATES["back-great"].make()};
@@ -600,7 +603,6 @@ function checks(){
     if (e.type === "text" && !e.fine && e.size < 6) add("warn", `"${e.name}" is ${e.size} pt, small to read (6 pt or more)`, e);
     if (side === "back" && !e.mail && b.y + b.h > H - ZONE + 0.01 && e.type !== "shape") add("bad", `"${e.name}" is in the post office barcode strip (bottom 5/8 in)`, e);
     if (side === "back" && !e.mail && hit(b, {x:2.9, y:1.85, w:2.3, h:0.9})) add("bad", `"${e.name}" overlaps their mailing address`, e);
-    if (/\{(company|address|city|price|date)\}/.test(e.text || "") && merge.raw) {}
     photo.forEach(p => { if (p !== e && els.indexOf(e) > els.indexOf(p) && (e.type === "text" || e.type === "shape") && hit(bbox(e), bbox(p)))
       add("warn", `"${e.name}" sits on top of the photo of the girls`, e); });
   });
@@ -694,7 +696,7 @@ function askNote(box){
 function renderReqs(){
   const L = $("#reqList"); L.innerHTML = ""; const mine = reqs.filter(r => r.status !== "done");
   if (!mine.length){ L.innerHTML = '<span class="hint">None yet. Use "Circle something".</span>'; return; }
-  mine.forEach((r, n) => { const d = document.createElement("div"); d.className = "req"; const b = document.createElement("b"); b.textContent = "#" + (n+1) + " · " + r.side;
+  mine.forEach((r, n) => { const d = document.createElement("button"); d.type = "button"; d.className = "req"; const b = document.createElement("b"); b.textContent = "#" + (n+1) + " · " + r.side;
     const p = document.createElement("span"); p.textContent = r.note || "(no note)"; d.append(b, p); d.style.cursor = "pointer"; d.onclick = () => setSide(r.side); L.append(d); });
 }
 
@@ -734,7 +736,7 @@ $("#saveBtn").onclick = async () => {
   try { await store.put("studio_designs", id, doc); setStatus("Saved: " + name); $("#designName").value = ""; } catch(e){ saved.unshift(Object.assign({id}, doc)); fillSaved(); setStatus("Not saved to Franchise OS (" + ((e && e.message) || "offline") + "). It is in Open saved until you leave this page."); }
 };
 function fillSaved(){ $("#savedSel").innerHTML = '<option value="">Open saved…</option>' + saved.map((d, i) => `<option value="${i}">${(d.name||"Design").replace(/</g,"&lt;")}</option>`).join(""); }
-$("#savedSel").onchange = ev => { const d = saved[+ev.target.value]; if (!d) return; hist.front.push(JSON.stringify(cards.front)); hist.back.push(JSON.stringify(cards.back));
+$("#savedSel").onchange = ev => { const d = cleanDesign(saved[+ev.target.value]); if (!d) return; hist.front.push(JSON.stringify(cards.front)); hist.back.push(JSON.stringify(cards.back));
   try { cards = {front:JSON.parse(d.front), back:JSON.parse(d.back)}; } catch(e){ setStatus("That design could not be opened"); return; } selIds = []; commit(); ev.target.value = ""; setStatus("Opened: " + d.name + " (Undo brings back your card)"); };
 
 render(); fit();
@@ -766,10 +768,10 @@ async function signedIn(){
   }
 }
 (async () => {
-  try { db = await signedIn(); } catch(e){ db = null; }
+  try { db = await signedIn(); } catch(e){ db = null; console.warn(e); }
   setStatus(db ? (DEMO ? "Demo: nothing is saved" : "Saves go to Franchise OS") : "Working in this browser (not signed in)");
   store.watch("variation_requests", docs => { reqs = docs; render(); });
-  store.watch("studio_designs", docs => { saved = docs.sort((a,b) => String(b.at).localeCompare(String(a.at))); fillSaved(); });
+  store.watch("studio_designs", docs => { saved = docs.map(cleanDesign).sort((a,b) => String(b.at).localeCompare(String(a.at))); fillSaved(); });
 })();
 })();
 </script>

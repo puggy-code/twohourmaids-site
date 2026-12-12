@@ -72,7 +72,7 @@
     </div>
 
     <label>Photos or video</label>
-    <div class="drop" id="drop"><b>Choose photos or a video</b><br>Kitchen, each bathroom, and any room you're unsure about</div>
+    <div class="drop" id="drop" role="button" tabindex="0"><b>Choose photos or a video</b><br>Kitchen, each bathroom, and any room you're unsure about</div>
     <input id="files" type="file" accept="image/*,video/*" multiple hidden>
     <div class="files" id="list"></div>
     <ul class="tips"><li>Daylight or lights on, from the doorway</li><li>Up to 30 files, videos up to 100 MB</li></ul>
@@ -86,7 +86,7 @@
     </div>
 
     <button id="go" type="submit">Check my home</button>
-    <div class="err" id="err" hidden></div>
+    <div class="err" id="err" role="alert" hidden></div>
     <p class="not">We never wash dishes or do laundry (we bag loose clothes). Your photos are private and only used to plan your clean.</p>
   </form>
 
@@ -106,10 +106,11 @@
   try { var q = new URLSearchParams(location.search); var s = q.get('service'); if (s) { var r = document.querySelector('input[name=svc][value="' + s + '"]'); if (r) r.checked = true; } } catch (e) {}
 
   $('drop').onclick = function () { $('files').click(); };
+  $('drop').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('files').click(); } };
   $('files').onchange = function () {
     picked = [].slice.call($('files').files || []).slice(0, 30);
     $('list').innerHTML = '';
-    picked.forEach(function (f) { var t = document.createElement('span'); t.textContent = (f.type.indexOf('video') === 0 ? '▶ ' : '') + f.name.slice(0, 24); $('list').appendChild(t); });
+    picked.forEach(function (f) { var t = document.createElement('span'); t.textContent = (f.type.indexOf('video') === 0 ? '(video) ' : '') + f.name.slice(0, 24); $('list').appendChild(t); });
   };
   function post(body) {
     return fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
