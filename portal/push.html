@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Push | Two Hour Maids</title>
+<!-- Push page (push-conductor module, 2026-12-12; migrations 3600/3601, function push-conductor; docs/modules/push-channel-contract.md).
+     Two buttons build ONE held plan across the channels that are ON in Channel Control. The owner approves it once; then it runs with
+     per-channel and total caps, a stop date and one kill switch. Managers see it and can stop it; only the owner builds and approves.
+     Style: docs/DESIGN-STYLE.md. Demo with ?demo=1 (nothing saved). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2F51; --sky: #38B6FF; --ink: #1F3347; --muted: #4A5B6C; --line: #E3EAF4;
+          --soft: #EEF4FD; --green: #178A43; --orange: #C2410C; --red: #B42318; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 400 15px/1.45 Inter, system-ui, sans-serif; color: var(--ink); background: #F4F6FA; }
+  h1, h2, h3, .num, button { font-family: Poppins, Inter, sans-serif; }
+  .hero { background: var(--blue); color: #fff; padding: 28px 20px 26px; }
+  .hero .in, main { max-width: 980px; margin: 0 auto; }
+  .kicker { font: 700 12px Poppins, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: var(--yellow); }
+  .hero h1 { margin: 6px 0 0; font-size: 32px; font-weight: 800; line-height: 1.1; }
+  .bar { width: 56px; height: 5px; background: var(--yellow); border-radius: 3px; margin: 12px 0 10px; }
+  .hero p { margin: 0; opacity: .92; max-width: 640px; }
+  main { padding: 20px; }
+  .card { background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,71,171,.14); padding: 20px; margin: 0 0 18px; }
+  .look { box-shadow: none; outline: 2px solid var(--blue); }
+  h2 { color: var(--blue); font-size: 21px; margin: 0 0 6px; }
+  .muted { color: var(--muted); }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  button { border: 0; border-radius: 999px; min-height: 48px; padding: 0 22px; font-weight: 700; font-size: 15px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .main { background: var(--yellow); color: var(--blue); }
+  .second { background: #fff; color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); }
+  .kill { background: var(--red); color: #fff; }
+  .big { min-height: 64px; font-size: 18px; padding: 0 30px; }
+  select, input { font: 16px Inter, sans-serif; border: 1.5px solid #B9C6D4; border-radius: 12px; padding: 9px 12px; background: #fff; color: var(--ink); }
+  input:focus, select:focus { outline: none; border-color: var(--sky); box-shadow: 0 0 0 3px rgba(56,182,255,.35); }
+  .band { background: var(--yellow); color: var(--blue); border-radius: 14px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 26px; margin: 12px 0 14px; }
+  .band .num { font-size: 26px; font-weight: 800; line-height: 1.1; }
+  .band .lab { font-size: 13px; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  td.n { text-align: right; white-space: nowrap; }
+  .copy { font-size: 13px; color: var(--muted); max-width: 360px; white-space: pre-wrap; }
+  .pill { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; background: var(--soft); color: var(--blue); }
+  .pill.ok { background: #E3F4EA; color: var(--green); } .pill.warn { background: #FDEBDD; color: var(--orange); } .pill.bad { background: #FBE4E2; color: var(--red); }
+  .note { font-size: 13px; color: var(--muted); }
+  .msg { padding: 10px 14px; border-radius: 12px; background: var(--soft); margin: 0 0 14px; }
+  .msg.bad { background: #FBE4E2; color: var(--red); }
+  details { margin-top: 10px; } summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+  .log { font-size: 13px; color: var(--muted); max-height: 220px; overflow: auto; }
+  .rep input { width: 120px; }
+  @media (max-width: 640px) { .hero h1 { font-size: 28px; } .copy { max-width: 180px; } th:nth-child(4), td:nth-child(4) { display: none; } }
+</style>
+</head>
+<body>
+<header class="hero"><div class="in">
+  <div class="kicker">One click</div>
+  <h1>Push</h1>
+  <div class="bar"></div>
+  <p>One button builds one plan across every channel that is on. You approve it once. It runs until the stop date, inside its caps, and you can stop it any time.</p>
+</div></header>
+<main>
+  <div id="msg"></div>
+  <section class="card" id="start">
+    <h2>Start a push</h2>
+    <p class="muted" id="state">Loading…</p>
+    <div class="row" id="buttons">
+      <button class="main big" data-kind="marketing">Marketing push</button>
+      <button class="main big" data-kind="hiring">Hiring push</button>
+      <label class="note">For <select id="days"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="21">21 days</option><option value="28">28 days</option></select></label>
+    </div>
+  </section>
+  <div id="pushes"></div>
+  <section class="card">
+    <h2>Kill switch</h2>
+    <p class="muted">Stops every push that is waiting or running, and undoes what can be undone (ad budgets go back, a held hiring blast is cancelled). Mail already printed and tasks already sent stay done.</p>
+    <button class="kill" id="kill">Stop every push</button>
+  </section>
+</main>
+<script>
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var q = new URLSearchParams(location.search), sb = null, board = null, demo = q.get("demo") === "1", busy = false;
+  var STATUS = { held: ["Waiting for your OK", "warn"], approved: ["Approved", "ok"], running: ["Running", "ok"], stopped: ["Stopped", "bad"], done: ["Done", ""],
+                 handed_off: ["Handed off", "ok"], blocked: ["Blocked", "bad"], skipped: ["Skipped", ""], failed: ["Failed", "bad"] };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function money(c) { c = Number(c || 0); return "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function num(n) { return Number(n || 0).toLocaleString("en-US"); }
+  function pill(s) { var p = STATUS[s] || [s, ""]; return "<span class=\"pill " + p[1] + "\">" + esc(p[0]) + "</span>"; }
+  function say(t, bad) { document.getElementById("msg").innerHTML = t ? "<div class=\"msg" + (bad ? " bad" : "") + "\">" + t + "</div>" : ""; }
+
+  function stepsTable(p, owner) {
+    var rows = p.steps.map(function (s) {
+      var rep = owner !== null && s.status === "handed_off" ? "<div class=\"rep row\" style=\"margin-top:6px\"><input type=\"number\" min=\"0\" step=\"1\" placeholder=\"$ spent\" data-spent=\"" + s.id + "\"><input type=\"number\" min=\"0\" step=\"1\" placeholder=\"reached\" data-reached=\"" + s.id + "\"><button class=\"second\" data-report=\"" + s.id + "\">Report done</button></div>" : "";
+      return "<tr><td><b>" + esc(s.channel_key.replace(/_/g, " ")) + "</b><div class=\"note\">" + esc(s.action) + "</div>" +
+        (s.blocked_reason ? "<div class=\"note\" style=\"color:var(--red)\">" + esc(s.blocked_reason) + "</div>" : "") + rep + "</td>" +
+        "<td class=\"n\">" + money(s.cost_cents) + (s.spent_cents ? "<div class=\"note\">spent " + money(s.spent_cents) + "</div>" : "") + "</td>" +
+        "<td class=\"n\">" + (s.reach ? num(s.reach) : "-") + "</td>" +
+        "<td class=\"copy\">" + esc(s.copy) + "</td><td>" + pill(s.status) + "</td></tr>";
+    }).join("");
+    return "<table><thead><tr><th>Channel</th><th style=\"text-align:right\">Cost</th><th style=\"text-align:right\">Reach</th><th>Copy used</th><th>State</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+
+  function render() {
+    var owner = board.is_owner, open = board.pushes.filter(function (p) { return ["held", "approved", "running"].indexOf(p.status) >= 0; });
+    document.getElementById("state").innerHTML =
+      "Runner: <b>" + (board.conductor_on ? "on" : "off") + "</b>" + (board.conductor_on ? "" : " (plans can be built and approved; steps wait until it is on)") +
+      ". Customer contact: <b>" + (board.customer_contact_ok ? "allowed" : "held until the BookingKoala cutover") + "</b>." +
+      (owner ? "" : " Only the owner can start or approve a push.");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-kind]"), function (b) { b.disabled = !owner || busy; });
+    document.getElementById("pushes").innerHTML = board.pushes.map(function (p, i) {
+      var held = p.status === "held", live = p.status === "approved" || p.status === "running";
+      if (!held && !live && i > 2) return "";
+      var res = Object.keys(p.results || {}).map(function (k) { var r = p.results[k]; return esc(k.replace(/_/g, " ")) + ": " + num(r.leads) + " leads, " + num(r.applicants) + " applicants, " + num(r.bookings) + " bookings, " + num(r.hires) + " hires"; }).join("<br>");
+      var skipped = (p.skipped || []).map(function (s) { return esc(s.channel_key.replace(/_/g, " ")) + " (" + esc(s.reason) + ")"; }).join(", ");
+      var waiting = p.steps.some(function (s) { return s.status === "approved"; });
+      return "<section class=\"card" + (held ? " look" : "") + "\"><div class=\"row\" style=\"justify-content:space-between\"><h2>" + (p.kind === "hiring" ? "Hiring push" : "Marketing push") + "</h2>" + pill(p.status) + "</div>" +
+        "<div class=\"note\">" + (p.trigger === "capacity" ? "Asked for because booked hours passed crew capacity. " : "") + (p.needs_build ? "<b>Not built yet: tap Build the plan.</b> " : "") + "Built " + esc(String(p.created_at).slice(0, 16).replace("T", " ")) +
+        (p.stop_reason ? ". Stopped: " + esc(p.stop_reason) : "") + "</div>" +
+        "<div class=\"band\"><div><div class=\"num\">" + money(p.total_cap_cents) + "</div><div class=\"lab\">total spend cap</div></div>" +
+        "<div><div class=\"num\">" + money(p.spent_cents) + "</div><div class=\"lab\">spent so far</div></div>" +
+        "<div><div class=\"num\">" + num(p.reach) + "</div><div class=\"lab\">people reached (estimate)</div></div>" +
+        "<div><div class=\"num\">" + esc(p.stop_on) + "</div><div class=\"lab\">stops on</div></div></div>" +
+        stepsTable(p, owner) +
+        (skipped ? "<p class=\"note\">Not in this push: " + skipped + "</p>" : "") +
+        (res ? "<p><b>Results so far</b><br>" + res + "</p>" : "") +
+        "<div class=\"row\" style=\"margin-top:14px\">" +
+          (held && owner && p.needs_build ? "<button class=\"main\" data-kind=\"" + p.kind + "\">Build the plan</button>" : "") +
+          (held && owner && !p.needs_build ? "<button class=\"main\" data-approve=\"" + p.id + "\">Approve and run</button>" : "") +
+          (live && owner && waiting && board.conductor_on ? "<button class=\"main\" data-run=\"" + p.id + "\">Run approved steps</button>" : "") +
+          (live ? "<button class=\"second\" data-measure=\"" + p.id + "\">Refresh results</button>" : "") +
+          (held || live ? "<button class=\"second\" data-stop=\"" + p.id + "\">" + (held ? "Throw away" : "Stop this push") + "</button>" : "") +
+        "</div>" +
+        "<details><summary>Log</summary><div class=\"log\">" + (p.log || []).map(function (l) { return esc(String(l.at).slice(0, 16).replace("T", " ")) + "  " + esc(l.event.replace(/_/g, " ")) + (l.detail && l.detail.reason ? ": " + esc(l.detail.reason) : ""); }).join("<br>") + "</div></details>" +
+        "</section>";
+    }).join("") || "<section class=\"card\"><p class=\"muted\">No pushes yet.</p></section>";
+    wire();
+  }
+
+  function call(body) {
+    if (demo) return Promise.resolve({ ok: false, error: "Demo: nothing saved." });
+    return sb.auth.getSession().then(function (s) {
+      return fetch(SUPABASE_URL + "/functions/v1/push-conductor", { method: "POST", headers: { "content-type": "application/json", apikey: SUPABASE_ANON_KEY, authorization: "Bearer " + s.data.session.access_token }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); });
+    });
+  }
+  function act(body, doneText) {
+    busy = true; render(); say("Working…");
+    return call(body).then(function (r) {
+      busy = false;
+      if (!r.ok) { say(esc(r.error || "Could not do that."), true); return render(); }
+      say(doneText); return load();
+    }).catch(function () { busy = false; say("No connection. Try again.", true); render(); });
+  }
+  function wire() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-kind]"), function (b) {
+      b.onclick = function () { act({ action: "plan", kind: b.getAttribute("data-kind"), days: Number(document.getElementById("days").value) }, "Plan built. Check it below, then approve it once."); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-approve]"), function (b) {
+      b.onclick = function () { if (confirm("Approve this push? It spends up to the total shown and runs until the stop date.")) act({ action: "approve", push_id: b.getAttribute("data-approve") }, "Approved."); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-run]"), function (b) { b.onclick = function () { act({ action: "run", push_id: b.getAttribute("data-run") }, "Ran the waiting steps."); }; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-measure]"), function (b) { b.onclick = function () { act({ action: "measure", push_id: b.getAttribute("data-measure") }, "Results refreshed."); }; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-stop]"), function (b) {
+      b.onclick = function () { if (confirm("Stop this push?")) act({ action: "stop", push_id: b.getAttribute("data-stop") }, "Stopped."); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-report]"), function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute("data-report"), d = Number((document.querySelector("[data-spent=\"" + id + "\"]") || {}).value || 0), n = Number((document.querySelector("[data-reached=\"" + id + "\"]") || {}).value || 0);
+        if (demo) return say("Demo: nothing saved.");
+        sb.rpc("push_report_spend", { p_step: id, p_spent_cents: Math.round(d * 100), p_reached: Math.round(n), p_note: "" }).then(function (r) {
+          if (r.error) return say(esc(r.error.message), true);
+          say(r.data && r.data.status === "stopped" ? "Saved. That went over a cap, so the push stopped." : "Saved."); load();
+        });
+      };
+    });
+  }
+  document.getElementById("kill").onclick = function () {
+    if (confirm("Stop EVERY push now?")) act({ action: "kill", reason: "kill switch on the Push page" }, "Every push is stopped.");
+  };
+
+  function load() {
+    if (demo) return Promise.resolve(render());
+    return sb.rpc("push_board").then(function (r) {
+      if (r.error) return say(/Managers only/.test(r.error.message) ? "This page is for the owner and managers." : "Could not load: " + esc(r.error.message), true);
+      board = r.data; render();
+    });
+  }
+  if (demo) {
+    board = { is_owner: true, conductor_on: false, customer_contact_ok: false, pushes: [{
+      id: "demo", kind: "marketing", status: "held", trigger: "button", total_cap_cents: 107800, spent_cents: 0, reach: 9840, stop_on: "2026-12-25", created_at: "2026-12-12T16:00",
+      results: {}, skipped: [{ channel_key: "google_ads", reason: "switched off in Channel Control" }], log: [{ at: "2026-12-12T16:00", event: "built", detail: {} }],
+      steps: [
+        { id: "s1", channel_key: "meta_ads", action: "Run Meta at $196 a week until 2026-12-25 (dial now $140)", cost_cents: 39200, reach: 31360, copy: "The ads already running in this campaign. No new ad copy.", status: "held" },
+        { id: "s2", channel_key: "flyer_tubes", action: "Flyer tubes: 8800 flyers by 2026-12-25 ($634.64)", cost_cents: 63464, reach: 8800, copy: "Routes offered on the field gig board (offered, never assigned).", status: "held" },
+        { id: "s3", channel_key: "google_business", action: "Google Business: 1 posts by 2026-12-25", cost_cents: 0, reach: 0, copy: "Post twice a week.", status: "held" }] }] };
+    render(); say("Demo: sample data, nothing is saved.");
+  } else if (!window.supabase) { say("Could not load. Check your connection and reload.", true); }
+  else {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (s) {
+      if (!s.data || !s.data.session) return say('Sign in on the <a href="manager.html">manager page</a> first, then come back.', true);
+      return load();
+    });
+  }
+</script>
+</body>
+</html>
