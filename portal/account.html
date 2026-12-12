@@ -560,6 +560,9 @@
     if (open.length) bill += '<h2 style="margin-top:16px">Invoices to pay</h2>' + open.map(function (i) { return '<div class="row"><div><b>' + esc(i.description) + '</b><div class="sub">' + esc(money(i.amount_cents)) + (i.due_date ? ' · due ' + esc(day(i.due_date)) : '') + '</div></div>' + (i.pay_url ? '<a class="btn" href="' + esc(i.pay_url) + '" target="_blank" rel="noopener">Pay</a>' : '') + '</div>'; }).join('');
     var paid = d.invoices.filter(function (i) { return i.status === 'paid'; });
     if (paid.length) bill += '<h2 style="margin-top:16px">Payment history</h2>' + paid.map(function (i) { return '<div class="row"><div><b>' + esc(i.description) + '</b><div class="sub">Paid ' + esc(day((i.paid_at || '').slice(0, 10))) + '</div></div><b>' + esc(money(i.amount_cents)) + '</b></div>'; }).join('');
+    // Receipts (U6283, 3450): one per paid visit or invoice, built from visits and payments; empty unless the owner switched it on.
+    var rc = d.receipts || [];
+    if (rc.length) bill += '<h2 style="margin-top:16px">Receipts</h2>' + rc.map(function (r, i) { return '<div class="row"><div><b>' + esc(r.title) + '</b><div class="sub">' + esc(day(r.date)) + (r.tip_cents ? ' · tip ' + esc(money(r.tip_cents)) : '') + (r.balance_cents ? ' · ' + esc(money(r.balance_cents)) + ' still due' : ' · paid') + '</div></div><span><b>' + esc(money(r.paid_cents + r.tip_cents)) + '</b> <button class="btn alt" data-receipt="' + i + '">Print</button></span></div>'; }).join('');
     bill += '</div>';
     h += fold('billing', 'Billing', bill, owed > 0 ? esc(money(owed)) + ' owed' : !d.has_card ? 'Add a card' : 'Paid up');
 
@@ -1015,6 +1018,18 @@
       } else if (SAVED) { b.disabled = false; }
       else checkout().catch(function () { b.disabled = false; });
     };
+    // Print one receipt (U6283): opens a plain page with the visit, what was paid, tip and refunds, then the browser's print dialog.
+    Array.prototype.forEach.call(document.querySelectorAll('[data-receipt]'), function (b) {
+      b.onclick = function () {
+        var r = (d.receipts || [])[+b.getAttribute('data-receipt')]; if (!r) return;
+        var w = window.open('', '_blank'); if (!w) return;
+        var rows = r.lines.map(function (l) { return '<tr><td>' + esc(day(l.date)) + '</td><td>' + esc(l.label) + '</td><td style="text-align:right">' + (l.cents < 0 ? '-' : '') + esc(money(Math.abs(l.cents))) + '</td></tr>'; }).join('');
+        w.document.write('<!doctype html><meta charset="utf-8"><title>Receipt</title><body style="font-family:system-ui,sans-serif;max-width:560px;margin:32px auto;padding:0 16px">' +
+          '<h1 style="margin:0">' + esc(d.org.name) + '</h1><p>Receipt for ' + esc(d.customer.first_name) + ' · ' + esc(r.title) + ' · ' + esc(day(r.date)) + ' · ref ' + esc(r.ref) + '</p>' +
+          '<table style="width:100%;border-collapse:collapse">' + rows + '</table><hr><p><b>Paid: ' + esc(money(r.paid_cents + r.tip_cents)) + '</b>' + (r.tip_cents ? ' (tip ' + esc(money(r.tip_cents)) + ')' : '') + (r.refund_cents ? ' · refunded ' + esc(money(r.refund_cents)) : '') + (r.balance_cents ? ' · still due ' + esc(money(r.balance_cents)) : '') + '</p></body>');
+        w.document.close(); w.focus(); w.print();
+      };
+    });
     var cob = document.querySelectorAll('[data-co]');
     for (var co = 0; co < cob.length; co++) cob[co].onclick = function () {
       var b = this; b.disabled = true;
