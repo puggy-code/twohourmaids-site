@@ -60,7 +60,7 @@
   var keep = []; q.forEach(function (v, k) { if (/^(utm_(source|medium|campaign|content|term|id)|fbclid)$/.test(k)) keep.push(encodeURIComponent(k) + '=' + encodeURIComponent(v)); });
   var tail = keep.length ? '&' + keep.join('&') : '';
   var more = document.getElementById('qb-more'); more.href += tail;
-  var city = String(q.get('city') || '').toLowerCase().replace(/[^a-z-]/g, '').slice(0, 30);
+  var city = String(box.getAttribute('data-city') || q.get('city') || '').toLowerCase().replace(/[^a-z-]/g, '').slice(0, 30);
   var zipIn = document.getElementById('qb-zip'), out = document.getElementById('qb-out'), list = document.getElementById('qb-times'), h = document.getElementById('qb-h');
   var tz = 'America/Chicago';
   function day(d) {
