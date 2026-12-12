@@ -68,33 +68,54 @@
     if (d === today) return 'Today'; if (d === tom) return 'Tomorrow';
     return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
-  function show(d, zip) {
+  // The booking page holds a time only with the customer's own served ZIP (THM_BOOKING.book), so every time link carries it. A city ad
+  // shows its times at once; a time tapped before the ZIP is typed waits, and goes on by itself once the ZIP is in and that time is open.
+  var zip = '', pending = null;
+  function link(t) {
+    var p = new URL(t.book_url).searchParams;
+    return book + '?service=two_hour&quick=1&freq=every_other_week&date=' + encodeURIComponent(p.get('date') || t.date) + '&time=' + encodeURIComponent(p.get('time') || '') + '&zip=' + zip + tail; // every 2 weeks: the price this page and the ad show
+  }
+  function key(t) { var p = new URL(t.book_url).searchParams; return (p.get('date') || t.date) + '|' + (p.get('time') || ''); }
+  function show(d) {
     list.textContent = '';
-    if (!d || !d.area || !d.area.served) { out.textContent = 'We do not clean there yet. Call or text (763) 230-6795 and we will check.'; return; }
-    var z = zip || ''; // a city's sample ZIP is not theirs: the quick sheet asks for it with the address
+    if (!d || !d.area || !d.area.served) { pending = null; out.textContent = 'We do not clean there yet. Call or text (763) 230-6795 and we will check.'; return; }
     if (d.area.community && city) h.textContent = 'Pick a time in ' + d.area.community;
-    if (z) more.href = book + '?service=two_hour&zip=' + z + tail;
+    if (zip) more.href = book + '?service=two_hour&zip=' + zip + tail;
     var times = (d.times || []).slice(0, 6);
-    if (!times.length) { out.textContent = 'No open times in the next two weeks. Tap below to see more.'; return; }
+    if (!times.length) { pending = null; out.textContent = 'No open times in the next two weeks. Tap below to see more.'; return; }
     out.textContent = '';
+    if (pending && zip) {
+      var hit = times.filter(function (t) { return key(t) === pending; })[0];
+      pending = null;
+      if (hit) { go(link(hit)); return; }
+      out.textContent = 'That time just filled. Please pick another.';
+    }
     times.forEach(function (t) {
-      var p = new URL(t.book_url).searchParams, a = document.createElement('a'), s = document.createElement('span'), b = document.createElement('b');
+      var a = document.createElement('a'), s = document.createElement('span'), b = document.createElement('b');
       a.className = 'qb-time';
-      a.href = book + '?service=two_hour&quick=1&date=' + encodeURIComponent(p.get('date') || t.date) + '&time=' + encodeURIComponent(p.get('time') || '') + (z ? '&zip=' + z : '') + tail;
+      a.href = zip ? link(t) : book + '?service=two_hour' + tail;
+      a.addEventListener('click', function (e) {
+        if (zip) return;
+        e.preventDefault();
+        pending = key(t);
+        out.textContent = 'Add your ZIP code to book ' + day(t.date) + ' at ' + t.start_label + '.';
+        zipIn.focus();
+      });
       s.textContent = day(t.date); b.textContent = t.start_label;
       a.appendChild(s); a.appendChild(b); list.appendChild(a);
     });
   }
+  function go(u) { location.href = u; }
   function look(param) {
-    out.textContent = 'Finding open times...';
+    if (!pending) out.textContent = 'Finding open times...';
     fetch(avail + '?' + param + '&service=two_hour&days=14').then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { show(d, /^zip=/.test(param) ? param.slice(4) : ''); })
+      .then(show)
       .catch(function () { out.textContent = 'Times did not load. Tap below to see every open time.'; });
   }
-  if (city) { document.getElementById('qb-zip-row').hidden = true; look('city=' + encodeURIComponent(city)); }
+  if (city) look('city=' + encodeURIComponent(city));
   zipIn.addEventListener('input', function () {
     var z = zipIn.value.replace(/[^0-9]/g, '').slice(0, 5); if (zipIn.value !== z) zipIn.value = z;
-    if (z.length === 5) { zipIn.blur(); look('zip=' + z); } else { list.textContent = ''; out.textContent = ''; }
+    if (z.length === 5) { zip = z; zipIn.blur(); look('zip=' + z); } else if (zip) { zip = ''; if (!city) { list.textContent = ''; out.textContent = ''; } }
   });
 })();</script>
 </main>

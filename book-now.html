@@ -8163,7 +8163,21 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     // A real date, today or later, in the months the calendar shows; anything else gets the normal picker.
     if (dSlot && dDay.getMonth() === dM && dDay >= today && monthIndex(dY, dM) <= monthIndex(today.getFullYear(), today.getMonth()) + CONFIG.MAX_MONTHS_AHEAD) {
       viewYear = dY; viewMonth = dM;
-      var dTried = false;
+      // ?quick=1 with a served ZIP (/quick-book, the Meta ad landing; 2026-12-11 fix): since the sentence card took the top of this page
+      // (2026-12-02) the calendar step below never shows on its own, so the time was lost. Book it the way the top calendar does
+      // (THM_BOOKING.book: the card's Book, then chooseTime + pickSlot, which holds the time and opens the details step as the quick sheet).
+      var dQuick = q.get("quick") === "1" && svcKey === "two_hour" && dZip.length === 5 && CONFIG.SERVICE_AREA_ZIPS.indexOf(dZip) !== -1;
+      if (dQuick) {
+        quickMode = true;
+        document.getElementById("bw-root").setAttribute("data-quick", "1");
+        document.getElementById("bw-root").classList.add("bw-quick");
+        // The plan the ad showed: ?freq= (a plan this form's select offers), else every 2 weeks ($189, the Meta ad's price); this form's
+        // own default is monthly, which would show a different price than the ad (re-check 2026-12-11).
+        var dFreq = Array.prototype.some.call(freqSelect.options, function (o) { return o.value === String(q.get("freq") || ""); }) ? String(q.get("freq")) : "every_other_week";
+        setTimeout(function () { window.THM_BOOKING.book({ svc: "two_hour", zip: dZip, day: dDate, slot: dSlot.key, freq: dFreq }); }, 700); // after initSentence (600 ms)
+      }
+      var dTried = dQuick; // the quick path holds the time itself
+      if (!dQuick) {
       var dTry = function () {
         if (dTried || stepCalendar.hidden || !availabilityCache[availKey(monthKey(dY, dM))]) return;
         dTried = true;
@@ -8183,12 +8197,13 @@ body.qz-gone #fb.fb-center { transform: none !important; }
         document.getElementById("bw-root").classList.add("bw-quick");
         setTimeout(function () { stepGate.hidden = true; stepServices.hidden = true; stepCalendar.hidden = false; }, 500);
       }
+      }
     }
     // Once read, the ZIP, date and time leave the address bar, so no measurement tool (pixel.js) ever sees them in a page address.
-    if (q.has("zip") || q.has("date") || q.has("time")) {
+    if (q.has("zip") || q.has("date") || q.has("time") || q.has("freq")) {
       try {
         var kept = new URLSearchParams(location.search);
-        ["zip", "date", "time"].forEach(function (k) { kept.delete(k); });
+        ["zip", "date", "time", "freq"].forEach(function (k) { kept.delete(k); });
         history.replaceState(history.state, "", location.pathname + (kept.toString() ? "?" + kept.toString() : "") + location.hash);
       } catch (e) { /* an old browser keeps the address as it is */ }
     }
