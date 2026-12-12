@@ -289,9 +289,11 @@
   // (customer-portal fresh_linens). null on a visit that is not a house clean. Taking it off: message us.
   function linensHtml(j) {
     if (!j.can_move || j.fresh_linens == null) return '';
-    return j.fresh_linens
+    // Owner choices (3310): an optional line about the sheets the owner picked (customer-portal fresh_linens_note).
+    var note = j.fresh_linens_note ? ' <span class="sub">' + esc(j.fresh_linens_note) + '</span>' : '';
+    return (j.fresh_linens
       ? '<div class="sub ok" id="ln-' + esc(j.id) + '">Fresh linens: your team will put fresh sheets on the beds.</div>'
-      : '<div class="sub" id="ln-' + esc(j.id) + '"><a href="#" data-linens="' + esc(j.id) + '">Add fresh linens</a> (we put fresh sheets on the beds; otherwise we make the beds as they are)</div>';
+      : '<div class="sub" id="ln-' + esc(j.id) + '"><a href="#" data-linens="' + esc(j.id) + '">Add fresh linens</a> (we put fresh sheets on the beds; otherwise we make the beds as they are)</div>') + note;
   }
   function moveHtml(j) {
     return j.can_move ? '<div class="sub"><a href="#" data-move="' + esc(j.id) + '">Change date</a> · <a href="#" data-cancel="' + esc(j.id) + '">Skip or cancel</a></div>' + linensHtml(j) + '<div id="mv-' + esc(j.id) + '"></div>' : '';

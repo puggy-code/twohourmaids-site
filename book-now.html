@@ -3496,7 +3496,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
         <span id="bw-2h-cap" class="bw-2h-cap" aria-live="polite" hidden></span>
       </label>
       
-      <label class="bw-checkbox-row" id="bw-fresh-linens-wrap"><input type="checkbox" id="bw-fresh-linens"><span>Fresh linens: put fresh sheets on the beds <em class="bw-opt-label">(optional)</em></span></label>
+      <label class="bw-checkbox-row" id="bw-fresh-linens-wrap"><input type="checkbox" id="bw-fresh-linens"><span>Fresh linens: put fresh sheets on the beds <em class="bw-opt-label">(optional)</em><span class="bw-opt-label" id="bw-fresh-linens-note" hidden></span></span></label>
       <label class="bw-field" id="bw-went-well-wrap" hidden>
         <span>What would it look like if this appointment went well? <em class="bw-opt-label">(optional)</em></span>
         <textarea id="bw-went-well" rows="2" maxlength="240" placeholder="e.g. A clean kitchen when I get home"></textarea>
@@ -4104,6 +4104,9 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   var homeModel = {}, smartOn = false;
   // Pay by bank: the business offers "add the card fee you save to your crew's tip" (0676; booking-availability ?flags=1).
   var bankFeeTipOn = false;
+  // Owner choices (3310): the card note the owner picked (A or B), sent only while website charge-at-booking is ON (card_at_booking_website_on).
+  // null = the page keeps "Nothing is charged today ...". The plan consent line below is NOT changed here (it needs its own approved words).
+  var ownerCardNote = null, ownerCardNotePlan = null;
 
   var selectedService = "two_hour";
   // Monthly is the default (56; Jack 2026-10-27 cus-0007: "Monthly first (default), then 2 weeks, weekly, one-time").
@@ -5398,17 +5401,28 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   function twoHourIntakeItems() { return (intakeItems || []).filter(function (x) { return TWO_HOUR_EXTRA_KINDS.indexOf(x.kind) < 0; }); }
   function twoHourAsked() {
     var lines = (document.getElementById("bw-special-requests").value || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
-    return (document.getElementById("bw-2h-prio-text").value.trim() ? 1 : 0) + lines.length + twoHourIntakeItems().length + (freshLinensOn() ? 1 : 0);
+    return (document.getElementById("bw-2h-prio-text").value.trim() ? 1 : 0) + lines.length + twoHourIntakeItems().length + (freshLinensOn() && linensCfg.counts ? 1 : 0);
   }
   // ---------- Fresh linens (Jack, 2026-12-08): house cleans only; same text as supabase/functions/_shared/freshLinens.ts ----------
   var FRESH_LINENS_LINE = "Fresh linens: put fresh sheets on the beds", LINENS_SERVICES = ["two_hour", "works", "checklist_clean", "four_hour"];
+  // Owner choices (3310, Admin > Owner choices; booking-availability ?flags=1 fresh_linens): offered or not, whether it takes one of a
+  // Two Hour Clean's 2 requests, and an optional line about the sheets. Until the flags arrive: as before (offered, counted, no line).
+  var linensCfg = { offered: true, counts: true, note: null };
+  function linensApply(f) {
+    if (!f || typeof f !== "object") return;
+    linensCfg = { offered: f.offered !== false, counts: f.counts_toward_cap !== false, note: typeof f.note === "string" && f.note ? f.note : null };
+    var n = document.getElementById("bw-fresh-linens-note");
+    if (n) { n.textContent = linensCfg.note ? " " + linensCfg.note : ""; n.hidden = !linensCfg.note; }
+    if (!linensCfg.offered) { var b = document.getElementById("bw-fresh-linens"); if (b) b.checked = false; }
+    paintTwoHourCap();
+  }
   function freshLinensOn() {
     var b = document.getElementById("bw-fresh-linens");
-    return !!(b && b.checked && LINENS_SERVICES.indexOf(selectedService) >= 0);
+    return !!(linensCfg.offered && b && b.checked && LINENS_SERVICES.indexOf(selectedService) >= 0);
   }
   function paintFreshLinens() {
     var w = document.getElementById("bw-fresh-linens-wrap");
-    if (w) w.hidden = LINENS_SERVICES.indexOf(selectedService) < 0;
+    if (w) w.hidden = !linensCfg.offered || LINENS_SERVICES.indexOf(selectedService) < 0;
   }
   function paintTwoHourCap() {
     paintFreshLinens();
@@ -6786,13 +6800,13 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var html = rows.map(function (r) { return "<div class='bw-order-row'><span>" + r[0] + "</span><span>" + r[1] + "</span></div>"; }).join("");
     var chargedNow = false; // 3053: nothing is charged at booking, so the button never says "Pay"
     var planWhen = "after each completed visit";   // DRAFT WORDING (3053, Jack's OK): the consent line below uses this
-    var totalInfo = (recurring ? "Nothing is charged today. Your card is saved and charged after each completed visit. Cancel your plan anytime." : "Nothing is charged today. Your card is saved and charged after your visit is completed. Our cancellation policy applies.") +
+    var totalInfo = (ownerCardNote ? (recurring ? ownerCardNotePlan : ownerCardNote) : recurring ? "Nothing is charged today. Your card is saved and charged after each completed visit. Cancel your plan anytime." : "Nothing is charged today. Your card is saved and charged after your visit is completed. Our cancellation policy applies.") +
       (SALES_TAX.enabled && !(tax > 0) ? "<br><span>Enter your ZIP to see taxes and fees.</span>" : "") + (tip > 0 ? "<br><span>Tips are not taxed.</span>" : "");
     html += "<div class='bw-order-row bw-order-total'><span>Total" + infoBtn("About this charge", totalInfo) + "</span><span>" + (total == null ? "—" : formatPrice(total)) + "</span></div>";
     renderPayMethod();
     // Nothing charged at booking (3053): the card note and, for a plan, the agreement to the charges after each completed visit.
     var saveNote = document.getElementById("bw-card-save-note");
-    if (saveNote) saveNote.textContent = recurring ? "Nothing is charged today. Your card is saved securely and charged after each completed visit." : "Nothing is charged today. Your card is saved securely and charged after your visit is completed. Ask us to remove it anytime.";
+    if (saveNote) saveNote.textContent = ownerCardNote ? (recurring ? ownerCardNotePlan : ownerCardNote) : recurring ? "Nothing is charged today. Your card is saved securely and charged after each completed visit." : "Nothing is charged today. Your card is saved securely and charged after your visit is completed. Ask us to remove it anytime.";
     var consentWrap = document.getElementById("bw-recurring-consent-wrap");
     if (consentWrap) {
       consentWrap.hidden = !recurring;
@@ -8218,6 +8232,11 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       bankFeeTipOn = !!(d && d.flags && d.flags.bank_fee_tip);
       try { if (d && d.flags && d.flags.call_me) document.getElementById("bw-callme").hidden = false; } catch (e) { /* the button stays hidden */ }
       try { bookApply(d && d.prices); } catch (e) { /* the built-in prices stay */ }
+      // Owner choices (3310): fresh linens options, and the card note A or B (null while website charge-at-booking is OFF: words unchanged).
+      try { linensApply(d && d.flags && d.flags.fresh_linens); } catch (e) { /* as before */ }
+      try {
+        if (d && d.flags && typeof d.flags.card_note === "string" && d.flags.card_note) { ownerCardNote = d.flags.card_note; ownerCardNotePlan = d.flags.card_note_plan || d.flags.card_note; renderOrder(); }
+      } catch (e) { /* the page keeps its words */ }
       try {
         rotApply(d && d.flags); updatePricing();
         if (d && d.flags && d.flags.rotation) { gatePreview(); renderServiceTiles(); if (sentZip) renderSentence(); } // the owner's rates reprice the cards
