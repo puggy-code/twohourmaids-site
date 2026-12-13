@@ -146,7 +146,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     var rows = all.filter(function (p) {
       return (filter === "all" || p.status === filter) && (!t || (p.name + " " + p.slug + " " + (p.goal || "") + " " + (p.next_action || "")).toLowerCase().indexOf(t) >= 0);
     }).map(function (p) {
-      return '<tr class="p" data-s="' + esc(p.slug) + '"><td><a href="#p=' + esc(p.slug) + '"><b>' + esc(p.name) + '</b></a><div class="q">' + esc(p.slug) + "</div></td><td>" + pill(p.status) + "</td><td>" + esc(p.next_action || "") +
+      return '<tr class="p" data-s="' + esc(p.slug) + '"><td><a href="#p=' + esc(p.slug) + '"><b>' + esc(p.name) + '</b></a></td><td>' + pill(p.status) + "</td><td>" + esc(p.next_action || "") +
         '</td><td class="num">' + esc(p.open_items) + '</td><td class="num hide-sm">' + esc(p.open_prs) + '</td><td class="hide-sm n">' + day(p.updated_at) + "</td></tr>";
     }).join("");
     $("view").innerHTML = '<div class="tabs">' + tabs + ' <input type="search" id="q" aria-label="Search projects" placeholder="Search projects" value="' + esc(text) + '"></div>' +
@@ -163,7 +163,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       var p = d.project;
       var sec = function (title, items, fn) { return "<h2>" + title + "</h2>" + (items && items.length ? "<ul>" + items.map(fn).join("") + "</ul>" : '<p class="n">None.</p>'); };
       var h = '<p><a href="#">All projects</a></p><h1>' + esc(p.name) + "</h1>" + '<p class="sub">' + pill(p.status) + " &nbsp;" + esc(p.owner || "") +
-        (p.session_ids && p.session_ids.length ? " &nbsp;<span class=q>sessions: " + p.session_ids.map(esc).join(", ") + "</span>" : "") + "</p>" +
+        "</p>" +
         "<h2>Goal</h2><p>" + esc(p.goal || "") + "</p><h2>Next action</h2><p><b>" + esc(p.next_action || "None") + "</b></p>" +
         "<h2>Handoff for the next agent</h2>" + (d.handoff ? "<pre>" + esc(d.handoff.text) + '</pre><p class="q">' + day(d.handoff.at) + " " + esc(d.handoff.party || "") + "</p>" : '<p class="n">None yet.</p>') +
         '<div class="grid"><div>' +
@@ -172,7 +172,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
         sec("Switches", d.switches, function (s) { return "<li><b>" + esc(s.name) + "</b>: " + esc(s.state) + (s.note ? ' <span class="q">' + esc(s.note) + "</span>" : "") + "</li>"; }) +
         "</div><div>" +
         sec("Jack's decisions", d.decisions, function (x) { return '<li>"' + esc(x.text) + '" <span class="q">' + esc(x.decided_on) + "</span></li>"; }) +
-        sec("Done items", d.done_items, function (o) { return '<li class="n">' + esc(o.what) + "</li>"; }) +
+        "<details><summary>Done items (" + (d.done_items || []).length + ")</summary>" + sec("Done items", d.done_items, function (o) { return '<li class="n">' + esc(o.what) + "</li>"; }) + "</details>" +
         "</div></div>" +
         sec("History (newest first, never edited)", d.entries, function (e) {
           var b = e.body || {}, s = b.text || b.what || b.title || (b.name ? b.name + ": " + b.state : "") || (b.repo ? b.repo + " #" + b.number + " " + b.state : "") || (b.status ? b.status + " / " + (b.next_action || "") : "");

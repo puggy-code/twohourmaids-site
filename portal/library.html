@@ -239,8 +239,8 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
         "<h2>Locked</h2>" + ((d.locked || []).length ? d.locked.map(function (l) { return '<div class="lock"><b>' + esc(l.key) + "</b>" + (l.value ? ": " + esc(l.value) : "") + (l.jack_words ? '<div>"' + esc(l.jack_words) + '"</div>' : "") + (l.why ? '<div class="q">' + esc(l.why) + "</div>" : "") + '<div class="q">' + day(l.at) + "</div></div>"; }).join("") : '<p class="n">Nothing locked.</p>') +
         "<h2>Documents</h2>" + ((d.docs || []).length ? "<ul>" + d.docs.map(function (x) { return '<li><a href="#d=' + encodeURIComponent(x.slug) + '">' + esc(x.title) + '</a> <span class="q">' + esc(x.kind) + "</span></li>"; }).join("") + "</ul>" : '<p class="n">None.</p>') +
         "<h2>Linked pieces</h2><p>" + ((d.links || []).concat(d.linked_from || []).filter(function (v, i, a) { return a.indexOf(v) === i; }).map(slugLink).join(", ") || '<span class="n">None.</span>') + "</p>" +
-        (c.files && c.files.length ? '<h2>Files</h2><p class="q">' + c.files.map(esc).join("<br>") + "</p>" : "") +
-        (c.tables && c.tables.length ? '<h2>Tables</h2><p class="q">' + c.tables.map(esc).join(", ") + "</p>" : "") +
+        (c.files && c.files.length ? '<details><summary>Files</summary><p class="q">' + c.files.map(esc).join("<br>") + "</p></details>" : "") +
+        (c.tables && c.tables.length ? '<details><summary>Tables</summary><p class="q">' + c.tables.map(esc).join(", ") + "</p></details>" : "") +
         group(["decision"], "Jack's decisions") + group(["qa"], "Questions and answers") + group(["research"], "Research") +
         group(["launch"], "Launches") + group(["change"], "Committed changes") + group(["note", "status", "unlock"], "Notes");
     }).catch(fail);

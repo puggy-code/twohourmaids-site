@@ -115,12 +115,12 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <h1>Supply cost per clean</h1>
   <p class="sub">Last 28 days. The line is $6.00 a clean. This page only: nothing is texted or pushed.</p>
   <div class="card" id="head"><div class="note">Loading…</div></div>
-  <div class="grid">
+  <details><summary>Breakdown</summary><div class="grid">
     <div class="card"><h2 class="k">Supply orders</h2><div class="v" id="orders">–</div></div>
     <div class="card"><h2 class="k">Expense reports (supplies)</h2><div class="v" id="expenses">–</div></div>
     <div class="card"><h2 class="k">Completed cleans</h2><div class="v" id="cleans">–</div></div>
   </div>
-  <p class="note">Counts supply orders that were approved, ordered or received, plus supply expense reports a manager approved or reimbursed.</p>
+  <p class="note">Counts supply orders that were approved, ordered or received, plus supply expense reports a manager approved or reimbursed.</p></details>
 </main>
 <script>
   // ---- summarize: keep in step with src/lib/supplyCostPerClean.ts (jest checks) ----

@@ -143,13 +143,13 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     if (errs.length) html += "<h2>Why texts could not send (7 days)</h2><table><thead><tr><th>Reason</th><th>Count</th></tr></thead><tbody>" +
       errs.map(function (e) { return "<tr><td>" + esc(e.error) + "</td><td>" + esc(e.count) + "</td></tr>"; }).join("") + "</tbody></table>";
     var held = h.held || [];
-    html += "<h2>Held back by test mode (last " + held.length + ")</h2>";
+    html += "<details><summary><b>Held back by test mode (last " + held.length + ")</b></summary>";
     html += held.length ? "<table><thead><tr><th>When</th><th class=\"who\">For</th><th>What happened</th><th>Message</th></tr></thead><tbody>" +
       held.map(function (m) {
         return "<tr><td class=\"when\">" + esc(when(m.at)) + "</td><td class=\"who\">" + esc(m.who || phone(m.to) || "?") + "</td><td>" +
           "<span class=\"pill" + (m.action === "sent_live" ? " live" : "") + "\">" + esc(ACTION[m.action] || m.action) + "</span>" +
           (m.type === "email" ? " <span class=\"note\">email</span>" : "") + "</td><td class=\"body\">" + esc(m.body) + "</td></tr>";
-      }).join("") + "</tbody></table>" : "<p class=\"note\">Nothing held.</p>";
+      }).join("") + "</tbody></table></details>" : "<p class=\"note\">Nothing held.</p></details>";
     document.getElementById("out").innerHTML = html;
   }
   function fail(m) { document.getElementById("out").innerHTML = "<p class=\"note\">" + m + "</p>"; }
