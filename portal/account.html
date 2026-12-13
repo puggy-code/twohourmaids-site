@@ -275,13 +275,35 @@
     return 'The Two Hour Clean takes no extras. It takes up to ' + n + ' special requests a visit: add them under Anything you want done.';
   };
 </script>
+<script id="account-remember">
+  // Stay signed in on this device (unbuilt list 2026-11-30, markup/website/MARKUP.md /book-now #2: "stay-signed-in (no PIN)").
+  // The portal token is already the customer's permanent key (it never expires; the office can replace it). After the account opens,
+  // this page keeps the token in this browser's localStorage unless the customer unticks "Keep me signed in on this device", so
+  // opening account.html again (bookmark, home-screen icon) opens the account with no link and no code. "Sign out on this device"
+  // forgets it. A token the server refuses is forgotten at once. Demo mode never stores anything. Nothing is sent to the server.
+  window.portalRemember = (function () {
+    var KEY = 'twh_portal_t', OFF = 'twh_portal_keep_off', HEX = /^[0-9a-f]{32}$/;
+    function store() { try { return window.localStorage; } catch (e) { return null; } }
+    return {
+      KEY: KEY,
+      // The token to use: the link's own token first, else the one this device remembered.
+      pick: function (urlToken, ls) { ls = ls === undefined ? store() : ls; if (HEX.test(urlToken || '')) return urlToken; var t = ls && ls.getItem(KEY); return HEX.test(t || '') ? t : ''; },
+      keepOn: function (ls) { ls = ls === undefined ? store() : ls; return !(ls && ls.getItem(OFF) === '1'); },
+      // Called once the server has opened the account with this token.
+      remember: function (t, ls) { ls = ls === undefined ? store() : ls; if (!ls || !HEX.test(t || '')) return false; if (ls.getItem(OFF) === '1') { ls.removeItem(KEY); return false; } ls.setItem(KEY, t); return true; },
+      setKeep: function (on, t, ls) { ls = ls === undefined ? store() : ls; if (!ls) return; if (on) { ls.removeItem(OFF); if (HEX.test(t || '')) ls.setItem(KEY, t); } else { ls.setItem(OFF, '1'); ls.removeItem(KEY); } },
+      forget: function (ls) { ls = ls === undefined ? store() : ls; if (ls) ls.removeItem(KEY); },
+    };
+  })();
+</script>
 <script>
   // Same project as report.html (the project URL is not a secret).
   var SUPABASE_URL = 'https://isbhlmihbibdnajvicrj.supabase.co';
   var SAVED = null; // the saved card for one-tap tips (brand, last4), set on each render
   var FN = SUPABASE_URL + '/functions/v1';
   var TEXT_NUMBER = '(763) 230-6795'; // the one company number everywhere (Jack, 2026-11-02; booking-widget.html BUSINESS_PHONE, pm-portal.html)
-  var token = window.DEMO_TOKEN || new URLSearchParams(location.search).get('t') || '';
+  var URL_TOKEN = new URLSearchParams(location.search).get('t') || '';
+  var token = window.DEMO_TOKEN || window.portalRemember.pick(URL_TOKEN);
   // "Add a card" (Jack, 2026-10-25): opens Stripe's own card page (setup mode). Nothing is charged; we never see the card number.
   window.addCardClick = function (btn) {
     btn.disabled = true; btn.textContent = 'Opening...';
@@ -1064,15 +1086,63 @@
         };
       }).catch(function () {});
   }
+  // Home condition, ask again (3521; the server sends home_ask only while home_condition_reask_on is ON).
+  var PORTAL_DATA = null;
+  function homeAskCard(d) {
+    if (!d.home_ask) return;
+    var slot = document.createElement('div');
+    slot.className = 'card'; slot.id = 'home-ask';
+    var opts = [['kept', 'Kept up'], ['while', 'It has been a while'], ['dirty', 'Really dirty']];
+    slot.innerHTML = '<h2>How is your home before your next clean?</h2><p class="sub">For ' + esc(day(d.home_ask.date)) + '. It helps the team plan their time.</p>' +
+      opts.map(function (o) { return '<button class="btn alt" type="button" data-home="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join(' ') + '<p class="sub" id="home-ask-note"></p>';
+    root.insertBefore(slot, root.children[1] || null);
+    slot.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-home]'); if (!b) return;
+      fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'home_condition', job_id: d.home_ask.job_id, value: b.getAttribute('data-home') }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) { document.getElementById('home-ask-note').textContent = res.ok ? 'Thanks. The team will see it.' : 'That did not save. Try again.'; })
+        .catch(function () { document.getElementById('home-ask-note').textContent = 'That did not save. Try again.'; });
+    });
+  }
+  // "Keep me signed in on this device" and "Sign out on this device", under the account (never in demo mode).
+  function stayCard() {
+    if (window.DEMO_TOKEN) return;
+    var R = window.portalRemember, slot = document.createElement('div');
+    slot.className = 'card'; slot.id = 'stay-signed-in';
+    slot.innerHTML = '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="keepme"' + (R.keepOn() ? ' checked' : '') + '> Keep me signed in on this device</label>' +
+      '<p class="sub" style="margin:6px 0 0">Untick this on a shared or public computer.</p>' +
+      '<p style="margin:10px 0 0"><button class="link" type="button" id="signout">Sign out on this device</button></p>';
+    root.appendChild(slot);
+    document.getElementById('keepme').onchange = function (e) { R.setKeep(e.target.checked, token); };
+    document.getElementById('signout').onclick = function () { R.setKeep(false, token); location.href = 'login.html'; };
+  }
   function load() {
     return fetch(FN + '/customer-portal?t=' + encodeURIComponent(token))
       .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+      .then(function (d) {
+        PORTAL_DATA = d;
+        if (!window.DEMO_TOKEN) {
+          window.portalRemember.remember(token);
+          // Opened from memory: keep the address bar clean. Opened from a link: drop the key from the address bar once remembered.
+          if (URL_TOKEN && window.history && history.replaceState && window.portalRemember.keepOn()) history.replaceState(null, '', location.pathname);
+        }
+        return d;
+      })
       .then(render)
+      .then(function () { homeAskCard(PORTAL_DATA || {}); })
       .then(pinCard)
-      .catch(function () { root.innerHTML = '<div class="card"><p class="err">This link is not valid or has been replaced. Please contact us for a new one.</p></div>'; });
+      .then(stayCard)
+      .catch(function (status) {
+        // A token the server refuses (replaced or wrong) is never kept.
+        if (status === 401 || status === 403 || status === 404) window.portalRemember.forget();
+        root.innerHTML = '<div class="card"><p class="err">This link is not valid or has been replaced. Please contact us for a new one.</p></div>';
+      });
   }
-  if (!/^[0-9a-f]{32}$/.test(token)) root.innerHTML = '<div class="card"><p class="err">This link is not valid. Please contact us for a new one.</p></div>';
-  else load();
+  if (!/^[0-9a-f]{32}$/.test(token)) {
+    // No link and nothing remembered on this device: send them to sign in with a text code.
+    if (!URL_TOKEN && !window.DEMO_TOKEN) location.replace('login.html');
+    else root.innerHTML = '<div class="card"><p class="err">This link is not valid. Please contact us for a new one.</p></div>';
+  } else load();
 </script>
 <script>
   // Agreements, the customer's needs (written record + checklist), and files they send us: the customer-docs function (2026-10-12).
