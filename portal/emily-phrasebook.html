@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Emily phrasebook · Two Hour Maids</title>
+<!-- Emily phrasebook (module emily-phrasebook, Claude for Jack 2026-12-13; Jack: "a section to lock in phrases and texting style for Emily").
+     One card per situation, in simple categories, opening on what needs Jack. Read-only: Jack reviews on paper (12-13: "any emily
+     version of text or line needs to be sent via printer and i will mark it up"); Print for markup gives each line an OK / Change to
+     box, and his marks are recorded with emily_phrase_lock_as. Reads only through migration 3625's emily_phrasebook_state. This page changes no live Emily prompt: wiring the locked words into
+     Emily is a separate change that waits on Jack's OK. ?demo=1 shows sample data and saves nothing. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; font-size: 12pt; }
+  body *, body button, body textarea { font-size: 12pt !important; }
+  h2.cat { font-weight: 700; margin: 18px 0 6px; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } .sub { color: #5E6776; font-size: 14px; margin: 0 0 12px; }
+  .rules { background: #fff; border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-size: 14px; color: #3a4354; line-height: 1.5; }
+  .rules b { color: #10151E; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 12px; flex-wrap: wrap; }
+  .tabs button { flex: none; padding: 7px 12px; font-size: 14px; }
+  .tabs button.on { background: #10151E; color: #fff; border-color: #10151E; }
+  .card { background: #fff; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(16,21,30,.06); }
+  .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .sit { font-size: 16px; font-weight: 600; } .when { color: #5E6776; font-size: 13px; margin: 2px 0 10px; }
+  .pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+  .pill.locked { background: #E3F4EA; color: #1E7A46; } .pill.draft { background: #FFF6D6; color: #7A5B00; } .pill.owned_elsewhere { background: #EEF1F6; color: #5E6776; }
+  .bubble { background: #E9EEF7; border-radius: 16px 16px 16px 4px; padding: 10px 13px; font-size: 15px; line-height: 1.45; white-space: pre-wrap; max-width: 92%; }
+  .bubble .ph { background: #FFEF00; border-radius: 4px; padding: 0 3px; }
+  .meta { color: #5E6776; font-size: 12px; margin-top: 8px; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  button { padding: 9px 12px; border: 1px solid #C9D8F5; background: #fff; border-radius: 10px; cursor: pointer; font-size: 15px; }
+  button.yes { background: #1F4FD8; color: #fff; border-color: #1F4FD8; } button:disabled { opacity: .5; }
+  textarea { width: 100%; box-sizing: border-box; font: 15px/1.45 inherit; font-family: inherit; padding: 10px; border: 1px solid #C9D8F5; border-radius: 10px; min-height: 70px; }
+  .warn { color: #B3261E; font-size: 13px; margin-top: 6px; } .ok { color: #1E7A46; font-size: 13px; margin-top: 6px; }
+  .mark { display: none; margin-top: 6px; }
+  @media print { .tabs, .rules, #print { display: none !important; } * { color: #000 !important; background: #fff !important; box-shadow: none !important; font-family: "Times New Roman", Times, serif !important; } .card { border: 1px solid #000; border-radius: 0; break-inside: avoid; } .mark { display: block; } .pill { border: 1px solid #000; } }
+  .note { color: #5E6776; } details { margin-top: 8px; font-size: 13px; color: #5E6776; } details li { margin: 3px 0; }
+</style>
+<!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
+<style id="fos-sky">
+/*
+ * Franchise OS "Puggy sky" look for the manager and owner web pages (redesign 2026-12-08, Jack: "the Mercury bank app ... the sky blue
+ * look of Go High Level ... clean macOS-style tiles and text blocks, exactly how the front page looks").
+ * The same tokens as the app (src/lib/theme.ts `sky`): a pale sky page, white cards with a thin sky line and a soft shadow, the accent
+ * blue #1F4FD8 for things you tap, dark ink text, one type scale (13 / 15 / 18 / 28). Linked AFTER each page's own <style>, so it wins
+ * over a page's element rules but not over its class rules. Customer pages and the locked pages do not link it.
+ */
+:root {
+  --sky-accent: #1F4FD8; --sky-accent-text: #1A45BE; --sky-accent-soft: #E8EFFC;
+  --sky-ink: #10151F; --sky-ink2: #525A69; --sky-ink3: #5E6776;
+  --sky-line: #D3E0F6; --sky-line-strong: #C9D8F5; --sky-hair: #E8EEF8; --sky-tile: #EEF3FB; --sky-page: #E9EFF7;
+  --sky-good: #1E7A46; --sky-good-bg: #EAF7EF; --sky-warn: #A4600A; --sky-warn-bg: #FCF1DE; --sky-bad: #B42318; --sky-bad-bg: #FCEBE9;
+  --sky-shadow: 0 3px 10px rgba(17, 24, 39, .05);
+  --sky-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* The variable names several pages already use, pointed at the sky tokens. */
+  --brand: var(--sky-accent); --ink: var(--sky-ink); --muted: var(--sky-ink3); --line: var(--sky-line); --bg: var(--sky-page);
+}
+html { background: #F1F2F5; }
+body {
+  font-family: var(--sky-font); color: var(--sky-ink); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(900px 420px at 88% -40px, rgba(153, 199, 255, .38), transparent 70%),
+    linear-gradient(180deg, #D9E7FA 0%, #E9EFF7 420px, #F1F2F5 100%) no-repeat;
+  background-color: #F1F2F5; min-height: 100vh;
+}
+main { padding-top: 32px; padding-bottom: 64px; }
+h1 { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.4px; color: var(--sky-ink); margin-bottom: 4px; }
+h2 { font-size: 18px; line-height: 24px; font-weight: 600; color: var(--sky-ink); }
+h3 { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--sky-ink); }
+a { color: var(--sky-accent); text-decoration: none; } a:hover { text-decoration: underline; }
+body * { text-transform: none !important; }
+small, .note, .sub, .muted, .meta, .hint { color: var(--sky-ink3); }
+
+/* Cards and tiles: white, a thin sky line, a soft shadow, 16pt corners. */
+section, .card, .panel, .box { background: #fff; border: 1px solid var(--sky-line); border-radius: 16px; box-shadow: var(--sky-shadow); }
+section { padding: 16px 20px; }
+section section, section .card, .card .card, .card section { box-shadow: none; }
+/* A section that only holds a grid of cards (the owner portal's pane) stays open, so cards never sit inside a card. */
+#pane { background: none; border: 0; box-shadow: none; padding: 0; }
+.tile { background: linear-gradient(180deg, #EEF3FB, #F8FAFE); border: 1px solid var(--sky-line); border-radius: 14px; box-shadow: none; }
+
+/* Buttons: white with a sky line; the chosen one and the main action in the accent. */
+button { font-family: inherit; font-size: 14px; font-weight: 600; color: var(--sky-ink); background: #fff; border: 1px solid var(--sky-line-strong);
+  border-radius: 10px; padding: 8px 14px; cursor: pointer; transition: background .12s, border-color .12s; }
+button:hover:not(:disabled) { background: #F4F8FE; border-color: #B9CDF2; }
+button.on, button.primary, button[aria-current="page"], button[aria-selected="true"], button[type="submit"] {
+  background: var(--sky-accent); border-color: var(--sky-accent); color: #fff; }
+button.on:hover, button.primary:hover, button[aria-current="page"]:hover, button[type="submit"]:hover:not(:disabled) { background: #1A45BE; border-color: #1A45BE; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid rgba(31, 79, 216, .45); outline-offset: 2px; }
+
+/* Fields */
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="search"], input[type="date"], input[type="tel"],
+input:not([type]), select, textarea {
+  font-family: inherit; font-size: 15px; color: var(--sky-ink); background: #fff; border: 1px solid var(--sky-line); border-radius: 10px; padding: 8px 12px; }
+input::placeholder, textarea::placeholder { color: #8A93A1; }
+label { color: var(--sky-ink2); }
+
+/* Tables: quiet header in small gray, hairline rows, numbers that line up. */
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { background: transparent; color: var(--sky-ink3); font-size: 13px; font-weight: 500; letter-spacing: 0; text-align: left; border-bottom: 1px solid var(--sky-line); padding: 8px 10px; }
+td { border-bottom: 1px solid var(--sky-hair); padding: 9px 10px; font-size: 14px; }
+tr:last-child td { border-bottom: 0; }
+
+/* Tabs / pill nav */
+nav { background: transparent; }
+nav button { border-radius: 999px; }
+nav button[aria-current="page"], nav button.on { background: var(--sky-accent); border-color: var(--sky-accent); color: #fff; }
+nav button[aria-current="page"] b { color: #fff; }
+
+details > summary { cursor: pointer; color: var(--sky-ink2); }
+pre, code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
+hr { border: 0; border-top: 1px solid var(--sky-line); }
+
+@media (max-width: 600px) {
+  main { padding-left: 16px !important; padding-right: 16px !important; padding-top: 20px; }
+  h1 { font-size: 24px; line-height: 30px; }
+  /* A wide table scrolls inside its card instead of squeezing every column. */
+  section, .card { overflow-x: auto; }
+  section table, .card table { min-width: 560px; }
+}
+</style>
+<!-- fos-sky: end -->
+</head>
+<body>
+<main>
+  <h1>Emily phrasebook</h1>
+  <p class="sub" id="sub">The words Emily and our automatic texts use.</p>
+  <div class="rules">Jack reviews on paper: print this list, mark it up, and his marks are recorded here. Nothing is locked from this screen.
+    <span class="ph" style="background:#FFEF00;border-radius:4px;padding:0 3px">{yellow}</span> = filled in by the booking tools.</div>
+  <div class="tabs" id="tabs"></div>
+  <div id="list"><p class="note">Loading…</p></div>
+</main>
+<script>
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var LABEL = { locked: "Locked", draft: "Needs you", owned_elsewhere: "On the picks page" };
+  // Simple categories and labels (Jack 12-13: "simple phrases, simple categories, anything that needs me"). Same as CATEGORIES in src/lib/emilyPhrasebook.ts.
+  // Jack 12-13: "any emily version of text or line needs to be sent via printer and i will mark it up": this page only shows and prints.
+  var CATS = [
+    ["Starting a chat", { new_lead_hello: "Someone says hi", ask_city: "They want a cleaning", ask_kind: "Which clean" }],
+    ["Price and times", { quote_price: "The price", offer_times: "Open times", weekend_ask: "Asks for a weekend", out_of_area: "Outside our area", deep_clean_ask: "Asks for a deep clean" }],
+    ["Booking", { booking_readback: "Read-back", card_ask: "Card", how_heard: "How did you hear" }],
+    ["Changes", { reschedule_offer: "Wants to move", reschedule_done: "Moved", late_change_fee: "Inside 48 hours", cancel_done: "Cancelled" }],
+    ["Problems", { complaint: "Complaint", handoff: "Can't answer", after_hours: "Late at night" }],
+    ["Other", { thinks_jack: "Thinks it's Jack", are_you_ai: "Are you a real person?", wrap_up: "Wrapping up", stop_how: "Stop texts (old)", opt_out_line: "Not interested" }],
+    ["New leads", { speed_to_lead_text: "Form: text before the call", emily_call_opener: "Emily calls the lead", meta_t1: "Meta text 1", meta_t2: "Meta text 2", meta_t3: "Meta text 3", meta_t4: "Meta text 4", referral_friend: "Referral friend" }],
+    ["Automatic texts", { visit_reminder_24h: "Reminder, day before", booking_confirmed: "Booking confirmed", on_my_way: "On my way", running_late: "Running late", clean_done_first: "Done, first visit", clean_done_return: "Done, returning", visit_moved_auto: "Visit moved" }],
+    ["Sign-offs", { sign_off_first: "Emily, first text", sign_off_later: "Emily, later texts", auto_sign_off: "Automatic texts", jack_sign_off: "Jack's own texts" }]
+  ];
+  function label(it) { for (var i = 0; i < CATS.length; i++) if (CATS[i][1][it.key]) return CATS[i][1][it.key]; return it.situation; }
+  function catOf(it) { for (var i = 0; i < CATS.length; i++) if (CATS[i][1][it.key]) return i; return CATS.length; }
+  var q = new URLSearchParams(location.search), sb = null, items = [], filter = "draft";
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function shown(w) { return esc(w).replace(/\{([a-z_]+)\}/g, '<span class="ph">{$1}</span>'); }
+  function when(t) { if (!t) return ""; var d = new Date(t); return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+  function counts() {
+    var c = { locked: 0, draft: 0, owned_elsewhere: 0 };
+    items.forEach(function (i) { c[i.status] = (c[i.status] || 0) + 1; });
+    return c;
+  }
+  function render() {
+    var c = counts();
+    document.getElementById("sub").textContent = c.draft ? c.draft + " need you. " + c.locked + " locked." : "All locked. Nothing needs you.";
+    document.getElementById("tabs").innerHTML = [["draft", "Needs you " + c.draft], ["locked", "Locked " + c.locked], ["all", "All " + items.length]].map(function (t) {
+      return '<button data-tab="' + t[0] + '" class="' + (filter === t[0] ? "on" : "") + '">' + t[1] + "</button>";
+    }).join("") + '<button id="print">Print for markup</button>';
+    var list = items.filter(function (i) { return filter === "all" || i.status === filter; });
+    var html = "", last = -1, n = 0;
+    list.slice().sort(function (a, b) { return catOf(a) - catOf(b) || a.sort - b.sort; }).forEach(function (it) {
+      var ci = catOf(it); if (ci !== last) { html += '<h2 class="cat">' + esc(CATS[ci] ? CATS[ci][0] : "More") + "</h2>"; last = ci; }
+      html += card(it, ++n);
+    });
+    document.getElementById("list").innerHTML = html || '<p class="note">Nothing needs you.</p>';
+    Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (b) { b.onclick = function () { filter = b.getAttribute("data-tab"); render(); }; });
+    document.getElementById("print").onclick = function () { window.print(); };
+  }
+  function card(it, n) {
+    var h = '<div class="card"><div class="top"><div class="sit">' + n + ". " + esc(label(it)) + '</div><span class="pill ' + esc(it.status) + '">' + esc(LABEL[it.status] || it.status) + "</span></div>";
+    h += '<div class="bubble">' + shown(it.wording) + "</div>";
+    if (it.status === "locked") h += '<div class="meta">Locked by ' + esc(it.locked_by || "owner") + (it.locked_at ? ", " + esc(when(it.locked_at)) : "") + "</div>";
+    else if (it.note) h += '<div class="meta">' + esc(it.note) + "</div>";
+    h += '<div class="mark">OK &#9744; &nbsp; Change to: ____________________________________________</div>';
+    return h + "</div>";
+  }
+  function fail(m) { document.getElementById("list").innerHTML = '<p class="note">' + m + "</p>"; }
+  function load() {
+    return sb.rpc("emily_phrasebook_state").then(function (r) {
+      if (r.error) return fail(/owner or manager only/.test(r.error.message) ? "This page is for the owner and managers." : "Could not load: " + esc(r.error.message));
+      items = r.data || []; render();
+    });
+  }
+  if (q.get("demo") === "1") {
+    items = [
+      { key: "sign_off_first", situation: "Sign-off, first text in a thread", when_used: "The end of Emily's first text to someone.", wording: "Emily\nTwo Hour Maids", status: "locked", locked_by: "Jack (rule, 2026-12-06)", locked_at: "2026-12-06T18:00:00Z" },
+      { key: "ask_city", situation: "New lead wants a cleaning: first question", when_used: "A new lead says they want a cleaning.", wording: "Happy to help. What city are you in?", status: "draft" },
+      { key: "quote_price", situation: "Quoting the price", when_used: "{price} comes only from the price tool.", wording: "The {service} is {price}, plus tax. I have {times}. Which works best?", status: "draft" },
+      { key: "booking_readback", situation: "Booking read-back", when_used: "Before the yes.", wording: "Picked on the Dec 13 picks page.", status: "owned_elsewhere", note: "Owned by the texts and reminders approvals." }
+    ];
+    render();
+  } else if (!window.supabase) { fail("Could not load. Check your connection and reload."); }
+  else {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (s) {
+      if (!s.data || !s.data.session) return fail('Sign in on the <a href="manager.html">manager page</a> first, then come back.');
+      return load();
+    });
+  }
+</script>
+</body>
+</html>
