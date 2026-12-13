@@ -16,25 +16,23 @@
   /* 2026-12-11 (Jack): same look as the homepage hero: team photo under navy, frosted glass card, Poppins, yellow button. */
   @font-face{font-family:Poppins;font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/poppins-700-latin.woff2) format("woff2")}
   @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/assets/fonts/inter-latin.woff2) format("woff2")}
-  :root { color-scheme: dark; --navy:#0a2f51; --navy-d:#072340; --yellow:#ffed00; --teal:#2dc3e5; --head:Poppins,"Segoe UI",Arial,sans-serif; --body:Inter,-apple-system,"Segoe UI",Arial,sans-serif; }
+  :root { color-scheme: light; --navy:#0a2f51; --navy-d:#072340; --yellow:#ffed00; --teal:#2dc3e5; --head:Poppins,"Segoe UI",Arial,sans-serif; --body:Inter,-apple-system,"Segoe UI",Arial,sans-serif; }
   * { box-sizing: border-box; }
-  html { min-height: 100%; background: var(--navy); }
+  /* 2026-12-13 (Jack: "option 7" from the color tries): white page, blue band behind the logo, blue card with a navy edge, yellow title. */
+  html { min-height: 100%; background: #fff; }
   body { margin: 0; min-height: 100vh; min-height: 100dvh; color: #fff; font: 1.0625rem/1.6 var(--body); padding: 0 16px 48px; position: relative;
-    background: #000 url('/assets/photos/hero-team-800.webp') center 40% / cover no-repeat fixed; }
-  @media (min-width: 800px) { body { background-image: url('/assets/photos/hero-team-1920.webp'); } }
-  body::before { content: ""; position: fixed; inset: 0; background: var(--navy); opacity: .75; z-index: 0; }
+    background: #fff; }
   body > * { position: relative; z-index: 1; }
-  .top { display: flex; justify-content: center; padding: 22px 0 8px; }
+  .top { display: flex; justify-content: center; padding: 26px 0 8px; margin: 0 -16px; background: #004AAD; }
   .top img { width: 115px; height: 89px; display: block; }
-  .kw { text-align: center; color: #fff; opacity: .95; font: 600 .8rem/1.4 var(--body); letter-spacing: 3px; text-transform: uppercase; margin: 10px 0 6px; }
-  .card { max-width: 480px; margin: 0 auto; padding: 28px 24px 24px; border-radius: 22px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35);
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .kw { text-align: center; color: #fff; font: 600 .8rem/1.4 var(--body); letter-spacing: 3px; text-transform: uppercase; margin: 0 -16px 18px; padding: 4px 0 16px; background: #004AAD; border-radius: 0 0 24px 24px; }
+  .card { max-width: 480px; margin: 0 auto; padding: 28px 24px 24px; border-radius: 22px; background: #004AAD; border: 3px solid var(--navy); box-shadow: 0 20px 50px rgba(10,47,81,.25); }
   h1 { font: 700 clamp(2rem, 9vw, 2.75rem)/1.1 var(--head); text-transform: uppercase; text-align: center; color: #fff; margin: 0 0 14px; }
   h1 .y { color: var(--yellow); }
   h1.y { color: var(--yellow); }
   /* 2026-12-13 (Jack: "make that subtext a little bit more sharp ... like 2 separate boxes ... 2 sentences"): two short steps, each its own box. */
   .steps { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
-  .steps li { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); border-radius: 14px;
+  .steps li { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.45); border-radius: 14px;
     padding: 11px 14px; font: 600 1rem/1.35 var(--body); color: #fff; text-align: left; }
   .steps span { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--yellow); color: var(--navy); display: inline-flex; align-items: center;
     justify-content: center; font: 800 1rem/1 var(--head); }
@@ -52,8 +50,8 @@
   #note:empty { display: none; }
   .ok { color: #9ff0b4 !important; }
   .err { color: #ffd2cc !important; }
-  .help { text-align: center; color: rgba(255,255,255,.85); font-size: .95rem; margin: 18px auto 0; max-width: 480px; }
-  .help a { color: var(--yellow); font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .help { text-align: center; color: var(--navy); font-size: .95rem; margin: 18px auto 0; max-width: 480px; }
+  .help a { color: #004AAD; font-weight: 700; text-decoration: none; white-space: nowrap; }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
