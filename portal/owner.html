@@ -32,6 +32,7 @@
   .done { color: var(--keep); font-weight: 600; font-size: 14px; } .held { color: var(--warn); font-weight: 600; font-size: 14px; } .note { color: var(--muted); }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; } .tile { cursor: pointer; font: inherit; color: inherit; text-align: left; width: 100%; } .tile .n { font-size: 30px; font-weight: 700; }
   details pre { white-space: pre-wrap; font-size: 12px; background: var(--bg); padding: 8px; border-radius: 6px; max-height: 260px; overflow: auto; }
+  button.v.rec { border: 2px solid var(--brand); font-weight: 600; }
   kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; }
 </style>
 <!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
@@ -156,7 +157,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function answered(it) {
     var a = it.answer; if (!a) return "";
     return '<div class="done">You said ' + esc(a.verdict || "an answer") + (a.choice ? ": " + esc(a.choice) : "") + (a.note ? " · “" + esc(a.note) + "”" : "") +
-      (a.pulled ? " · applied by the Mac" : " · the Mac applies it tonight") + "</div>";
+      (a.pulled ? " · picked up by the Mac" : " · the Mac picks it up within 15 minutes") + "</div>";
   }
   function save(id, verdict, choice, note, recs) {
     var it = S.items.filter(function (i) { return i.id === id; })[0];
@@ -167,9 +168,31 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     });
   }
   // ---------------------------------------------------------------- tabs
+  // 3535 (Jack 2026-12-13, one decisions queue): sessions ask with a priority, the asking project and a suggested answer.
+  // Today shows those first, most urgent first; the Nov 30 backlog (no priority) stays under its own tabs.
+  var PRI = { 1: "Today", 2: "This week", 3: "Someday" };
+  function nowItems() { return S.items.filter(function (i) { return i.priority; }).sort(function (a, b) {
+    return (a.answer ? 1 : 0) - (b.answer ? 1 : 0) || a.priority - b.priority || String(a.pushed_at).localeCompare(String(b.pushed_at)); }); }
+  function nowCard(it) {
+    var rec = it.recommended || "";
+    var opts = (it.options || []).map(function (o) {
+      return '<button type="button" class="v' + (o === rec ? " rec" : "") + '" data-item="' + esc(it.id) + '" data-choice="' + esc(o) + '">' + esc(o) + (o === rec ? " (suggested)" : "") + "</button>"; }).join("");
+    return '<div class="card"><div class="kind">' + esc(PRI[it.priority] || "") + (it.source ? " · " + esc(it.source) : "") + '</div><div class="title">' + esc(it.title) + "</div>" +
+      (it.body ? '<div class="body">' + esc(it.body) + "</div>" : "") + img(it) +
+      (/^https:\/\//.test(it.link || "") ? '<a href="' + esc(it.link) + '" target="_blank" rel="noopener">Open</a>' : "") +
+      (it.answer ? answered(it) :
+        (rec && !(it.options || []).length ? '<div class="row"><button type="button" class="v rec" data-item="' + esc(it.id) + '" data-choice="' + esc(rec) + '">' + esc(rec) + " (suggested)</button></div>" : "") +
+        (opts ? '<div class="row">' + opts + "</div>" : "") +
+        '<textarea rows="2" data-note="' + esc(it.id) + '" placeholder="Change or add a note (optional)"></textarea><div class="row"><button type="button" class="v" data-item="' + esc(it.id) + '" data-choice="">Save note</button>' +
+        '<button type="button" class="v" data-item="' + esc(it.id) + '" data-later="1">Later</button></div>') +
+      (it.msg ? '<div class="held">' + esc(it.msg) + "</div>" : "") + "</div>";
+  }
   function today() {
     var c = counts(), names = { rate: "Designs to rate", duel: "This-or-that pairs", questions: "Questions and asks", approvals: "Approval cards", decisions: "Time off and timesheets", changes: "Changes held for your OK" };
-    return '<div class="tiles">' + Object.keys(names).map(function (k) {
+    var now = nowItems(), left = now.filter(function (i) { return !i.answer; }).length;
+    return '<h2 class="sub">Now: ' + (left ? left + " waiting on you" : "nothing waiting") + "</h2>" +
+      (now.length ? '<div class="grid">' + now.map(nowCard).join("") + "</div>" : '<p class="note">Nothing ranked yet.</p>') +
+      '<h2 class="sub">Everything else</h2><div class="tiles">' + Object.keys(names).map(function (k) {
       return '<button type="button" class="card tile" data-go="' + k + '"><div class="n">' + c[k] + "</div><div>" + esc(names[k]) + "</div></button>";
     }).join("") + "</div>" + '<p class="note">What your answers changed is under "What changed"; each change has Undo.</p>';
   }
@@ -287,6 +310,8 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       { id: "duel-D66-D73", kind: "duel", title: "Which would you mail?", detail: { a_label: "D66", b_label: "D73" } },
       { id: "q-demo1", kind: "question", source: "specs/one-portal.md", title: "Should approvals be applied from the portal?", options: ["Yes", "Not yet"] },
       { id: "as-demo2", kind: "ask", source: "website session", title: "Pick a logo lockup for the van", link: "https://twohourmaids.com" },
+      { id: "dec-demo-angi", kind: "ask", source: "approved-texts", title: "Angi first text: pick A, B or C", body: "A: one sentence. B: two-line menu. C: shortest.", options: ["A", "B", "C"], priority: 1, recommended: "C", project: "approved-texts" },
+      { id: "dec-demo-email", kind: "ask", source: "reminder email", title: "2-days-before email in the house style", options: ["Approve", "Change"], priority: 2, recommended: "Approve" },
       { id: "ap-demo3", kind: "approval", source: "build_sessions", title: "Deploy the portal page", body: "PR ready; nothing sent." }];
     S.changes = [{ id: "ch-demo", target: "specs/postcard-taste-rules.md", summary: "Auto: rules for the next designs (3 lines changed)", before: "- old rule", after: "- new rule", at: "2026-11-30" }];
     S.decisions = [{ kind: "time_off", id: "demo-1", label: "Maria off Dec 24-Dec 26 (family)" }];
