@@ -546,7 +546,7 @@
     h += '</div>';
 
     // 7. Extras on a coming Checklist Clean (0933), filled by loadPlanBits. The Two Hour Clean takes no extras: the rule line instead.
-    h += '<div class="card" id="addextras"><h2>Extras for a coming clean</h2><p class="sub" id="xintro">Up to 48 hours before. Added to that clean\'s price (plus tax) and charged the usual way.</p><div id="xtra-slot"></div></div>';
+    h += '<div class="card" id="addextras"><h2>Fridge, oven, cabinets and blinds</h2><p class="sub" id="xintro">Up to 48 hours before. Added to that clean\'s price (plus tax) and charged the usual way.</p><div id="xtra-slot"></div></div>';
 
     // 8. Everything else, folded.
     h += '<div class="sec" id="more-sec">More</div>';
@@ -800,9 +800,11 @@
         aPost({ action: 'punch_add', tied: !!(document.getElementById('ptied') || {}).checked, room: document.getElementById('proom').value, note: text, bounty_cents: Number(document.getElementById('pbounty').value) || 0, bounty_release: document.getElementById('prelease').value, has_photo: !!f, content_type: f ? f.type : 'image/jpeg' }).then(function (res) {
           if (!res.ok) { throw new Error(res.j && res.j.error === 'too_many_open' ? 'You have 10 open items already.' : res.j && res.j.error === 'bounty_cap' ? 'Open bounties are capped at $15.' : res.j && res.j.error === 'bounties_not_open' ? 'Bounties are not open yet.'
             : res.j && res.j.error === 'two_hour_requests_full' ? 'Your next clean, a Two Hour Clean, already has its ' + (res.j.limit || 2) + ' special requests. Send us a message to swap one.'
-            : res.j && res.j.error === 'two_hour_no_extras' ? 'The Two Hour Clean has no extras or bounties.' : 'That did not save. Please try again.'); }
+            : res.j && res.j.error === 'two_hour_no_extras' ? 'The Two Hour Clean has no extras or bounties.'
+            : res.j && res.j.error === 'detailing_only' ? (res.j.message || 'Fridge, oven, cabinet, blind and other detailing work is only part of our Four Hour Home Detailing. Want to book one?') : 'That did not save. Please try again.'); }
+          window.__punchIfTime = !!res.j.if_time; // a Two Hour Clean does requests if there is time (Jack 2026-12-13)
           if (res.j.upload && f) { var fd = new FormData(); fd.append('cacheControl', '3600'); fd.append('', f); return fetch(res.j.upload.url, { method: 'PUT', body: fd }); }
-        }).then(function () { box.value = ''; photo.value = ''; note.className = 'ok'; note.textContent = 'Added. Your team will see it on the next visit.'; btn.disabled = false; loadPunch(); })
+        }).then(function () { box.value = ''; photo.value = ''; note.className = 'ok'; note.textContent = window.__punchIfTime ? 'Sent to your team. They will do it if there is time in your two hours.' : 'Added. Your team will see it on the next visit.'; btn.disabled = false; loadPunch(); })
           .catch(function (e) { btn.disabled = false; note.className = 'err'; note.textContent = e.message || 'That did not save.'; });
       }
 
@@ -1389,6 +1391,13 @@
     }
     function drawExtras(o) {
       var el = document.getElementById('xtra-slot'); if (!el) return;
+      // Jack 2026-12-13: no paid extras on a Checklist or Two Hour Clean. Detailing is only part of the Four Hour Home Detailing.
+      if (o && o.detailing_only) {
+        var xc0 = document.getElementById('addextras'); if (xc0) xc0.style.display = '';
+        var in0 = document.getElementById('xintro'); if (in0) in0.hidden = true;
+        el.innerHTML = '<p class="sub">Fridge, oven, cabinets, blinds and other detailing are part of our Four Hour Home Detailing. Anything else you want done, send it in "Anything you want done?" above.</p>';
+        return;
+      }
       // The Two Hour Clean takes no extras (Jack, 2026-11-01): never offer one on it, whatever the list says. Only Checklist Cleans are offered.
       var intro = document.getElementById('xintro');
       var visits = window.extrasVisits ? window.extrasVisits(o.visits, window.TWO_HOUR_IDS) : (o.visits || []);

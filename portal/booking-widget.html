@@ -1520,7 +1520,7 @@
   var SERVICE_COPY = {
     two_hour: { time: "2 hrs \u00b7 team of 2", desc: "A team of two, two hours, one flat rate. Built for a well-kept, average-size home." },
     works: { time: "Untimed \u00b7 every room", desc: "Our standard checklist, completed in every room of your home. We stay until the whole home is done." },
-    checklist_clean: { time: "Untimed \u00b7 every room", desc: "Our standard checklist in every room, at the level you choose, plus any extras you pick." },
+    checklist_clean: { time: "Untimed \u00b7 every room", desc: "Our standard checklist in every room, at the level you choose. Detailing is part of the Four Hour Home Detailing." },
     four_hour: { time: "", desc: "The standard checklist first, then the detailing you choose, in the order you rank it." }
   };
   function tilePrice(key) {
@@ -1551,7 +1551,7 @@
     // Plain facts only, never a ranking claim we have no data for (Jack, 2026-11-04; the website test checks the whole form).
     two_hour: { highlight: "A team of two, two hours", sub: "One flat rate", feats: ["Standard checklist", "For well-kept homes"], info: true }, // cus-0003
     works: { highlight: "Every room", sub: "Priced by our time estimate for your home", feats: ["Full checklist, every room", "Add extras"] },
-    checklist_clean: { highlight: "Every room, untimed", sub: "Priced by level", feats: ["Our full checklist in every room", "Choose your level and extras", "Free to reschedule"] },
+    checklist_clean: { highlight: "Every room, untimed", sub: "Priced by level", feats: ["Our full checklist in every room", "Add your special requests", "Free to reschedule"] },
     four_hour: { highlight: "Your list, ranked", sub: "Any two times in a row", feats: ["Full clean first", "Then your detailing list", "After your first clean"] } // prc-0344
   };
   // "$222.00" -> "$222" (whole dollars, like Expedia); "$232.50" stays as it is.
@@ -3735,8 +3735,14 @@
         span.textContent = it.label + (it.cents != null ? " \u2014 " + formatPrice(it.cents) : "") + (locked ? " (after your first clean)" : "");
         row.appendChild(inp); row.appendChild(span); box.appendChild(row);
       });
-      var addons = svc.items.filter(function (it) { return it.group !== "level" && it.cents != null; });
+      // Jack 2026-12-13: no paid extras on the Checklist Clean; fridge, oven, cabinets, blinds and the rest are Four Hour Home Detailing.
+      var addons = svc.slug === "checklist_clean" ? [] : svc.items.filter(function (it) { return it.group !== "level" && it.cents != null; });
       if (hasLevels && addons.length) addHeading("Add anything you like");
+      if (svc.slug === "checklist_clean") {
+        var dn = document.createElement("p"); dn.className = "bw-note";
+        dn.textContent = "Want the fridge, oven, cabinets or blinds done? Those are part of our Four Hour Home Detailing. Anything else, tell us in your special requests.";
+        box.appendChild(dn);
+      }
       addons.forEach(function (it) {
         var row = document.createElement("label");
         var name = document.createElement("span");
