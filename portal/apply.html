@@ -65,6 +65,8 @@
   var SUPABASE_URL = 'https://isbhlmihbibdnajvicrj.supabase.co';
   var ORG_SLUG = 'two-hour-maids';
   var v = function (id) { return document.getElementById(id).value.trim(); };
+  // The ad link's utm tags (One-click Push 3610 tags the application to its push and channel). Nothing on the page changes.
+  var utm = (function () { var q = new URLSearchParams(location.search), o = {}; ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(function (k) { if (q.get(k)) o[k] = q.get(k).slice(0, 120); }); return o; })();
   document.getElementById('go').onclick = function () {
     var note = document.getElementById('note'), b = this;
     if (v('n').length < 2 || v('p').replace(/\D/g, '').length < 10) { note.className = 'err'; note.textContent = 'Please add your name and a mobile number.'; return; }
@@ -73,7 +75,7 @@
     b.disabled = true; note.className = ''; note.textContent = 'Sending...';
     fetch(SUPABASE_URL + '/functions/v1/public-signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
       kind: 'applicant', org_slug: ORG_SLUG, name: v('n'), phone: v('p'), email: v('m'), jobs: [v('j1'), v('j2'), v('j3')],
-      education: v('e'), authorized: v('a') === 'yes', availability: v('av'), can_lift: v('lift') === 'yes', work_style: v('ws'), how_heard: v('hh'), lang: 'en', website: v('w') }) })
+      education: v('e'), authorized: v('a') === 'yes', availability: v('av'), can_lift: v('lift') === 'yes', work_style: v('ws'), how_heard: v('hh'), lang: 'en', website: v('w'), utm: utm }) })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function () { document.getElementById('form').innerHTML = '<h1>Thank you!</h1><p class="ok">We have your application. Someone from our team will text you about an interview.</p>'; })
       .catch(function () { b.disabled = false; note.className = 'err'; note.textContent = 'That did not send. Please check your phone number and try again.'; });
