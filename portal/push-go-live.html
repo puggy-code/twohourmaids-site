@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Push go-live · Two Hour Maids</title>
+<!-- Push go-live (3540; push-integration 2026-12-12). ONE page for every yes left before the one-click Marketing push and Hiring push run for
+     real: each step says what it does and its undo, and has one button. Steps go in order. Nothing is pre-clicked: every step starts
+     "to do" and changes only when the owner clicks it (and confirms). Owner only (push_golive_board / push_golive_do).
+     The top line is the latest end-to-end test-mode run (supabase/tests/push_e2e.harness.sql). ?demo=1 shows sample data in this browser only.
+     Style: docs/DESIGN-STYLE.md. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2F51; --sky: #38B6FF; --ink: #1F3347; --muted: #4A5B6C; --line: #E3EAF4;
+          --soft: #EEF4FD; --green: #178A43; --orange: #C2410C; --red: #B42318; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F4F6FA; color: var(--ink); font: 400 16px/1.45 Inter, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .hero { background: var(--blue); color: #fff; padding: 28px 18px 26px; }
+  .hero .in, main { max-width: 680px; margin: 0 auto; }
+  .kicker { font: 700 13px Poppins, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: var(--yellow); }
+  h1 { font: 800 32px/1.1 Poppins, sans-serif; margin: 6px 0 10px; }
+  .bar { width: 56px; height: 5px; background: var(--yellow); border-radius: 3px; }
+  .hero p { margin: 12px 0 0; color: #DCE8FA; }
+  main { padding: 16px 18px 64px; }
+  .band { background: var(--yellow); color: var(--navy); border-radius: 18px; padding: 14px 18px; margin: -18px 0 14px; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+  .band b { font: 700 26px Poppins, sans-serif; color: var(--blue); display: block; line-height: 1.1; }
+  .band span { font-size: 14px; }
+  .note { color: var(--muted); font-size: 14px; }
+  .attn { border: 2px solid var(--blue); border-radius: 18px; padding: 12px 16px; margin: 0 0 14px; background: #fff; }
+  .attn.bad { border-color: var(--red); }
+  h2 { font: 800 21px/1.2 Poppins, sans-serif; color: var(--blue); margin: 22px 0 8px; }
+  ol.steps { list-style: none; padding: 0; margin: 0; }
+  .step { background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,71,171,.10); padding: 14px 16px; margin-bottom: 12px; display: flex; gap: 12px; }
+  .dot { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--line); color: var(--ink); font: 700 13px/26px Poppins, sans-serif; text-align: center; }
+  .step.cur .dot { background: var(--sky); color: #fff; }
+  .step.done .dot { background: var(--yellow); color: var(--blue); }
+  .step.wait { opacity: .7; }
+  .body { flex: 1; min-width: 0; }
+  .title { font: 700 17px/1.25 Poppins, sans-serif; color: var(--navy); }
+  .what { margin: 4px 0 2px; }
+  .undo { font-size: 14px; color: var(--muted); }
+  .now { font-size: 14px; margin-top: 4px; }
+  .now em { font-style: normal; font-weight: 600; }
+  .ok { color: var(--green); } .warn { color: var(--orange); } .err { color: var(--red); }
+  .act { margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button, a.btn { font: 700 15px Poppins, sans-serif; min-height: 48px; padding: 0 22px; border-radius: 999px; cursor: pointer; border: 2px solid var(--blue); display: inline-flex; align-items: center; text-decoration: none; }
+  button.main { background: var(--yellow); color: var(--blue); border-color: var(--yellow); }
+  button.second, a.btn { background: #fff; color: var(--blue); }
+  button:disabled { background: var(--line); border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, a.btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+  .money { display: inline-flex; align-items: center; gap: 6px; }
+  input { font: 500 17px Inter, sans-serif; width: 120px; height: 48px; padding: 0 12px; border: 1.5px solid #B9C6D4; border-radius: 12px; }
+  .chip { display: inline-block; font: 600 12px Inter, sans-serif; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--blue); margin-left: 6px; vertical-align: 2px; }
+  details { margin-top: 18px; } summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; } td { padding: 5px 8px 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  @media (max-width: 420px) { h1 { font-size: 28px; } }
+</style>
+</head>
+<body>
+<div class="hero"><div class="in">
+  <div class="kicker">Marketing push + Hiring push</div>
+  <h1>Go-live, one step at a time</h1>
+  <div class="bar"></div>
+  <p>Every yes left before a push runs for real. Each step says what it does and how to undo it. Nothing here is clicked for you.</p>
+</div></div>
+<main>
+  <div class="band" id="band"><span>Loading…</span></div>
+  <div id="out"></div>
+</main>
+<script>
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var SECTIONS = [["build", "Builds that need your yes"], ["caps", "Spending limits"], ["switches", "Switches"], ["mac", "On the Mac"], ["after_cutover", "After the BookingKoala cutover"]];
+  var q = new URLSearchParams(location.search), DEMO = q.get("demo") === "1", sb = null, B = null, busy = false;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function when(t) { try { return new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) { return t; } }
+  function dollars(c) { return c == null || c === "" ? "unset" : "$" + Math.round(Number(c) / 100).toLocaleString() + " a week"; }
+
+  function nowText(i) {
+    if (!i.built) return '<span class="warn">Waiting on a build that is not live yet. It does not hold up the steps below.</span>';
+    if (i.action === "ad_cap") return "Now: <em>" + esc(dollars(i.now)) + "</em>";
+    if (i.action === "org_switch" || i.action === "lever" || i.action === "channel_on") return "Now: <em>" + (i.now === "true" ? "on" : "off") + "</em>";
+    if (i.action === "mac_switch") return "Now on the Mac: <em>" + (i.now === "true" ? "on" : i.now === "false" ? "off" : "not reported yet") + "</em>" + (i.queued ? ' <span class="warn">(waiting for the Mac)</span>' : "");
+    if (i.now) return "Now: <em>" + esc(i.now) + "</em>";
+    return "";
+  }
+  function isDone(i) { return i.state === "done" || i.state === "yes_given" || (i.finished && i.built); }
+  function buttons(i) {
+    var k = esc(i.key);
+    if (!i.built || i.hard_hold) return "";
+    if (i.state === "done" || i.state === "yes_given") {
+      var lbl = i.action === "yes" ? "Withdraw my yes" : i.action === "ad_cap" ? "Undo (back to " + esc(dollars(i.prev_value)) + ")" : i.action === "open" ? "Mark not done" : "Undo";
+      if (i.action === "yes" && i.now === "applied") return '<span class="ok">Done and live.</span>';
+      return '<span class="ok">' + esc(i.state_note || "Done") + (i.state_at ? " · " + esc(when(i.state_at)) : "") + '</span><button class="second" data-undo="' + k + '">' + lbl + "</button>";
+    }
+    if (i.finished) return '<span class="ok">Already true.</span>';
+    var dis = i.locked ? " disabled" : "", why = i.locked ? '<span class="note">Do the step above first.</span>' : "";
+    if (i.action === "ad_cap") return '<label class="money">$<input inputmode="numeric" pattern="[0-9]*" aria-label="Weekly cap in dollars for ' + esc(i.title) + '" id="v-' + k + '"' + dis + "> a week</label>" +
+      '<button class="main" data-do="' + k + '"' + dis + ">Set this cap</button>" + why;
+    if (i.action === "yes") return '<button class="main" data-do="' + k + '"' + dis + ">Yes, do it</button>" + why;
+    if (i.action === "open") return '<a class="btn" href="' + esc(i.target) + '" target="_blank" rel="noopener">Open</a><button class="main" data-do="' + k + '"' + dis + ">I did this</button>" + why;
+    return '<button class="main" data-do="' + k + '"' + dis + ">Turn on</button>" + why;
+  }
+  function render() {
+    var items = (B && B.items) || [], left = items.filter(function (i) { return i.built && !isDone(i); }).length, waiting = items.filter(function (i) { return !i.built; }).length;
+    var h = B.harness || null, hOk = h && h.ok, fails = h ? (h.checks || []).filter(function (c) { return !c.ok; }) : [];
+    document.getElementById("band").innerHTML = "<div><b>" + left + "</b><span>steps left</span></div><div><b>" + waiting + "</b><span>waiting on builds</span></div>" +
+      "<div><b>" + (h ? (hOk ? "Pass" : "Fail") : "Not run") + "</b><span>test-mode run" + (B.harness_at ? " · " + esc(when(B.harness_at)) : "") + "</span></div>";
+    var top = '<div class="attn' + (B.test_mode ? "" : " bad") + '">' + (B.test_mode
+      ? "<b>Test mode (the cutover hold) stays on.</b> It is not on this page. Until it comes off, any text or email a push makes goes to your test phone and email, and nothing is charged."
+      : "<b>Test mode is off.</b> Steps below act on real customers, applicants and money.") + "</div>";
+    if (h && fails.length) top += '<div class="attn bad"><b>The last test-mode run found ' + fails.length + " problem" + (fails.length > 1 ? "s" : "") + ".</b> Claude is fixing them; you can still set limits.<details><summary>Show</summary><table>" +
+      fails.map(function (c) { return "<tr><td>" + esc(c.kind) + "</td><td>" + esc(c.check) + '</td><td class="note">' + esc(typeof c.detail === "string" ? c.detail : JSON.stringify(c.detail)) + "</td></tr>"; }).join("") + "</table></details></div>";
+    var n = 0, firstOpen = null;
+    items.forEach(function (i) { if (!firstOpen && i.built && !isDone(i)) firstOpen = i.key; });
+    var html = SECTIONS.map(function (s) {
+      var rows = items.filter(function (i) { return i.section === s[0]; });
+      if (!rows.length) return "";
+      return "<h2>" + esc(s[1]) + '</h2><ol class="steps">' + rows.map(function (i) {
+        n++;
+        var cls = !i.built ? "wait" : isDone(i) ? "done" : i.key === firstOpen ? "cur" : "";
+        return '<li class="step ' + cls + '"><div class="dot" aria-hidden="true">' + (isDone(i) && i.built ? "&#10003;" : n) + '</div><div class="body">' +
+          '<div class="title">' + esc(i.title) + (i.action === "yes" ? '<span class="chip">Claude does it after your yes</span>' : "") + "</div>" +
+          '<div class="what">' + esc(i.what) + "</div>" + (i.undo_text ? '<div class="undo">Undo: ' + esc(i.undo_text) + "</div>" : "") +
+          (i.suggested ? '<div class="undo">' + esc(i.suggested) + "</div>" : "") +
+          '<div class="now">' + nowText(i) + '</div><div class="act">' + buttons(i) + "</div></div></li>";
+      }).join("") + "</ol>";
+    }).join("");
+    var log = (B.log || []).length ? "<details><summary>What was clicked</summary><table>" + B.log.map(function (l) {
+      return "<tr><td>" + esc(when(l.at)) + "</td><td>" + esc(l.key) + "</td><td>" + esc(l.action) + "</td><td>" + esc((l.detail || {}).result || "") + "</td></tr>"; }).join("") + "</table></details>" : "";
+    document.getElementById("out").innerHTML = top + html + log;
+  }
+  function fail(m) { document.getElementById("band").innerHTML = "<span>" + m + "</span>"; }
+  function load() {
+    if (DEMO) { render(); return; }
+    sb.rpc("push_golive_board").then(function (r) {
+      if (r.error) return fail(/owner only/i.test(r.error.message) ? "Owner only." : /push_golive_board|does not exist|schema cache/i.test(r.error.message) ? "This page is built but its database part (migration 3540) is not applied yet." : "Could not load: " + esc(r.error.message));
+      B = r.data; render();
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("button[data-do],button[data-undo]"); if (!t || busy) return;
+    var key = t.getAttribute("data-do") || t.getAttribute("data-undo"), undo = t.hasAttribute("data-undo");
+    var i = (B.items || []).filter(function (x) { return x.key === key; })[0]; if (!i) return;
+    var val = null;
+    if (!undo && i.action === "ad_cap") { val = (document.getElementById("v-" + key) || {}).value || ""; if (!/^\d{1,7}$/.test(val) || Number(val) <= 0) { alert("Type the most it may spend a week, in whole dollars."); return; } }
+    var ask = undo ? "Undo \"" + i.title + "\"?\n\n" + (i.undo_text || "")
+                   : (i.action === "ad_cap" ? "Set \"" + i.title + "\" to $" + Number(val).toLocaleString() + " a week?" : i.action === "yes" ? "Give your yes for \"" + i.title + "\"?" : "Do \"" + i.title + "\"?") + "\n\n" + i.what;
+    if (!confirm(ask)) return;
+    if (DEMO) { i.state = undo ? "todo" : (i.action === "yes" ? "yes_given" : "done"); i.state_note = undo ? "" : "Done (demo)"; i.state_at = new Date().toISOString(); if (i.action === "ad_cap") { if (!undo) { i.prev_value = i.now; i.now = String(Number(val) * 100); } else i.now = i.prev_value; } if (i.action === "org_switch" || i.action === "lever" || i.action === "channel_on") i.now = undo ? "false" : "true"; i.finished = !undo; relock(); render(); return; }
+    busy = true; t.disabled = true;
+    sb.rpc("push_golive_do", { p_key: key, p_value: val, p_undo: undo }).then(function (r) {
+      busy = false;
+      if (r.error) { alert(r.error.message); }
+      load();
+    });
+  });
+  function relock() { var seen = false; (B.items || []).forEach(function (i) { i.locked = seen; if (i.built && !(i.state === "done" || i.state === "yes_given" || i.finished)) seen = true; }); }
+
+  if (DEMO) {
+    B = { test_mode: true, harness_at: new Date().toISOString(), harness: { ok: false, checks: [{ kind: "hiring", check: "every step ran (terminal)", ok: false, detail: "1 step still running (sample)" }] }, log: [], items: [
+      { key: "mig:3601", section: "build", title: "Apply 3601: push conductor rules (sample)", what: "Sample: a migration that changes existing rows needs your yes.", undo_text: "Withdraw before it is applied.", action: "yes", built: true, state: "todo", verify: "migration:3601", now: "not applied" },
+      { key: "ad_targets", section: "caps", title: "Link the ad accounts the push may change", what: "Ad budget push changes only campaigns linked here. None are linked yet.", undo_text: "Unlink a campaign in the same drawer.", action: "open", target: "channels.html#ad-budgets", built: true, state: "todo", now: "0 linked" },
+      { key: "cap_total", section: "caps", title: "Weekly cap for all ad budgets together", what: "The most every pushed ad channel together may spend in a week.", undo_text: "Puts the cap back to what it was before.", suggested: "Your marketing monthly cap is $1,000 (about $230 a week).", action: "ad_cap", target: "_total", built: true, state: "todo", now: "0" },
+      { key: "sw_ad_budget_push_on", section: "switches", title: "Ad budget previews on", what: "Puts a dry-run card in Agent drafts. Sends nothing.", undo_text: "Turns previews off.", action: "org_switch", built: true, state: "todo", now: "false" },
+      { key: "sw_push_conductor_on", section: "switches", title: "Push runner on", what: "Approved pushes carry out their steps.", undo_text: "Turns the runner off.", action: "org_switch", built: false, state: "todo" },
+      { key: "mac_postcard_run_on", section: "mac", title: "Mac: daily postcard run on", what: "The Mac prints and mails the postcard steps of an approved push.", undo_text: "Sends the switch back to off on the Mac.", action: "mac_switch", built: true, state: "todo", now: "false" },
+      { key: "sw_push_customer_contact_ok", section: "after_cutover", title: "After the cutover: let a Marketing push contact existing customers", what: "Only after the cutover.", undo_text: "Turns it off.", action: "org_switch", built: false, state: "todo" }
+    ] };
+    relock(); render();
+  } else if (!window.supabase) { fail("Could not load. Check your connection and reload."); }
+  else {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (s) {
+      if (!s.data || !s.data.session) return fail('Sign in on the <a href="manager.html">manager page</a> first, then come back.');
+      load();
+    });
+  }
+</script>
+</body>
+</html>
