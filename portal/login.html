@@ -31,6 +31,13 @@
     -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 20px 50px rgba(0,0,0,.3); }
   h1 { font: 700 clamp(2rem, 9vw, 2.75rem)/1.1 var(--head); text-transform: uppercase; text-align: center; color: #fff; margin: 0 0 14px; }
   h1 .y { color: var(--yellow); }
+  h1.y { color: var(--yellow); }
+  /* 2026-12-13 (Jack: "make that subtext a little bit more sharp ... like 2 separate boxes ... 2 sentences"): two short steps, each its own box. */
+  .steps { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
+  .steps li { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); border-radius: 14px;
+    padding: 11px 14px; font: 600 1rem/1.35 var(--body); color: #fff; text-align: left; }
+  .steps span { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--yellow); color: var(--navy); display: inline-flex; align-items: center;
+    justify-content: center; font: 800 1rem/1 var(--head); }
   p { color: rgba(255,255,255,.92); margin: 0 0 16px; text-align: center; }
   label { display: block; font: 700 .95rem/1.4 var(--head); color: #fff; margin: 0 0 6px; }
   input { width: 100%; font: inherit; font-size: 18px; color: var(--navy); background: #fff; border: 0; border-radius: 14px; padding: 15px 16px; margin: 0 0 14px; }
@@ -55,9 +62,12 @@
 <a class="top" href="/"><img src="/assets/wordmark-230.webp" alt="Two Hour Maids home" width="115" height="89"></a>
 <p class="kw">Minneapolis &middot; St. Paul</p>
 <div class="card">
-  <h1>Your <span class="y">account</span></h1>
+  <h1 class="y">Your account</h1>
   <form id="fphone">
-    <p>Type the phone number you booked with. We will text you a code to open your account: your cleanings, your team, house notes and more.</p>
+    <ol class="steps">
+      <li><span>1</span>Type the phone number you booked with.</li>
+      <li><span>2</span>We text you a code that opens your account.</li>
+    </ol>
     <label for="phone">Phone number</label>
     <input id="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="(612) 555-0100">
     <button id="gophone" type="submit">Text me a code</button>
