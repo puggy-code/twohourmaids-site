@@ -141,7 +141,9 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     document.getElementById("sub").textContent = (left ? left + " things left" : "Everything is ready") + " before the app takes over. BookingKoala export loaded " + (r.export_date ? String(r.export_date).slice(0, 10) : "never") + ". This page only reads.";
     document.getElementById("out").innerHTML =
       "<div class=\"hold\">" + (h.test_mode || h.charges_frozen ? "Cutover hold is ON: the app charges no one and every customer message goes to your test phone (" + (r.redirected_14d || 0) + " redirected in 14 days)." : "Cutover hold is OFF: the app is live with customers.") + "</div>" +
-      "<ul class=\"check\">" + items.map(function (i, n) { return "<li class=\"" + (i[0] ? "done" : "todo") + "\"><div class=\"head\"><span class=\"mark\">" + (i[0] ? "✓" : n + 1) + "</span><span style=\"position:absolute;left:-9999px\">" + (i[0] ? "Done" : "To do") + "</span><b>" + esc(i[1]) + "</b></div><div class=\"how\">" + esc(i[2]) + "</div>" + i[3] + "</li>"; }).join("") + "</ul>";
+      // Decision sweep 2026-12-13: only what is left stays open; done items fold into one "Done" list (titles only).
+      "<ul class=\"check\">" + items.map(function (i, n) { return i[0] ? "" : "<li class=\"todo\"><div class=\"head\"><span class=\"mark\">" + (n + 1) + "</span><span style=\"position:absolute;left:-9999px\">To do</span><b>" + esc(i[1]) + "</b></div><div class=\"how\">" + esc(i[2]) + "</div>" + i[3] + "</li>"; }).join("") + "</ul>" +
+      (items.length - left ? "<details><summary>Done (" + (items.length - left) + ")</summary><ul class=\"check\">" + items.map(function (i) { return i[0] ? "<li class=\"done\"><div class=\"head\"><span class=\"mark\">✓</span><span style=\"position:absolute;left:-9999px\">Done</span><b>" + esc(i[1]) + "</b></div></li>" : ""; }).join("") + "</ul></details>" : "");
   }
   function fail(m) { document.getElementById("out").innerHTML = "<p class=\"note\">" + m + "</p>"; }
   if (q.get("demo") === "1") {

@@ -19,6 +19,7 @@
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; } .tile { background: #fff; border-radius: 12px; padding: 12px 14px; } .tile b { display: block; font-size: 22px; } .tile span { color: #5E6776; font-size: 13px; }
   table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #eef0f4; font-size: 13px; } th { background: #f0f3f8; }
   .met { color: var(--sky-good, #1E7A46); font-weight: 600; } [hidden] { display: none !important; }
+  details.week { margin-top: 16px; } details.week > summary { font-weight: 600; padding: 8px 0; }
 </style>
 <!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
 <style id="fos-sky">
@@ -109,9 +110,8 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
 <main>
   <h1>Operations</h1>
   <p class="note">Only what needs a look. Read-only.</p>
-  <div class="tabs"><button data-t="daily" class="on">Today</button><button data-t="weekly">Last week</button></div>
   <div id="daily"><p class="note">Loading…</p></div>
-  <div id="weekly" hidden></div>
+  <details class="week"><summary>Last week</summary><div id="weekly"></div></details>
 </main>
 <script>
   var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
@@ -137,7 +137,6 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       "<section><h2>Goals</h2>" + (k.length ? "<table><tr><th>Number</th><th>Goal</th><th>Last week</th></tr>" + k.map(function (x) { return "<tr><td>" + esc(x.name) + "</td><td>" + (x.comparator === "lte" ? "at most " : "at least ") + esc(x.goal) + "</td><td class=\"" + (x.met ? "met" : "") + "\">" + (x.value == null ? "–" : esc(x.value)) + "</td></tr>"; }).join("") + "</table>" : "<p class=\"note\">No goals set yet: set them on the <a href=\"scorecard.html\">weekly scorecard</a>.</p>") + "</section>" +
       "<section><h2>Regulars who haven't rebooked</h2><p class=\"note\">A list to look at. No messages go out before the cutover.</p>" + (ch.length ? "<table><tr><th>Customer</th><th>Last visit</th><th>Usual gap</th><th>Spent</th></tr>" + ch.map(function (x) { return "<tr><td>" + esc(x.name) + "</td><td>" + esc(x.last_visit) + "</td><td>" + (x.gap_days == null ? "–" : esc(x.gap_days) + " d") + "</td><td>$" + esc(x.revenue) + "</td></tr>"; }).join("") + "</table>" : "<p class=\"clear\">Nobody.</p>") + "</section>";
   }
-  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) { b.onclick = function () { Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (x) { x.className = x === b ? "on" : ""; }); $("daily").hidden = b.getAttribute("data-t") !== "daily"; $("weekly").hidden = b.getAttribute("data-t") !== "weekly"; }; });
   function fail(m) { $("daily").innerHTML = "<p class=\"note\">" + m + "</p>"; }
   if (q.get("demo") === "1") {
     daily({ one_liner: "Ops Thu Nov 26: 6 visits today. 2 to look at: 1 visit today or tomorrow with no team; 3 new applicants waiting 2+ days.", supply_cost_per_clean: 4.85, cleans_30d: 61,

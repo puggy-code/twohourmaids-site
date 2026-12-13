@@ -120,9 +120,9 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <div id="open"><div class="card note">Loading…</div></div>
   <div class="card"><h2>Booked by phone</h2><p class="note" style="margin:0 0 10px">Visits booked by phone or text (Emily or the office). Each customer gets their own add-card link; the slot stays on the calendar, and if no card comes in, Emily follows up once. When the card is saved the visit is charged at booking (a draft while charges are frozen). Nothing is sent from this page.</p><div id="switches" class="note" style="margin:0 0 8px"></div><div id="phone" class="note">Loading…</div></div>
   <div class="card"><h2>No card yet</h2><p class="note" style="margin:0 0 10px">Customers with a visit coming up and no card saved in the app. Copy the text and send it from your phone: their own link puts the card straight on their account. They drop off this list once it arrives. Customers whose saved card stopped working (expired, removed in Stripe, declined, or runs out before their next visit) are here too, with the reason; the card is checked with Stripe every morning.</p><div id="nocard" class="note">Loading…</div></div>
-  <div class="card"><h2>Recently handled</h2><div id="done" class="note">Loading…</div></div>
-  <div class="card note">Each card is saved with Stripe only (we keep the brand and last 4, never the number). A card goes on its own when the
-    mobile number and email both match one customer; it waits here when they point to different people or to nobody.</div>
+  <details class="card"><summary>Recently handled</summary><div id="done" class="note">Loading…</div></details>
+  <details class="card note"><summary>How this works</summary>Each card is saved with Stripe only (we keep the brand and last 4, never the number). A card goes on its own when the
+    mobile number and email both match one customer; it waits here when they point to different people or to nobody.</details>
 </main>
 <script>
   var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";

@@ -144,7 +144,8 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   }
   function nav() {
     var c = counts();
-    $("tabs").innerHTML = TABS.map(function (t) {
+    // Decision sweep 2026-12-13: a section with nothing in it is not shown (Today, What changed and the open tab always are).
+    $("tabs").innerHTML = TABS.filter(function (t) { return t[0] === "today" || t[0] === "changes" || t[0] === tab || c[t[0]]; }).map(function (t) {
       return '<button type="button" data-tab="' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : "") + ">" + esc(t[1]) + (c[t[0]] ? "<b>" + c[t[0]] + "</b>" : "") + "</button>";
     }).join("");
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (b) { b.onclick = function () { go(b.getAttribute("data-tab")); }; });
@@ -192,9 +193,9 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     var now = nowItems(), left = now.filter(function (i) { return !i.answer; }).length;
     return '<h2 class="sub">Now: ' + (left ? left + " waiting on you" : "nothing waiting") + "</h2>" +
       (now.length ? '<div class="grid">' + now.map(nowCard).join("") + "</div>" : '<p class="note">Nothing ranked yet.</p>') +
-      '<h2 class="sub">Everything else</h2><div class="tiles">' + Object.keys(names).map(function (k) {
+      (Object.keys(names).some(function (k) { return c[k]; }) ? '<h2 class="sub">Everything else</h2>' : "") + '<div class="tiles">' + Object.keys(names).filter(function (k) { return c[k]; }).map(function (k) {
       return '<button type="button" class="card tile" data-go="' + k + '"><div class="n">' + c[k] + "</div><div>" + esc(names[k]) + "</div></button>";
-    }).join("") + "</div>" + '<p class="note">What your answers changed is under "What changed"; each change has Undo.</p>';
+    }).join("") + "</div>";
   }
   function rate() {
     var list = open(["design"]);
