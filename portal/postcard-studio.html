@@ -10,13 +10,15 @@
   exact X/Y/W/H/rotation, rotate handle, nudge, duplicate, copy/paste, copy/paste style, layers (hide, lock, rename), text and photo controls,
   12 shapes, merge fields with "Preview as", a live print check, 5 templates, 14 curated looks, Open saved, zoom, grid, undo/redo (120 steps),
   "Circle something" for high-variation edits, front + back (the back's mailing area locked, USPS barcode zone shown), save both sides as
-  layout JSON. Uploaded photos are stored in the layout as JPEG data URLs (shrunk to 1400 px). Owner and managers only (RLS on
+  layout JSON. Uploaded photos are stored in the layout as JPEG data URLs (shrunk to 2400 px, JPEG 0.9; 1400 px until 2026-12-13). Owner and managers only (RLS on
   postcard_designs / postcard_variation_requests).
   Card geometry is load-bearing for the Mac's print pipeline: 5.5 x 4.25 in at 100 px per inch, 0.32 in safe edge, the back's USPS zones.
   Storage is the one `store` object (web/postcard-studio-store.js). The publishable anon key + the person's sign-in; no service_role key.
   ?demo=1 runs with nothing saved (in this browser only). Nothing here prints, mails or sends.
 -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Caveat:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Caveat:wght@600;700&family=Montserrat:wght@500;700;800;900&family=Bebas+Neue&family=Archivo+Black&family=Oswald:wght@500;700&family=Playfair+Display:wght@600;700;800&family=DM+Serif+Display&family=Roboto+Slab:wght@500;700&family=Nunito:wght@600;800;900&family=Lilita+One&family=Pacifico&family=Permanent+Marker&family=Fredoka:wght@500;600;700&family=Shadows+Into+Light&display=swap">
+<!-- 26 more Google Fonts for the Canva-style panels (2026-12-13): keys in web/postcard-studio-catalog.js FONTS -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;700;800&family=Lato:wght@400;700;900&family=Work+Sans:wght@400;600;800&family=DM+Sans:wght@400;700&family=Space+Grotesk:wght@500;700&family=Josefin+Sans:wght@400;700&family=Quicksand:wght@500;700&family=Comfortaa:wght@500;700&family=Rubik:wght@500;700;900&family=Baloo+2:wght@600;800&family=Righteous&family=Anton&family=Alfa+Slab+One&family=Bungee&family=Barlow+Condensed:wght@600;800&family=Abril+Fatface&family=Merriweather:wght@400;700;900&family=Lora:ital,wght@0,500;0,700;1,500&family=Libre+Baskerville:wght@400;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,700&family=Dancing+Script:wght@600;700&family=Satisfy&family=Great+Vibes&family=Kalam:wght@400;700&family=Patrick+Hand&family=Amatic+SC:wght@700&display=swap">
 <style>
 /* Layout: tool rail + layers (left) · the 5.5 x 4.25 in card on a cutting-mat stage (center) · inspector + print check (right). */
 :root{
@@ -63,6 +65,9 @@ button.try{background:var(--yellow);border-color:#d8c800;color:#0a2350;font-size
 .stage .pad{padding:60px;display:grid;place-items:center;min-width:min-content}
 .cardwrap{position:relative}
 /* the card is print: always white-based, never themed */
+html.print,html.print body{margin:0;padding:0;overflow:hidden;background:#fff}
+html.print #card{position:fixed!important;left:0;top:0;transform:none!important;box-shadow:none;z-index:2147483647}
+html.print #gate,html.print .selbox,html.print .guide,html.print .safe,html.print .zone,html.print .gridov{display:none!important}
 .card{position:relative;width:550px;height:425px;background:#fff;box-shadow:0 6px 24px rgba(10,35,80,.18);overflow:hidden;user-select:none;transform-origin:0 0}
 .el{position:absolute;touch-action:none;transform-origin:center center}
 .el.text{white-space:pre-wrap;overflow-wrap:break-word;cursor:move}
@@ -142,6 +147,8 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
       <button type="button" data-shape="arrow">Arrow</button>
       <button type="button" data-shape="heart">Heart</button>
     </div>
+    <h2>Emblems</h2>
+    <div class="grid3" id="emblemRow"></div>
     <h2>Photos</h2>
     <div class="row" id="photoRow"></div>
     <label class="hint">Your own photo <input type="file" id="upload" accept="image/*"></label>
@@ -194,8 +201,8 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
       </div>
       <div id="textSect" class="sect">
         <div class="grid2">
-          <select id="fontSel" aria-label="Font"><option value="display">Poppins</option><option value="body">Inter</option><option value="hand">Caveat (hand)</option></select>
-          <select id="weightSel" aria-label="Weight"><option>400</option><option>500</option><option>600</option><option>700</option></select>
+          <select id="fontSel" aria-label="Font"></select>
+          <select id="weightSel" aria-label="Weight"><option>400</option><option>500</option><option>600</option><option>700</option><option>800</option><option>900</option></select>
         </div>
         <div class="grid4">
           <label class="f">Size pt<input type="number" step="0.5" min="4" id="iSize"></label>
@@ -209,10 +216,13 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
           <button type="button" data-align="right" aria-pressed="false">Right</button>
           <button type="button" id="upperBtn" aria-pressed="false">ABC</button>
         </div>
+        <div class="row" id="tColorRow" aria-label="Text colors"></div>
+        <div class="row"><button type="button" id="strokeBtn" aria-pressed="false">Outline</button><button type="button" id="tShadowBtn" aria-pressed="false">Shadow</button>
+          <label class="f" style="flex:1">Outline color<input type="color" id="iStroke"></label></div>
         <div class="row"><span class="hint">Box behind</span><span id="bgRow" class="row"></span></div>
         <div class="row"><span class="hint">Insert field</span>
           <button type="button" data-field="{company}">company</button><button type="button" data-field="{address}">address</button>
-          <button type="button" data-field="{city}">city</button><button type="button" data-field="{price}">price</button><button type="button" data-field="{date}">date</button></div>
+          <button type="button" data-field="{city}">city</button><button type="button" data-field="{price}">price</button><button type="button" data-field="{date}">date</button><button type="button" data-field="{street}">street</button><button type="button" data-field="{zip}">zip</button></div>
       </div>
       <div id="imgSect" class="sect">
         <select id="frameSel" aria-label="Frame"><option value="plain">Plain</option><option value="rounded">Rounded, yellow border</option><option value="polaroid">Snapshot</option><option value="circle">Circle, yellow ring</option><option value="arch">Arch + blue block</option><option value="offset">Yellow block offset</option></select>
@@ -230,6 +240,9 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
       <div id="shapeSect" class="sect">
         <div class="grid2"><label class="f">Fill<input type="color" id="iFill"></label><select id="kindSel" aria-label="Shape"></select></div>
         <div class="row" id="fillRow"></div>
+        <label class="f">Words on it<textarea id="iLabel" rows="2" style="font:600 12px var(--body);border:1px solid var(--line);border-radius:7px;padding:6px;width:100%"></textarea></label>
+        <div class="grid2"><select id="labelFontSel" aria-label="Font for the words"></select><label class="f">Words size pt<input type="number" step="0.5" min="4" id="iLSize"></label></div>
+        <div class="row" id="lColorRow" aria-label="Word colors"></div>
       </div>
       <div class="sect">
         <div class="grid4">
@@ -254,27 +267,34 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <script src="postcard-studio-store.js"></script>
+<!-- Canva-style panels (2026-12-13): catalog data + tools; the page calls X.init / X.el / X.card / X.after / X.icon (all optional). -->
+<script src="postcard-studio-catalog.js"></script>
+<script src="postcard-studio-tools.js"></script>
 <script>
 (function(){
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
+const X = window.PostcardStudioTools || {};   // Canva-style panels (web/postcard-studio-tools.js); the page works without it
 // Pictures are static files next to this page (web/postcard-studio-<file>, plain names so the web-pages publish copies them). Layouts keep the prototype's "studio/<file>" names so the
 // bridge-os print renderer reads saved designs unchanged; only the URL the browser loads is mapped here.
 const ASSET_BASE = "postcard-studio-";
 const assetUrl = src => /^studio\//.test(src) ? ASSET_BASE + src.slice(7) : src;
+const QS = new URLSearchParams(location.search), PRINT = QS.get("print") === "1";
 const IN = 100, PT = IN / 72, SAFE = 0.32, W = 5.5, H = 4.25, ZONE = 0.625;
 const C = { blue:"#004AAD", yellow:"#FFED00", navy:"#0a2350", text:"#1e201e", muted:"#5f645f", white:"#ffffff",
             paleY:"#fffad6", paleB:"#e8f0fc", mint:"#e3f5ec", coral:"#ff8a65", sky:"#9cc8ff", sun:"#fff59d" };
-const SWATCHES = [C.blue, C.navy, C.yellow, C.white, C.text, C.paleY, C.paleB, C.mint, C.sun, C.sky, C.coral];
-const PHOTOS = [["Emily","studio/emily.jpg"],["Emily 2","studio/emily2.jpg"],["Emily square","studio/emily-square.jpg"],["Emily 2 square","studio/emily2-square.jpg"],["Duo","studio/duo.jpg"],["Building","studio/building.png"],["Logo","studio/logo.png"],["QR code","studio/qr.png"]];
+const SWATCHES = [C.blue, C.navy, C.yellow, "#0047AB", "#FFE600", C.white, C.text, "#6b7280", "#d1d5db",
+  C.paleY, C.paleB, C.mint, C.sun, C.sky, C.coral, "#ffd6e0", "#e9d5ff", "#fde68a",
+  "#e11d48", "#f97316", "#f59e0b", "#16a34a", "#0d9488", "#0891b2", "#2563eb", "#7c3aed", "#db2777", "#92400e"];
+const PHOTOS = [["Emily","studio/emily.jpg"],["Emily 2","studio/emily2.jpg"],["Emily square","studio/emily-square.jpg"],["Emily 2 square","studio/emily2-square.jpg"],["Duo","studio/duo.jpg"],["Emily cut-out","studio/emily-cutout.png"],["Duo cut-out","studio/duo-cutout.png"],["Building","studio/building.png"],["Logo","studio/logo.png"],["QR code","studio/qr.png"]];
 const SAMPLES = [
   {label:"Fields as {tags}", raw:true},
-  {label:"Preview: 3200 Minnehaha Ave", company:"Kiran Kavati", address:"3200 Minnehaha Ave", city:"Minneapolis", price:"$213.54", date:"December 31"},
-  {label:"Preview: 3030 Nicollet Ave", company:"Opportunity Crossing", address:"3030 Nicollet Ave", city:"Minneapolis", price:"$254", date:"December 31"},
-  {label:"Preview: 2929 N Emerson Ave", company:"FreedomWorks Reentry & Recovery", address:"2929 North Emerson Avenue", city:"Minneapolis", price:"$213.54", date:"December 31"},
+  {label:"Preview: 3200 Minnehaha Ave", company:"Kiran Kavati", address:"3200 Minnehaha Ave", street:"Minnehaha Ave", city:"Minneapolis", zip:"55406", price:"$213.54", date:"December 31"},
+  {label:"Preview: 3030 Nicollet Ave", company:"Opportunity Crossing", address:"3030 Nicollet Ave", street:"Nicollet Ave", city:"Minneapolis", zip:"55408", price:"$254", date:"December 31"},
+  {label:"Preview: 2929 N Emerson Ave", company:"FreedomWorks Reentry & Recovery", address:"2929 North Emerson Avenue", street:"Emerson Ave N", city:"Minneapolis", zip:"55411", price:"$213.54", date:"December 31"},
 ];
 let merge = SAMPLES[1];
-const fill = s => merge.raw ? s : s.replace(/\{(company|address|city|price|date)\}/g, (_, k) => merge[k]);
+const fill = s => merge.raw ? s : s.replace(/\{(company|address|city|zip|price|date|street)\}/g, (_, k) => merge[k] ?? "");
 
 // ----------------------------------------------------------------------------------------------- templates (inches, points)
 let NID = 1; const nid = () => "e" + (NID++).toString(36) + Math.random().toString(36).slice(2, 5);
@@ -285,7 +305,7 @@ const FINE = "*Free deep clean: in your first 90 days on a cleaning plan we deep
 function mailSide(){ return [
   T(2.95,0.3,1.4,0.42,"Two Hour Maids\n2320 Brookridge Ave N\nGolden Valley, MN 55422",{name:"Return address",size:6.4,weight:500,color:C.text,locked:true,mail:true}),
   S("stampbox",4.38,0.3,0.8,0.65,"#c8c8c3",{name:"Stamp box",locked:true,mail:true}),
-  T(3.1,2.0,2.05,0.6,"{company}\n{address}\n{city}, MN",{name:"Their address",size:8.4,weight:500,color:C.text,locked:true,mail:true})]; }
+  T(3.1,2.0,2.05,0.6,"{company}\n{address}\n{city}, MN {zip}",{name:"Their address",size:8.4,weight:500,color:C.text,locked:true,mail:true})]; }
 const TEMPLATES = {
   "front-hi": {label:"Front: Hi! + photo (your pick)", side:"front", make:() => ({bg:"#ffffff", els:[
     I(2.83,0.32,2.35,3.61,"studio/emily.jpg",{name:"Emily photo"}),
@@ -298,6 +318,79 @@ const TEMPLATES = {
     T(1.2,3.13,1.45,0.8,"Scan this QR code before {date} and your deep clean is free.*\n(763) 230-6795",{name:"Scan line",size:7.2,weight:700})]})},
   "front-arch": {label:"Front: Hi! + arch photo", side:"front", make:() => { const d = TEMPLATES["front-hi"].make(); d.els[0].frame = "arch"; return d; }},
   "front-blank": {label:"Front: blank with logo + QR", side:"front", make:() => ({bg:"#ffffff", els:[I(0.32,0.32,0.55,0.55,"studio/logo.png",{name:"Logo"}), I(0.32,3.13,0.8,0.8,"studio/qr.png",{name:"QR code"})]})},
+  // ---- 2026-12-13 bold starting designs (postcards session). Words: Jack's kept value-driver lines (bridge-os specs/value-driver-lines-2026-11-30.json
+  // jack_keep: vd20, vd25, vd29, b01, b06, cta13, cta16, n01, o02, vd02) and his approved residential lines ("Easy Twin Cities housecleaning",
+  // "Two hours, two pros", $33 street offer). Drafts: customer words still need his OK before anything mails.
+  "res-street": {label:"Residential: your street just booked ($33)", side:"front", make:() => ({bg:"#ffffff", els:[
+    I(0.32,0.32,0.62,0.62,"studio/logo.png",{name:"Logo"}),
+    T(1.05,0.4,2.1,0.16,"{street}",{name:"Street",size:7,weight:700,color:C.blue,upper:true,ls:4}),
+    T(0.32,1.06,2.95,1.3,"Your neighbor on {street} just booked us.",{name:"Headline",font:"display",size:19,weight:700,lh:1.08}),
+    S("burst",0.22,2.3,1.3,1.3,C.yellow,{name:"$33 burst"}),
+    T(0.37,2.67,1.0,0.6,"$33\noff",{name:"$33",font:"display",size:16,weight:700,align:"center",lh:0.95}),
+    T(1.6,2.45,1.7,0.6,"Your first clean.\nEnds {date}.",{name:"Offer",size:9,weight:700,lh:1.3}),
+    T(0.3,3.62,1.5,0.3,"this street only",{name:"Note",font:"hand",size:13,weight:700,color:C.blue,rot:-6}),
+    I(1.62,3.2,0.72,0.72,"studio/qr.png",{name:"QR code"}),
+    T(2.42,3.26,0.95,0.6,"Scan to book\n(763) 230-6795",{name:"Book line",size:7.2,weight:700,color:C.blue}),
+    I(3.35,0.5,1.88,3.53,"studio/emily-cutout.png",{name:"Emily cut-out"})]})},
+  "res-snapshot": {label:"Residential: snapshot + $33 sticker", side:"front", make:() => ({bg:"#ffffff", els:[
+    I(0.32,0.32,0.62,0.62,"studio/logo.png",{name:"Logo"}),
+    I(2.72,0.42,2.4,1.9,"studio/duo.jpg",{name:"Duo snapshot",frame:"polaroid",rot:-5,fx:50,fy:30}),
+    T(0.32,1.12,2.3,1.0,"Easy Twin Cities housecleaning.",{name:"Headline",font:"display",size:18,weight:700,lh:1.08}),
+    T(0.32,2.2,2.3,0.6,"Two hours, two pros.\nA photo report on your phone after every visit.",{name:"Two lines",size:8.4,weight:600,lh:1.35}),
+    S("pill",2.85,2.62,2.3,0.52,C.yellow,{name:"Sticker",rot:-3}),
+    T(2.9,2.74,2.2,0.3,"$33 off your first clean*",{name:"Sticker words",font:"display",size:10.5,weight:700,align:"center",rot:-3}),
+    I(0.32,3.2,0.72,0.72,"studio/qr.png",{name:"QR code"}),
+    T(1.12,3.24,1.7,0.6,"Scan to book in a minute\n(763) 230-6795",{name:"Book line",size:7.4,weight:700,color:C.blue}),
+    T(2.95,3.3,2.2,0.3,"*New customers. Ends {date}.",{name:"Fine print",size:5.6,weight:500,color:C.muted})]})},
+  "res-pass-it-on": {label:"Residential (Good apples): pass it to a neighbor", side:"front", make:() => ({bg:"#ffffff", els:[
+    I(0.32,0.32,0.62,0.62,"studio/logo.png",{name:"Logo"}),
+    T(1.05,0.36,2.6,0.4,"Thanks for having us!",{name:"Thanks",font:"hand",size:14,weight:700,color:C.blue,rot:-3}),
+    T(0.32,1.08,3.0,1.0,"Pass this card to a neighbor.",{name:"Headline",font:"display",size:20,weight:700,lh:1.05}),
+    S("line",0.32,2.18,2.3,0.06,C.yellow,{name:"Rule"}),
+    T(0.32,2.32,2.4,0.6,"$33 off their first clean.\nEnds {date}.",{name:"Offer",size:9.5,weight:700,lh:1.3}),
+    I(0.32,3.2,0.72,0.72,"studio/qr.png",{name:"QR code"}),
+    T(1.12,3.24,1.6,0.6,"They scan to book\n(763) 230-6795",{name:"Book line",size:7.4,weight:700,color:C.blue}),
+    I(2.72,2.2,2.5,1.86,"studio/duo-cutout.png",{name:"Duo cut-out"})]})},
+  "fac-band": {label:"Facilities: photo band + W-2 crew + price", side:"front", make:() => ({bg:"#ffffff", els:[
+    I(0,0,5.5,1.5,"studio/duo.jpg",{name:"Photo band",fx:50,fy:28}),
+    I(0.32,1.22,0.62,0.62,"studio/logo.png",{name:"Logo"}),
+    T(1.05,1.58,3.0,0.16,"{city}   For {address}",{name:"Their building",size:6.6,weight:700,color:C.blue,upper:true,ls:2}),
+    T(0.32,1.95,3.3,0.85,"Every cleaner is our own W-2 employee. No subcontractors.",{name:"Headline",font:"display",size:14,weight:700,lh:1.12}),
+    T(3.78,1.95,1.42,0.16,"Starting at",{name:"Starting at",size:6.4,weight:700,color:C.blue,upper:true,ls:3}),
+    T(3.78,2.1,1.42,0.45,"{price}",{name:"Price",font:"display",size:21,weight:700,color:C.blue}),
+    T(3.78,2.52,1.42,0.2,"per visit",{name:"Per visit",size:7.2,weight:600}),
+    T(0.32,2.9,3.3,0.3,"A photo report on your phone after every visit.",{name:"Line 2",size:8.6,weight:600}),
+    I(0.32,3.3,0.72,0.72,"studio/qr.png",{name:"QR code"}),
+    T(1.12,3.33,2.3,0.6,"Scan the code: see your building's price.\nBook by {date}.  (763) 230-6795",{name:"Scan line",size:7.2,weight:700}),
+    I(3.95,2.95,1.25,1.1,"studio/building.png",{name:"Building"})]})},
+  "fac-backup": {label:"Facilities: on-call backup in 48 hours", side:"front", make:() => ({bg:"#ffffff", els:[
+    I(0.32,0.32,0.62,0.62,"studio/logo.png",{name:"Logo"}),
+    T(1.05,0.38,2.4,0.16,"{city}",{name:"City",size:6.6,weight:700,color:C.blue,upper:true,ls:3}),
+    T(1.05,0.53,2.4,0.16,"For {address}",{name:"Their building",size:6.6}),
+    T(0.32,1.08,3.1,0.95,"On-call backup within 48 hours.",{name:"Headline",font:"display",size:19,weight:700,lh:1.05}),
+    T(0.32,2.05,2.7,0.3,"Whenever your own person is out.",{name:"Sub",font:"display",size:10.5,weight:600,color:C.blue}),
+    T(0.32,2.42,2.5,0.45,"Text us the unit and the day. We send a price and a time.",{name:"How",size:8,weight:600,lh:1.3}),
+    T(0.32,2.92,2.5,0.3,"Starting at {price} per visit",{name:"Price",font:"display",size:10,weight:700,color:C.blue}),
+    I(0.32,3.3,0.72,0.72,"studio/qr.png",{name:"QR code"}),
+    T(1.12,3.33,1.8,0.6,"Need backup this week?\nText (763) 230-6795.",{name:"Text line",size:7.6,weight:700}),
+    I(2.85,1.95,2.4,1.79,"studio/duo-cutout.png",{name:"Duo cut-out"})]})},
+  "fac-promise": {label:"Facilities: 90-day deep clean promise", side:"front", make:() => ({bg:"#ffffff", els:[
+    I(0.32,0.32,0.62,0.62,"studio/logo.png",{name:"Logo"}),
+    T(1.08,0.3,4.1,1.0,"Your whole building deep cleaned in 90 days, or what we miss is free.*",{name:"Headline",font:"display",size:15.5,weight:700,lh:1.08}),
+    T(0.32,1.5,3.35,1.25,"1.  Free walk-through: we photograph every item we'll deep clean.\n2.  Every item we deep clean gets a before photo and an after photo.\n3.  Every cleaner is our own W-2 employee. No subcontractors.",{name:"Three steps",size:7.8,weight:600,lh:1.5}),
+    T(0.32,2.82,3.2,0.3,"Starting at {price} per visit",{name:"Price",font:"display",size:12,weight:700,color:C.blue}),
+    I(0.32,3.3,0.72,0.72,"studio/qr.png",{name:"QR code"}),
+    T(1.12,3.33,2.3,0.6,"Scan for a 90-second look at how we clean.\nBook by {date}.  (763) 230-6795",{name:"Scan line",size:7.2,weight:700}),
+    T(3.55,3.88,1.2,0.16,"*Terms on the back.",{name:"Terms note",size:5.4,weight:500,color:C.muted}),
+    I(3.78,1.35,1.42,2.5,"studio/emily-cutout.png",{name:"Emily cut-out"})]})},
+  "sampler-emblems": {label:"Sampler: every emblem (copy what you like)", side:"front", make:() => ({bg:"#ffffff", els:EMBLEMS.map(([kind, n], i) => {
+    const col = i % 6, row = Math.floor(i / 6), sz = Math.min(0.78, 0.78), dark = ["ribbon","banner","tag","shield","checkbadge","camera","house"].includes(kind);
+    return S(kind, 0.22 + col * 0.88, 0.22 + row * 1.33, sz, kind === "ribbon" || kind === "banner" || kind === "swoosh" || kind === "scribble" ? 0.36 : sz,
+      [C.yellow, C.blue, C.coral, C.navy, "#16a34a", "#7c3aed"][i % 6], {name:n, label:EMBLEM_WORDS[kind] ? n : "", lsize:6.5, lcolor:dark ? C.white : C.navy}); }).concat(
+    EMBLEMS.map(([kind, n], i) => T(0.18 + (i % 6) * 0.88, 1.05 + Math.floor(i / 6) * 1.33, 0.86, 0.16, n, {name:"Name " + n, size:6.5, weight:600, align:"center", color:C.text})))})},
+  "sampler-fonts": {label:"Sampler: every font (copy what you like)", side:"front", make:() => ({bg:"#ffffff", els:FONT_LIST.map(([k, n, g], i, a) => { const c3 = a.length > 16 ? 3 : 2, rh = c3 === 3 ? 0.27 : 0.48; return (
+    T(0.3 + (i % c3) * (5 / c3 + 0.03), 0.22 + Math.floor(i / c3) * rh, 5 / c3 - 0.05, rh - 0.04, n + ": Book your clean", {name:n, font:k, size:c3 === 3 ? 8 : 12, weight:k === "body" || k === "display" ? 700 : 400,
+      color:[C.navy, C.blue][i % 2]})); })})},
   "back-great": {label:"Back: Why Two Hour Maids is great", side:"back", make:() => ({bg:"#ffffff", els:[
     I(0.32,0.32,0.46,0.46,"studio/logo.png",{name:"Logo"}),
     T(0.84,0.32,1.9,0.14,"The short version",{name:"Kicker",size:6,weight:700,color:C.blue,upper:true,ls:1}),
@@ -320,7 +413,7 @@ const COLOR_OK = /^#[0-9a-fA-F]{3,8}$/;
 function cleanCard(c){ if (c && Array.isArray(c.els)) c.els.forEach(e => { ["color","bc"].forEach(k => { if (e[k] != null && !COLOR_OK.test(String(e[k]))) delete e[k]; }); }); return c; }
 function cleanDesign(d){ if (d) { cleanCard(d.front); cleanCard(d.back); if (d.cards) { cleanCard(d.cards.front); cleanCard(d.cards.back); } } return d; }
 function loadLocal(){ try { const j = JSON.parse(localStorage.getItem(LS) || "null"); if (j && j.front && j.back) { cleanCard(j.front); cleanCard(j.back); return j; } } catch(e){} return null; }
-function saveLocal(){ try { localStorage.setItem(LS, JSON.stringify(cards)); } catch(e){} }
+function saveLocal(){ if (PRINT) return; try { localStorage.setItem(LS, JSON.stringify(cards)); } catch(e){} }
 function setStatus(s){ $("#status").textContent = s; }
 cards = loadLocal() || {front: TEMPLATES["front-hi"].make(), back: TEMPLATES["back-great"].make()};
 const cur = () => cards[side];
@@ -345,11 +438,38 @@ function shapeSVG(e){
     arrow:`<path d="M0 ${h*.38} H${w*.68} V${h*.12} L${w} ${h/2} L${w*.68} ${h*.88} V${h*.62} H0Z" fill="${c}"/>`,
     heart:`<path d="M${w/2} ${h*.95} C ${-w*.15} ${h*.45}, ${w*.18} ${-h*.1}, ${w/2} ${h*.28} C ${w*.82} ${-h*.1}, ${w*1.15} ${h*.45}, ${w/2} ${h*.95}Z" fill="${c}"/>`,
     check:(()=>{let p="";const k=18;for(let y=0;y<h;y+=k)for(let x=0;x<w;x+=k)if(((x+y)/k)%2===0)p+=`<rect x="${x}" y="${y}" width="${k}" height="${k}" fill="${c}"/>`;return p;})(),
+    seal:(()=>{let p="";const n=36;for(let i=0;i<=n;i++){const a=i*2*Math.PI/n-Math.PI/2,r=i%2?.46:.5;p+=(i?"L":"M")+(w/2+Math.cos(a)*w*r)+" "+(h/2+Math.sin(a)*h*r);}
+      return `<path d="${p}Z" fill="${c}"/><ellipse cx="${w/2}" cy="${h/2}" rx="${w*.38}" ry="${h*.38}" fill="none" stroke="#fff" stroke-width="${Math.max(2,w*.018)}" stroke-dasharray="${w*.03} ${w*.02}"/>`;})(),
+    ribbon:`<path d="M0 ${h*.32} H${w*.16} V${h} H0 L${w*.07} ${h*.66}Z M${w} ${h*.32} H${w*.84} V${h} H${w} L${w*.93} ${h*.66}Z" fill="${c}" opacity=".72"/><rect x="${w*.1}" y="0" width="${w*.8}" height="${h*.78}" fill="${c}"/>`,
+    tag:`<path d="M${w*.24} 0 H${w} V${h} H${w*.24} L0 ${h/2}Z" fill="${c}"/><circle cx="${w*.2}" cy="${h/2}" r="${Math.min(w,h)*.08}" fill="#fff"/>`,
+    bubble:`<path d="M${Math.min(w,h)*.18} 0 H${w-Math.min(w,h)*.18} Q${w} 0 ${w} ${Math.min(w,h)*.18} V${h*.72-Math.min(w,h)*.18} Q${w} ${h*.72} ${w-Math.min(w,h)*.18} ${h*.72} H${w*.34} L${w*.14} ${h} L${w*.18} ${h*.72} H${Math.min(w,h)*.18} Q0 ${h*.72} 0 ${h*.72-Math.min(w,h)*.18} V${Math.min(w,h)*.18} Q0 0 ${Math.min(w,h)*.18} 0Z" fill="${c}"/>`,
+    stamp:`<ellipse cx="${w/2}" cy="${h/2}" rx="${w*.47}" ry="${h*.47}" fill="none" stroke="${c}" stroke-width="${w*.04}"/><ellipse cx="${w/2}" cy="${h/2}" rx="${w*.38}" ry="${h*.38}" fill="none" stroke="${c}" stroke-width="${w*.015}"/>`,
+    shield:`<path d="M${w/2} 0 L${w} ${h*.16} V${h*.5} C${w} ${h*.78} ${w*.62} ${h*.94} ${w/2} ${h} C${w*.38} ${h*.94} 0 ${h*.78} 0 ${h*.5} V${h*.16}Z" fill="${c}"/>`,
+    star:(()=>{let p="";for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i%2?.2:.5;p+=(i?"L":"M")+(w/2+Math.cos(a)*w*r)+" "+(h/2+Math.sin(a)*h*r);}return `<path d="${p}Z" fill="${c}"/>`;})(),
+    rays:(()=>{let p="";const n=16;for(let i=0;i<n;i++){const a=i*2*Math.PI/n,b=a+Math.PI/n*0.45;p+=`M${w/2} ${h/2} L${w/2+Math.cos(a)*w*.5} ${h/2+Math.sin(a)*h*.5} L${w/2+Math.cos(b)*w*.5} ${h/2+Math.sin(b)*h*.5}Z`;}return `<path d="${p}" fill="${c}"/>`;})(),
+    swoosh:`<path d="M${w*.03} ${h*.72} Q${w*.45} ${h*.1} ${w*.97} ${h*.42}" fill="none" stroke="${c}" stroke-width="${h*.3}" stroke-linecap="round"/>`,
+    scribble:(()=>{let p=`M${w*.02} ${h*.6}`;for(let i=1;i<=8;i++)p+=` L${w*(.02+i*.12)} ${i%2?h*.25:h*.75}`;return `<path d="${p}" fill="none" stroke="${c}" stroke-width="${h*.14}" stroke-linecap="round" stroke-linejoin="round"/>`;})(),
+    checkbadge:`<ellipse cx="${w/2}" cy="${h/2}" rx="${w/2}" ry="${h/2}" fill="${c}"/><path d="M${w*.27} ${h*.52} L${w*.44} ${h*.68} L${w*.74} ${h*.34}" fill="none" stroke="#fff" stroke-width="${w*.09}" stroke-linecap="round" stroke-linejoin="round"/>`,
+    clock:`<ellipse cx="${w/2}" cy="${h/2}" rx="${w*.45}" ry="${h*.45}" fill="none" stroke="${c}" stroke-width="${w*.08}"/><path d="M${w/2} ${h*.24} V${h/2} L${w*.68} ${h*.62}" fill="none" stroke="${c}" stroke-width="${w*.08}" stroke-linecap="round"/>`,
+    house:`<path d="M${w/2} ${h*.04} L${w*.96} ${h*.46} H${w*.82} V${h*.96} H${w*.6} V${h*.66} H${w*.4} V${h*.96} H${w*.18} V${h*.46} H${w*.04}Z" fill="${c}"/>`,
+    phone:`<rect x="${w*.26}" y="${h*.03}" width="${w*.48}" height="${h*.94}" rx="${w*.08}" fill="none" stroke="${c}" stroke-width="${w*.07}"/><circle cx="${w/2}" cy="${h*.84}" r="${w*.045}" fill="${c}"/>`,
+    camera:`<rect x="${w*.04}" y="${h*.26}" width="${w*.92}" height="${h*.66}" rx="${w*.08}" fill="${c}"/><rect x="${w*.32}" y="${h*.1}" width="${w*.36}" height="${h*.2}" rx="${w*.04}" fill="${c}"/><circle cx="${w/2}" cy="${h*.59}" r="${Math.min(w,h)*.21}" fill="#fff"/><circle cx="${w/2}" cy="${h*.59}" r="${Math.min(w,h)*.12}" fill="${c}"/>`,
+    sparkles:(()=>{const st=(x,y,r)=>`M${x} ${y-r} Q${x} ${y} ${x+r} ${y} Q${x} ${y} ${x} ${y+r} Q${x} ${y} ${x-r} ${y} Q${x} ${y} ${x} ${y-r}Z`;
+      return `<path d="${st(w*.38,h*.55,Math.min(w,h)*.36)} ${st(w*.8,h*.22,Math.min(w,h)*.18)} ${st(w*.82,h*.8,Math.min(w,h)*.12)}" fill="${c}"/>`;})(),
+    corners:`<path d="M${w*.02} ${h*.3} V${h*.02} H${w*.3} M${w*.7} ${h*.02} H${w*.98} V${h*.3} M${w*.98} ${h*.7} V${h*.98} H${w*.7} M${w*.3} ${h*.98} H${w*.02} V${h*.7}" fill="none" stroke="${c}" stroke-width="${Math.min(w,h)*.05}" stroke-linecap="round"/>`,
+    banner:`<path d="M0 0 H${w} L${w*.94} ${h/2} L${w} ${h} H0 L${w*.06} ${h/2}Z" fill="${c}"/>`,
     stampbox:`<rect x="1.5" y="1.5" width="${w-3}" height="${h-3}" fill="none" stroke="${c}" stroke-width="3"/><text x="${w/2}" y="${h/2+4}" text-anchor="middle" font-family="Inter" font-weight="700" font-size="9" fill="#aaa">STAMP</text>`
-  }[e.kind] || "";
+  }[e.kind] || (X.icon ? X.icon(e, w, h, c) : "");
   return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;overflow:visible">${s}</svg>`;
 }
-const SHAPES = ["box","circle","pill","sparkle","wave","burst","line","dots","stripe","arrow","heart","check"];
+const EMBLEMS = [["seal","Seal"],["ribbon","Ribbon"],["banner","Banner"],["tag","Price tag"],["bubble","Speech bubble"],["stamp","Stamp ring"],["shield","Shield"],
+  ["star","Star"],["rays","Sunburst"],["sparkles","Sparkles"],["checkbadge","Check badge"],["clock","Clock"],["house","House"],["phone","Phone"],
+  ["camera","Camera"],["swoosh","Swoosh"],["scribble","Scribble"],["corners","Corners"]];
+const SHAPES = ["box","circle","pill","sparkle","wave","burst","line","dots","stripe","arrow","heart","check"].concat(EMBLEMS.map(x => x[0]));
+// Emblems with words on them (Jack 2026-12-13): a shape's label is drawn centered on it.
+const EMBLEM_WORDS = {seal:"$33\nOFF", ribbon:"This week only", banner:"New neighbors", tag:"$33 off", bubble:"Text us!", stamp:"Two\nHour\nMaids", shield:"Insured", star:"", rays:"",
+  checkbadge:"", clock:"", house:"", phone:"", camera:"", sparkles:"", swoosh:"", scribble:"", corners:""};
+const EMBLEM_SIZE = {ribbon:[2.2,0.6], banner:[2.2,0.45], tag:[1.3,0.6], bubble:[1.5,0.9], swoosh:[2.0,0.35], scribble:[1.8,0.3], corners:[2.0,1.4], seal:[1.1,1.1], stamp:[1.1,1.1], shield:[0.8,0.95]};
 function frameStyle(e){
   const w = e.w*IN, r = e.radius, bw = e.bw, bc = e.bc || C.yellow;
   let s = "overflow:hidden;";
@@ -364,7 +484,12 @@ function frameStyle(e){
   if (e.shadow && e.frame !== "polaroid") s += "filter:drop-shadow(0 6px 10px rgba(0,0,0,.28));";
   return s;
 }
-const FONTS = {display:"Poppins,system-ui,sans-serif", body:"Inter,system-ui,sans-serif", hand:"Caveat,'Bradley Hand',cursive"};
+// 2026-12-13 (Jack: "a broader array of emblems, fonts, colors ... similar to Canva"): 16 fonts in five groups. Keys are stored in layouts.
+const FONT_LIST = [["display","Poppins","Clean"],["body","Inter","Clean"],["montserrat","Montserrat","Clean"],["nunito","Nunito","Friendly"],["fredoka","Fredoka","Friendly"],
+  ["lilita","Lilita One","Friendly"],["bebas","Bebas Neue","Bold"],["archivo","Archivo Black","Bold"],["oswald","Oswald","Bold"],["playfair","Playfair Display","Classic"],
+  ["dmserif","DM Serif Display","Classic"],["slab","Roboto Slab","Classic"],["hand","Caveat","Handwritten"],["pacifico","Pacifico","Handwritten"],
+  ["marker","Permanent Marker","Handwritten"],["shadows","Shadows Into Light","Handwritten"]].concat((window.PSX_CAT && window.PSX_CAT.FONTS) || []);
+const FONTS = Object.fromEntries(FONT_LIST.map(([k, n, g]) => [k, `'${n}',` + (g === "Classic" ? "Georgia,serif" : g === "Handwritten" ? "'Bradley Hand',cursive" : "system-ui,sans-serif")]));
 
 // ----------------------------------------------------------------------------------------------- render
 function render(){
@@ -380,24 +505,35 @@ function render(){
       el.textContent = fill(e.text);
       Object.assign(el.style, {fontFamily:FONTS[e.font]||FONTS.body, fontSize:(e.font==="hand"?e.size*1.25:e.size)*PT+"px", fontWeight:e.weight, color:e.color,
         background:e.bg||"transparent", minHeight:e.h*IN+"px", padding:e.bg?"3px 6px":"0", borderRadius:e.bg?"6px":"0",
-        textAlign:e.align, lineHeight:e.lh, letterSpacing:(e.ls||0)/100+"em", textTransform:e.upper?"uppercase":"none"});
+        textAlign:e.align, lineHeight:e.lh, letterSpacing:(e.ls||0)/100+"em", textTransform:e.upper?"uppercase":"none",
+        webkitTextStroke:e.stroke ? `${Math.max(1, e.size * PT * 0.09)}px ${e.strokeColor || C.white}` : "", paintOrder:"stroke fill",
+        textShadow:e.tshadow ? `0 ${e.size*PT*0.06}px ${e.size*PT*0.12}px rgba(0,0,0,.35)` : ""});
       el.addEventListener("dblclick", ev => { if (e.locked) return; el.textContent = e.text; el.contentEditable = "true"; el.focus(); document.getSelection().selectAllChildren(el); ev.stopPropagation(); });
       el.addEventListener("blur", () => { if (el.contentEditable === "true"){ el.contentEditable = "false"; const v = el.innerText.replace(/\n$/, ""); if (v !== e.text){ snap(); e.text = v; } commit(); } });
       el.addEventListener("keydown", ev => { if (ev.key === "Escape") el.blur(); ev.stopPropagation(); });
     } else if (e.type === "img"){
       el.style.cssText += ";" + frameStyle(e);
       const ph = document.createElement("img"); ph.className = "ph"; ph.src = assetUrl(e.src); ph.alt = e.name || ""; ph.draggable = false;
-      const contain = /logo|qr|building/.test(e.src);
+      const contain = /logo|qr|building|cutout/.test(e.src);
       ph.style.objectFit = contain ? "contain" : "cover";
       ph.style.objectPosition = `${e.fx}% ${e.fy}%`;
       ph.style.transformOrigin = `${e.fx}% ${e.fy}%`;
       ph.style.transform = `scale(${e.zoom||1})` + (e.flip ? " scaleX(-1)" : "");
       el.append(ph);
-    } else el.innerHTML = shapeSVG(e);
+    } else {
+      el.innerHTML = shapeSVG(e);
+      if (e.label){ const lb = document.createElement("div"); lb.textContent = fill(e.label);
+        Object.assign(lb.style, {position:"absolute", inset:"0", display:"flex", alignItems:"center", justifyContent:"center", textAlign:"center", whiteSpace:"pre-wrap",
+          fontFamily:FONTS[e.lfont || "display"] || FONTS.display, fontWeight:e.lweight || 800, fontSize:(e.lsize || 12)*PT+"px", lineHeight:1.02, color:e.lcolor || C.navy,
+          pointerEvents:"none", padding:e.kind === "tag" ? "0 0 0 18%" : e.kind === "bubble" ? "0 6% 22% 6%" : e.kind === "ribbon" ? "0 12% 18% 12%" : "0 6%"});
+        el.append(lb); }
+    }
+    if (X.el) X.el(el, e);
     el.addEventListener("pointerdown", ev => { if (el.contentEditable === "true") return; onDown(ev, e); });
     card.append(el);
     if (e.type === "text") e._h = Math.max(e.h, el.offsetHeight / IN);
   });
+  if (X.card) X.card(card, d);
   if ($("#gridOn").checked){ const g = document.createElement("div"); g.className = "gridov"; card.append(g); }
   if ($("#guides").checked){
     const s = document.createElement("div"); s.className = "safe"; card.append(s);
@@ -406,6 +542,7 @@ function render(){
   drawSelection();
   card.append(overlay());
   layers(); inspector(); checks(); renderReqs();
+  if (X.after) X.after();
 }
 function bbox(e){ return {x:e.x, y:e.y, w:e.w, h:e.type === "text" ? (e._h || e.h) : e.h}; }
 function drawSelection(){
@@ -514,6 +651,8 @@ function inspector(){
     $("#fontSel").value = e.font; $("#weightSel").value = String(e.weight); $("#iSize").value = e.size; $("#iLh").value = e.lh; $("#iLs").value = e.ls || 0;
     $("#iColor").value = toHex(e.color); $$("[data-align]").forEach(x => x.setAttribute("aria-pressed", x.dataset.align === e.align));
     $("#upperBtn").setAttribute("aria-pressed", !!e.upper);
+    $("#strokeBtn").setAttribute("aria-pressed", !!e.stroke); $("#tShadowBtn").setAttribute("aria-pressed", !!e.tshadow); $("#iStroke").value = toHex(e.strokeColor || C.white);
+    swatchRow("#tColorRow", c => edit(t => t.color = c), "Text color");
     $("#bgRow").innerHTML = ""; [""].concat([C.yellow, C.paleY, C.paleB, C.blue, C.navy]).forEach(c => { const x = document.createElement("button"); x.type = "button";
       x.className = "sw"; x.style.background = c || "repeating-linear-gradient(45deg,#fff 0 3px,#ddd 3px 6px)"; x.title = c ? "Box " + c : "No box";
       x.setAttribute("aria-label", c ? "Box color " + c : "No box"); x.onclick = () => edit(t => t.bg = c); $("#bgRow").append(x); });
@@ -522,9 +661,13 @@ function inspector(){
     $("#shadowBtn").setAttribute("aria-pressed", !!e.shadow); $("#flipBtn").setAttribute("aria-pressed", !!e.flip);
   } else {
     $("#iFill").value = toHex(e.color); $("#kindSel").value = e.kind;
-    $("#fillRow").innerHTML = ""; SWATCHES.forEach(c => { const x = document.createElement("button"); x.type = "button"; x.className = "sw"; x.style.background = c; x.setAttribute("aria-label","Fill " + c); x.onclick = () => edit(t => t.color = c); $("#fillRow").append(x); });
+    swatchRow("#fillRow", c => edit(t => t.color = c), "Fill");
+    $("#iLabel").value = e.label || ""; $("#labelFontSel").value = e.lfont || "display"; $("#iLSize").value = e.lsize || 12;
+    swatchRow("#lColorRow", c => edit(t => t.lcolor = c), "Word color");
   }
 }
+function swatchRow(sel, pick, what){ const row = $(sel); row.innerHTML = ""; SWATCHES.forEach(c => { const x = document.createElement("button"); x.type = "button"; x.className = "sw";
+  x.style.background = c; x.title = what + " " + c; x.setAttribute("aria-label", what + " " + c); x.onclick = () => pick(c); row.append(x); }); }
 function toHex(c){ if (!c) return "#ffffff"; if (/^#[0-9a-f]{6}$/i.test(c)) return c; const d = document.createElement("div"); d.style.color = c; document.body.append(d); const m = getComputedStyle(d).color.match(/\d+/g); d.remove(); return m ? "#" + m.slice(0,3).map(v => (+v).toString(16).padStart(2,"0")).join("") : "#000000"; }
 function edit(fn, live){ const ss = sels(); if (!ss.length) return; if (!live) snap(); ss.forEach(fn); live ? (saveLocal(), render()) : commit(); }
 let liveSnapTimer = null;
@@ -539,10 +682,19 @@ $("#iBc").addEventListener("input", ev => liveEdit(e => e.bc = ev.target.value))
 [["#iFx","fx"],["#iFy","fy"],["#iZoom","zoom"],["#iRad","radius"],["#iBw","bw"]].forEach(([s,k2]) => $(s).addEventListener("input", ev => liveEdit(e => e[k2] = +ev.target.value)));
 $("#fontSel").onchange = ev => edit(e => e.font = ev.target.value);
 $("#weightSel").onchange = ev => edit(e => e.weight = +ev.target.value);
+$("#iLabel").addEventListener("input", ev => liveEdit(e => e.label = ev.target.value));
+$("#labelFontSel").onchange = ev => edit(e => e.lfont = ev.target.value);
+num("#iLSize", (e,v) => e.lsize = Math.max(3, v));
 $("#frameSel").onchange = ev => edit(e => { e.frame = ev.target.value; if (e.frame === "circle") e.h = e.w; });
 $("#kindSel").innerHTML = SHAPES.map(s => `<option value="${s}">${s}</option>`).join(""); $("#kindSel").onchange = ev => edit(e => e.kind = ev.target.value);
 $$("[data-align]").forEach(b => b.onclick = () => edit(e => e.align = b.dataset.align));
 $("#upperBtn").onclick = () => edit(e => e.upper = !e.upper);
+$("#strokeBtn").onclick = () => edit(e => e.stroke = !e.stroke);
+$("#tShadowBtn").onclick = () => edit(e => e.tshadow = !e.tshadow);
+$("#iStroke").addEventListener("input", ev => liveEdit(e => { e.strokeColor = ev.target.value; e.stroke = true; }));
+$("#fontSel").innerHTML = ["Clean","Friendly","Bold","Classic","Handwritten"].map(g => `<optgroup label="${g}">` +
+  FONT_LIST.filter(f => f[2] === g).map(([k, n]) => `<option value="${k}" style="font-family:${FONTS[k].replace(/"/g, "'")}">${n}</option>`).join("") + "</optgroup>").join("");
+$("#labelFontSel").innerHTML = $("#fontSel").innerHTML;
 $("#shadowBtn").onclick = () => edit(e => e.shadow = !e.shadow);
 $("#flipBtn").onclick = () => edit(e => e.flip = !e.flip);
 $$("[data-field]").forEach(b => b.onclick = () => edit(e => e.text = e.text + (e.text.endsWith(" ") ? "" : " ") + b.dataset.field));
@@ -622,13 +774,21 @@ $$("[data-shape]").forEach(b => b.onclick = () => { snap();
   const kk2 = b.dataset.shape, sz = {wave:[5.5,0.8], pill:[1.6,0.42], line:[2.0,0.08], dots:[1.6,0.6], stripe:[2.4,0.9], arrow:[0.9,0.5], box:[1.4,1.0]}[kk2] || [0.8,0.8];
   const e = S(kk2, kk2 === "wave" ? 0 : 1.6, kk2 === "wave" ? 3.45 : 1.6, sz[0], sz[1], ["sparkle","burst","heart"].includes(kk2) ? C.yellow : (["line","arrow"].includes(kk2) ? C.blue : C.paleY));
   cur().els.unshift(e); selIds = [e.id]; commit(); });
+EMBLEMS.forEach(([kind, n]) => { const b = document.createElement("button"); b.type = "button"; b.title = n;
+  b.innerHTML = `<span style="display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:4px">${shapeSVG({kind, w:0.18, h:0.18, color:C.blue})}</span>${n}`;
+  b.onclick = () => { snap(); const sz = EMBLEM_SIZE[kind] || [0.8, 0.8];
+    const dark = ["ribbon","banner","tag","shield","checkbadge","camera","house"].includes(kind);
+    const e = S(kind, 1.6, 1.4, sz[0], sz[1], ["seal","star","rays","sparkles","bubble","swoosh"].includes(kind) ? C.yellow : C.blue,
+      {name:n, label:EMBLEM_WORDS[kind] || "", lcolor:dark ? C.white : C.navy, lsize:kind === "seal" || kind === "stamp" ? 15 : 11});
+    cur().els.push(e); selIds = [e.id]; commit(); };
+  $("#emblemRow").append(b); });
 PHOTOS.forEach(([n, src]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n;
   b.onclick = () => { snap(); const sq = /square|building|logo|qr/.test(src); const e = I(1.6,0.9,sq?1.3:1.2,sq?1.3:1.85,src,{name:n}); cur().els.push(e); selIds = [e.id]; commit(); };
   $("#photoRow").append(b); });
 $("#upload").onchange = ev => { const f = ev.target.files[0]; if (!f) return; const rd = new FileReader();
-  rd.onload = () => { const img = new Image(); img.onload = () => { const s2 = Math.min(1, 1400 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+  rd.onload = () => { const img = new Image(); img.onload = () => { const s2 = Math.min(1, 2400 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
     cv.width = Math.round(img.width * s2); cv.height = Math.round(img.height * s2); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-    const url = cv.toDataURL("image/jpeg", 0.86); snap(); const ar = cv.height / cv.width, e = I(1.4,0.8,1.6,Math.min(3, 1.6*ar),url,{name:f.name.replace(/\.[^.]+$/,"")});
+    const url = cv.toDataURL("image/jpeg", 0.9); snap(); const ar = cv.height / cv.width, e = I(1.4,0.8,1.6,Math.min(3, 1.6*ar),url,{name:f.name.replace(/\.[^.]+$/,"")});
     cur().els.push(e); selIds = [e.id]; commit(); setStatus("Photo added"); }; img.src = rd.result; };
   rd.readAsDataURL(f); ev.target.value = ""; };
 
@@ -740,6 +900,21 @@ function fillSaved(){ $("#savedSel").innerHTML = '<option value="">Open saved…
 $("#savedSel").onchange = ev => { const d = cleanDesign(saved[+ev.target.value]); if (!d) return; hist.front.push(JSON.stringify(cards.front)); hist.back.push(JSON.stringify(cards.back));
   try { cards = {front:JSON.parse(d.front), back:JSON.parse(d.back)}; } catch(e){ setStatus("That design could not be opened"); return; } selIds = []; commit(); ev.target.value = ""; setStatus("Opened: " + d.name + " (Undo brings back your card)"); };
 
+if (X.init) X.init({cur, sels, byId, snap, commit, render, nid, T, I, S, C, IN, PT, W, H, SAFE, ZONE, FONTS, FONT_LIST, SWATCHES, TEMPLATES, EMBLEM_WORDS, STYLE_KEYS, PHOTOS,
+  edit, liveEdit, union, bbox, fill, setStatus, fit, duplicate, PRINT, side:() => side, setSel:ids => { selIds = ids; }, zoomBy:f => { const z0 = zoom === "fit" ? $("#card").getBoundingClientRect().width / 550 : +zoom;
+  zoom = f ? String(Math.min(4, Math.max(0.4, +(z0 * f).toFixed(2)))) : "fit"; $("#zoomSel").value = [...$("#zoomSel").options].some(o => o.value === zoom) ? zoom : ""; fit(); }});
+// ?tpl= / ?sample= / ?print=1 (2026-12-13): applied here, after every list the starting designs use exists.
+if (TEMPLATES[QS.get("tpl")]) { const t = TEMPLATES[QS.get("tpl")]; cards = {front: TEMPLATES["front-hi"].make(), back: TEMPLATES["back-great"].make()}; cards[t.side] = t.make(); side = t.side; }
+if (QS.get("sample") && SAMPLES[+QS.get("sample")]) merge = SAMPLES[+QS.get("sample")];
+if (PRINT) document.documentElement.classList.add("print");
+// Vector print hook (2026-12-13, bridge-os team/bos_postcard_vector.py drives ?print=1 over CDP; Jack approved vector-text printing). PRINT only.
+if (PRINT) window.PostcardStudioPrint = {
+  load(layout) { cards = {front: JSON.parse(JSON.stringify(layout.front)), back: JSON.parse(JSON.stringify(layout.back))}; },   // a saved design's two sides
+  loadTemplates(front, back) { cards = {front: TEMPLATES[front].make(), back: TEMPLATES[back].make()}; },
+  sides() { return {front: JSON.stringify(cards.front), back: JSON.stringify(cards.back)}; },
+  show(m, s) { merge = Object.assign({}, m); side = s; render(); },   // merge fields company/address/city/zip/street/price/date
+  ready: true
+};
 render(); fit();
 document.fonts && document.fonts.ready.then(() => render());
 // ----------------------------------------------------------------------------------------------- sign in (owner + managers only)
@@ -750,7 +925,7 @@ const ALLOWED_ROLES = ["hq_admin", "manager"];
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
 function normalizePhone(input){ const d = String(input || "").replace(/\D/g, ""); return d.length === 10 ? "+1" + d : "+" + d; }
 async function signedIn(){
-  if (DEMO) return window.PostcardStudioStore.memoryStore();
+  if (DEMO || PRINT) return window.PostcardStudioStore.memoryStore();
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } });
   for (;;){
     const { data } = await sb.auth.getSession();
