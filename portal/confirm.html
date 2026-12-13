@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Confirm your appointment | Two Hour Maids</title>
+<!--
+  Confirm your appointment (module appointment-confirm; owner Jack, built by Claude 2026-12-12). A SEPARATE page from the after-booking
+  page (/before-your-clean), which is unchanged.
+  Link: twohourmaids.com/portal/confirm.html?t=<portal token>[&v=<job id>]. The token is the only credential (like account.html and /card);
+  it leaves the address bar at once. Data: the confirm-appointment function (migration 3500), only while appointment_confirm_on is ON.
+  Steps (Jack): 1 review the visit, 2 tick that you understand the basics, 3 watch the video, 4 add your card (the existing save-card flow,
+  ?back=confirm brings them back here), 5 Confirm appointment -> "You're all set: confirmed".
+  House style: docs/DESIGN-STYLE.md. Demo with no network: confirm.html?demo=1 (&card=1 card already saved, &done=1 confirmed).
+  The video: VIDEO_SRC below (Jack 2026-12-12: the Before Your Clean video for now). Watching is recorded, not required.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2F51; --sky: #38B6FF; --ink: #1F3347; --muted: #4A5B6C; --line: #E3EAF4;
+    --soft: #EEF4FD; --green: #178A43; --red: #B42318; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F4F6FA; color: var(--ink); font: 400 16px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1, h2, .big { font-family: Poppins, Inter, sans-serif; }
+  .hero { background: var(--blue); color: #fff; padding: 28px 18px 30px; text-align: center; }
+  .hero .kicker { font: 700 12px/1 Poppins, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: var(--yellow); margin: 0 0 10px; }
+  .hero h1 { font-weight: 800; font-size: clamp(26px, 7vw, 32px); line-height: 1.1; margin: 0; color: #fff; }
+  .hero .bar { width: 56px; height: 5px; background: var(--yellow); border-radius: 3px; margin: 14px auto 12px; }
+  .hero p { margin: 0 auto; max-width: 420px; color: #E6EEFA; }
+  .hero p.kicker { max-width: none; margin: 0 0 10px; color: var(--yellow); text-align: center; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 18px 16px 40px; }
+  .card { background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,71,171,.14); padding: 20px 18px; margin-bottom: 14px; }
+  .card h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 20px; line-height: 1.2; color: var(--blue); font-weight: 800; }
+  .dot { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--line); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; font: 700 14px Poppins, sans-serif; }
+  .now .dot { background: var(--sky); color: #fff; }
+  .done .dot { background: var(--yellow); color: var(--blue); }
+  .done .dot span { display: none; }
+  .done .dot::after { content: ""; width: 10px; height: 6px; border-left: 3px solid var(--blue); border-bottom: 3px solid var(--blue); transform: rotate(-45deg) translate(1px, -1px); }
+  dl { margin: 0; }
+  .row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; padding-top: 0; }
+  dt { color: var(--muted); font-weight: 500; }
+  dd { margin: 0; font-weight: 600; color: var(--ink); }
+  .small { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+  a { color: var(--blue); font-weight: 600; }
+  ul.ticks { list-style: none; margin: 0; padding: 0; }
+  ul.ticks li { position: relative; padding: 0 0 0 22px; margin: 0 0 10px; }
+  ul.ticks li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--blue); }
+  ul.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 440px) { ul.tiles { grid-template-columns: 1fr; } }
+  ul.tiles li { display: flex; gap: 12px; align-items: flex-start; background: var(--soft); border-radius: 14px; padding: 14px; font-size: 15px; line-height: 1.4; }
+  ul.tiles li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  ul.tiles .ic { flex: 0 0 40px; height: 40px; border-radius: 50%; background: var(--blue); display: inline-flex; align-items: center; justify-content: center; }
+  ul.tiles b { display: block; font: 700 16px/1.2 Poppins, sans-serif; color: var(--blue); margin: 2px 0 4px; }
+  label.tick { display: flex; gap: 12px; align-items: flex-start; margin-top: 14px; padding: 14px; border: 2px solid var(--blue); border-radius: 18px; cursor: pointer; font-weight: 600; }
+  label.tick input { flex: 0 0 24px; width: 24px; height: 24px; margin: 0; accent-color: var(--blue); }
+  .video { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: var(--navy); }
+  .video video { width: 100%; height: 100%; display: block; background: #000; }
+  .soon { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #fff; text-align: center; padding: 16px; }
+  .soon .play { width: 58px; height: 58px; border-radius: 50%; background: var(--yellow); display: flex; align-items: center; justify-content: center; }
+  .soon .play::after { content: ""; border-left: 18px solid var(--blue); border-top: 11px solid transparent; border-bottom: 11px solid transparent; margin-left: 5px; }
+  .soon b { font: 700 18px/1.2 Poppins, sans-serif; }
+  .soon small { color: #CFE0F8; font-size: 14px; }
+  .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; border-radius: 999px; border: 0; font: 700 18px Poppins, sans-serif; text-decoration: none; cursor: pointer; }
+  .btn.main { background: var(--yellow); color: var(--blue); box-shadow: 0 8px 22px rgba(0,71,171,.22); }
+  .btn.main:disabled { background: var(--line); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+  .btn.second { background: #fff; color: var(--blue); border: 2px solid var(--blue); font-size: 17px; }
+  .btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+  .saved { display: flex; gap: 12px; align-items: center; font-weight: 600; }
+  .saved .ck { flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--yellow); display: inline-flex; align-items: center; justify-content: center; }
+  .saved .ck::after { content: ""; width: 10px; height: 6px; border-left: 3px solid var(--blue); border-bottom: 3px solid var(--blue); transform: rotate(-45deg) translate(1px, -1px); }
+  .err { color: var(--red); font-weight: 600; margin: 10px 0 0; text-align: center; }
+  .hint { text-align: center; color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .msg { text-align: center; }
+  .msg .big { font-size: 22px; font-weight: 800; color: var(--blue); margin: 0 0 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="hero" id="hero">
+  <p class="kicker" id="kicker">Two Hour Maids</p>
+  <h1 id="title">Confirm your appointment</h1>
+  <div class="bar"></div>
+  <p id="sub">Five quick steps and you're all set.</p>
+</header>
+
+<main class="wrap">
+  <div id="loading" class="card msg"><p>One moment.</p></div>
+
+  <div id="other" class="card msg" hidden>
+    <p class="big" id="other-big"></p>
+    <p id="other-text"></p>
+  </div>
+
+  <div id="steps" hidden>
+    <section class="card now" id="s1">
+      <h2><span class="dot"><span>1</span></span>Your appointment</h2>
+      <dl id="rows"></dl>
+      <p class="small">Something not right? Call or text <a class="tel" href="tel:+17632306795">(763) 230-6795</a>.</p>
+    </section>
+
+    <section class="card" id="s2">
+      <h2><span class="dot"><span>2</span></span>What happens at your cleaning</h2>
+      <ul class="tiles">
+        <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4l3 2" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Arrival</b>Your team arrives at your arrival time and cleans for the time you booked.</span></li>
+        <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 18h16M7 18l2-12h6l2 12" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 10h4" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Floors last</b>We always do the floors at the end.</span></li>
+        <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 20V4h12v16M4 20h16" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14.5" cy="12" r="1" fill="#FFE600"/></svg></span><span><b>Closed doors</b>A closed door means we don't enter. If a room isn't ready for cleaning, we won't enter it.</span></li>
+        <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8" cy="9" r="1.6" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="9" r="1.6" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="7" r="1.6" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 16c0-2.5 2-4.5 4-4.5s4 2 4 4.5c0 1.5-1.5 2-4 2s-4-.5-4-2z" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Dogs put away</b>In a crate or a closed room for the whole clean.</span></li>
+        <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="7" y="3" width="10" height="18" rx="2" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 8h4M10 12h4" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Requests in the app</b>Before the visit, not at the door.</span></li>
+        <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 19l5-6 3 3 6-8" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 8h4v4" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>First two cleans</b>These are catch-up cleans. We bring your home up to our standard over a few visits.</span></li>
+        <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 8h3l2-2h6l2 2h3v11H4z" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="13" r="3" stroke="#FFE600" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Something off?</b>Tell us in the app within 24 hours, with a photo.</span></li>
+      </ul>
+      <p class="small"><a href="https://www.twohourmaids.com/before-your-clean">See everything before your clean</a></p>
+      <label class="tick"><input type="checkbox" id="understood"> I understand what happens at my cleaning.</label>
+    </section>
+
+    <section class="card" id="s3">
+      <h2><span class="dot"><span>3</span></span>Watch: getting your home ready</h2>
+      <div class="video" id="video-box">
+        <div class="soon" id="video-soon"><span class="play" aria-hidden="true"></span><b>Video coming soon</b><small>How to get your home ready, and what makes Two Hour Maids different.</small></div>
+      </div>
+      <p class="small" id="video-note">About 3 minutes.</p>
+    </section>
+
+    <section class="card" id="s4">
+      <h2><span class="dot"><span>4</span></span>Add your card</h2>
+      <div id="card-saved" class="saved" hidden><span class="ck" aria-hidden="true"></span><span id="card-text">Card saved</span></div>
+      <div id="card-add">
+        <a class="btn second" id="card-link" href="#" rel="nofollow">Add your card</a>
+        <p class="small">You add it on Stripe, our payment processor. We never see your card number.</p>
+      </div>
+      <p class="err" id="card-err" hidden>Your card was not saved. Please try again.</p>
+    </section>
+
+    <section class="card" id="s5">
+      <h2><span class="dot"><span>5</span></span>Confirm</h2>
+      <button class="btn main" id="confirm" type="button" disabled>Confirm appointment</button>
+      <p class="hint" id="hint">Tick the box and add your card to confirm.</p>
+      <p class="err" id="confirm-err" hidden></p>
+    </section>
+  </div>
+
+  <div id="all-set" hidden>
+    <section class="card done">
+      <h2><span class="dot"><span>1</span></span>Your appointment</h2>
+      <dl id="rows-done"></dl>
+    </section>
+    <section class="card msg">
+      <p class="big">See you <span id="see-you"></span>.</p>
+      <p>Questions? Call or text <a class="tel" href="tel:+17632306795">(763) 230-6795</a>.</p>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var FN = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1';
+  var SAVE_CARD = FN + '/save-card';
+  // Jack 2026-12-12: use the video we have, the Before Your Clean video from the after-booking page (2:46). Empty = the "coming soon" slot.
+  var VIDEO_SRC = 'https://www.twohourmaids.com/assets/video/now-that-youve-booked.mp4';
+  var VIDEO_POSTER = 'https://www.twohourmaids.com/assets/photos/about-ch2-800.webp';
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search);
+  var demo = q.get('demo') === '1';
+  var mem = (function () { try { return window.sessionStorage; } catch (e) { return null; } })();
+  var memGet = function (k) { try { return mem ? mem.getItem('confirm.' + k) : null; } catch (e) { return null; } };
+  var memSet = function (k, v) { try { if (mem) mem.setItem('confirm.' + k, v); } catch (e) { /* private mode */ } };
+
+  // The token leaves the address bar at once (kept for this tab only, so the Stripe round trip comes back here).
+  var token = (q.get('t') || memGet('t') || '').toLowerCase();
+  var jobId = q.get('v') || memGet('v') || '';
+  if (q.get('t')) memSet('t', token);
+  if (q.get('v')) memSet('v', jobId);
+  var cardBack = q.get('card');
+  if (!demo) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* old browser */ } }
+
+  var state = { view: null, understood: memGet('understood') === '1', video: memGet('video') === '1' };
+
+  function show(id) { ['loading', 'other', 'steps', 'all-set'].forEach(function (x) { $(x).hidden = x !== id; }); }
+  function other(big, text) { $('other-big').textContent = big; $('other-text').textContent = text; show('other'); }
+  function rows(el, list) {
+    el.innerHTML = '';
+    list.forEach(function (r) {
+      var d = document.createElement('div'); d.className = 'row';
+      var t = document.createElement('dt'); t.textContent = r.label;
+      var v = document.createElement('dd'); v.textContent = r.value;
+      d.appendChild(t); d.appendChild(v); el.appendChild(d);
+    });
+  }
+  function mark(id, isDone, isNow) { var s = $(id); s.classList.toggle('done', !!isDone); s.classList.toggle('now', !isDone && !!isNow); }
+
+  function refresh() {
+    var v = state.view, card = v.card && v.card.saved;
+    var videoNeeded = !!VIDEO_SRC;
+    var videoDone = !videoNeeded || state.video;
+    mark('s1', true);
+    mark('s2', state.understood, true);
+    mark('s3', videoNeeded && state.video, state.understood && videoNeeded && !state.video);
+    mark('s4', card, state.understood && videoDone && !card);
+    var ready = state.understood && card;
+    mark('s5', false, ready);
+    $('understood').checked = state.understood;
+    $('card-saved').hidden = !card; $('card-add').hidden = !!card;
+    if (card) $('card-text').textContent = v.card.text || 'Card saved';
+    $('confirm').disabled = !ready;
+    $('hint').textContent = ready ? '' : !state.understood && !card ? 'Tick the box and add your card to confirm.' : !state.understood ? 'Tick the box in step 2 to confirm.' : 'Add your card to confirm.';
+    $('hint').hidden = ready;
+  }
+
+  function allSet(v) {
+    $('kicker').textContent = 'Confirmed';
+    $('title').textContent = "You're all set: confirmed";
+    $('sub').textContent = 'Thank you. Your appointment is confirmed.';
+    rows($('rows-done'), v.rows || []);
+    var date = (v.rows || []).filter(function (r) { return r.label === 'Date'; })[0];
+    $('see-you').textContent = date ? 'on ' + date.value : 'soon';
+    show('all-set');
+    window.scrollTo(0, 0);
+  }
+
+  function render(v) {
+    state.view = v;
+    if (v.state === 'closed') return other('Please call or text us', 'Call or text (763) 230-6795 and we will confirm your appointment with you.');
+    if (v.state === 'bad_link') return other('This link is not complete', 'Please call or text (763) 230-6795 and we will send you a new one.');
+    if (v.state === 'no_visit') return other('No upcoming visit found', 'Please call or text (763) 230-6795 and we will help.');
+    if (v.job_id) { jobId = v.job_id; memSet('v', jobId); }
+    if (v.state === 'confirmed') return allSet(v);
+    if (v.first_name) $('sub').textContent = 'Hi ' + v.first_name + '. Five quick steps and you\'re all set.';
+    rows($('rows'), v.rows || []);
+    show('steps');
+    refresh();
+  }
+
+  function post(body) {
+    body.t = token;
+    if (jobId) body.job_id = jobId;
+    return fetch(FN + '/confirm-appointment', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); });
+  }
+
+  // Step 2: the tick. Step 3: the video (counted as watched once it plays to the end).
+  $('understood').addEventListener('change', function (e) { state.understood = e.target.checked; memSet('understood', state.understood ? '1' : '0'); refresh(); });
+  if (VIDEO_SRC) {
+    $('video-soon').hidden = true;
+    var vid = document.createElement('video');
+    vid.src = VIDEO_SRC; vid.poster = VIDEO_POSTER; vid.controls = true; vid.playsInline = true; vid.preload = 'metadata';
+    vid.addEventListener('ended', function () { state.video = true; memSet('video', '1'); if (state.view) refresh(); });
+    $('video-box').appendChild(vid);
+  } else {
+    $('video-note').textContent = 'Not ready yet. You can confirm without it.';
+  }
+
+  // Step 4: the card, through the existing save-card flow; ?back=confirm brings the customer back to this page.
+  $('card-link').addEventListener('click', function (e) {
+    e.preventDefault();
+    if (demo) { state.view.card = { saved: true, text: 'Visa ending 4242' }; refresh(); return; }
+    location.href = SAVE_CARD + '?t=' + encodeURIComponent(token) + '&back=confirm';
+  });
+
+  // Step 5.
+  $('confirm').addEventListener('click', function () {
+    var b = $('confirm'); b.disabled = true; b.textContent = 'Confirming...'; $('confirm-err').hidden = true;
+    if (demo) { state.view.state = 'confirmed'; return allSet(state.view); }
+    post({ action: 'confirm', understood: state.understood === true, video_watched: state.video === true }).then(function (r) {
+      if (r.ok && r.j.ok) return allSet(r.j.view || state.view);
+      b.textContent = 'Confirm appointment'; b.disabled = false;
+      $('confirm-err').textContent = r.j.words || 'Something went wrong. Please try again, or call or text (763) 230-6795.';
+      $('confirm-err').hidden = false;
+    }).catch(function () {
+      b.textContent = 'Confirm appointment'; b.disabled = false;
+      $('confirm-err').textContent = 'Something went wrong. Please try again, or call or text (763) 230-6795.';
+      $('confirm-err').hidden = false;
+    });
+  });
+
+  if (demo) {
+    var v = { state: q.get('done') === '1' ? 'confirmed' : 'ready', first_name: 'Michelle', job_id: 'demo',
+      rows: [
+        { label: 'Service', value: 'Two Hour Clean' },
+        { label: 'Date', value: 'Wednesday, December 16' },
+        { label: 'Arrival', value: 'Between 11:40AM and 12:20PM' },
+        { label: 'Address', value: '123 Main St, Minneapolis, MN 55401' },
+        { label: 'Price', value: '$222 plus tax, charged when you book' }
+      ],
+      card: q.get('card') === '1' ? { saved: true, text: 'Visa ending 4242' } : { saved: false, text: '' } };
+    return render(v);
+  }
+  if (!/^[0-9a-f]{32}$/.test(token)) return render({ state: 'bad_link' });
+  post({ action: 'view' }).then(function (r) {
+    if (!r.ok || !r.j.view) return other('We could not load your appointment', 'Please try again in a minute, or call or text (763) 230-6795.');
+    render(r.j.view);
+    if (cardBack === null && r.j.view.card && !r.j.view.card.saved && memGet('card_tried') === '1') $('card-err').hidden = false;
+    memSet('card_tried', '0');
+  }).catch(function () { other('We could not load your appointment', 'Please try again in a minute, or call or text (763) 230-6795.'); });
+  $('card-link').addEventListener('click', function () { memSet('card_tried', '1'); });
+})();
+</script>
+</body>
+</html>

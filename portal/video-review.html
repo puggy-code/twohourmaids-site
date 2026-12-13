@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,noarchive">
+<title>Video review: mark errors and clips | Two Hour Maids</title>
+<!--
+  Video review (module appointment-confirm; owner Jack, built by Claude 2026-12-12). Jack: "the videos we have are good although I would
+  like to point out errors and parts that we should clip using an edit html that you produce".
+  Watch one of our customer videos, mark an error at a moment, or mark a part to cut (start and end), with a short note for each.
+  "Play without the cut parts" previews the edit. Marks stay in this browser (localStorage) until downloaded. Download the notes and drop
+  the file in "Updates (send to Claude)"; Claude makes the cuts. Nothing is uploaded or sent from this page.
+  Keys: Space play/pause, Left/Right 2 seconds, E error, [ cut start, ] cut end.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2F51; --sky: #38B6FF; --ink: #1F3347; --muted: #4A5B6C; --line: #E3EAF4;
+    --soft: #EEF4FD; --orange: #C2410C; --red: #B42318; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F4F6FA; color: var(--ink); font: 400 16px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .hero { background: var(--blue); color: #fff; padding: 22px 18px 24px; text-align: center; }
+  .hero .kicker { font: 700 12px/1 Poppins, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: var(--yellow); margin: 0 0 8px; }
+  .hero h1 { font: 800 clamp(24px, 5vw, 30px)/1.1 Poppins, sans-serif; margin: 0; }
+  .hero .bar { width: 56px; height: 5px; background: var(--yellow); border-radius: 3px; margin: 12px auto 10px; }
+  .hero p { margin: 0 auto; max-width: 560px; color: #E6EEFA; }
+  .hero p.kicker { max-width: none; margin: 0 0 8px; color: var(--yellow); text-align: center; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 18px 16px 40px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } }
+  .card { background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,71,171,.14); padding: 16px; }
+  h2 { font: 800 20px/1.2 Poppins, sans-serif; color: var(--blue); margin: 0 0 10px; }
+  select, textarea { font: inherit; border: 1.5px solid #B9C6D4; border-radius: 12px; padding: 10px 12px; width: 100%; background: #fff; color: var(--ink); }
+  select:focus, textarea:focus { outline: none; border-color: var(--sky); box-shadow: 0 0 0 3px rgba(56,182,255,.3); }
+  video { width: 100%; border-radius: 14px; background: #000; display: block; margin-top: 12px; }
+  .time { font: 700 22px Poppins, sans-serif; color: var(--blue); margin: 10px 0 0; }
+  .time small { font: 500 14px Inter, sans-serif; color: var(--muted); }
+  .track { position: relative; height: 18px; border-radius: 9px; background: var(--soft); margin: 10px 0 4px; cursor: pointer; overflow: hidden; }
+  .track .cut { position: absolute; top: 0; bottom: 0; background: rgba(194,65,12,.45); }
+  .track .err { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--red); }
+  .track .open { position: absolute; top: 0; bottom: 0; background: rgba(56,182,255,.45); }
+  .track .head { position: absolute; top: -2px; bottom: -2px; width: 3px; background: var(--navy); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .btn { min-height: 48px; padding: 0 18px; border-radius: 999px; border: 2px solid var(--blue); background: #fff; color: var(--blue); font: 700 16px Poppins, sans-serif; cursor: pointer; }
+  .btn.main { background: var(--yellow); border-color: var(--yellow); }
+  .btn.cut { border-color: var(--orange); color: var(--orange); }
+  .btn.err { border-color: var(--red); color: var(--red); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+  label.row { display: flex; gap: 10px; align-items: center; margin-top: 12px; font-weight: 600; cursor: pointer; }
+  label.row input { width: 22px; height: 22px; accent-color: var(--blue); }
+  .keys { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  ol.marks { list-style: none; margin: 0; padding: 0; }
+  ol.marks li { border: 2px solid var(--line); border-radius: 16px; padding: 10px 12px; margin-bottom: 10px; }
+  ol.marks li.is-err { border-color: #F2C6C2; } ol.marks li.is-cut { border-color: #F3D2C0; }
+  .mh { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .tag { font: 700 12px Inter, sans-serif; padding: 3px 10px; border-radius: 999px; color: #fff; }
+  .tag.err { background: var(--red); } .tag.cut { background: var(--orange); }
+  .mh button { border: 0; background: none; color: var(--blue); font: 600 14px Inter, sans-serif; cursor: pointer; padding: 4px 6px; }
+  .mh .go { margin-left: auto; }
+  .mh .del { color: var(--muted); }
+  .mark-note { min-height: 44px; resize: vertical; font-size: 15px; }
+  .empty { color: var(--muted); }
+  .sum { background: var(--soft); border-radius: 14px; padding: 10px 12px; margin: 0 0 12px; font-weight: 600; }
+  .done { color: #178A43; font-weight: 600; margin: 8px 0 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <p class="kicker">Video review</p>
+  <h1>Mark errors and parts to cut</h1>
+  <div class="bar"></div>
+  <p>Play the video. Tap "Error here" when something is wrong, or "Cut starts" and "Cut ends" around a part to take out. Add a short note to each.</p>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <select id="pick" aria-label="Which video"></select>
+    <video id="vid" controls playsinline preload="metadata"></video>
+    <p class="time"><span id="now">0:00</span> <small>of <span id="len">0:00</span></small></p>
+    <div class="track" id="track" title="Tap to jump"><div class="head" id="head"></div></div>
+    <div class="btns">
+      <button class="btn err" id="b-err" type="button">Error here</button>
+      <button class="btn cut" id="b-start" type="button">Cut starts</button>
+      <button class="btn cut" id="b-end" type="button" disabled>Cut ends</button>
+      <button class="btn" id="b-back" type="button">Back 5 sec</button>
+    </div>
+    <label class="row"><input type="checkbox" id="skip"> Play without the cut parts</label>
+    <p class="keys">Keys: Space play or pause, Left and Right 2 seconds, E error, [ cut starts, ] cut ends.</p>
+  </section>
+
+  <section class="card">
+    <h2>Your marks</h2>
+    <p class="sum" id="sum"></p>
+    <ol class="marks" id="marks"></ol>
+    <p class="empty" id="empty">No marks yet.</p>
+    <div class="btns">
+      <button class="btn main" id="b-save" type="button">Download notes</button>
+      <button class="btn" id="b-copy" type="button">Copy notes</button>
+    </div>
+    <p class="done" id="msg" hidden></p>
+    <p class="keys">Drop the downloaded file in "Updates (send to Claude)" on your desktop. Claude makes the cuts and sends you the new video to check.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var SITE = 'https://www.twohourmaids.com/assets/video/';
+  var VIDEOS = [
+    { file: 'now-that-youve-booked.mp4', name: 'Before Your Clean (Video 2, on the confirm page)' },
+    { file: 'before-you-book.mp4', name: 'Before You Book (Video 1, home page)' },
+    { file: 'after-the-clean.mp4', name: 'After the Clean' }
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  var vid = $('vid'), pick = $('pick');
+  var q = new URLSearchParams(location.search);
+  var cur = VIDEOS[0], marks = [], openStart = null;
+
+  VIDEOS.forEach(function (v, i) { var o = document.createElement('option'); o.value = String(i); o.textContent = v.name; pick.appendChild(o); });
+  var want = VIDEOS.findIndex(function (v) { return v.file === q.get('v'); });
+  if (want > 0) pick.value = String(want);
+
+  function clock(s) { s = Math.max(0, Math.round(s * 10) / 10); var m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1).replace(/\.0$/, ''); }
+  function key() { return 'video-review.' + cur.file; }
+  function store() { try { localStorage.setItem(key(), JSON.stringify(marks)); } catch (e) { /* private mode */ } }
+  function load() { try { marks = JSON.parse(localStorage.getItem(key()) || '[]') || []; } catch (e) { marks = []; } }
+  function sorted() { return marks.slice().sort(function (a, b) { return a.at - b.at; }); }
+  function cutSeconds() { return marks.filter(function (m) { return m.type === 'cut'; }).reduce(function (n, m) { return n + (m.to - m.at); }, 0); }
+
+  function choose(i) {
+    cur = VIDEOS[i]; openStart = null; load();
+    vid.src = SITE + cur.file;
+    try { history.replaceState(null, '', location.pathname + '?v=' + encodeURIComponent(cur.file)); } catch (e) { /* file:// */ }
+    draw();
+  }
+
+  function draw() {
+    var len = vid.duration || 0;
+    $('len').textContent = clock(len);
+    var t = $('track');
+    Array.prototype.slice.call(t.querySelectorAll('.cut,.err,.open')).forEach(function (n) { n.remove(); });
+    if (len) {
+      marks.forEach(function (m) {
+        var d = document.createElement('div');
+        d.className = m.type === 'cut' ? 'cut' : 'err';
+        d.style.left = (m.at / len * 100) + '%';
+        if (m.type === 'cut') d.style.width = Math.max(0.4, (m.to - m.at) / len * 100) + '%';
+        t.appendChild(d);
+      });
+      if (openStart !== null) { var o = document.createElement('div'); o.className = 'open'; o.style.left = (openStart / len * 100) + '%'; o.style.width = Math.max(0.4, (vid.currentTime - openStart) / len * 100) + '%'; t.appendChild(o); }
+    }
+    $('b-end').disabled = openStart === null;
+    $('b-start').disabled = openStart !== null;
+    var errs = marks.filter(function (m) { return m.type === 'error'; }).length, cuts = marks.length - errs;
+    $('sum').textContent = errs + (errs === 1 ? ' error, ' : ' errors, ') + cuts + (cuts === 1 ? ' cut' : ' cuts') + (cuts ? ' (' + clock(cutSeconds()) + ' taken out' + (len ? ', new length ' + clock(len - cutSeconds()) : '') + ')' : '');
+    var ol = $('marks'); ol.innerHTML = '';
+    sorted().forEach(function (m) {
+      var li = document.createElement('li'); li.className = m.type === 'cut' ? 'is-cut' : 'is-err';
+      var h = document.createElement('div'); h.className = 'mh';
+      var tag = document.createElement('span'); tag.className = 'tag ' + (m.type === 'cut' ? 'cut' : 'err'); tag.textContent = m.type === 'cut' ? 'Cut' : 'Error';
+      var when = document.createElement('b'); when.textContent = m.type === 'cut' ? clock(m.at) + ' to ' + clock(m.to) : clock(m.at);
+      var go = document.createElement('button'); go.className = 'go'; go.type = 'button'; go.textContent = 'Play from here';
+      go.onclick = function () { vid.currentTime = Math.max(0, m.at - (m.type === 'cut' ? 1 : 2)); vid.play(); };
+      var del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = 'Remove';
+      del.onclick = function () { marks = marks.filter(function (x) { return x !== m; }); store(); draw(); };
+      h.appendChild(tag); h.appendChild(when); h.appendChild(go); h.appendChild(del);
+      var note = document.createElement('textarea'); note.className = 'mark-note';
+      note.placeholder = m.type === 'cut' ? 'Why cut it? (optional)' : 'What is wrong? Example: says $189, should say $222';
+      note.value = m.note || '';
+      note.oninput = function () { m.note = note.value; store(); };
+      li.appendChild(h); li.appendChild(note); ol.appendChild(li);
+    });
+    $('empty').hidden = marks.length > 0;
+  }
+
+  function addError() { marks.push({ type: 'error', at: vid.currentTime, note: '' }); store(); draw(); focusLast(); }
+  function startCut() { openStart = vid.currentTime; draw(); }
+  function endCut() {
+    if (openStart === null) return;
+    var a = Math.min(openStart, vid.currentTime), b = Math.max(openStart, vid.currentTime);
+    openStart = null;
+    if (b - a >= 0.2) { marks.push({ type: 'cut', at: a, to: b, note: '' }); store(); }
+    draw(); focusLast();
+  }
+  function focusLast() { /* the newest mark's note box, by time order */ var boxes = $('marks').querySelectorAll('textarea'); var newest = marks[marks.length - 1]; var i = sorted().indexOf(newest); if (boxes[i]) boxes[i].focus({ preventScroll: false }); }
+
+  function notesText() {
+    var lines = ['Video review: ' + cur.name, 'File: ' + SITE + cur.file, 'Reviewed: ' + new Date().toLocaleString(), ''];
+    sorted().forEach(function (m, i) {
+      lines.push((i + 1) + '. ' + (m.type === 'cut' ? 'CUT ' + clock(m.at) + ' to ' + clock(m.to) : 'ERROR at ' + clock(m.at)) + (m.note ? ': ' + m.note : ''));
+    });
+    if (!marks.length) lines.push('No marks.');
+    lines.push('', 'Marks (for Claude):', JSON.stringify({ video: cur.file, marks: sorted() }));
+    return lines.join('\n');
+  }
+  function say(t) { $('msg').textContent = t; $('msg').hidden = false; setTimeout(function () { $('msg').hidden = true; }, 4000); }
+
+  $('b-err').onclick = addError;
+  $('b-start').onclick = startCut;
+  $('b-end').onclick = endCut;
+  $('b-back').onclick = function () { vid.currentTime = Math.max(0, vid.currentTime - 5); };
+  $('b-save').onclick = function () {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([notesText()], { type: 'text/plain' }));
+    a.download = 'video-review-' + cur.file.replace(/\.mp4$/, '') + '-' + new Date().toISOString().slice(0, 10) + '.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    say('Downloaded. Drop it in Updates (send to Claude).');
+  };
+  $('b-copy').onclick = function () {
+    (navigator.clipboard ? navigator.clipboard.writeText(notesText()) : Promise.reject()).then(function () { say('Copied.'); }, function () { say('Could not copy here. Use Download notes.'); });
+  };
+  $('track').onclick = function (e) { var r = this.getBoundingClientRect(); if (vid.duration) vid.currentTime = (e.clientX - r.left) / r.width * vid.duration; };
+  pick.onchange = function () { choose(Number(pick.value)); };
+
+  vid.addEventListener('loadedmetadata', draw);
+  vid.addEventListener('timeupdate', function () {
+    $('now').textContent = clock(vid.currentTime);
+    if (vid.duration) $('head').style.left = (vid.currentTime / vid.duration * 100) + '%';
+    if (openStart !== null) draw();
+    if ($('skip').checked) {
+      var c = marks.filter(function (m) { return m.type === 'cut' && vid.currentTime >= m.at && vid.currentTime < m.to - 0.05; })[0];
+      if (c) vid.currentTime = c.to;
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (/^(TEXTAREA|SELECT|INPUT)$/.test((e.target && e.target.tagName) || '')) return;
+    if (e.key === ' ') { e.preventDefault(); if (vid.paused) vid.play(); else vid.pause(); }
+    else if (e.key === 'ArrowLeft') vid.currentTime = Math.max(0, vid.currentTime - 2);
+    else if (e.key === 'ArrowRight') vid.currentTime = vid.currentTime + 2;
+    else if (e.key === 'e' || e.key === 'E') addError();
+    else if (e.key === '[') startCut();
+    else if (e.key === ']') endCut();
+  });
+
+  choose(Number(pick.value));
+})();
+</script>
+</body>
+</html>
