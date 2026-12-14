@@ -1,0 +1,746 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Video Studio</title>
+<!-- Studio > Video (module video-studio; owner: Claude for Jack, 2026-12-13). Glue talking clips together, choose different openings,
+     lay B-roll over the talking, and click stickers (titles, key points, value drivers, name tag, logo, arrows, icons, captions) onto the
+     screen. Saves through migration 3640's RPCs (owner and managers). Render queues a video.render job; the Mac worker builds the MP4 from the
+     full-quality originals and it shows up under Renders. ?local=<folder url> works from a studio-clips folder with no sign-in (saves in this
+     browser only); ?demo=1 the same with no clips. Stickers come from studio-stickers.js, shared with the rest of the Studio. -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0047ab;--navy:#0d1b3d;--yel:#ffef00;--mut:#4a5a7a;--line:#d5dbe8;--green:#1e8e3e;--bg:#f4f6fb;--red:#c62828;--talk:#0047ab;--open:#6a3fb5;--broll:#1e8e3e;--stk:#c77700}
+*{box-sizing:border-box}body{margin:0;font-family:Poppins,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--navy)}
+header{background:var(--blue);color:#fff;padding:12px 20px 0;position:sticky;top:0;z-index:30}
+.hrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px}.studio-nav{display:flex;gap:4px;margin-left:auto}
+.studio-nav a{color:#fff;text-decoration:none;font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.12)}
+.studio-nav a.on{background:var(--yel);color:var(--blue)}
+header .sub{font-size:13px;opacity:.9;margin:3px 0 10px}
+.line{display:flex;gap:4px;overflow-x:auto}
+.st{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px 10px 0 0;font:600 14px Poppins,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.12);border:0;white-space:nowrap;cursor:pointer}
+.st .n{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:12px}
+.st.on{background:var(--bg);color:var(--navy)}.st.on .n{background:var(--blue);color:#fff}.st .c{font-size:12px;opacity:.8;font-weight:500}
+#status{font-size:12px;color:var(--mut);padding:6px 20px 0}
+main{padding:8px 16px 60px;max-width:1700px;margin:0 auto}
+h2{margin:8px 0 4px;font-size:20px}h3{margin:12px 0 6px;font-size:14px}
+.help{margin:0 0 10px;color:var(--mut);font-size:14px;max-width:900px;line-height:1.5}
+.btn{font:600 13px Poppins,system-ui,sans-serif;border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:10px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--navy)}.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.go{background:var(--green);border-color:var(--green);color:#fff}
+.btn.yel{background:var(--yel);border-color:var(--yel);color:var(--blue)}.btn.warn{color:var(--red)}.btn:disabled{opacity:.45;cursor:default}.btn.sm{padding:3px 8px;font-size:12px;border-radius:8px}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font:600 12px Poppins,system-ui,sans-serif;border:2px solid var(--line);background:#fff;color:var(--navy);border-radius:999px;padding:4px 10px;cursor:pointer}
+.chip:hover{border-color:var(--navy)}.chip.on{border-color:var(--blue);background:var(--blue);color:#fff}
+.panel{background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+input[type=text],input[type=number],select,textarea{font:14px Poppins,system-ui,sans-serif;padding:6px 9px;border:2px solid var(--line);border-radius:9px;width:100%;background:#fff;color:var(--navy)}
+textarea{min-height:64px;resize:vertical}input[type=range]{width:100%}
+label.l{display:block;font-size:11px;font-weight:700;margin:9px 0 4px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.empty{color:var(--mut);font-size:13px;padding:8px 0}
+/* editor layout */
+.ed{display:grid;grid-template-columns:330px minmax(420px,1fr) 300px;gap:12px;align-items:start}
+@media(max-width:1250px){.ed{grid-template-columns:300px 1fr}.insp{grid-column:1/-1}}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 10px}
+.top .vt{display:flex;gap:4px}
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:10px;overflow:hidden;container-type:inline-size;user-select:none}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.stage .vb{z-index:2}.stage .layer{position:absolute;inset:0;z-index:3}
+.stage .ss{cursor:grab}.stage .ss.sel{outline:2px dashed #fff;outline-offset:4px}
+.stage .tag{position:absolute;left:8px;top:8px;z-index:4;background:rgba(13,27,61,.75);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;pointer-events:none}
+.stage .tag.b{left:auto;right:8px;background:var(--broll)}
+.trans{display:flex;align-items:center;gap:8px;margin:8px 0 0}
+.trans .time{font-weight:800;font-variant-numeric:tabular-nums;min-width:120px}
+.scrub{flex:1;height:8px;background:#dfe5f1;border-radius:99px;position:relative;cursor:pointer}
+.scrub .fill{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:99px}
+/* library */
+.lib .tabs{display:flex;gap:4px;margin-bottom:8px}.tab{font:700 13px Poppins,system-ui,sans-serif;border:0;background:#eef1f7;color:var(--navy);border-radius:8px;padding:7px 11px;cursor:pointer}.tab.on{background:var(--navy);color:#fff}
+.libl{max-height:calc(100vh - 330px);min-height:360px;overflow:auto;padding-right:3px}
+.take{display:grid;grid-template-columns:86px 1fr;gap:8px;padding:6px;border-radius:9px;border:2px solid transparent;margin-bottom:4px;background:#f7f9fd}
+.take:hover{border-color:var(--line)}.take.used{background:#eaf1ff}.take.prev{border-color:var(--blue)}
+.take img{width:86px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;cursor:pointer;display:block;background:#ccd}
+.take .w{font-size:12px;line-height:1.35}.take .m{font-size:11px;color:var(--mut);margin:2px 0 4px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.bc{background:#f7f9fd;border-radius:8px;overflow:hidden;border:2px solid transparent;position:relative}
+.bc.prev{border-color:var(--broll)}.bc img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;cursor:pointer;background:#ccd}
+.bc .d{font-size:11px;padding:4px 6px 2px;line-height:1.3;height:3.9em;overflow:hidden}.bc .r{display:flex;gap:4px;padding:0 6px 6px}
+.bc .s{position:absolute;right:4px;top:4px;background:rgba(13,27,61,.8);color:#fff;font-size:10px;padding:1px 5px;border-radius:4px}
+.pv{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden;margin-bottom:8px}
+.pv video{width:100%;height:100%;object-fit:cover;display:block}.pv .x{position:absolute;bottom:6px;left:6px;right:6px;display:flex;gap:5px}
+.sgrp h4{margin:10px 0 5px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.sw{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.swb{all:unset;cursor:pointer;background:linear-gradient(135deg,#59708f,#2b3c58);border-radius:8px;aspect-ratio:16/9;position:relative;overflow:hidden;container-type:inline-size;border:2px solid transparent}
+.swb:hover,.swb:focus-visible{border-color:var(--yel)}.swb .ss{pointer-events:none}
+/* timeline */
+.tlw{margin-top:12px}.tlbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.tl{position:relative;overflow-x:auto;overflow-y:hidden;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.1);padding:4px 0 10px}
+.tli{position:relative;margin-left:86px}
+.ruler{height:20px;position:relative;cursor:pointer;border-bottom:1px solid var(--line)}
+.ruler span{position:absolute;top:2px;font-size:10px;color:var(--mut);transform:translateX(-50%)}
+.trk{position:relative;border-bottom:1px solid #eef1f7;cursor:pointer}
+.trkl{position:absolute;left:-86px;width:80px;top:0;bottom:0;display:flex;align-items:center;justify-content:flex-end;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.blk{position:absolute;top:4px;border-radius:6px;color:#fff;font-size:11px;font-weight:600;padding:2px 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:grab;border:2px solid transparent;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.blk.sel{border-color:var(--yel);box-shadow:0 0 0 2px var(--navy)}
+.blk.talk{background:var(--talk)}.blk.open{background:var(--open)}.blk.broll{background:var(--broll)}.blk.stk{background:var(--stk)}.blk.cap{background:#8a94a8;cursor:default}
+.blk .h{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:ew-resize;background:rgba(255,255,255,.35)}
+.blk .h.l{left:0;right:auto}
+.blk.drop{box-shadow:-4px 0 0 var(--yel)}
+.ph{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:5;pointer-events:none}
+.ph::before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:var(--red)}
+/* inspector */
+.insp h3{margin:2px 0 8px;font-size:16px}.insp .row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.nine{display:grid;grid-template-columns:repeat(3,28px);gap:3px}.nine button{width:28px;height:20px;border:2px solid var(--line);background:#fff;border-radius:4px;cursor:pointer}.nine button:hover{border-color:var(--navy)}
+.icons{display:flex;flex-wrap:wrap;gap:4px}.icons button{width:34px;height:30px;border:2px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;color:var(--blue);padding:3px}.icons button.on{border-color:var(--blue);background:#eaf1ff}
+.icons svg{width:100%;height:100%}
+.opt{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:#f4f6fb;margin:4px 0;font-size:13px}.opt.on{background:#efe8fb;outline:2px solid var(--open)}
+.opt input[type=text]{padding:3px 6px;font-size:13px}
+/* clips + renders stations */
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.cg .bc .d{height:auto;min-height:2.6em}
+.rl{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.rl .panel video{width:100%;border-radius:8px;background:#000;display:block;margin:6px 0}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef1f7}.pill.done{background:#e3f4e8;color:var(--green)}.pill.failed{background:#fde8e8;color:var(--red)}.pill.running,.pill.queued{background:#fff7c2;color:#7a5b00}
+.prog{height:10px;background:#e4e9f3;border-radius:99px;overflow:hidden;margin:8px 0}.prog div{height:100%;background:var(--green);width:0}
+kbd{font:600 11px ui-monospace,monospace;background:#eef1f7;border-radius:4px;padding:1px 5px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
+<script src="studio-stickers.js"></script>
+</head><body>
+<header>
+ <div class="hrow"><h1>Video Studio</h1>
+  <nav class="studio-nav" aria-label="Studio"><a href="postcard-studio.html">Postcards</a><a class="on" href="video-studio.html">Video</a><a href="ad-factory.html">Ad Factory</a><a href="library.html">Library</a></nav></div>
+ <div class="sub">Glue clips together, try different openings, lay B-roll over the talking, and click stickers onto the screen. Render makes the real video.</div>
+ <nav class="line" id="line"></nav>
+</header>
+<div id="status">Connecting...</div>
+<main id="main"></main>
+<script>
+"use strict";
+const SS = window.StudioStickers; SS.install();
+const SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+const VIDEOS = [["before-you-book", "Before you book"], ["now-that-youve-booked", "Now that you've booked"], ["after-the-clean", "After the clean"]];
+const Q = new URLSearchParams(location.search);
+const esc = SS.esc, $ = id => document.getElementById(id);
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const fmt = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), r = s - m * 60; return m + ":" + (r < 10 ? "0" : "") + r.toFixed(1); };
+const r2 = n => Math.round(n * 100) / 100;
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* ---------------------------------------------------------------- backend
+ * db mode: the signed-in owner or manager, migration 3640 RPCs, clip files from the private `studio` bucket (signed links).
+ * local mode (?local=<url of a studio-clips folder>): manifest.json from that folder, edits saved in this browser.
+ * demo mode (?demo=1): nothing loaded, nothing saved. */
+const B = { mode: "demo", sb: null, org: null, why: "" };
+async function rpc(fn, args) { const r = await B.sb.rpc(fn, args || {}); if (r.error) throw new Error(r.error.message); return r.data; }
+const LS = "video-studio-local-edits";
+async function loadState() {
+  if (B.mode === "db") return rpc("studio_video_state");
+  if (B.mode === "local") {
+    const base = new URL(Q.get("local").replace(/\/?$/, "/"), location.href).href;
+    const man = await (await fetch(base + "manifest.json")).json();
+    B.manifest = man;
+    const clips = man.clips.map(c => ({ id: c.id, kind: c.kind, title: c.title, seconds: c.seconds, meta: c, src: base + c.file, img: base + c.thumb }));
+    let edits = JSON.parse(localStorage.getItem(LS) || "[]");
+    return { clips, edits, renders: [] };
+  }
+  return { clips: [], edits: [], renders: [] };
+}
+async function saveEdit(e) {
+  if (B.mode === "db") return rpc("studio_video_save", { p_key: e.key, p_video: e.video, p_name: e.name, p_edit: e.edit });
+  if (B.mode === "local") {
+    const all = JSON.parse(localStorage.getItem(LS) || "[]").filter(x => x.key !== e.key);
+    all.unshift({ key: e.key, video: e.video, name: e.name, edit: e.edit, at: new Date().toISOString() });
+    localStorage.setItem(LS, JSON.stringify(all));
+  }
+  return new Date().toISOString();
+}
+// Signed links for clip files, 200 at a time, kept for 20 hours.
+async function signAll(clips) {
+  if (B.mode !== "db") return;
+  const want = [];
+  clips.forEach(c => { if (c.path) want.push(c.path); if (c.thumb) want.push(c.thumb); });
+  const got = {};
+  for (let i = 0; i < want.length; i += 200) {
+    const r = await B.sb.storage.from("studio").createSignedUrls(want.slice(i, i + 200), 72000);
+    if (r.error) throw new Error(r.error.message);
+    r.data.forEach(x => { if (x.signedUrl) got[x.path] = x.signedUrl; });
+  }
+  clips.forEach(c => { c.src = got[c.path] || ""; c.img = got[c.thumb] || ""; });
+}
+
+/* ---------------------------------------------------------------- state */
+let CLIPS = [], CL = {}, EDITS = [], RENDERS = [], cur = null, station = "edit", dirty = false, saveTimer = null;
+let sel = null;            // {kind:'talk'|'broll'|'stk', id}
+let libTab = "talk", libQ = "", brollRoom = "", brollStage = "", stkGroup = "";
+let pps = 8;               // timeline pixels per second
+
+function emptyEdit(video, name) {
+  return { key: uid("e"), video, name: name || "My edit", edit: { talk: [], openings: [], opening: -1, broll: [], stickers: [], captions: { on: false, look: "box", size: 3, y: 88, words: 7 } } };
+}
+function seedFromManifest(video) {
+  const v = (B.manifest && B.manifest.videos || []).find(x => x.key === video);
+  const e = emptyEdit(video, (VIDEOS.find(x => x[0] === video) || [, video])[1] + ": Dec 6 cut");
+  if (v) e.edit.talk = v.talk.filter(t => CL[t.clip]).map(t => ({ id: uid("t"), clip: t.clip, in: t.in, out: t.out }));
+  return e;
+}
+function fix(e) {
+  const d = e.edit = e.edit || {};
+  d.talk = d.talk || []; d.openings = d.openings || []; d.opening = d.opening == null ? -1 : d.opening; d.broll = d.broll || []; d.stickers = d.stickers || [];
+  d.captions = Object.assign({ on: false, look: "box", size: 3, y: 88, words: 7 }, d.captions || {});
+  d.talk.forEach(t => t.id = t.id || uid("t")); d.openings.forEach(o => (o.talk || (o.talk = [])).forEach(t => t.id = t.id || uid("t")));
+  return e;
+}
+
+// The playing order: the chosen opening's clips, then the main talk track. Each piece knows where it sits on the timeline.
+function seq() {
+  const d = cur.edit, out = [];
+  let t = 0;
+  const add = (arr, where) => arr.forEach(x => { const c = CL[x.clip]; if (!c) return; const len = Math.max(0.1, x.out - x.in); out.push({ ...x, where, start: t, end: t + len, c }); t += len; });
+  if (d.opening >= 0 && d.openings[d.opening]) add(d.openings[d.opening].talk, "open");
+  add(d.talk, "main");
+  return out;
+}
+let SEQ = [], TOTAL = 0, CAPS = [];
+function rebuild() {
+  SEQ = seq(); TOTAL = SEQ.length ? SEQ[SEQ.length - 1].end : 0;
+  const c = cur.edit.captions;
+  CAPS = c.on ? SS.captions(SEQ.map(g => ({ start: g.start, in: g.in, out: g.out, phrases: g.c.meta.phrases || [], words: g.c.meta.word_times || [] })), c) : [];
+}
+function changed(redrawAll) { dirty = true; rebuild(); buildLayer(); drawTimeline(); if (redrawAll) drawInspector(); renderFrame(); scheduleSave(); }
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  setStatus("Saving...");
+  saveTimer = setTimeout(async () => {
+    try { await saveEdit(cur); dirty = false; const i = EDITS.findIndex(x => x.key === cur.key); if (i < 0) EDITS.unshift(cur); setStatus(B.mode === "db" ? "Saved." : B.mode === "local" ? "Saved in this browser (local mode)." : "Demo: not saved."); }
+    catch (e) { setStatus("Could not save: " + e.message); }
+  }, 1200);
+}
+function setStatus(s) { $("status").textContent = s; }
+
+/* ---------------------------------------------------------------- player
+ * Two talking-video elements take turns so the cut to the next clip is instant; a third plays B-roll (muted) over them; the
+ * sticker layer sits on top. The timeline time t is worked out from whichever talking element is playing. */
+const P = { t: 0, playing: false, act: 0, seg: -1, els: [], br: null, layer: null, stEls: {}, raf: 0, prepped: [-1, -1] };
+function stageHtml() {
+  return `<div class="stage" id="stage"><video class="va" playsinline preload="auto"></video><video class="va" playsinline preload="auto" style="visibility:hidden"></video>
+   <video class="vb" muted playsinline preload="auto" style="display:none"></video><div class="layer" id="layer"></div><div class="tag" id="tagA"></div><div class="tag b" id="tagB" style="display:none">B-roll</div></div>
+   <div class="trans"><button class="btn pri" id="play">Play</button><button class="btn sm" id="back5">Back 5 sec</button><button class="btn sm" id="tostart">Start</button>
+   <span class="time" id="time">0:00.0 / 0:00.0</span><div class="scrub" id="scrub"><div class="fill" id="fill"></div></div></div>
+   <div class="bar" style="font-size:12px;color:var(--mut)"><span><kbd>Space</kbd> play or pause, <kbd>Delete</kbd> removes what is selected. Drag stickers on the video to move them.</span></div>`;
+}
+function bindStage() {
+  const st = $("stage");
+  P.els = [...st.querySelectorAll("video.va")]; P.br = st.querySelector("video.vb"); P.layer = $("layer");
+  P.els.forEach(v => v.addEventListener("loadedmetadata", () => { if (v._want != null) { v.currentTime = v._want; v._want = null; } }));
+  P.br.addEventListener("loadedmetadata", () => { if (P.br._want != null) { P.br.currentTime = P.br._want; P.br._want = null; } });
+  $("play").onclick = () => P.playing ? pause() : play();
+  $("back5").onclick = () => seek(P.t - 5);
+  $("tostart").onclick = () => seek(0);
+  $("scrub").onpointerdown = e => { const r = $("scrub").getBoundingClientRect(); seek((e.clientX - r.left) / r.width * TOTAL); };
+  P.layer.addEventListener("pointerdown", stickerDrag);
+  buildLayer(); seek(0);
+}
+function setSrc(v, src, at) {
+  if (v._src !== src) { v._src = src; v._want = at; v.src = src; }
+  else if (v.readyState >= 1) v.currentTime = at; else v._want = at;
+}
+function segAt(t) { for (let i = 0; i < SEQ.length; i++) if (t < SEQ[i].end) return i; return SEQ.length - 1; }
+function prep(i, elIdx) { const g = SEQ[i]; if (!g) return; setSrc(P.els[elIdx], g.c.src, g.in); P.prepped[elIdx] = i; }
+function showEl(idx) { P.els.forEach((v, i) => { v.style.visibility = i === idx ? "visible" : "hidden"; v.muted = i !== idx; }); P.act = idx; }
+function seek(t) {
+  if (!SEQ.length) { P.t = 0; renderFrame(); return; }
+  t = Math.max(0, Math.min(TOTAL - 0.05, t));
+  const i = segAt(t), g = SEQ[i], v = P.els[P.act];
+  setSrc(v, g.c.src, g.in + (t - g.start)); P.prepped[P.act] = i; P.seg = i; P.t = t; showEl(P.act);
+  prep(i + 1, 1 - P.act);
+  if (P.playing) v.play().catch(() => {});
+  renderFrame();
+}
+function play() {
+  if (!SEQ.length) return;
+  if (P.t >= TOTAL - 0.1) seek(0);
+  P.playing = true; $("play").textContent = "Pause";
+  P.els[P.act].play().catch(() => {});
+  cancelAnimationFrame(P.raf); P.raf = requestAnimationFrame(tick);
+}
+function pause() { P.playing = false; $("play").textContent = "Play"; P.els.forEach(v => v.pause()); P.br.pause(); renderFrame(); }
+function tick() {
+  if (!P.playing) return;
+  const g = SEQ[P.seg], v = P.els[P.act];
+  if (!g) { pause(); return; }
+  if (v.currentTime >= g.out - 0.04 || v.ended) {
+    const n = P.seg + 1;
+    if (n >= SEQ.length) { P.t = TOTAL; pause(); return; }
+    const other = 1 - P.act;
+    if (P.prepped[other] !== n) prep(n, other);
+    v.pause(); showEl(other); P.seg = n;
+    P.els[other].play().catch(() => {});
+    prep(n + 1, 1 - other);
+    P.t = SEQ[n].start;
+  } else P.t = g.start + Math.max(0, v.currentTime - g.in);
+  renderFrame();
+  P.raf = requestAnimationFrame(tick);
+}
+function renderFrame() {
+  const t = P.t;
+  if ($("time")) { $("time").textContent = fmt(t) + " / " + fmt(TOTAL); $("fill").style.width = (TOTAL ? t / TOTAL * 100 : 0) + "%"; }
+  const g = SEQ[P.seg];
+  if ($("tagA")) $("tagA").textContent = g ? (g.where === "open" ? "Opening: " : "") + g.c.title : SEQ.length ? "" : "Add talking clips from the left";
+  // B-roll
+  const b = cur && cur.edit.broll.find(x => t >= x.at && t < x.at + x.len);
+  if (P.br) {
+    if (b && CL[b.clip]) {
+      const want = (b.in || 0) + (t - b.at);
+      if (P.br._src !== CL[b.clip].src) setSrc(P.br, CL[b.clip].src, want);
+      else if (!P.playing || Math.abs(P.br.currentTime - want) > 0.3) { if (P.br.readyState >= 1) P.br.currentTime = want; }
+      P.br.style.display = ""; $("tagB").style.display = "";
+      if (P.playing && P.br.paused) P.br.play().catch(() => {});
+      if (!P.playing && !P.br.paused) P.br.pause();
+    } else { P.br.style.display = "none"; $("tagB").style.display = "none"; if (!P.br.paused) P.br.pause(); }
+  }
+  // stickers + captions
+  for (const s of allStickers()) { const el = P.stEls[s.id]; if (el) SS.show(el, s, t); }
+  const ph = $("ph"); if (ph) { ph.style.left = (t * pps) + "px"; if (P.playing) { const tl = $("tl"); const x = t * pps + 86; if (x > tl.scrollLeft + tl.clientWidth - 60 || x < tl.scrollLeft) tl.scrollLeft = x - 120; } }
+}
+function allStickers() { return cur ? cur.edit.stickers.concat(CAPS) : []; }
+function buildLayer() {
+  if (!P.layer) return;
+  P.layer.innerHTML = ""; P.stEls = {};
+  for (const s of allStickers()) {
+    const el = document.createElement("div");
+    SS.place(el, s); el.innerHTML = SS.html(s, P.t); el.dataset.id = s.id;
+    if (sel && sel.kind === "stk" && sel.id === s.id) el.classList.add("sel");
+    P.layer.appendChild(el); P.stEls[s.id] = el;
+  }
+}
+function stickerDrag(e) {
+  const el = e.target.closest(".ss"); if (!el) return;
+  const s = cur.edit.stickers.find(x => x.id === el.dataset.id); if (!s) return;
+  e.preventDefault(); select("stk", s.id);
+  const r = $("stage").getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, sx = s.x, sy = s.y;
+  const mv = ev => { s.x = r2(Math.max(0, Math.min(100, sx + (ev.clientX - x0) / r.width * 100))); s.y = r2(Math.max(0, Math.min(100, sy + (ev.clientY - y0) / r.height * 100))); SS.place(el, s); el.classList.add("sel"); SS.show(el, s, P.t); };
+  const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); changed(true); };
+  addEventListener("pointermove", mv); addEventListener("pointerup", up);
+}
+
+/* ---------------------------------------------------------------- timeline */
+function lanes(items) { const ends = []; return items.slice().sort((a, b) => a.at - b.at).map(s => { let l = ends.findIndex(e => e <= s.at + 0.01); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = s.at + s.len; return [s, l]; }); }
+function drawTimeline() {
+  const box = $("tli"); if (!box) return;
+  const W = Math.max(TOTAL, 10) * pps + 60;
+  box.style.width = W + "px";
+  let h = '<div class="ruler" id="ruler">';
+  const step = pps >= 30 ? 1 : pps >= 12 ? 5 : pps >= 5 ? 10 : 30;
+  for (let s = 0; s <= Math.max(TOTAL, 10); s += step) h += `<span style="left:${s * pps}px">${fmt(s).replace(/\.0$/, "")}</span>`;
+  h += "</div>";
+  // talking (opening clips purple)
+  h += `<div class="trk" data-trk="talk" style="height:44px"><div class="trkl">Talking</div>`;
+  SEQ.forEach(g => { h += `<div class="blk ${g.where === "open" ? "open" : "talk"} ${sel && sel.id === g.id ? "sel" : ""}" draggable="${g.where === "main"}" data-kind="talk" data-id="${g.id}" style="left:${g.start * pps}px;width:${Math.max(6, (g.end - g.start) * pps - 2)}px;height:34px" title="${esc(g.c.meta.words || g.c.title)}"><span class="h l" data-edge="in"></span>${esc((g.c.meta.words || g.c.title).slice(0, 80))}<span class="h" data-edge="out"></span></div>`; });
+  h += "</div>";
+  const bl = lanes(cur.edit.broll), bn = Math.max(1, ...bl.map(x => x[1] + 1));
+  h += `<div class="trk" data-trk="broll" style="height:${bn * 30 + 8}px"><div class="trkl">B-roll</div>`;
+  bl.forEach(([b, l]) => { const c = CL[b.clip]; h += `<div class="blk broll ${sel && sel.id === b.id ? "sel" : ""}" data-kind="broll" data-id="${b.id}" style="left:${b.at * pps}px;width:${Math.max(6, b.len * pps - 2)}px;top:${4 + l * 30}px;height:26px" title="${esc(c ? c.title : "")}">${esc(c ? c.title : "missing clip")}<span class="h" data-edge="len"></span></div>`; });
+  h += "</div>";
+  const sl = lanes(cur.edit.stickers), sn = Math.max(1, ...sl.map(x => x[1] + 1));
+  h += `<div class="trk" data-trk="stk" style="height:${sn * 30 + 8}px"><div class="trkl">Stickers</div>`;
+  sl.forEach(([s, l]) => { h += `<div class="blk stk ${sel && sel.id === s.id ? "sel" : ""}" data-kind="stk" data-id="${s.id}" style="left:${s.at * pps}px;width:${Math.max(6, s.len * pps - 2)}px;top:${4 + l * 30}px;height:26px">${esc(SS.typeNames[s.type] || s.type)}: ${esc(String(s.text || s.look || s.icon || "").split("|")[0].slice(0, 40))}<span class="h" data-edge="len"></span></div>`; });
+  h += "</div>";
+  if (CAPS.length) { h += `<div class="trk" style="height:26px"><div class="trkl">Captions</div>`; CAPS.forEach(c => { h += `<div class="blk cap" style="left:${c.at * pps}px;width:${Math.max(3, c.len * pps - 1)}px;height:18px;top:3px;font-size:10px;padding:0 3px">${esc(c.text)}</div>`; }); h += "</div>"; }
+  h += `<div class="ph" id="ph"></div>`;
+  box.innerHTML = h;
+  renderFrame();
+}
+function bindTimeline() {
+  const box = $("tli");
+  box.addEventListener("pointerdown", e => {
+    const blk = e.target.closest(".blk");
+    if (!blk || blk.classList.contains("cap")) { const r = box.getBoundingClientRect(); seek((e.clientX - r.left) / pps); if (!blk) { sel = null; drawTimeline(); drawInspector(); buildLayer(); renderFrame(); } return; }
+    const kind = blk.dataset.kind, id = blk.dataset.id, edge = e.target.dataset.edge;
+    select(kind, id);
+    if (kind === "talk") {
+      if (!edge) { const g = SEQ.find(x => x.id === id); if (g) seek(g.start + 0.01); return; }
+      const item = findTalk(id); if (!item) return;
+      e.preventDefault(); const x0 = e.clientX, i0 = item.in, o0 = item.out, max = CL[item.clip].seconds || 9999;
+      const mv = ev => { const d = (ev.clientX - x0) / pps; if (edge === "in") item.in = r2(Math.max(0, Math.min(item.out - 0.3, i0 + d))); else item.out = r2(Math.min(max, Math.max(item.in + 0.3, o0 + d))); rebuild(); drawTimeline(); };
+      const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); changed(true); };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up); return;
+    }
+    const arr = kind === "broll" ? cur.edit.broll : cur.edit.stickers, it = arr.find(x => x.id === id); if (!it) return;
+    e.preventDefault(); const x0 = e.clientX, a0 = it.at, l0 = it.len;
+    const maxLen = kind === "broll" && CL[it.clip] ? (CL[it.clip].seconds || 60) - (it.in || 0) : 600;
+    const mv = ev => { const d = (ev.clientX - x0) / pps; if (edge === "len") it.len = r2(Math.max(0.3, Math.min(maxLen, l0 + d))); else it.at = r2(Math.max(0, a0 + d)); drawTimeline(); };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); seek(it.at + 0.01); changed(true); };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up);
+  });
+  // drag talking blocks to reorder the main track
+  let dragId = null;
+  box.addEventListener("dragstart", e => { const b = e.target.closest(".blk.talk"); if (!b) return; dragId = b.dataset.id; e.dataTransfer.effectAllowed = "move"; });
+  box.addEventListener("dragover", e => { const b = e.target.closest(".blk.talk"); if (!b || !dragId) return; e.preventDefault(); box.querySelectorAll(".drop").forEach(x => x.classList.remove("drop")); b.classList.add("drop"); });
+  box.addEventListener("drop", e => {
+    const b = e.target.closest(".blk.talk"); if (!b || !dragId || b.dataset.id === dragId) return; e.preventDefault();
+    const T = cur.edit.talk, from = T.findIndex(x => x.id === dragId); if (from < 0) return;
+    const [it] = T.splice(from, 1); let to = T.findIndex(x => x.id === b.dataset.id); T.splice(to < 0 ? T.length : to, 0, it); dragId = null; changed(true);
+  });
+  box.addEventListener("dragend", () => { dragId = null; box.querySelectorAll(".drop").forEach(x => x.classList.remove("drop")); });
+}
+function findTalk(id) { const d = cur.edit; return d.talk.find(x => x.id === id) || d.openings.flatMap(o => o.talk).find(x => x.id === id); }
+function select(kind, id) { sel = { kind, id }; drawTimeline(); drawInspector(); buildLayer(); renderFrame(); }
+
+/* ---------------------------------------------------------------- library (left) */
+function drawLib() {
+  const box = $("lib"); if (!box) return;
+  let h = `<div class="tabs">${[["talk", "Talking"], ["broll", "B-roll"], ["stk", "Stickers"]].map(([k, n]) => `<button class="tab ${libTab === k ? "on" : ""}" data-libtab="${k}">${n}</button>`).join("")}</div>`;
+  h += `<div class="pv" id="pv" style="display:none"><video id="pvv" playsinline controls></video></div>`;
+  if (libTab !== "stk") h += `<input type="text" id="libq" placeholder="${libTab === "talk" ? "Search my words" : "Search: kitchen, stove, smiling..."}" value="${esc(libQ)}" style="margin-bottom:6px">`;
+  if (libTab === "broll") {
+    const rooms = ["kitchen", "bathroom", "living", "outside", "entry", "other"];
+    h += `<div class="chips" style="margin-bottom:4px">${["", ...rooms].map(r => `<button class="chip ${brollRoom === r ? "on" : ""}" data-room="${r}">${r || "All rooms"}</button>`).join("")}</div>`;
+    h += `<div class="chips" style="margin-bottom:6px">${[["", "Any"], ["before", "Before"], ["after", "After"], ["working", "Cleaning"], ["nopeople", "No people"]].map(([k, n]) => `<button class="chip ${brollStage === k ? "on" : ""}" data-stage="${k}">${n}</button>`).join("")}</div>`;
+  }
+  h += `<div class="libl" id="libl"></div>`;
+  box.innerHTML = h;
+  drawLibList();
+}
+function drawLibList() {
+  const box = $("libl"); if (!box) return;
+  const q = libQ.trim().toLowerCase();
+  if (libTab === "talk") {
+    const used = new Set(SEQ.map(g => g.clip));
+    const list = CLIPS.filter(c => c.kind === "talk" && (!q || (c.meta.words || "").toLowerCase().includes(q) || c.title.toLowerCase().includes(q)));
+    box.innerHTML = list.length ? list.map(c => `<div class="take ${used.has(c.id) ? "used" : ""}" data-clip="${c.id}"><img loading="lazy" src="${esc(c.img)}" alt="" data-prev="${c.id}"><div><div class="m">${esc(c.title)} &middot; ${c.seconds.toFixed(1)} s${used.has(c.id) ? " &middot; in this video" : ""}</div><div class="w">${esc(c.meta.words || "(no words)")}</div>
+      <div class="bar" style="margin:4px 0 0"><button class="btn sm pri" data-addtalk="${c.id}">+ Add</button><button class="btn sm" data-addopen="${c.id}" title="Make this a way to start the video">+ As opening</button><button class="btn sm" data-prev="${c.id}">Watch</button></div></div></div>`).join("")
+      : `<div class="empty">${CLIPS.length ? "No talking clip has those words." : "No clips yet. Go to station 1, Clips, and press Add clips."}</div>`;
+  } else if (libTab === "broll") {
+    const list = brollList(q);
+    box.innerHTML = list.length ? `<div class="grid">${list.slice(0, 240).map(c => `<div class="bc" data-clip="${c.id}"><img loading="lazy" src="${esc(c.img)}" alt="" data-prev="${c.id}"><span class="s">${c.seconds.toFixed(0)}s</span><div class="d">${esc(c.title)}</div><div class="r"><button class="btn sm go" data-addbroll="${c.id}" title="Lay over the talking at the red line">+ Over talking</button></div></div>`).join("")}</div>${list.length > 240 ? `<div class="empty">Showing 240 of ${list.length}. Search or pick a room to narrow it.</div>` : ""}`
+      : `<div class="empty">No B-roll matches.</div>`;
+  } else {
+    let h = `<div class="panel" style="padding:8px;margin-bottom:6px;background:#f7f9fd"><b style="font-size:13px">Captions from my words</b>
+      <div class="chips" style="margin-top:6px"><button class="chip ${cur.edit.captions.on ? "on" : ""}" data-cap="on">${cur.edit.captions.on ? "On" : "Off"}</button>${SS.looks.caption.map(([k, n]) => `<button class="chip ${cur.edit.captions.look === k ? "on" : ""}" data-caplook="${k}">${n}</button>`).join("")}</div></div>`;
+    h += `<div class="chips" style="margin-bottom:4px"><button class="chip ${!stkGroup ? "on" : ""}" data-sgrp="">All</button>${SS.groups.map(g => `<button class="chip ${stkGroup === g.key ? "on" : ""}" data-sgrp="${g.key}">${esc(g.name)}</button>`).join("")}</div>`;
+    SS.groups.filter(g => !stkGroup || g.key === stkGroup).forEach(g => {
+      h += `<div class="sgrp"><h4>${esc(g.name)}</h4><div class="sw">${g.items.map((s, i) => `<button class="swb" data-stk="${g.key}:${i}" title="Add at the red line">${swatch(s)}</button>`).join("")}</div></div>`;
+    });
+    box.innerHTML = h;
+  }
+}
+function swatch(s) {
+  const show = { ...s, x: 50, y: 50, size: s.type === "card" ? s.size : Math.min(s.size * 1.7, s.type === "google" && s.look === "review" ? 3.6 : 7), rot: 0 };
+  const el = document.createElement("div"); SS.place(el, show); el.innerHTML = SS.html(show, null); return el.outerHTML;
+}
+function brollList(q) {
+  return CLIPS.filter(c => c.kind === "broll").filter(c => {
+    const m = c.meta;
+    if (brollRoom && m.room !== brollRoom) return false;
+    if (brollStage === "before" && m.stage !== "before") return false;
+    if (brollStage === "after" && m.stage !== "after") return false;
+    if (brollStage === "working" && !m.working) return false;
+    if (brollStage === "nopeople" && m.people) return false;
+    return !q || q.split(/\s+/).every(w => (c.title + " " + m.room + " " + m.stage).toLowerCase().includes(w));
+  }).sort((a, b) => (b.meta.quality || 0) - (a.meta.quality || 0));
+}
+function preview(id) {
+  const c = CL[id], pv = $("pv"), v = $("pvv"); if (!c || !pv) return;
+  pv.style.display = ""; v.src = c.src; v.play().catch(() => {});
+  document.querySelectorAll(".take.prev,.bc.prev").forEach(x => x.classList.remove("prev"));
+  const row = document.querySelector(`[data-clip="${id}"]`); if (row) row.classList.add("prev");
+}
+function bindLib() {
+  $("lib").addEventListener("click", e => {
+    const t = e.target.closest("button,img"); if (!t) return;
+    const d = t.dataset;
+    if (d.libtab) { libTab = d.libtab; libQ = ""; drawLib(); return; }
+    if (d.room != null) { brollRoom = d.room; drawLib(); return; }
+    if (d.stage != null) { brollStage = d.stage; drawLib(); return; }
+    if (d.sgrp != null) { stkGroup = d.sgrp; drawLibList(); return; }
+    if (d.prev) { preview(d.prev); return; }
+    if (d.addtalk) { addTalk(d.addtalk); return; }
+    if (d.addopen) { addOpening(d.addopen); return; }
+    if (d.addbroll) { addBroll(d.addbroll); return; }
+    if (d.stk) { const [g, i] = d.stk.split(":"); addSticker(SS.groups.find(x => x.key === g).items[+i]); return; }
+    if (d.cap) { cur.edit.captions.on = !cur.edit.captions.on; drawLibList(); changed(); return; }
+    if (d.caplook) { cur.edit.captions.look = d.caplook; cur.edit.captions.on = true; drawLibList(); changed(); return; }
+  });
+  $("lib").addEventListener("input", e => { if (e.target.id === "libq") { libQ = e.target.value; drawLibList(); } });
+}
+// Default in/out for a take: where the words start and end (Whisper phrases), with a little air.
+function defaultRange(c) {
+  const ph = c.meta.phrases || [];
+  if (!ph.length) return [0, c.seconds];
+  return [r2(Math.max(0, ph[0][0] - 0.15)), r2(Math.min(c.seconds, ph[ph.length - 1][1] + 0.25))];
+}
+function addTalk(id) {
+  const c = CL[id], [a, b] = defaultRange(c), item = { id: uid("t"), clip: id, in: a, out: b };
+  const T = cur.edit.talk, i = sel && sel.kind === "talk" ? T.findIndex(x => x.id === sel.id) : -1;
+  if (i >= 0) T.splice(i + 1, 0, item); else T.push(item);
+  sel = { kind: "talk", id: item.id }; changed(true); drawLibList();
+  const g = SEQ.find(x => x.id === item.id); if (g) seek(g.start + 0.01);
+}
+function addOpening(id) {
+  const c = CL[id], [a, b] = defaultRange(c), d = cur.edit;
+  d.openings.push({ name: "Opening " + (d.openings.length + 1) + ": " + (c.meta.words || c.title).split(/\s+/).slice(0, 6).join(" "), talk: [{ id: uid("t"), clip: id, in: a, out: b }] });
+  d.opening = d.openings.length - 1; sel = null; changed(true); seek(0);
+}
+function addBroll(id) {
+  const c = CL[id];
+  if (!SEQ.length) { setStatus("Add talking clips first: B-roll plays over the talking."); return; }
+  const b = { id: uid("b"), clip: id, at: r2(Math.min(P.t, Math.max(0, TOTAL - 1))), len: r2(Math.min(c.seconds, 4)), in: 0 };
+  cur.edit.broll.push(b); sel = { kind: "broll", id: b.id }; changed(true); seek(b.at + 0.05);
+}
+function addSticker(tpl) {
+  const s = { ...clone(tpl), id: uid("s"), at: r2(Math.min(P.t, Math.max(0, TOTAL - 0.5))) };
+  cur.edit.stickers.push(s); sel = { kind: "stk", id: s.id }; changed(true); seek(s.at + 0.4);
+}
+
+/* ---------------------------------------------------------------- inspector (right) */
+function drawInspector() {
+  const box = $("insp"); if (!box) return;
+  const d = cur.edit;
+  if (sel && sel.kind === "stk") { const s = d.stickers.find(x => x.id === sel.id); if (s) return box.innerHTML = stickerInsp(s); }
+  if (sel && sel.kind === "broll") { const b = d.broll.find(x => x.id === sel.id); if (b) return box.innerHTML = brollInsp(b); }
+  if (sel && sel.kind === "talk") { const t = findTalk(sel.id); if (t) return box.innerHTML = talkInsp(t); }
+  // nothing selected: openings + summary
+  box.innerHTML = `<h3>Ways to start</h3><p class="help" style="font-size:12px">Each opening plays first, then the rest. Add one with "+ As opening" on any talking clip, then switch between them here to compare.</p>
+   <div class="opt ${d.opening < 0 ? "on" : ""}"><input type="radio" name="op" data-op="-1" ${d.opening < 0 ? "checked" : ""}> <span>No opening: start with the main clips</span></div>
+   ${d.openings.map((o, i) => `<div class="opt ${d.opening === i ? "on" : ""}"><input type="radio" name="op" data-op="${i}" ${d.opening === i ? "checked" : ""}><input type="text" data-opname="${i}" value="${esc(o.name)}"><span style="font-size:11px;color:var(--mut);white-space:nowrap">${o.talk.length} clip${o.talk.length === 1 ? "" : "s"}</span></div>`).join("")}
+   <h3 style="margin-top:16px">This edit</h3><div style="font-size:13px;line-height:1.7">${fmt(TOTAL)} long<br>${d.talk.length} talking clips, ${d.broll.length} B-roll, ${d.stickers.length} stickers${d.captions.on ? ", captions on" : ""}</div>
+   <p class="help" style="font-size:12px;margin-top:10px">Click any block on the timeline to change it. Drag talking blocks to reorder, drag their edges to trim. Drag B-roll and sticker blocks to move them, their right edge to make them longer.</p>`;
+}
+function talkInsp(t) {
+  const c = CL[t.clip], d = cur.edit, inOpen = d.openings.findIndex(o => o.talk.includes(t));
+  return `<h3>${inOpen >= 0 ? "Opening clip" : "Talking clip"}</h3><div style="font-size:12px;color:var(--mut)">${esc(c.title)}, ${c.seconds.toFixed(1)} s</div>
+   <p style="font-size:13px;line-height:1.4">${esc(c.meta.words || "")}</p>
+   <label class="l">Starts at ${t.in.toFixed(2)} s in the clip</label><div class="row"><button class="btn sm" data-tn="in:-0.25">-0.25</button><button class="btn sm" data-tn="in:-0.05">-0.05</button><button class="btn sm" data-tn="in:0.05">+0.05</button><button class="btn sm" data-tn="in:0.25">+0.25</button></div>
+   <label class="l">Ends at ${t.out.toFixed(2)} s</label><div class="row"><button class="btn sm" data-tn="out:-0.25">-0.25</button><button class="btn sm" data-tn="out:-0.05">-0.05</button><button class="btn sm" data-tn="out:0.05">+0.05</button><button class="btn sm" data-tn="out:0.25">+0.25</button></div>
+   <div class="row"><button class="btn sm" data-ta="split">Split at red line</button><button class="btn sm" data-ta="full">Use whole clip</button><button class="btn sm" data-ta="words">Trim to the words</button></div>
+   <div class="row">${inOpen < 0 ? `<button class="btn sm" data-ta="left">Move earlier</button><button class="btn sm" data-ta="right">Move later</button><button class="btn sm" data-ta="toopen">Make it an opening</button>` : ""}<button class="btn sm" data-ta="dup">Duplicate</button><button class="btn sm warn" data-ta="del">Remove</button></div>`;
+}
+function brollInsp(b) {
+  const c = CL[b.clip];
+  return `<h3>B-roll</h3>${c ? `<img src="${esc(c.img)}" alt="" style="width:100%;border-radius:8px"><div style="font-size:12px;margin:4px 0">${esc(c.title)}</div>` : ""}
+   <p class="help" style="font-size:12px">Covers the talking from ${fmt(b.at)} to ${fmt(b.at + b.len)}. Your voice keeps playing underneath.</p>
+   <label class="l">Length: ${b.len.toFixed(1)} s</label><input type="range" min="0.5" max="${c ? Math.max(1, c.seconds - (b.in || 0)).toFixed(1) : 10}" step="0.1" value="${b.len}" data-bf="len">
+   <label class="l">Start inside the clip: ${(b.in || 0).toFixed(1)} s</label><input type="range" min="0" max="${c ? Math.max(0, c.seconds - 0.5).toFixed(1) : 0}" step="0.1" value="${b.in || 0}" data-bf="in">
+   <div class="row"><button class="btn sm" data-ba="here">Start at red line</button><button class="btn sm" data-ba="swap">Swap: pick another clip</button><button class="btn sm" data-ba="dup">Duplicate</button><button class="btn sm warn" data-ba="del">Remove</button></div>`;
+}
+function stickerInsp(s) {
+  const looks = SS.looks[s.type] || [], pos = [[15, 14], [50, 14], [85, 14], [15, 50], [50, 50], [85, 50], [15, 85], [50, 85], [85, 85]];
+  const textual = !["logo", "arrow", "icon"].includes(s.type);
+  return `<h3>${esc(SS.typeNames[s.type] || "Sticker")}</h3>
+   ${s.type === "bullets" ? `<label class="l">Heading</label><input type="text" data-sf="title" value="${esc(s.title || "")}"><label class="l">Bullets (one per line)</label><textarea data-sf="text">${esc(s.text)}</textarea>`
+     : textual ? `<label class="l">Words${/\|/.test(s.text || "") ? " (| makes a second line)" : ""}</label><textarea data-sf="text" style="min-height:48px">${esc(s.text || "")}</textarea>` : ""}
+   ${looks.length > 1 ? `<label class="l">Look</label><div class="chips">${looks.map(([k, n]) => `<button class="chip ${s.look === k ? "on" : ""}" data-slook="${k}">${n}</button>`).join("")}</div>` : ""}
+   ${["point", "badge", "icon"].includes(s.type) ? `<label class="l">Icon</label><div class="icons">${(s.type === "icon" ? [] : [""]).concat(SS.icons).map(n => `<button class="${(s.icon || "") === n ? "on" : ""}" data-sicon="${n}" title="${n || "none"}">${n ? SS.html({ type: "icon", look: "white", icon: n }).replace(/^<div[^>]*>|<\/div>$/g, "") : "none"}</button>`).join("")}</div>` : ""}
+   ${s.type === "arrow" ? `<label class="l">Points</label><div class="chips">${["left", "right", "up", "down", "curve"].map(k => `<button class="chip ${s.dir === k ? "on" : ""}" data-sdir="${k}">${k}</button>`).join("")}</div>` : ""}
+   ${s.type !== "card" ? `<label class="l">Place (or drag it on the video)</label><div class="nine">${pos.map(([x, y]) => `<button data-spos="${x},${y}" title="${x},${y}"></button>`).join("")}</div>
+   <label class="l">Size</label><input type="range" min="1" max="12" step="0.1" value="${s.size}" data-sf="size">` : ""}
+   <label class="l">On screen from ${fmt(s.at)} for ${s.len.toFixed(1)} s</label><input type="range" min="0.5" max="20" step="0.1" value="${s.len}" data-sf="len">
+   <label class="l">Comes in by</label><div class="chips">${[["pop", "Pop"], ["slide", "Slide"], ["fade", "Fade"], ["none", "Cut"]].map(([k, n]) => `<button class="chip ${s.anim === k ? "on" : ""}" data-sanim="${k}">${n}</button>`).join("")}</div>
+   <div class="row" style="margin-top:10px"><button class="btn sm" data-sa="here">Start at red line</button><button class="btn sm" data-sa="dup">Duplicate</button><button class="btn sm warn" data-sa="del">Remove</button></div>`;
+}
+let swapFor = null;
+function bindInspector() {
+  const box = $("insp");
+  box.addEventListener("click", e => {
+    const t = e.target.closest("button,input[type=radio]"); if (!t) return;
+    const d = t.dataset, E = cur.edit;
+    if (d.op != null) { E.opening = +d.op; sel = null; changed(true); seek(0); return; }
+    if (d.tn) { const it = findTalk(sel.id), [k, v] = d.tn.split(":"), max = CL[it.clip].seconds; it[k] = r2(Math.max(0, Math.min(max, it[k] + +v))); if (it.out - it.in < 0.3) it[k] = k === "in" ? r2(it.out - 0.3) : r2(it.in + 0.3); changed(true); const g = SEQ.find(x => x.id === it.id); if (g) seek(k === "in" ? g.start + 0.01 : Math.max(g.start, g.end - 1)); return; }
+    if (d.ta) {
+      const it = findTalk(sel.id), list = E.talk.includes(it) ? E.talk : E.openings.find(o => o.talk.includes(it)).talk, i = list.indexOf(it), c = CL[it.clip];
+      if (d.ta === "del") { list.splice(i, 1); if (!list.length && list !== E.talk) { const oi = E.openings.findIndex(o => o.talk === list); E.openings.splice(oi, 1); E.opening = -1; } sel = null; }
+      else if (d.ta === "left" && i > 0) list.splice(i - 1, 0, list.splice(i, 1)[0]);
+      else if (d.ta === "right" && i < list.length - 1) list.splice(i + 1, 0, list.splice(i, 1)[0]);
+      else if (d.ta === "dup") list.splice(i + 1, 0, { ...it, id: uid("t") });
+      else if (d.ta === "full") { it.in = 0; it.out = c.seconds; }
+      else if (d.ta === "words") { [it.in, it.out] = defaultRange(c); }
+      else if (d.ta === "toopen") { list.splice(i, 1); E.openings.push({ name: "Opening " + (E.openings.length + 1) + ": " + (c.meta.words || c.title).split(/\s+/).slice(0, 6).join(" "), talk: [it] }); E.opening = E.openings.length - 1; }
+      else if (d.ta === "split") { const g = SEQ.find(x => x.id === it.id); const at = r2(it.in + (P.t - g.start)); if (at > it.in + 0.2 && at < it.out - 0.2) { list.splice(i + 1, 0, { id: uid("t"), clip: it.clip, in: at, out: it.out }); it.out = at; } else { setStatus("Put the red line inside this clip to split it."); return; } }
+      changed(true); drawLibList(); return;
+    }
+    if (d.ba) {
+      const i = E.broll.findIndex(x => x.id === sel.id), b = E.broll[i];
+      if (d.ba === "del") { E.broll.splice(i, 1); sel = null; }
+      else if (d.ba === "here") b.at = r2(P.t);
+      else if (d.ba === "dup") { const n = { ...b, id: uid("b"), at: r2(b.at + b.len) }; E.broll.push(n); sel = { kind: "broll", id: n.id }; }
+      else if (d.ba === "swap") { swapFor = b.id; libTab = "broll"; drawLib(); setStatus("Pick the new B-roll clip on the left: press + Over talking on it."); return; }
+      changed(true); return;
+    }
+    if (d.sa) {
+      const i = E.stickers.findIndex(x => x.id === sel.id), s = E.stickers[i];
+      if (d.sa === "del") { E.stickers.splice(i, 1); sel = null; }
+      else if (d.sa === "here") s.at = r2(P.t);
+      else if (d.sa === "dup") { const n = { ...clone(s), id: uid("s"), at: r2(s.at + s.len) }; E.stickers.push(n); sel = { kind: "stk", id: n.id }; }
+      changed(true); return;
+    }
+    const s = sel && sel.kind === "stk" && E.stickers.find(x => x.id === sel.id);
+    if (s) {
+      if (d.slook) s.look = d.slook; else if (d.sicon != null) s.icon = d.sicon; else if (d.sdir) s.dir = d.sdir; else if (d.sanim) s.anim = d.sanim;
+      else if (d.spos) { const [x, y] = d.spos.split(",").map(Number); s.x = x; s.y = y; } else return;
+      changed(true); seek(Math.max(P.t, s.at + 0.4));
+    }
+  });
+  box.addEventListener("input", e => {
+    const t = e.target, d = t.dataset, E = cur.edit;
+    if (d.opname != null) { E.openings[+d.opname].name = t.value; scheduleSave(); return; }
+    if (d.bf) { const b = E.broll.find(x => x.id === sel.id); b[d.bf] = r2(+t.value); if (d.bf === "in") b.len = Math.min(b.len, r2(CL[b.clip].seconds - b.in)); t.previousElementSibling.textContent = d.bf === "len" ? `Length: ${b.len.toFixed(1)} s` : `Start inside the clip: ${b.in.toFixed(1)} s`; rebuild(); drawTimeline(); renderFrame(); scheduleSave(); return; }
+    if (d.sf) {
+      const s = E.stickers.find(x => x.id === sel.id); if (!s) return;
+      s[d.sf] = d.sf === "size" || d.sf === "len" ? r2(+t.value) : t.value;
+      if (d.sf === "len") t.previousElementSibling.textContent = `On screen from ${fmt(s.at)} for ${s.len.toFixed(1)} s`;
+      const el = P.stEls[s.id]; if (el) { SS.place(el, s); el.classList.add("sel"); el.innerHTML = SS.html(s, P.t); SS.show(el, s, Math.max(P.t, s.at + 0.4)); }
+      if (P.t < s.at || P.t >= s.at + s.len) seek(s.at + 0.4);
+      drawTimeline(); scheduleSave();
+    }
+  });
+}
+// "Swap" mode: the next "+ Over talking" replaces the selected B-roll's clip instead of adding one.
+const _addBroll = addBroll;
+addBroll = function (id) { if (swapFor) { const b = cur.edit.broll.find(x => x.id === swapFor); swapFor = null; if (b) { b.clip = id; b.in = 0; b.len = r2(Math.min(b.len, CL[id].seconds)); sel = { kind: "broll", id: b.id }; changed(true); seek(b.at + 0.05); return; } } _addBroll(id); };
+
+/* ---------------------------------------------------------------- stations */
+const STATIONS = [{ id: "clips", n: 1, label: "Clips" }, { id: "edit", n: 2, label: "Edit" }, { id: "renders", n: 3, label: "Renders" }];
+function drawLine() {
+  $("line").innerHTML = STATIONS.map(s => `<button class="st ${station === s.id ? "on" : ""}" data-st="${s.id}"><span class="n">${s.n}</span>${s.label}<span class="c">${s.id === "clips" ? CLIPS.length : s.id === "renders" ? RENDERS.length : ""}</span></button>`).join("");
+}
+$("line").addEventListener("click", e => { const b = e.target.closest("[data-st]"); if (b) { station = b.dataset.st; draw(); } });
+function draw() {
+  drawLine(); pause && P.els.length && pause();
+  if (station === "clips") return drawClips();
+  if (station === "renders") return drawRenders();
+  drawEditor();
+}
+
+function drawEditor() {
+  const mine = EDITS.filter(e => e.video === cur.video);
+  $("main").innerHTML = `<div class="top"><div class="vt">${VIDEOS.map(([k, n]) => `<button class="chip ${cur.video === k ? "on" : ""}" data-video="${k}">${esc(n)}</button>`).join("")}</div>
+    <select id="editsel" style="width:auto;max-width:280px">${mine.map(e => `<option value="${e.key}" ${e.key === cur.key ? "selected" : ""}>${esc(e.name)}</option>`).join("")}${mine.some(e => e.key === cur.key) ? "" : `<option selected>${esc(cur.name)}</option>`}</select>
+    <input type="text" id="ename" value="${esc(cur.name)}" style="width:220px" aria-label="Edit name">
+    <button class="btn sm" id="asnew">Save as a new version</button><button class="btn sm" id="blank">Start blank</button>
+    <span style="flex:1"></span><button class="btn go" id="render">Render this video</button></div>
+   <div class="ed"><div class="panel lib" id="lib"></div><div>${stageHtml()}</div><div class="panel insp" id="insp"></div></div>
+   <div class="tlw"><div class="tlbar"><b>Timeline</b><span style="font-size:12px;color:var(--mut)">Purple = opening, blue = talking, green = B-roll over the talking, orange = stickers</span><span style="flex:1"></span>
+    Zoom <button class="btn sm" data-z="0.67">-</button><button class="btn sm" data-z="1.5">+</button><button class="btn sm" data-z="fit">Fit</button></div>
+    <div class="tl" id="tl"><div class="tli" id="tli"></div></div></div>`;
+  rebuild(); bindStage(); drawLib(); bindLib(); drawInspector(); bindInspector(); bindTimeline(); fitZoom(); drawTimeline();
+  document.querySelectorAll("[data-video]").forEach(b => b.onclick = () => openVideo(b.dataset.video));
+  $("editsel").onchange = e => { const x = EDITS.find(y => y.key === e.target.value); if (x) { cur = fix(clone(x)); sel = null; drawEditor(); } };
+  $("ename").oninput = e => { cur.name = e.target.value; scheduleSave(); };
+  $("asnew").onclick = () => { cur = { ...clone(cur), key: uid("e"), name: cur.name + " (new version)" }; EDITS.unshift(cur); scheduleSave(); drawEditor(); };
+  $("blank").onclick = () => { cur = emptyEdit(cur.video, "Blank edit"); EDITS.unshift(cur); sel = null; scheduleSave(); drawEditor(); };
+  $("render").onclick = askRender;
+  document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { if (b.dataset.z === "fit") fitZoom(); else pps = Math.max(1, Math.min(120, pps * +b.dataset.z)); drawTimeline(); });
+}
+function fitZoom() { const w = ($("tl") || {}).clientWidth || 1200; pps = Math.max(1.5, Math.min(60, (w - 120) / Math.max(10, TOTAL))); }
+function openVideo(v) {
+  const mine = EDITS.filter(e => e.video === v);
+  cur = mine.length ? fix(clone(mine[0])) : fix(seedFromManifest(v));
+  if (!mine.length && cur.edit.talk.length) { EDITS.unshift(cur); scheduleSave(); }
+  sel = null; drawEditor();
+}
+addEventListener("keydown", e => {
+  if (station !== "edit" || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.code === "Space") { e.preventDefault(); P.playing ? pause() : play(); }
+  if ((e.key === "Delete" || e.key === "Backspace") && sel) {
+    e.preventDefault();
+    const E = cur.edit;
+    if (sel.kind === "stk") E.stickers = E.stickers.filter(x => x.id !== sel.id);
+    else if (sel.kind === "broll") E.broll = E.broll.filter(x => x.id !== sel.id);
+    else if (sel.kind === "talk") { E.talk = E.talk.filter(x => x.id !== sel.id); E.openings.forEach(o => o.talk = o.talk.filter(x => x.id !== sel.id)); E.openings = E.openings.filter(o => o.talk.length); if (E.opening >= E.openings.length) E.opening = -1; }
+    sel = null; changed(true);
+  }
+});
+
+/* Station 1: every clip, and Add clips (upload a studio-clips folder made by scripts/studio-clip-proxies.py). */
+let clipKind = "talk";
+function drawClips() {
+  const talk = CLIPS.filter(c => c.kind === "talk"), br = CLIPS.filter(c => c.kind === "broll");
+  $("main").innerHTML = `<h2>Every clip</h2><p class="help">${talk.length} talking clips and ${br.length} B-roll clips. Click a picture to watch it. To bring in more, press Add clips and pick the <b>studio-clips</b> folder (in two-hour-maids-media on the Mac).</p>
+   <div class="bar">${B.mode === "db" ? `<label class="btn pri" style="display:inline-block">Add clips<input type="file" id="pick" webkitdirectory multiple style="display:none"></label>` : `<span class="help" style="margin:0">${B.mode === "local" ? "Local mode: these come straight from the Mac folder." : "Demo: no clips."}</span>`}
+    <span id="upmsg" class="help" style="margin:0"></span></div><div class="prog" id="prog" style="display:none"><div></div></div>
+   <div class="chips" style="margin:8px 0">${[["talk", "Talking (" + talk.length + ")"], ["broll", "B-roll (" + br.length + ")"]].map(([k, n]) => `<button class="chip ${clipKind === k ? "on" : ""}" data-ck="${k}">${n}</button>`).join("")}</div>
+   <div class="pv" id="pv" style="display:none;max-width:640px"><video id="pvv" playsinline controls></video></div>
+   <div class="cg">${(clipKind === "talk" ? talk : brollList("")).map(c => `<div class="bc" data-clip="${c.id}"><img loading="lazy" src="${esc(c.img)}" alt="" data-prev="${c.id}"><span class="s">${c.seconds.toFixed(1)}s</span><div class="d">${esc(clipKind === "talk" ? c.meta.words || c.title : c.title)}</div></div>`).join("")}</div>`;
+  $("main").onclick = e => { const t = e.target.closest("[data-ck],[data-prev]"); if (!t) return; if (t.dataset.ck) { clipKind = t.dataset.ck; drawClips(); } else preview(t.dataset.prev); };
+  if ($("pick")) $("pick").onchange = e => uploadFolder([...e.target.files]);
+}
+async function uploadFolder(files) {
+  const byName = {}; files.forEach(f => { const p = (f.webkitRelativePath || f.name).split("/").slice(1).join("/"); byName[p] = f; });
+  const mf = byName["manifest.json"];
+  if (!mf) { $("upmsg").textContent = "That folder has no manifest.json. Pick the studio-clips folder."; return; }
+  const man = JSON.parse(await mf.text());
+  const have = new Set(CLIPS.filter(c => c.path).map(c => c.id));
+  const todo = man.clips.filter(c => !have.has(c.id) && byName[c.file]);
+  const prog = $("prog"), bar = prog.firstElementChild; prog.style.display = "";
+  let done = 0, failed = 0; const rows = [];
+  const up = async c => {
+    const base = `${B.org}/clips/${c.kind}/${c.id}`;
+    try {
+      let r = await B.sb.storage.from("studio").upload(base + ".mp4", byName[c.file], { upsert: true, contentType: "video/mp4" });
+      if (r.error) throw r.error;
+      if (byName[c.thumb]) { r = await B.sb.storage.from("studio").upload(base + ".jpg", byName[c.thumb], { upsert: true, contentType: "image/jpeg" }); if (r.error) throw r.error; }
+      const meta = { ...c }; delete meta.file; delete meta.thumb; delete meta.source;
+      rows.push({ id: c.id, kind: c.kind, title: c.title, seconds: c.seconds, meta, path: base + ".mp4", thumb: base + ".jpg", source: c.source });
+    } catch (e) { failed++; console.warn(c.id, e); }
+    done++; bar.style.width = (done / todo.length * 100) + "%"; $("upmsg").textContent = `Uploading ${done} of ${todo.length}${failed ? `, ${failed} failed` : ""}...`;
+  };
+  for (let i = 0; i < todo.length; i += 4) await Promise.all(todo.slice(i, i + 4).map(up));
+  for (let i = 0; i < rows.length; i += 200) await rpc("studio_clips_upsert", { p_clips: rows.slice(i, i + 200) });
+  B.manifest = man;
+  $("upmsg").textContent = `Added ${rows.length} clips${failed ? `, ${failed} failed (press Add clips again to retry them)` : ""}. Building the three videos from the Dec 6 cut...`;
+  await reload();
+  for (const [v] of VIDEOS) if (!EDITS.some(e => e.video === v)) { const e = seedFromManifest(v); if (e.edit.talk.length) { await saveEdit(e); EDITS.unshift(e); } }
+  $("upmsg").textContent = `Done: ${rows.length} clips added${failed ? `, ${failed} failed` : ""}.`;
+  drawLine();
+}
+
+/* Station 3: renders. */
+async function askRender() {
+  if (B.mode !== "db") { setStatus("Rendering needs the signed-in Studio (not local or demo mode)."); return; }
+  if (!SEQ.length) { setStatus("Add talking clips first."); return; }
+  try { clearTimeout(saveTimer); await saveEdit(cur); await rpc("studio_video_render", { p_key: cur.key }); setStatus("Render asked: the Mac makes the video, it shows up under Renders."); await reload(); station = "renders"; draw(); pollRenders(); }
+  catch (e) { setStatus("Could not start the render: " + e.message); }
+}
+let pollT = 0;
+function pollRenders() { clearTimeout(pollT); if (RENDERS.some(r => r.status === "queued" || r.status === "running")) pollT = setTimeout(async () => { await reload(); if (station === "renders") drawRenders(); pollRenders(); }, 10000); }
+async function drawRenders() {
+  const links = {};
+  if (B.mode === "db") { const paths = RENDERS.filter(r => r.path).map(r => r.path); if (paths.length) { const r = await B.sb.storage.from("studio").createSignedUrls(paths, 7200); (r.data || []).forEach(x => links[x.path] = x.signedUrl); } }
+  $("main").innerHTML = `<h2>Renders</h2><p class="help">Each render is the real video file, made on the Mac from the full-quality clips. While the Mac works on one it says Working. ${RENDERS.some(r => r.status === "queued") ? "If one sits on Waiting for a long time, the Mac worker is off (Mac 7 AM list)." : ""}</p>
+   <div class="rl">${RENDERS.map(r => `<div class="panel"><b>${esc(r.name || r.edit)}</b> <span class="pill ${r.status}">${{ queued: "Waiting for the Mac", running: "Working", done: "Done", failed: "Did not work" }[r.status] || r.status}</span>
+     <div style="font-size:12px;color:var(--mut)">Asked ${new Date(r.at).toLocaleString()}${r.seconds ? " &middot; " + fmt(+r.seconds) : ""}</div>
+     ${r.status === "done" && links[r.path] ? `<video controls preload="metadata" src="${esc(links[r.path])}"></video><a class="btn sm" href="${esc(links[r.path])}" download>Download</a>` : ""}
+     ${r.error ? `<div style="font-size:12px;color:var(--red)">${esc(r.error)}</div>` : ""}</div>`).join("") || `<div class="empty">No renders yet. In Edit, press Render this video.</div>`}</div>`;
+}
+
+/* ---------------------------------------------------------------- boot */
+async function reload() {
+  const st = await loadState();
+  if (st.org) B.org = st.org;
+  CLIPS = (st.clips || []).map(c => ({ ...c, seconds: +c.seconds || 0, meta: c.meta || {} }));
+  await signAll(CLIPS);
+  CL = Object.fromEntries(CLIPS.map(c => [c.id, c]));
+  EDITS = (st.edits || []).map(fix);
+  RENDERS = st.renders || [];
+}
+(async function boot() {
+  try {
+    if (Q.get("local")) B.mode = "local";
+    else if (Q.get("demo") !== "1" && window.supabase) {
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+      const s = await sb.auth.getSession();
+      if (s.data && s.data.session) { B.sb = sb; B.mode = "db"; } else B.why = "Sign in on the manager page (manager.html), then come back. Showing a demo until then.";
+    }
+    await reload();
+    setStatus(B.why || (B.mode === "db" ? "Signed in. Changes save as you go." : B.mode === "local" ? "Local mode: clips from the Mac folder, edits saved in this browser." : "Demo."));
+  } catch (e) {
+    setStatus(/only/.test(e.message) ? "This page is for the owner and managers." : "Could not load: " + e.message);
+    B.mode = "demo";
+  }
+  const v = Q.get("video") || VIDEOS[0][0];
+  const mine = EDITS.filter(e => e.video === v);
+  cur = mine.length ? fix(clone(mine[0])) : fix(seedFromManifest(v));
+  if (!CLIPS.length) station = "clips";
+  draw();
+  pollRenders();
+})();
+</script>
+</body></html>

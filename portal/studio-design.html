@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<!-- Studio > Design (module studio; owner: Claude for Jack, 2026-12-13).
+     Jack 2026-12-13: the Studio should replace what we pay Canva for: every format, drag-and-drop, text styles, uploads, brand colors,
+     resize to other formats, export PNG/PDF, folders. Our own tool in house style (docs/DESIGN-STYLE.md), not a copy of Canva's look:
+     no Canva layout, icons, names, templates or stock. Built on Fabric.js 7.4.0 (MIT, web/vendor) and jsPDF 4.2.1 (MIT).
+     Words in the Ad words panel are Jack's approved Ad Factory lines, read from ad-factory.html (one source of truth).
+     Saves designs through migration 3700 (this browser's own storage until it is applied). Sends, posts, charges and mails nothing. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design - Studio - Two Hour Maids</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,700&family=Inter:wght@400;600;700&family=Montserrat:wght@400;700;900&family=Oswald:wght@400;700&family=Bebas+Neue&family=Anton&family=Archivo+Black&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Merriweather:wght@400;700&family=Lora:wght@400;700&family=DM+Serif+Display&family=Abril+Fatface&family=Roboto+Slab:wght@400;700&family=Nunito:wght@400;800&family=Raleway:wght@400;800&family=Work+Sans:wght@400;700&family=Barlow+Condensed:wght@500;800&family=Rubik:wght@400;700&family=Fredoka:wght@400;700&family=Space+Grotesk:wght@400;700&family=Pacifico&family=Lobster&family=Dancing+Script:wght@400;700&family=Caveat:wght@400;700&family=Permanent+Marker&family=Shadows+Into+Light&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0047ab;--yel:#ffe600;--navy:#0a2f51;--sky:#38b6ff;--ink:#1f3347;--mut:#4a5b6c;--line:#e3eaf4;--soft:#eef4fd;--bg:#f4f6fa}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);overflow:hidden;font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{display:grid;grid-template-columns:76px 300px 1fr;grid-template-rows:56px 1fr;height:100vh}
+.app.nopanel{grid-template-columns:76px 0 1fr}
+/* top bar */
+.top{grid-column:1/-1;background:var(--blue);color:#fff;display:flex;align-items:center;gap:8px;padding:0 12px}
+.top .home{font-family:Poppins;font-weight:800;font-size:16px;background:var(--yel);color:var(--blue);border:0;border-radius:999px;padding:7px 14px}
+.top input.name{background:rgba(255,255,255,.12);border:1.5px solid transparent;border-radius:10px;color:#fff;font-family:Poppins;font-weight:700;font-size:15px;padding:6px 10px;width:260px}
+.top input.name:focus{outline:0;border-color:var(--yel);background:rgba(255,255,255,.2)}
+.top .fmt{font-size:12px;opacity:.85;white-space:nowrap}
+.top .sp{flex:1}
+.tb{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:999px;padding:7px 13px;font-weight:600;font-size:13px;white-space:nowrap}
+.tb:hover{background:rgba(255,255,255,.26)}.tb:disabled{opacity:.4;cursor:default}
+.tb.main{background:var(--yel);color:var(--blue);font-family:Poppins;font-weight:700}
+.saved{font-size:12px;opacity:.9;min-width:120px;text-align:right}
+/* rail */
+.rail{background:var(--navy);display:flex;flex-direction:column;gap:2px;padding:8px 6px;overflow-y:auto}
+.rail button{background:none;border:0;color:#cfe0f5;border-radius:12px;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600}
+.rail button svg{width:22px;height:22px}
+.rail button:hover{background:rgba(255,255,255,.08);color:#fff}
+.rail button.on{background:var(--yel);color:var(--blue)}
+/* panel */
+.panel{background:#fff;border-right:1px solid var(--line);overflow-y:auto;padding:14px 14px 40px;position:relative}
+.app.nopanel .panel{display:none}
+.panel h3{font-family:Poppins;font-size:16px;margin:0 0 10px;color:var(--blue)}
+.panel h4{font-family:Poppins;font-size:13px;margin:16px 0 8px;color:var(--navy)}
+.panel .help{color:var(--mut);font-size:12px;line-height:1.45;margin:0 0 10px}
+.panel input[type=search],.panel input[type=text],.panel select,.panel textarea{width:100%;border:1.5px solid #b9c6d4;border-radius:12px;padding:8px 10px;background:#fff}
+.btn{border:2px solid var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:7px 14px;font-family:Poppins;font-weight:700;font-size:13px}
+.btn.main{background:var(--yel);border-color:var(--yel)}.btn.blue{background:var(--blue);color:#fff}
+.btn.full{width:100%}.btn.sm{padding:4px 10px;font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.thumbs button{border:0;padding:0;background:var(--soft);border-radius:8px;overflow:hidden;aspect-ratio:1;position:relative}
+.thumbs button img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs button:hover{outline:3px solid var(--sky)}
+.thumbs .badge{position:absolute;left:4px;bottom:4px;background:rgba(10,47,81,.85);color:#fff;font-size:10px;border-radius:999px;padding:1px 6px}
+.folders{display:flex;flex-direction:column;gap:6px}
+.folder{display:flex;gap:10px;align-items:center;border:0;background:var(--soft);border-radius:12px;padding:6px;text-align:left}
+.folder img{width:52px;height:52px;border-radius:8px;object-fit:cover;background:#dbe4f0;flex:none}
+.folder b{display:block;font-size:12.5px;line-height:1.3}.folder span{font-size:11px;color:var(--mut)}
+.folder:hover{outline:2px solid var(--sky)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.chip{border:0;background:var(--soft);color:var(--blue);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600}
+.chip.on{background:var(--blue);color:var(--yel)}
+.addtext{display:flex;flex-direction:column;gap:8px}
+.addtext button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;text-align:left}
+.addtext button:hover{border-color:var(--sky)}
+.lines{display:flex;flex-direction:column;gap:6px}
+.lines button{border:0;background:var(--soft);border-radius:10px;padding:8px 10px;text-align:left;white-space:pre-line;font-family:Poppins;font-weight:700;color:var(--blue);font-size:13px;line-height:1.25}
+.lines button:hover{background:var(--blue);color:#fff}
+.els{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.els button{border:0;background:var(--soft);border-radius:10px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;padding:8px}
+.els button svg{width:100%;height:100%}
+.els button:hover{outline:2px solid var(--sky)}
+.stk{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stk button{border:0;background:var(--soft);border-radius:10px;padding:8px;min-height:60px;display:flex;align-items:center;justify-content:center;font-family:Poppins;font-weight:700;font-size:11.5px;line-height:1.2}
+.stk button:hover{outline:2px solid var(--sky)}
+.sw{display:flex;flex-wrap:wrap;gap:7px}
+.sw button{width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #c5d2e2}
+.sw button:hover{box-shadow:0 0 0 2.5px var(--sky)}
+.tpls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tpls button{border:0;background:var(--soft);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:4px;align-items:stretch;font-size:11.5px;font-weight:600;color:var(--navy)}
+.tpls button img{width:100%;border-radius:6px;background:#dbe4f0;display:block}
+.tpls button:hover{outline:2px solid var(--sky)}
+.layers{display:flex;flex-direction:column;gap:4px}
+.layer{display:flex;align-items:center;gap:6px;background:var(--soft);border-radius:10px;padding:6px 8px;font-size:12.5px}
+.layer.on{outline:2px solid var(--blue)}
+.layer .nm{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layer button{border:0;background:#fff;border-radius:8px;padding:3px 7px;font-size:11px}
+/* stage */
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.ctx{min-height:52px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.ctx .grp{display:flex;align-items:center;gap:4px;padding-right:8px;margin-right:2px;border-right:1px solid var(--line)}
+.ctx .grp:last-child{border-right:0}
+.ctx button{border:1.5px solid transparent;background:var(--soft);border-radius:10px;padding:5px 9px;font-size:12.5px;font-weight:600;color:var(--navy);min-width:32px}
+.ctx button:hover{border-color:var(--sky)}.ctx button.on{background:var(--blue);color:#fff}
+.ctx select,.ctx input[type=number]{border:1.5px solid #b9c6d4;border-radius:10px;padding:4px 6px;background:#fff;font-size:12.5px}
+.ctx input[type=number]{width:62px}
+.ctx input[type=color]{width:34px;height:30px;border:1.5px solid #b9c6d4;border-radius:10px;padding:2px;background:#fff}
+.ctx .hint{color:var(--mut);font-size:12.5px}
+.ctx label{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:4px}
+.ctx input[type=range]{width:90px}
+.work{flex:1;overflow:auto;display:grid;place-items:center;padding:40px;background:#e6ecf5;position:relative}
+.work .pagewrap{box-shadow:0 10px 30px rgba(0,71,171,.18);background:#fff;position:relative}
+.drop{position:absolute;inset:0;background:rgba(0,71,171,.12);border:3px dashed var(--blue);display:none;place-items:center;font-family:Poppins;font-weight:800;color:var(--blue);font-size:22px;z-index:5}
+.work.dragging .drop{display:grid}
+.bottom{height:104px;background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 12px}
+.pages{flex:1;display:flex;gap:8px;overflow-x:auto;align-items:center;height:100%;padding:8px 0}
+.pg{flex:none;height:76px;border:2px solid var(--line);border-radius:8px;background:#fff;position:relative;cursor:pointer;overflow:hidden;padding:0}
+.pg img{height:100%;display:block}
+.pg.on{border-color:var(--blue);box-shadow:0 0 0 2px var(--yel)}
+.pg .n{position:absolute;left:3px;bottom:3px;background:var(--navy);color:#fff;font-size:10px;border-radius:999px;padding:0 6px}
+.addpg{flex:none;height:76px;width:60px;border:2px dashed #b9c6d4;border-radius:8px;background:#fff;font-size:24px;color:var(--blue)}
+.zoom{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.zoom input{width:110px}
+.zoom button{border:0;background:var(--soft);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600}
+/* overlays */
+.ov{position:fixed;inset:0;background:rgba(10,47,81,.55);display:none;z-index:50;align-items:flex-start;justify-content:center;overflow:auto;padding:40px 20px}
+.ov.open{display:flex}
+.card{background:#fff;border-radius:20px;box-shadow:0 10px 30px rgba(0,71,171,.25);padding:24px 26px;width:min(1100px,100%);position:relative}
+.card h2{font-family:Poppins;color:var(--blue);margin:0 0 4px;font-size:26px}
+.card .x{position:absolute;right:16px;top:14px;border:0;background:var(--soft);border-radius:999px;width:36px;height:36px;font-size:18px}
+.formats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0}
+.formats button{border:2px solid var(--line);background:#fff;border-radius:16px;padding:12px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:150px}
+.formats button:hover{border-color:var(--blue)}
+.formats .shape{background:var(--blue);border-radius:4px;box-shadow:inset 0 -10px 0 var(--yel)}
+.formats b{font-family:Poppins;font-size:13px;color:var(--navy);text-align:center}
+.formats span{font-size:11px;color:var(--mut)}
+.mine{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.mine .d{background:var(--soft);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.mine .d img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#dbe4f0;border-radius:10px;cursor:pointer}
+.mine .d b{font-size:12.5px}.mine .d span{font-size:11px;color:var(--mut)}
+.mine .d .row{display:flex;gap:6px}
+.custom{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.custom input,.custom select{border:1.5px solid #b9c6d4;border-radius:12px;padding:7px 9px;width:90px}
+.list{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.list label{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:12px;padding:8px 12px}
+.status{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:999px;padding:9px 18px;font-weight:600;display:none;z-index:60}
+.status.show{display:block}
+.show{position:fixed;inset:0;background:#000;z-index:70;display:none;align-items:center;justify-content:center}
+.show.open{display:flex}.show img{max-width:100vw;max-height:100vh}
+.notes{position:absolute;right:16px;bottom:116px;width:320px;background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,71,171,.2);padding:12px;display:none;z-index:6}
+.notes.open{display:block}.notes textarea{width:100%;height:120px;border:1.5px solid #b9c6d4;border-radius:12px;padding:8px}
+kbd{background:var(--soft);border-radius:6px;padding:1px 6px;font-size:12px;border:1px solid var(--line)}
+</style></head><body>
+<div class="app" id="app">
+ <div class="top">
+  <button class="home" id="bHome" title="All designs and new design">Designs</button>
+  <input class="name" id="name" value="Untitled design" aria-label="Design name">
+  <span class="fmt" id="fmtLabel"></span>
+  <span class="sp"></span>
+  <button class="tb" id="bUndo" title="Undo (Cmd+Z)">Undo</button>
+  <button class="tb" id="bRedo" title="Redo (Shift+Cmd+Z)">Redo</button>
+  <button class="tb" id="bResize">Resize</button>
+  <button class="tb" id="bShow">Slideshow</button>
+  <button class="tb" id="bKeys">Shortcuts</button>
+  <span class="saved" id="saved"></span>
+  <button class="tb main" id="bSave">Save</button>
+  <button class="tb main" id="bExport">Download</button>
+ </div>
+ <nav class="rail" id="rail" aria-label="Design panels"></nav>
+ <aside class="panel" id="panel"></aside>
+ <section class="stage">
+  <div class="ctx" id="ctx"></div>
+  <div class="work" id="work"><div class="pagewrap" id="pagewrap"><canvas id="cv"></canvas></div><div class="drop">Drop pictures to add them</div></div>
+  <div class="notes" id="notes"><b>Notes for this page</b><p class="help" style="font-size:12px;color:var(--mut);margin:4px 0 8px">Only you see these. They are saved with the design.</p><textarea id="noteText"></textarea></div>
+  <div class="bottom">
+   <div class="pages" id="pages"></div>
+   <div class="zoom"><button id="bNotes">Notes</button><button id="bFit">Fit</button><input type="range" id="zoom" min="10" max="300" value="50"><span id="zoomPct">50%</span><button id="bGrid">Grid</button></div>
+  </div>
+ </section>
+</div>
+
+<div class="ov" id="ovStart"><div class="card">
+ <button class="x" data-close="ovStart" aria-label="Close">&times;</button>
+ <h2>What are we making?</h2>
+ <p class="help" style="color:var(--mut);margin:0">Pick a size. You can change it later with Resize.</p>
+ <div class="formats" id="formats"></div>
+ <div class="custom"><b style="font-family:Poppins;color:var(--navy)">Custom size</b>
+  <input type="number" id="cw" value="1080" min="1" aria-label="Width"> x <input type="number" id="ch" value="1080" min="1" aria-label="Height">
+  <select id="cu"><option value="px">pixels</option><option value="in">inches</option></select>
+  <button class="btn main" id="bCustom">Start</button>
+  <label class="btn" style="display:inline-block">Start from a picture<input type="file" id="startPic" accept="image/*" hidden></label>
+ </div>
+ <h2 style="font-size:20px;margin-top:22px">Your designs</h2>
+ <p class="help" id="whereSaved" style="color:var(--mut);margin:0 0 10px"></p>
+ <div class="chips"><button class="chip on" data-arch="0">Current</button><button class="chip" data-arch="1">Archived</button></div>
+ <div class="mine" id="mine"></div>
+</div></div>
+
+<div class="ov" id="ovResize"><div class="card" style="width:min(640px,100%)">
+ <button class="x" data-close="ovResize" aria-label="Close">&times;</button>
+ <h2>Resize</h2>
+ <p style="color:var(--mut);margin:0">Pick one or more sizes. Everything is scaled and kept in place; check each page after.</p>
+ <div class="list" id="resizeList"></div>
+ <div class="custom"><b>Custom</b><input type="number" id="rw" placeholder="width"> x <input type="number" id="rh" placeholder="height"><select id="ru"><option value="px">pixels</option><option value="in">inches</option></select></div>
+ <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn main" id="bResizeCopy">Make copies (keeps this one)</button><button class="btn" id="bResizeHere">Change this design</button></div>
+</div></div>
+
+<div class="ov" id="ovExport"><div class="card" style="width:min(560px,100%)">
+ <button class="x" data-close="ovExport" aria-label="Close">&times;</button>
+ <h2>Download</h2>
+ <div class="list">
+  <label><input type="radio" name="ex" value="png" checked> PNG picture (best for posts and ads)</label>
+  <label><input type="radio" name="ex" value="jpg"> JPG picture (smaller file)</label>
+  <label><input type="radio" name="ex" value="pdf"> PDF (all pages, for print or sending)</label>
+  <label><input type="radio" name="ex" value="svg"> SVG (sharp at any size; this page)</label>
+ </div>
+ <div class="list">
+  <label><input type="radio" name="pg" value="cur" checked> This page</label>
+  <label><input type="radio" name="pg" value="all"> All pages</label>
+  <label>Size <select id="exScale"><option value="1">1x (the design size)</option><option value="2">2x (extra sharp)</option><option value="0.5">Half size</option></select></label>
+  <label><input type="checkbox" id="exClear"> See-through background (PNG only)</label>
+ </div>
+ <button class="btn main" id="bDoExport">Download</button>
+</div></div>
+
+<div class="ov" id="ovKeys"><div class="card" style="width:min(560px,100%)">
+ <button class="x" data-close="ovKeys" aria-label="Close">&times;</button>
+ <h2>Shortcuts</h2>
+ <p><kbd>T</kbd> add text &nbsp; <kbd>R</kbd> rectangle &nbsp; <kbd>C</kbd> circle &nbsp; <kbd>L</kbd> line</p>
+ <p><kbd>Cmd</kbd>+<kbd>Z</kbd> undo &nbsp; <kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>Z</kbd> redo &nbsp; <kbd>Cmd</kbd>+<kbd>S</kbd> save</p>
+ <p><kbd>Cmd</kbd>+<kbd>C</kbd> / <kbd>V</kbd> copy and paste &nbsp; <kbd>Cmd</kbd>+<kbd>D</kbd> duplicate &nbsp; <kbd>Delete</kbd> remove</p>
+ <p><kbd>Cmd</kbd>+<kbd>G</kbd> group &nbsp; <kbd>Shift</kbd>+<kbd>Cmd</kbd>+<kbd>G</kbd> ungroup &nbsp; <kbd>Cmd</kbd>+<kbd>A</kbd> select all</p>
+ <p>Arrow keys nudge (hold <kbd>Shift</kbd> for 10) &nbsp; <kbd>Cmd</kbd>+<kbd>]</kbd> / <kbd>[</kbd> forward and back &nbsp; <kbd>Esc</kbd> deselect</p>
+ <p><kbd>Cmd</kbd>+<kbd>+</kbd> / <kbd>-</kbd> zoom &nbsp; <kbd>Cmd</kbd>+<kbd>0</kbd> fit</p>
+</div></div>
+
+<div class="show" id="show"><img id="showImg" alt="Slideshow page"></div>
+<div class="status" id="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
+<script src="vendor/fabric-7.4.0.min.js"></script>
+<script src="vendor/jspdf-4.2.1.umd.min.js"></script>
+<script src="vendor/qrcode-generator-2.0.4.js"></script>
+<script src="studio-core.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = StudioCore.esc;
+const F = window.fabric;
+const BRAND = { blue: "#0047ab", yel: "#ffe600", navy: "#0a2f51", sky: "#38b6ff", ink: "#1f3347", soft: "#eef4fd", white: "#ffffff", green: "#178a43" };
+const FONTS = ["Poppins", "Inter", "Montserrat", "Oswald", "Bebas Neue", "Anton", "Archivo Black", "Playfair Display", "Merriweather", "Lora", "DM Serif Display",
+  "Abril Fatface", "Roboto Slab", "Nunito", "Raleway", "Work Sans", "Barlow Condensed", "Rubik", "Fredoka", "Space Grotesk", "Pacifico", "Lobster", "Dancing Script",
+  "Caveat", "Permanent Marker", "Shadows Into Light"];
+// Every size in pixels; print sizes keep their inches so the PDF comes out the right size.
+const FORMATS = [
+  { key: "meta-feed", name: "Meta feed ad", sub: "Facebook and Instagram, 4:5", w: 1080, h: 1350, group: "Ads and social" },
+  { key: "square", name: "Square post", sub: "1:1", w: 1080, h: 1080, group: "Ads and social" },
+  { key: "story", name: "Story or Reel", sub: "9:16", w: 1080, h: 1920, group: "Ads and social" },
+  { key: "fb-cover", name: "Facebook cover", sub: "1640 x 624", w: 1640, h: 624, group: "Ads and social" },
+  { key: "gbp", name: "Google Business post", sub: "4:3", w: 1200, h: 900, group: "Ads and social" },
+  { key: "landscape", name: "Wide post or ad", sub: "1.91:1", w: 1200, h: 628, group: "Ads and social" },
+  { key: "yt-thumb", name: "Video thumbnail", sub: "16:9", w: 1280, h: 720, group: "Ads and social" },
+  { key: "slides", name: "Presentation", sub: "16:9 slides", w: 1920, h: 1080, group: "Office" },
+  { key: "doc", name: "Letter page", sub: "8.5 x 11 in", w: 1275, h: 1650, unit: "in", iw: 8.5, ih: 11, group: "Office" },
+  { key: "email-head", name: "Email header", sub: "1200 x 400", w: 1200, h: 400, group: "Office" },
+  { key: "flyer", name: "Flyer", sub: "8.5 x 11 in", w: 1275, h: 1650, unit: "in", iw: 8.5, ih: 11, group: "Print" },
+  { key: "half-flyer", name: "Half-page flyer", sub: "5.5 x 8.5 in", w: 825, h: 1275, unit: "in", iw: 5.5, ih: 8.5, group: "Print" },
+  { key: "door-hanger", name: "Door hanger", sub: "4.25 x 11 in", w: 638, h: 1650, unit: "in", iw: 4.25, ih: 11, group: "Print" },
+  { key: "biz-card", name: "Business card", sub: "3.5 x 2 in", w: 1050, h: 600, unit: "in", iw: 3.5, ih: 2, group: "Print" },
+  { key: "yard-sign", name: "Yard sign", sub: "24 x 18 in", w: 1800, h: 1350, unit: "in", iw: 24, ih: 18, group: "Print" },
+  { key: "poster", name: "Poster", sub: "18 x 24 in", w: 1350, h: 1800, unit: "in", iw: 18, ih: 24, group: "Print" },
+  { key: "postcard", name: "Postcard", sub: "Opens the Postcard Studio (mailing zones)", link: "postcard-studio.html", w: 600, h: 425, group: "Print" },
+];
+const PROPS = ["sid", "role", "lib", "natW", "natH", "crop", "locked", "lname", "selectable", "evented", "lockMovementX", "lockMovementY", "lockScalingX", "lockScalingY", "lockRotation", "hasControls", "visible", "editable"];
+const Q = new URLSearchParams(location.search);
+
+let fmt = FORMATS[0], doc = null, cur = 0, designId = null, dirty = false, zoom = 0.5, grid = false, clip = null, styleClip = null;
+let undoStack = [], redoStack = [], restoring = false, panelKey = "templates", replaceTarget = null, lib = null, adData = null;
+const cv = new F.Canvas("cv", { preserveObjectStacking: true, backgroundColor: "#ffffff", selectionColor: "rgba(56,182,255,.12)", selectionBorderColor: BRAND.sky, stopContextMenu: true, fireRightClick: true });
+F.InteractiveFabricObject.ownDefaults.borderColor = BRAND.sky;
+F.InteractiveFabricObject.ownDefaults.cornerColor = "#ffffff";
+F.InteractiveFabricObject.ownDefaults.cornerStrokeColor = BRAND.blue;
+F.InteractiveFabricObject.ownDefaults.cornerStyle = "circle";
+F.InteractiveFabricObject.ownDefaults.transparentCorners = false;
+F.InteractiveFabricObject.ownDefaults.cornerSize = 12;
+F.InteractiveFabricObject.ownDefaults.padding = 2;
+
+function say(t, ms) { const s = $("status"); s.textContent = t; s.classList.add("show"); clearTimeout(say.t); say.t = setTimeout(() => s.classList.remove("show"), ms || 2200); }
+function sid() { return Math.random().toString(36).slice(2, 10); }
+
+/* ------------------------------------------------------------------ pages, zoom, undo */
+function pageJSON() { return cv.toObject(PROPS); }
+function blankPage(bg) { return { version: F.version, objects: [], background: bg || "#ffffff", notes: "" }; }
+async function loadPage(i) {
+  restoring = true;
+  cur = i;
+  const p = doc.pages[i];
+  await refreshLibSrc(p);
+  await cv.loadFromJSON(p);
+  cv.backgroundColor = p.background || "#ffffff";
+  cv.getObjects().forEach(o => { if (o.locked) applyLock(o, true); });
+  restoring = false;
+  setZoom(zoom);
+  $("noteText").value = p.notes || "";
+  undoStack = (doc.undo[i] = doc.undo[i] || []); redoStack = (doc.redo[i] = doc.redo[i] || []);
+  drawPages(); drawCtx(); if (panelKey === "layers") drawPanel();
+}
+function commitPage() { if (!doc) return; const notes = doc.pages[cur] && doc.pages[cur].notes; doc.pages[cur] = Object.assign(pageJSON(), { notes: notes || "" }); }
+function snapshot() {
+  if (restoring) return;
+  undoStack.push(JSON.stringify(pageJSON())); if (undoStack.length > 120) undoStack.shift();
+  redoStack.length = 0; changed();
+}
+function changed() { dirty = true; $("saved").textContent = "Not saved yet"; clearTimeout(changed.t); changed.t = setTimeout(() => { commitPage(); thumbCurrent(); autosave(); }, 900); updUndo(); }
+async function undoRedo(from, to) {
+  if (from.length < 2 && from === undoStack) return;
+  if (!from.length) return;
+  if (from === undoStack) { to.push(from.pop()); } else { undoStack.push(from.pop()); }
+  const state = undoStack[undoStack.length - 1];
+  restoring = true; await cv.loadFromJSON(JSON.parse(state)); cv.backgroundColor = JSON.parse(state).background || "#fff"; restoring = false;
+  cv.requestRenderAll(); dirty = true; commitPage(); thumbCurrent(); autosave(); drawCtx(); updUndo();
+}
+function updUndo() { $("bUndo").disabled = undoStack.length < 2; $("bRedo").disabled = !redoStack.length; }
+function setZoom(z) {
+  zoom = Math.max(0.05, Math.min(3, z));
+  cv.setDimensions({ width: Math.round(fmt.w * zoom), height: Math.round(fmt.h * zoom) });
+  cv.setZoom(zoom);
+  $("zoom").value = Math.round(zoom * 100); $("zoomPct").textContent = Math.round(zoom * 100) + "%";
+  cv.requestRenderAll();
+}
+function fit() { const w = $("work"); setZoom(Math.min((w.clientWidth - 80) / fmt.w, (w.clientHeight - 80) / fmt.h)); }
+async function renderPage(p, scale, clear) {
+  const c = new F.StaticCanvas(null, { width: fmt.w, height: fmt.h, enableRetinaScaling: false });
+  await refreshLibSrc(p, "v");
+  await c.loadFromJSON(p);
+  c.backgroundColor = clear ? null : (p.background || "#fff");
+  c.renderAll();
+  return c;
+}
+async function pageImage(p, scale, type, clear) { const c = await renderPage(p, scale, clear); const u = c.toDataURL({ format: type || "png", quality: 0.92, multiplier: scale || 1 }); c.dispose(); return u; }
+function thumbCurrent() {
+  if (!doc) return;
+  const p = doc.pages[cur]; const prev = cv.getActiveObject(); cv.discardActiveObject();
+  try { p.thumb = cv.toDataURL({ format: "jpeg", quality: 0.7, multiplier: 160 / (fmt.h * zoom) }); } catch (e) { p.thumb = ""; }
+  if (prev) cv.setActiveObject(prev); cv.requestRenderAll(); drawPages();
+}
+function drawPages() {
+  if (!doc) return;
+  $("pages").innerHTML = doc.pages.map((p, i) => `<button class="pg ${i === cur ? "on" : ""}" data-pg="${i}" title="Page ${i + 1}" style="aspect-ratio:${fmt.w}/${fmt.h}">${p.thumb ? `<img src="${p.thumb}" alt="">` : ""}<span class="n">${i + 1}</span></button>`).join("")
+    + `<button class="addpg" id="bAddPage" title="Add a page">+</button>`;
+}
+async function gotoPage(i) { if (i === cur || !doc.pages[i]) return; commitPage(); thumbCurrent(); await loadPage(i); }
+async function addPage(copy) {
+  commitPage(); thumbCurrent();
+  const np = copy ? JSON.parse(JSON.stringify(doc.pages[cur])) : blankPage(doc.pages[cur].background);
+  doc.pages.splice(cur + 1, 0, np); doc.undo.splice(cur + 1, 0, null); doc.redo.splice(cur + 1, 0, null);
+  await loadPage(cur + 1); snapshot();
+}
+async function movePage(d) { const j = cur + d; if (j < 0 || j >= doc.pages.length) return; commitPage(); [doc.pages[cur], doc.pages[j]] = [doc.pages[j], doc.pages[cur]]; [doc.undo[cur], doc.undo[j]] = [doc.undo[j], doc.undo[cur]]; [doc.redo[cur], doc.redo[j]] = [doc.redo[j], doc.redo[cur]]; await loadPage(j); changed(); }
+async function deletePage() { if (doc.pages.length < 2) return say("A design needs one page."); if (!confirm("Remove page " + (cur + 1) + "? (Undo will not bring it back; earlier saves keep it.)")) return; doc.pages.splice(cur, 1); doc.undo.splice(cur, 1); doc.redo.splice(cur, 1); await loadPage(Math.max(0, cur - 1)); changed(); }
+
+/* ------------------------------------------------------------------ library pictures */
+// Library pictures are saved with their library id; their signed links expire, so they are refreshed on load.
+async function refreshLibSrc(p, size) {
+  const want = []; const walk = list => (list || []).forEach(o => { if (o.lib) want.push(o); if (o.objects) walk(o.objects); });
+  walk(p.objects);
+  if (!want.length) return;
+  if (!lib) lib = await StudioCore.library();
+  const items = want.map(o => lib.byId[o.lib]).filter(Boolean);
+  const u = await StudioCore.urls(items, "v");
+  want.forEach(o => { if (u[o.lib]) o.src = u[o.lib]; });
+}
+function fitCover(img, W, H) { const s = Math.max(W / img.width, H / img.height); img.set({ scaleX: s, scaleY: s }); }
+async function addImage(url, opt) {
+  opt = opt || {};
+  const img = await F.FabricImage.fromURL(url, { crossOrigin: "anonymous" });
+  img.set({ sid: sid(), lib: opt.lib || null, natW: img.width, natH: img.height, left: fmt.w / 2, top: fmt.h / 2 });
+  if (opt.bg) { fitCover(img, fmt.w, fmt.h); img.set({ role: "bg" }); }
+  else { const s = Math.min(fmt.w * 0.6 / img.width, fmt.h * 0.6 / img.height); img.set({ scaleX: s, scaleY: s }); }
+  if (opt.replace) return replaceImage(opt.replace, img);
+  cv.add(img); if (opt.bg) cv.sendObjectToBack(img);
+  cv.setActiveObject(img); cv.requestRenderAll(); snapshot(); return img;
+}
+function replaceImage(old, img) {
+  const W = old.getScaledWidth(), H = old.getScaledHeight();
+  img.set({ left: old.left, top: old.top, angle: old.angle, opacity: old.opacity, clipPath: null, flipX: old.flipX, flipY: old.flipY, role: old.role, shadow: old.shadow });
+  // keep the frame: crop the new picture to the old one's shape (cover)
+  const ar = W / H, nar = img.width / img.height;
+  let cw = img.width, ch = img.height;
+  if (nar > ar) cw = ch * ar; else ch = cw / ar;
+  img.set({ cropX: (img.width - cw) / 2, cropY: (img.height - ch) / 2, width: cw, height: ch, scaleX: W / cw, scaleY: H / ch, crop: { zoom: 1, x: 50, y: 50 } });
+  if (old.clipPath) { applyShape(img, old.clipPath.sh || "round", old.clipPath.rr || 0); }
+  const idx = cv.getObjects().indexOf(old);
+  cv.remove(old); cv.insertAt(idx, img); cv.setActiveObject(img); cv.requestRenderAll(); snapshot(); replaceTarget = null;
+  return img;
+}
+function shrinkFile(file, max) {
+  return new Promise((ok, bad) => {
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => {
+      const s = Math.min(1, (max || 2000) / Math.max(im.width, im.height)); const c = document.createElement("canvas");
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      ok(c.toDataURL(file.type === "image/png" ? "image/png" : "image/jpeg", 0.88)); }; im.onerror = bad; im.src = r.result; };
+    r.onerror = bad; r.readAsDataURL(file);
+  });
+}
+const UPLOADS = JSON.parse(sessionStorage.getItem("studio-uploads") || "[]");
+async function uploadFiles(files, opt) {
+  for (const f of files) {
+    if (!/^image\//.test(f.type)) { say("Only pictures can go on a design here; videos go in the Video tab."); continue; }
+    const u = await shrinkFile(f, 2000);
+    UPLOADS.unshift(u); try { sessionStorage.setItem("studio-uploads", JSON.stringify(UPLOADS.slice(0, 30))); } catch (e) {}
+    await addImage(u, opt);
+  }
+  if (panelKey === "uploads") drawPanel();
+}
+
+/* ------------------------------------------------------------------ adding things */
+function place(o, x, y) { o.set({ sid: sid(), left: x == null ? fmt.w / 2 : x, top: y == null ? fmt.h / 2 : y }); cv.add(o); cv.setActiveObject(o); cv.requestRenderAll(); snapshot(); return o; }
+const U = () => Math.min(fmt.w, fmt.h) / 1080;     // 1 unit = 1 px on a 1080 square
+function textBox(text, o) {
+  o = o || {};
+  const t = new F.Textbox(text, Object.assign({ fontFamily: "Poppins", fontWeight: 700, fontSize: 64 * U(), fill: BRAND.blue, textAlign: "center", width: Math.min(fmt.w * 0.8, 900 * U()), lineHeight: 1.1, splitByGrapheme: false }, o));
+  return t;
+}
+const TEXT_STYLES = [
+  { name: "Big headline", o: { fontSize: 110, fontWeight: 800, fill: BRAND.blue, lineHeight: 1.02 }, sample: "Big headline" },
+  { name: "Subheading", o: { fontSize: 56, fontWeight: 700, fill: BRAND.navy }, sample: "Subheading" },
+  { name: "Body text", o: { fontFamily: "Inter", fontSize: 34, fontWeight: 400, fill: BRAND.ink, lineHeight: 1.45, textAlign: "left" }, sample: "Body text for details" },
+  { name: "Kicker", o: { fontSize: 28, fontWeight: 700, fill: BRAND.yel, charSpacing: 300, textBackgroundColor: BRAND.blue, text: "KICKER" }, sample: "KICKER ABOVE A TITLE" },
+  { name: "Yellow tile", o: { fontSize: 80, fontWeight: 800, fill: BRAND.blue, textBackgroundColor: BRAND.yel, angle: -2 }, sample: "Yellow tile" },
+  { name: "White on photo", o: { fontSize: 90, fontWeight: 800, fill: "#ffffff", shadow: { color: "rgba(0,0,0,.55)", blur: 18, offsetX: 0, offsetY: 4 } }, sample: "White on a photo" },
+  { name: "Yellow outline", o: { fontSize: 96, fontWeight: 800, fill: BRAND.yel, stroke: BRAND.blue, strokeWidth: 6, paintFirst: "stroke" }, sample: "YELLOW OUTLINE" },
+  { name: "Big number", o: { fontSize: 160, fontWeight: 800, fill: BRAND.blue }, sample: "$189" },
+];
+function addTextStyle(st, text) {
+  const o = Object.assign({}, st.o); const u = U();
+  o.fontSize = (o.fontSize || 60) * u; if (o.strokeWidth) o.strokeWidth *= u; if (o.charSpacing == null) o.charSpacing = 0;
+  if (o.shadow) o.shadow = new F.Shadow(Object.assign({}, o.shadow, { blur: o.shadow.blur * u, offsetY: o.shadow.offsetY * u }));
+  const t = textBox(text || st.sample, o);
+  place(t);
+}
+function shape(kind, o) {
+  o = Object.assign({ fill: BRAND.blue }, o || {}); const u = U(); const s = 300 * u;
+  switch (kind) {
+    case "rect": return new F.Rect(Object.assign({ width: s * 1.3, height: s }, o));
+    case "round": return new F.Rect(Object.assign({ width: s * 1.3, height: s, rx: 40 * u, ry: 40 * u }, o));
+    case "pill": return new F.Rect(Object.assign({ width: s * 1.6, height: s * 0.45, rx: s * 0.225, ry: s * 0.225 }, o));
+    case "circle": return new F.Circle(Object.assign({ radius: s / 2 }, o));
+    case "tri": return new F.Triangle(Object.assign({ width: s, height: s * 0.87 }, o));
+    case "star": return new F.Polygon(starPts(5, s / 2, s / 4.6), o);
+    case "burst": return new F.Polygon(starPts(16, s / 2, s * 0.4), Object.assign({ fill: BRAND.yel }, o));
+    case "hex": return new F.Polygon(starPts(3, s / 2, s / 2, 6), o);
+    case "line": return new F.Line([0, 0, s * 1.5, 0], Object.assign({ stroke: o.fill, strokeWidth: 8 * u, strokeLineCap: "round", fill: null }, o, { fill: null }));
+    case "dash": return new F.Line([0, 0, s * 1.5, 0], { stroke: o.fill, strokeWidth: 8 * u, strokeDashArray: [24 * u, 16 * u], strokeLineCap: "round" });
+    case "arrow": return new F.Path("M0 50 H170 M130 10 L175 50 L130 90", { stroke: o.fill, strokeWidth: 16, fill: null, strokeLineCap: "round", strokeLineJoin: "round", scaleX: 1.6 * u, scaleY: 1.6 * u });
+    case "curve": return new F.Path("M10 150 C 40 40, 140 10, 260 40 M215 8 L262 40 L222 82", { stroke: o.fill, strokeWidth: 14, fill: null, strokeLineCap: "round", strokeLineJoin: "round", scaleX: 1.3 * u, scaleY: 1.3 * u });
+    case "heart": return new F.Path("M50 88 C 20 65, 0 45, 0 26 C 0 10, 12 0, 26 0 C 37 0, 46 7, 50 16 C 54 7, 63 0, 74 0 C 88 0, 100 10, 100 26 C 100 45, 80 65, 50 88 Z", Object.assign({ scaleX: 3 * u, scaleY: 3 * u }, o));
+    case "bubble": return new F.Path("M10 0 H190 Q200 0 200 10 V110 Q200 120 190 120 H70 L30 160 L40 120 H10 Q0 120 0 110 V10 Q0 0 10 0 Z", Object.assign({ scaleX: 1.8 * u, scaleY: 1.8 * u }, o));
+    case "check": return new F.Path("M10 55 L40 85 L100 15", { stroke: o.fill, strokeWidth: 16, fill: null, strokeLineCap: "round", strokeLineJoin: "round", scaleX: 2 * u, scaleY: 2 * u });
+  }
+}
+function starPts(n, R, r, sides) {
+  const pts = [];
+  if (sides) { for (let i = 0; i < sides; i++) { const a = Math.PI * 2 * i / sides - Math.PI / 2; pts.push({ x: R * Math.cos(a), y: R * Math.sin(a) }); } return pts; }
+  for (let i = 0; i < n * 2; i++) { const a = Math.PI * i / n - Math.PI / 2, rr = i % 2 ? r : R; pts.push({ x: rr * Math.cos(a), y: rr * Math.sin(a) }); }
+  return pts;
+}
+// Brand pieces: built from shapes and text so they stay editable (ungroup to change one part).
+function grp(parts, o) { return new F.Group(parts, Object.assign({ subTargetCheck: false, interactive: false }, o || {})); }
+function brandPiece(kind, text) {
+  const u = U(); const P = "Poppins";
+  const T = (t, o) => new F.Text(t, Object.assign({ fontFamily: P, fontWeight: 800, originX: "center", originY: "center", textAlign: "center" }, o));
+  const lines = String(text || "").split("|");
+  if (kind === "pill" || kind === "pillb") {
+    const t = T(lines[0], { fontSize: 46 * u, fill: kind === "pill" ? BRAND.blue : "#fff" });
+    const r = new F.Rect({ width: t.width + 90 * u, height: t.height + 40 * u, rx: 60 * u, ry: 60 * u, fill: kind === "pill" ? BRAND.yel : BRAND.blue, originX: "center", originY: "center", shadow: new F.Shadow({ color: "rgba(0,0,0,.3)", blur: 14 * u, offsetY: 5 * u }) });
+    return grp([r, t]);
+  }
+  if (kind === "burst") {
+    const b = new F.Polygon(starPts(12, 190 * u, 160 * u), { fill: BRAND.yel, originX: "center", originY: "center" });
+    const parts = [b]; const n = lines.length;
+    lines.forEach((l, i) => parts.push(T(l, { fontSize: (i === 0 && /\$/.test(l) ? 92 : 38) * u, fill: BRAND.blue, top: (i - (n - 1) / 2) * 68 * u })));
+    return grp(parts);
+  }
+  if (kind === "seal") {
+    const c = new F.Circle({ radius: 170 * u, fill: BRAND.blue, stroke: BRAND.yel, strokeWidth: 12 * u, originX: "center", originY: "center" });
+    const parts = [c]; const n = lines.length;
+    lines.forEach((l, i) => parts.push(T(l, { fontSize: (i === 0 && /\$/.test(l) ? 84 : 34) * u, fill: BRAND.yel, top: (i - (n - 1) / 2) * 64 * u })));
+    return grp(parts);
+  }
+  if (kind === "chip") {
+    const t = T(lines[0], { fontSize: 34 * u, fontWeight: 700, fill: BRAND.blue });
+    return grp([new F.Rect({ width: t.width + 56 * u, height: t.height + 26 * u, rx: 40 * u, ry: 40 * u, fill: "#fff", originX: "center", originY: "center", shadow: new F.Shadow({ color: "rgba(0,0,0,.22)", blur: 10 * u, offsetY: 3 * u }) }), t]);
+  }
+  if (kind === "google") {
+    const head = T(lines[0] || "5.0", { fontSize: 54 * u, fill: BRAND.navy, originX: "left", left: -110 * u, top: -26 * u });
+    const stars = T("★★★★★", { fontSize: 40 * u, fill: "#fbbc05", originX: "left", left: -110 * u, top: 28 * u, fontWeight: 400 });
+    const sub = T(lines[1] || "Google reviews", { fontSize: 26 * u, fontWeight: 600, fill: BRAND.ink, originX: "left", left: 40 * u, top: 30 * u });
+    const g = T("G", { fontSize: 70 * u, fill: "#4285f4", left: -165 * u, fontFamily: "Inter", fontWeight: 700 });
+    const card = new F.Rect({ width: 470 * u, height: 170 * u, rx: 24 * u, ry: 24 * u, fill: "#fff", originX: "center", originY: "center", left: 30 * u, shadow: new F.Shadow({ color: "rgba(0,71,171,.25)", blur: 24 * u, offsetY: 8 * u }) });
+    return grp([card, g, head, stars, sub]);
+  }
+  if (kind === "review") {
+    const w = 640 * u;
+    const nm = new F.Textbox(lines[0], { fontFamily: P, fontWeight: 800, fontSize: 34 * u, fill: BRAND.navy, width: w - 60 * u, originX: "center", originY: "top", top: -150 * u });
+    const st = new F.Text("★★★★★", { fontFamily: "Inter", fontSize: 34 * u, fill: "#fbbc05", originX: "center", originY: "top", top: -105 * u });
+    const q = new F.Textbox("“" + (lines[1] || "") + "”", { fontFamily: "Inter", fontSize: 30 * u, fill: BRAND.ink, width: w - 70 * u, textAlign: "center", lineHeight: 1.35, originX: "center", originY: "top", top: -55 * u });
+    const h = 210 * u + q.height;
+    const card = new F.Rect({ width: w, height: h, rx: 28 * u, ry: 28 * u, fill: "#fff", originX: "center", originY: "top", top: -175 * u, shadow: new F.Shadow({ color: "rgba(0,71,171,.25)", blur: 26 * u, offsetY: 8 * u }) });
+    return grp([card, nm, st, q]);
+  }
+  if (kind === "nametag") {
+    const a = T(lines[0] || "Jack K", { fontSize: 44 * u, fill: "#fff", originX: "left", left: 0, top: -20 * u });
+    const b = T(lines[1] || "Owner, Two Hour Maids", { fontSize: 24 * u, fontWeight: 600, fill: "#fff", originX: "left", left: 0, top: 26 * u });
+    const w = Math.max(a.width, b.width) + 60 * u;
+    return grp([new F.Rect({ width: w, height: 130 * u, fill: BRAND.blue, originX: "left", originY: "center", left: -30 * u }), new F.Rect({ width: 14 * u, height: 130 * u, fill: BRAND.yel, originX: "left", originY: "center", left: -44 * u }), a, b]);
+  }
+  if (kind === "band") {
+    const t = T(lines[0], { fontSize: 52 * u, fill: "#fff" });
+    return grp([new F.Rect({ width: t.width + 120 * u, height: t.height + 50 * u, fill: BRAND.blue, originX: "center", originY: "center" }), new F.Rect({ width: t.width + 120 * u, height: 10 * u, fill: BRAND.yel, originX: "center", originY: "center", top: -(t.height + 50 * u) / 2 }), t]);
+  }
+  if (kind === "url") {
+    const t = T(lines[0] || "twohourmaids.com", { fontSize: 36 * u, fontWeight: 700, fill: "#fff" });
+    return grp([new F.Rect({ width: t.width + 60 * u, height: t.height + 28 * u, rx: 12 * u, ry: 12 * u, fill: "rgba(10,47,81,.9)", originX: "center", originY: "center" }), t]);
+  }
+  if (kind === "beforeafter") {
+    const isB = /before/i.test(lines[0]);
+    const t = T(lines[0], { fontSize: 34 * u, fill: isB ? "#fff" : BRAND.blue });
+    return grp([new F.Rect({ width: t.width + 50 * u, height: t.height + 22 * u, rx: 40 * u, ry: 40 * u, fill: isB ? BRAND.blue : BRAND.yel, originX: "center", originY: "center" }), t]);
+  }
+  if (kind === "checkcircle") {
+    return grp([new F.Circle({ radius: 46 * u, fill: BRAND.yel, originX: "center", originY: "center" }), new F.Path("M-20 2 L-6 16 L22 -14", { stroke: BRAND.blue, strokeWidth: 10 * u, fill: null, strokeLineCap: "round", strokeLineJoin: "round", originX: "center", originY: "center", scaleX: u, scaleY: u })]);
+  }
+  if (kind === "logo") {
+    const a = T("TWO HOUR", { fontSize: 34 * u, fill: BRAND.yel, top: -26 * u }), b = T("MAIDS", { fontSize: 54 * u, fill: BRAND.yel, top: 22 * u });
+    return grp([new F.Rect({ width: 230 * u, height: 150 * u, rx: 22 * u, ry: 22 * u, fill: BRAND.blue, originX: "center", originY: "center" }), a, b]);
+  }
+}
+
+/* ------------------------------------------------------------------ selected-object tools */
+function sel() { return cv.getActiveObject(); }
+function each(fn) { const a = cv.getActiveObjects(); a.forEach(fn); cv.requestRenderAll(); snapshot(); drawCtx(); }
+function isText(o) { return o && (o.type === "textbox" || o.type === "i-text" || o.type === "text"); }
+function isImg(o) { return o && o.type === "image"; }
+function applyLock(o, on) {
+  o.set({ locked: on, lockMovementX: on, lockMovementY: on, lockScalingX: on, lockScalingY: on, lockRotation: on, hasControls: !on, editable: !on && isText(o) ? true : !on });
+}
+async function dup() {
+  const a = sel(); if (!a) return;
+  const c = await a.clone(PROPS); c.set({ left: a.left + 30, top: a.top + 30, sid: sid() });
+  if (c.type === "activeselection") { cv.discardActiveObject(); c.canvas = cv; c.forEachObject(o => { o.set({ sid: sid() }); cv.add(o); }); c.setCoords(); }
+  else cv.add(c);
+  cv.setActiveObject(c); cv.requestRenderAll(); snapshot();
+}
+function del() { const a = cv.getActiveObjects(); if (!a.length) return; if (a.some(o => o.locked)) return say("Unlock it first."); cv.discardActiveObject(); a.forEach(o => cv.remove(o)); cv.requestRenderAll(); snapshot(); drawCtx(); }
+async function copy() { const a = sel(); if (a) clip = await a.clone(PROPS); }
+async function paste() {
+  if (!clip) return; const c = await clip.clone(PROPS); cv.discardActiveObject(); c.set({ left: c.left + 30, top: c.top + 30 });
+  if (c.type === "activeselection") { c.canvas = cv; c.forEachObject(o => { o.set({ sid: sid() }); cv.add(o); }); c.setCoords(); } else { c.set({ sid: sid() }); cv.add(c); }
+  clip.set({ left: clip.left + 30, top: clip.top + 30 }); cv.setActiveObject(c); cv.requestRenderAll(); snapshot();
+}
+function group() {
+  const a = sel(); if (!a || a.type !== "activeselection") return;
+  const objs = a.getObjects(); cv.discardActiveObject(); objs.forEach(o => cv.remove(o));
+  const g = new F.Group(objs, { sid: sid(), subTargetCheck: false, interactive: false }); cv.add(g); cv.setActiveObject(g); cv.requestRenderAll(); snapshot();
+}
+function ungroup() {
+  const g = sel(); if (!g || g.type !== "group") return;
+  const idx = cv.getObjects().indexOf(g); const objs = g.removeAll(); cv.remove(g);
+  objs.forEach((o, i) => { o.set({ sid: o.sid || sid() }); cv.insertAt(idx + i, o); o.setCoords(); });
+  cv.setActiveObject(new F.ActiveSelection(objs, { canvas: cv })); cv.requestRenderAll(); snapshot();
+}
+function alignPage(where) {
+  const objs = cv.getActiveObjects(); if (!objs.length) return; const a = sel();
+  const r = a.getBoundingRect(); const W = fmt.w, H = fmt.h;
+  let dx = 0, dy = 0;
+  if (where === "left") dx = -r.left; if (where === "center") dx = W / 2 - (r.left + r.width / 2); if (where === "right") dx = W - (r.left + r.width);
+  if (where === "top") dy = -r.top; if (where === "middle") dy = H / 2 - (r.top + r.height / 2); if (where === "bottom") dy = H - (r.top + r.height);
+  a.set({ left: a.left + dx, top: a.top + dy }); a.setCoords(); cv.requestRenderAll(); snapshot();
+}
+function distribute(axis) {
+  const a = sel(); if (!a || a.type !== "activeselection") return say("Pick three or more things first (Shift-click).");
+  const objs = a.getObjects().slice(); if (objs.length < 3) return say("Pick three or more things first.");
+  cv.discardActiveObject();
+  const k = axis === "h" ? "left" : "top";
+  objs.sort((p, q) => p[k] - q[k]);
+  const first = objs[0][k], last = objs[objs.length - 1][k], step = (last - first) / (objs.length - 1);
+  objs.forEach((o, i) => { o.set(k, first + step * i); o.setCoords(); });
+  cv.setActiveObject(new F.ActiveSelection(objs, { canvas: cv })); cv.requestRenderAll(); snapshot();
+}
+function order(how) {
+  const a = sel(); if (!a) return;
+  const objs = a.type === "activeselection" ? a.getObjects() : [a];
+  objs.forEach(o => { if (how === "front") cv.bringObjectToFront(o); if (how === "back") { cv.sendObjectToBack(o); } if (how === "up") cv.bringObjectForward(o); if (how === "down") cv.sendObjectBackwards(o); });
+  cv.requestRenderAll(); snapshot(); if (panelKey === "layers") drawPanel();
+}
+const STYLE_KEYS = ["fill", "stroke", "strokeWidth", "opacity", "shadow", "fontFamily", "fontSize", "fontWeight", "fontStyle", "underline", "linethrough", "textAlign", "charSpacing", "lineHeight", "textBackgroundColor", "paintFirst", "rx", "ry"];
+function copyStyle() { const a = sel(); if (!a) return; styleClip = {}; STYLE_KEYS.forEach(k => { if (a[k] !== undefined) styleClip[k] = a[k]; }); say("Style copied. Select something and press Paste style."); drawCtx(); }
+function pasteStyle() { if (!styleClip) return; each(o => { STYLE_KEYS.forEach(k => { if (styleClip[k] !== undefined && (k in o)) o.set(k, styleClip[k]); }); if (isText(o)) o.initDimensions && o.initDimensions(); }); }
+function setBg(o) {
+  if (!isImg(o)) return; o.set({ angle: 0, clipPath: null, cropX: 0, cropY: 0, width: o.natW || o.width, height: o.natH || o.height, role: "bg", left: fmt.w / 2, top: fmt.h / 2, crop: null });
+  fitCover(o, fmt.w, fmt.h); cv.sendObjectToBack(o); o.setCoords(); cv.requestRenderAll(); snapshot();
+}
+// Crop: zoom in and slide the picture inside its frame; the frame's shape (Square, 4:5 ...) can change.
+function applyCrop(o, c) {
+  const nw = o.natW || o.width, nh = o.natH || o.height;
+  const dispW = o.getScaledWidth();
+  const ar = c.ratio || (o.width / o.height);
+  let bw = nw, bh = nw / ar; if (bh > nh) { bh = nh; bw = nh * ar; }
+  const cw = bw / c.zoom, ch = bh / c.zoom;
+  const cx = (nw - cw) * c.x / 100, cy = (nh - ch) * c.y / 100;
+  o.set({ cropX: cx, cropY: cy, width: cw, height: ch, crop: c });
+  const s = dispW / cw; o.set({ scaleX: s, scaleY: s });
+  if (o.clipPath) applyShape(o, o.clipPath.sh, o.clipPath.rr);
+  o.setCoords(); cv.requestRenderAll();
+}
+function applyShape(o, sh, rr) {
+  let cp = null; const w = o.width, h = o.height;
+  if (sh === "circle") cp = new F.Ellipse({ rx: w / 2, ry: h / 2, originX: "center", originY: "center" });
+  else if (sh === "round" && rr > 0) cp = new F.Rect({ width: w, height: h, rx: rr / 100 * Math.min(w, h) / 2, ry: rr / 100 * Math.min(w, h) / 2, originX: "center", originY: "center" });
+  else if (sh === "arch") cp = new F.Path(`M${-w / 2} ${h / 2} V${-h / 2 + w / 2} A${w / 2} ${w / 2} 0 0 1 ${w / 2} ${-h / 2 + w / 2} V${h / 2} Z`, { originX: "center", originY: "center" });
+  else if (sh === "star") cp = new F.Polygon(starPts(5, Math.min(w, h) / 2, Math.min(w, h) / 4.6), { originX: "center", originY: "center" });
+  else if (sh === "heart") { cp = new F.Path("M50 88 C 20 65, 0 45, 0 26 C 0 10, 12 0, 26 0 C 37 0, 46 7, 50 16 C 54 7, 63 0, 74 0 C 88 0, 100 10, 100 26 C 100 45, 80 65, 50 88 Z", { originX: "center", originY: "center", scaleX: w / 100, scaleY: h / 88 }); }
+  if (cp) { cp.sh = sh; cp.rr = rr; }
+  o.set({ clipPath: cp }); o.dirty = true; cv.requestRenderAll();
+}
+const FILTERS = {
+  none: [], bright: [["Brightness", { brightness: 0.12 }], ["Saturation", { saturation: 0.15 }]], warm: [["Sepia", {}], ["Saturation", { saturation: 0.4 }], ["Brightness", { brightness: 0.04 }]],
+  cool: [["BlendColor", { color: "#38b6ff", mode: "tint", alpha: 0.18 }]], bw: [["Grayscale", {}]], punchy: [["Contrast", { contrast: 0.2 }], ["Saturation", { saturation: 0.35 }]],
+  soft: [["Contrast", { contrast: -0.12 }], ["Brightness", { brightness: 0.06 }]], vintage: [["Sepia", {}], ["Contrast", { contrast: -0.1 }], ["Noise", { noise: 40 }]],
+};
+function setFilters(o, preset, adj) {
+  o.fpreset = preset || o.fpreset || "none"; o.fadj = Object.assign({ brightness: 0, contrast: 0, saturation: 0, blur: 0 }, o.fadj || {}, adj || {});
+  const list = (FILTERS[o.fpreset] || []).map(([k, v]) => new F.filters[k](v));
+  const a = o.fadj;
+  if (a.brightness) list.push(new F.filters.Brightness({ brightness: a.brightness }));
+  if (a.contrast) list.push(new F.filters.Contrast({ contrast: a.contrast }));
+  if (a.saturation) list.push(new F.filters.Saturation({ saturation: a.saturation }));
+  if (a.blur) list.push(new F.filters.Blur({ blur: a.blur }));
+  o.filters = list; o.applyFilters(); cv.requestRenderAll();
+}
+PROPS.push("fpreset", "fadj", "fx");
+
+/* ------------------------------------------------------------------ context bar */
+let ctxMode = "";
+function drawCtx() {
+  const a = sel(); const el = $("ctx");
+  if (cv.isDrawingMode) { el.innerHTML = `<div class="grp"><b>Drawing</b></div><div class="grp"><label>Color <input type="color" id="drawColor" value="${cv.freeDrawingBrush.color}"></label><label>Width <input type="range" id="drawW" min="2" max="80" value="${cv.freeDrawingBrush.width}"></label></div><div class="grp"><button id="drawPen">Pen</button><button id="drawHi">Highlighter</button></div><div class="grp"><button class="on" id="drawOff">Done drawing</button></div>`; return; }
+  if (!a) {
+    el.innerHTML = `<div class="grp"><span class="hint">Page</span><label>Color <input type="color" id="pageColor" value="${toHex(cv.backgroundColor || "#ffffff")}"></label>${[BRAND.white, BRAND.blue, BRAND.yel, BRAND.navy, BRAND.soft].map(c => `<button title="${c}" data-pagecol="${c}" style="background:${c};width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #c5d2e2;padding:0;min-width:0"></button>`).join("")}</div>
+      <div class="grp"><button id="pgDup">Duplicate page</button><button id="pgUp" title="Move page earlier">Move left</button><button id="pgDown" title="Move page later">Move right</button><button id="pgDel">Remove page</button></div>
+      <div class="grp"><span class="hint">Click something on the page to change it. Drag pictures in from your computer.</span></div>`;
+    return;
+  }
+  const multi = a.type === "activeselection";
+  const t = isText(a) ? a : null, im = isImg(a) ? a : null;
+  const opa = Math.round((a.opacity == null ? 1 : a.opacity) * 100);
+  let h = "";
+  if (t) {
+    h += `<div class="grp"><select id="tFont" style="width:150px">${FONTS.map(f => `<option ${f === t.fontFamily ? "selected" : ""} style="font-family:'${f}'">${f}</option>`).join("")}</select>
+      <button id="tSm" title="Smaller">-</button><input type="number" id="tSize" value="${Math.round(t.fontSize)}" min="4" max="2000"><button id="tLg" title="Bigger">+</button></div>
+      <div class="grp"><input type="color" id="tColor" value="${toHex(t.fill)}" title="Text color"><button id="tB" class="${+t.fontWeight >= 700 || t.fontWeight === "bold" ? "on" : ""}" title="Bold"><b>B</b></button><button id="tI" class="${t.fontStyle === "italic" ? "on" : ""}" title="Slanted"><i>I</i></button><button id="tU" class="${t.underline ? "on" : ""}" title="Underline"><u>U</u></button><button id="tS" class="${t.linethrough ? "on" : ""}" title="Strike through"><s>S</s></button><button id="tCase" title="Capitals">Aa</button></div>
+      <div class="grp"><button id="tAl" title="Align">${{ left: "Left", center: "Center", right: "Right", justify: "Full" }[t.textAlign] || "Center"}</button><button id="tList" title="Bullet list">List</button><button id="tSpace" class="${ctxMode === "space" ? "on" : ""}">Spacing</button><button id="tFx" class="${ctxMode === "fx" ? "on" : ""}">Effects</button></div>`;
+    if (ctxMode === "space") h += `<div class="grp"><label>Letters <input type="range" id="tLs" min="-100" max="800" value="${t.charSpacing || 0}"></label><label>Lines <input type="range" id="tLh" min="70" max="250" value="${Math.round((t.lineHeight || 1.16) * 100)}"></label></div>`;
+    if (ctxMode === "fx") h += `<div class="grp"><button data-tfx="none">None</button><button data-tfx="shadow">Shadow</button><button data-tfx="lift">Lift</button><button data-tfx="outline">Outline</button><button data-tfx="hollow">Hollow</button><button data-tfx="tile">Yellow tile</button><button data-tfx="band">Blue band</button><button data-tfx="glow">Glow</button><button data-tfx="curve">Curve</button></div><div class="grp"><label>Curve <input type="range" id="tCurve" min="-100" max="100" value="${t.fx && t.fx.curve || 0}"></label></div>`;
+  }
+  if (im) {
+    h += `<div class="grp"><button id="iReplace" class="${replaceTarget ? "on" : ""}">Replace</button><button id="iCrop" class="${ctxMode === "crop" ? "on" : ""}">Crop</button><button id="iShape" class="${ctxMode === "shape" ? "on" : ""}">Shape</button><button id="iFilt" class="${ctxMode === "filt" ? "on" : ""}">Adjust</button><button id="iFlipH">Flip side</button><button id="iFlipV">Flip up</button><button id="iBg">Use as background</button><button id="iFx" class="${ctxMode === "ifx" ? "on" : ""}">Border and shadow</button></div>`;
+    if (ctxMode === "crop") { const c = im.crop || { zoom: 1, x: 50, y: 50 }; h += `<div class="grp"><label>Zoom <input type="range" id="cZ" min="100" max="400" value="${Math.round(c.zoom * 100)}"></label><label>Across <input type="range" id="cX" min="0" max="100" value="${c.x}"></label><label>Up-down <input type="range" id="cY" min="0" max="100" value="${c.y}"></label></div><div class="grp">${[["Original", 0], ["Square", 1], ["4:5", 0.8], ["9:16", 0.5625], ["16:9", 1.7778], ["3:2", 1.5]].map(([n, r]) => `<button data-crop="${r}">${n}</button>`).join("")}</div>`; }
+    if (ctxMode === "shape") h += `<div class="grp">${[["Square", "none"], ["Rounded", "round"], ["Circle", "circle"], ["Arch", "arch"], ["Star", "star"], ["Heart", "heart"]].map(([n, s]) => `<button data-shape="${s}">${n}</button>`).join("")}<label>Round corners <input type="range" id="iRR" min="0" max="100" value="${im.clipPath && im.clipPath.rr || 0}"></label></div>`;
+    if (ctxMode === "filt") { const f = im.fadj || {}; h += `<div class="grp">${Object.keys(FILTERS).map(k => `<button data-filt="${k}" class="${(im.fpreset || "none") === k ? "on" : ""}">${{ none: "Original", bright: "Bright", warm: "Warm", cool: "Cool", bw: "Black and white", punchy: "Punchy", soft: "Soft", vintage: "Vintage" }[k]}</button>`).join("")}</div><div class="grp"><label>Light <input type="range" data-adj="brightness" min="-50" max="50" value="${Math.round((f.brightness || 0) * 100)}"></label><label>Contrast <input type="range" data-adj="contrast" min="-50" max="50" value="${Math.round((f.contrast || 0) * 100)}"></label><label>Color <input type="range" data-adj="saturation" min="-100" max="100" value="${Math.round((f.saturation || 0) * 100)}"></label><label>Blur <input type="range" data-adj="blur" min="0" max="50" value="${Math.round((f.blur || 0) * 100)}"></label></div>`; }
+    if (ctxMode === "ifx") h += `<div class="grp"><label>Border <input type="color" id="iStroke" value="${toHex(im.stroke || "#ffffff")}"></label><label>Width <input type="range" id="iSW" min="0" max="60" value="${im.strokeWidth || 0}"></label></div><div class="grp"><button data-ishadow="0">No shadow</button><button data-ishadow="1">Soft shadow</button><button data-ishadow="2">Strong shadow</button></div>`;
+  }
+  if (!t && !im && !multi && a.type !== "group") {
+    const fillable = a.fill && typeof a.fill === "string";
+    h += `<div class="grp">${fillable ? `<label>Fill <input type="color" id="sFill" value="${toHex(a.fill)}"></label>` : ""}<label>Line <input type="color" id="sStroke" value="${toHex(a.stroke || "#000000")}"></label><label>Width <input type="range" id="sSW" min="0" max="60" value="${a.strokeWidth || 0}"></label>${a.type === "rect" ? `<label>Corners <input type="range" id="sRx" min="0" max="${Math.round(Math.min(a.width, a.height) / 2)}" value="${a.rx || 0}"></label>` : ""}<button id="sDash" class="${a.strokeDashArray ? "on" : ""}">Dashed</button></div>`;
+  }
+  if (a.type === "group") h += `<div class="grp"><label>Main color <input type="color" id="gFill" value="${toHex(firstFill(a))}"></label><button id="gUngroup">Ungroup (edit parts)</button></div>`;
+  if (multi) h += `<div class="grp"><button id="mGroup">Group</button><button id="mDistH">Space across</button><button id="mDistV">Space down</button></div>`;
+  h += `<div class="grp"><label>See-through <input type="range" id="oOpa" min="5" max="100" value="${opa}"></label></div>
+   <div class="grp"><button id="oPos" class="${ctxMode === "pos" ? "on" : ""}">Position</button><button id="oCopyStyle" title="Copy this style">Copy style</button>${styleClip ? `<button id="oPasteStyle">Paste style</button>` : ""}<button id="oLock" class="${a.locked ? "on" : ""}">${a.locked ? "Unlock" : "Lock"}</button><button id="oDup">Duplicate</button><button id="oDel">Delete</button></div>`;
+  if (ctxMode === "pos") h += `<div class="grp"><button data-ord="front">To front</button><button data-ord="up">Forward</button><button data-ord="down">Backward</button><button data-ord="back">To back</button></div><div class="grp">${["left", "center", "right", "top", "middle", "bottom"].map(w => `<button data-al="${w}">${w[0].toUpperCase() + w.slice(1)}</button>`).join("")}</div><div class="grp"><label>X <input type="number" id="pX" value="${Math.round(a.getBoundingRect().left)}"></label><label>Y <input type="number" id="pY" value="${Math.round(a.getBoundingRect().top)}"></label><label>W <input type="number" id="pW" value="${Math.round(a.getScaledWidth())}"></label><label>Turn <input type="number" id="pA" value="${Math.round(a.angle || 0)}"></label></div>`;
+  el.innerHTML = h;
+}
+function firstFill(g) { const o = g.getObjects().find(x => typeof x.fill === "string" && x.fill && x.fill !== "#fff" && x.fill !== "#ffffff"); return o ? o.fill : "#0047ab"; }
+function toHex(c) { if (!c || typeof c !== "string") return "#000000"; if (/^#[0-9a-f]{6}$/i.test(c)) return c; if (/^#[0-9a-f]{3}$/i.test(c)) return "#" + c.slice(1).split("").map(x => x + x).join(""); const d = document.createElement("canvas").getContext("2d"); d.fillStyle = c; return /^#/.test(d.fillStyle) ? d.fillStyle : "#000000"; }
+function textFx(t, k) {
+  const u = U();
+  t.set({ shadow: null, stroke: null, strokeWidth: 0, textBackgroundColor: "" });
+  if (k === "shadow") t.set({ shadow: new F.Shadow({ color: "rgba(0,0,0,.5)", blur: 14 * u, offsetX: 4 * u, offsetY: 6 * u }) });
+  if (k === "lift") t.set({ shadow: new F.Shadow({ color: "rgba(0,71,171,.35)", blur: 30 * u, offsetY: 12 * u }) });
+  if (k === "outline") t.set({ stroke: t.fill === BRAND.blue ? BRAND.yel : BRAND.blue, strokeWidth: Math.max(2, t.fontSize / 16), paintFirst: "stroke" });
+  if (k === "hollow") t.set({ stroke: typeof t.fill === "string" ? t.fill : BRAND.blue, strokeWidth: Math.max(2, t.fontSize / 30), fill: "rgba(0,0,0,0)", paintFirst: "fill" });
+  if (k === "tile") t.set({ textBackgroundColor: BRAND.yel, fill: BRAND.blue });
+  if (k === "band") t.set({ textBackgroundColor: BRAND.blue, fill: "#ffffff" });
+  if (k === "glow") t.set({ shadow: new F.Shadow({ color: BRAND.yel, blur: 30 * u, offsetX: 0, offsetY: 0 }) });
+  if (k === "curve") return curveText(t, 60);
+  if (k === "none") curveText(t, 0, true);
+}
+// Curved text: text on an arc (the path is part of the text, so it still edits like text).
+function curveText(t, amt, quiet) {
+  t.fx = Object.assign({}, t.fx || {}, { curve: amt });
+  if (!amt) { t.set({ path: null }); t.initDimensions(); t.setCoords(); cv.requestRenderAll(); return; }
+  if (/\n/.test(t.text)) t.set({ text: t.text.replace(/\s*\n\s*/g, " ") });   // text on a curve is one line
+  t.initDimensions();
+  const w = Math.max(t.calcTextWidth ? t.calcTextWidth() : t.width, 200); const r = w * 100 / Math.abs(amt) / 1.6; const sweep = amt > 0 ? 1 : 0;
+  const path = new F.Path(`M ${-w / 2} 0 A ${r} ${r} 0 0 ${sweep} ${w / 2} 0`, { visible: false, fill: null, stroke: null });
+  t.set({ path: path, pathAlign: "center", pathSide: "left" }); t.initDimensions(); t.setCoords(); cv.requestRenderAll();
+}
+PROPS.push("path", "pathAlign", "pathSide");
+
+$("ctx").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return; const a = sel(); const id = b.id, d = b.dataset;
+  if (d.pagecol) { cv.backgroundColor = d.pagecol; cv.requestRenderAll(); snapshot(); return drawCtx(); }
+  if (id === "pgDup") return addPage(true); if (id === "pgUp") return movePage(-1); if (id === "pgDown") return movePage(1); if (id === "pgDel") return deletePage();
+  if (id === "drawOff") { cv.isDrawingMode = false; return drawCtx(); }
+  if (id === "drawPen") { cv.freeDrawingBrush.color = toHex(cv.freeDrawingBrush.color); cv.freeDrawingBrush.width = 8; return drawCtx(); }
+  if (id === "drawHi") { cv.freeDrawingBrush.color = "rgba(255,230,0,.45)"; cv.freeDrawingBrush.width = 36; return drawCtx(); }
+  if (!a) return;
+  const toggles = { tSpace: "space", tFx: "fx", iCrop: "crop", iShape: "shape", iFilt: "filt", iFx: "ifx", oPos: "pos" };
+  if (toggles[id]) { ctxMode = ctxMode === toggles[id] ? "" : toggles[id]; return drawCtx(); }
+  if (id === "tSm" || id === "tLg") return each(o => isText(o) && o.set({ fontSize: Math.max(4, Math.round(o.fontSize * (id === "tLg" ? 1.1 : 0.9))) }));
+  if (id === "tB") return each(o => isText(o) && o.set({ fontWeight: +o.fontWeight >= 700 || o.fontWeight === "bold" ? 400 : 800 }));
+  if (id === "tI") return each(o => isText(o) && o.set({ fontStyle: o.fontStyle === "italic" ? "normal" : "italic" }));
+  if (id === "tU") return each(o => isText(o) && o.set({ underline: !o.underline }));
+  if (id === "tS") return each(o => isText(o) && o.set({ linethrough: !o.linethrough }));
+  if (id === "tCase") return each(o => { if (!isText(o)) return; const up = o.text === o.text.toUpperCase(); o.set({ text: up ? o.text.toLowerCase().replace(/(^|[.!?]\s+|\n)([a-z])/g, (m, p, c) => p + c.toUpperCase()) : o.text.toUpperCase() }); });
+  if (id === "tAl") return each(o => isText(o) && o.set({ textAlign: { left: "center", center: "right", right: "justify", justify: "left" }[o.textAlign] || "center" }));
+  if (id === "tList") return each(o => { if (!isText(o)) return; const ls = o.text.split("\n"); const on = ls.every(l => l.startsWith("• ")); o.set({ text: ls.map(l => on ? l.replace(/^• /, "") : "• " + l).join("\n"), textAlign: "left" }); });
+  if (d.tfx) return each(o => isText(o) && textFx(o, d.tfx));
+  if (id === "iReplace") { replaceTarget = replaceTarget ? null : a; openPanel("photos"); say(replaceTarget ? "Pick a photo from the Library or your uploads to put in its place." : "Replace canceled."); return drawCtx(); }
+  if (id === "iFlipH") return each(o => o.set({ flipX: !o.flipX }));
+  if (id === "iFlipV") return each(o => o.set({ flipY: !o.flipY }));
+  if (id === "iBg") { setBg(a); return drawCtx(); }
+  if (d.crop != null) { const c = Object.assign({ zoom: 1, x: 50, y: 50 }, a.crop || {}, { ratio: +d.crop || (a.natW / a.natH) }); applyCrop(a, c); snapshot(); return drawCtx(); }
+  if (d.shape) { applyShape(a, d.shape, d.shape === "round" ? 30 : 0); snapshot(); return drawCtx(); }
+  if (d.filt) { setFilters(a, d.filt); snapshot(); return drawCtx(); }
+  if (d.ishadow != null) return each(o => o.set({ shadow: +d.ishadow ? new F.Shadow({ color: "rgba(0,0,0," + (d.ishadow === "1" ? ".25" : ".5") + ")", blur: (d.ishadow === "1" ? 24 : 40) * U(), offsetY: (d.ishadow === "1" ? 8 : 18) * U() }) : null }));
+  if (id === "sDash") return each(o => o.set({ strokeDashArray: o.strokeDashArray ? null : [Math.max(6, (o.strokeWidth || 4) * 3), Math.max(4, (o.strokeWidth || 4) * 2)], strokeWidth: o.strokeWidth || 6, stroke: o.stroke || BRAND.blue }));
+  if (id === "gUngroup") return ungroup();
+  if (id === "mGroup") return group(); if (id === "mDistH") return distribute("h"); if (id === "mDistV") return distribute("v");
+  if (id === "oCopyStyle") return copyStyle(); if (id === "oPasteStyle") return pasteStyle();
+  if (id === "oLock") return each(o => applyLock(o, !o.locked));
+  if (id === "oDup") return dup(); if (id === "oDel") return del();
+  if (d.ord) return order(d.ord); if (d.al) return alignPage(d.al);
+});
+$("ctx").addEventListener("input", e => {
+  const x = e.target, a = sel(); const id = x.id;
+  if (id === "pageColor") { cv.backgroundColor = x.value; cv.requestRenderAll(); return changed(); }
+  if (id === "drawColor") { cv.freeDrawingBrush.color = x.value; return; }
+  if (id === "drawW") { cv.freeDrawingBrush.width = +x.value; return; }
+  if (!a) return;
+  const live = (fn) => { cv.getActiveObjects().forEach(fn); cv.requestRenderAll(); changed(); };
+  if (id === "tSize") return live(o => isText(o) && o.set({ fontSize: +x.value || o.fontSize }));
+  if (id === "tColor") return live(o => isText(o) && o.set({ fill: x.value }));
+  if (id === "tLs") return live(o => isText(o) && o.set({ charSpacing: +x.value }));
+  if (id === "tLh") return live(o => isText(o) && o.set({ lineHeight: +x.value / 100 }));
+  if (id === "tCurve") return live(o => isText(o) && curveText(o, +x.value));
+  if (id === "oOpa") return live(o => o.set({ opacity: +x.value / 100 }));
+  if (id === "cZ" || id === "cX" || id === "cY") { const c = Object.assign({ zoom: 1, x: 50, y: 50 }, a.crop || {}); c[{ cZ: "zoom", cX: "x", cY: "y" }[id]] = id === "cZ" ? +x.value / 100 : +x.value; if (!c.ratio) c.ratio = a.width / a.height; applyCrop(a, c); return changed(); }
+  if (id === "iRR") { applyShape(a, "round", +x.value); return changed(); }
+  if (x.dataset.adj) { setFilters(a, null, { [x.dataset.adj]: +x.value / 100 }); return changed(); }
+  if (id === "iStroke") return live(o => o.set({ stroke: x.value, strokeWidth: o.strokeWidth || 8 }));
+  if (id === "iSW") return live(o => o.set({ strokeWidth: +x.value, stroke: o.stroke || "#ffffff" }));
+  if (id === "sFill") return live(o => o.set({ fill: x.value }));
+  if (id === "sStroke") return live(o => o.set({ stroke: x.value, strokeWidth: o.strokeWidth || 6 }));
+  if (id === "sSW") return live(o => o.set({ strokeWidth: +x.value }));
+  if (id === "sRx") return live(o => o.set({ rx: +x.value, ry: +x.value }));
+  if (id === "gFill") { const old = firstFill(a); a.getObjects().forEach(o => { if (o.fill === old) o.set({ fill: x.value }); if (o.stroke === old) o.set({ stroke: x.value }); }); a.dirty = true; cv.requestRenderAll(); return changed(); }
+  if (id === "pA") return live(o => o.rotate(+x.value));
+  if (id === "pW") { const s = (+x.value || 1) / a.getScaledWidth(); a.set({ scaleX: a.scaleX * s, scaleY: a.scaleY * s }); a.setCoords(); cv.requestRenderAll(); return changed(); }
+  if (id === "pX" || id === "pY") { const r = a.getBoundingRect(); if (id === "pX") a.set({ left: a.left + (+x.value - r.left) }); else a.set({ top: a.top + (+x.value - r.top) }); a.setCoords(); cv.requestRenderAll(); return changed(); }
+});
+$("ctx").addEventListener("change", async e => {
+  const x = e.target; if (x.id !== "tFont") return;
+  const f = x.value; await loadFont(f);
+  each(o => { if (isText(o)) { o.set({ fontFamily: f }); o.initDimensions(); } });
+});
+async function loadFont(f) { try { await Promise.all([document.fonts.load(`400 40px "${f}"`), document.fonts.load(`700 40px "${f}"`), document.fonts.load(`800 40px "${f}"`)]); } catch (e) {} F.cache.clearFontCache(f); }
+
+/* ------------------------------------------------------------------ smart guides (snap to page and other things) */
+let guides = [];
+cv.on("object:moving", e => {
+  const o = e.target; guides = [];
+  const T = 7 / zoom; const r = o.getBoundingRect();
+  const xs = [0, fmt.w / 2, fmt.w], ys = [0, fmt.h / 2, fmt.h];
+  cv.getObjects().forEach(p => { if (p === o || !p.visible || (o.getObjects && o.getObjects().includes(p))) return; const q = p.getBoundingRect(); xs.push(q.left, q.left + q.width / 2, q.left + q.width); ys.push(q.top, q.top + q.height / 2, q.top + q.height); });
+  const mine = { x: [r.left, r.left + r.width / 2, r.left + r.width], y: [r.top, r.top + r.height / 2, r.top + r.height] };
+  let bx = null, by = null;
+  mine.x.forEach(v => xs.forEach(t => { const d = t - v; if (Math.abs(d) < T && (bx === null || Math.abs(d) < Math.abs(bx.d))) bx = { d, t }; }));
+  mine.y.forEach(v => ys.forEach(t => { const d = t - v; if (Math.abs(d) < T && (by === null || Math.abs(d) < Math.abs(by.d))) by = { d, t }; }));
+  if (bx) { o.set({ left: o.left + bx.d }); guides.push({ x: bx.t }); }
+  if (by) { o.set({ top: o.top + by.d }); guides.push({ y: by.t }); }
+});
+cv.on("mouse:up", () => { if (guides.length) { guides = []; cv.requestRenderAll(); } });
+cv.on("after:render", () => {
+  const ctx = cv.getSelectionContext ? cv.contextTop : null; const c = cv.getContext();
+  c.save(); c.setTransform(cv.viewportTransform[0], 0, 0, cv.viewportTransform[3], cv.viewportTransform[4], cv.viewportTransform[5]);
+  if (grid) { c.strokeStyle = "rgba(0,71,171,.12)"; c.lineWidth = 1 / zoom; const step = Math.min(fmt.w, fmt.h) / 12; c.beginPath(); for (let x = step; x < fmt.w; x += step) { c.moveTo(x, 0); c.lineTo(x, fmt.h); } for (let y = step; y < fmt.h; y += step) { c.moveTo(0, y); c.lineTo(fmt.w, y); } c.stroke(); }
+  if (guides.length) { c.strokeStyle = "#ff2fa0"; c.lineWidth = 1.5 / zoom; c.setLineDash([6 / zoom, 4 / zoom]); guides.forEach(g => { c.beginPath(); if (g.x != null) { c.moveTo(g.x, 0); c.lineTo(g.x, fmt.h); } else { c.moveTo(0, g.y); c.lineTo(fmt.w, g.y); } c.stroke(); }); }
+  c.restore();
+});
+["object:modified", "path:created"].forEach(ev => cv.on(ev, e => { if (e.path) e.path.set({ sid: sid() }); snapshot(); drawCtx(); }));
+cv.on("text:changed", () => changed());
+cv.on("text:editing:exited", () => snapshot());
+cv.on("selection:created", () => { ctxMode = ""; drawCtx(); if (panelKey === "layers") drawPanel(); });
+cv.on("selection:updated", () => { ctxMode = ""; drawCtx(); if (panelKey === "layers") drawPanel(); });
+cv.on("selection:cleared", () => { ctxMode = ""; drawCtx(); if (panelKey === "layers") drawPanel(); });
+cv.on("mouse:dblclick", e => { if (e.target && isImg(e.target)) { ctxMode = "crop"; drawCtx(); } });
+
+/* ------------------------------------------------------------------ panels */
+const ICON = {
+  templates: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
+  photos: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>',
+  uploads: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>',
+  text: '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+  ad: '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M16 9c1.5 1.5 1.5 4.5 0 6M19 6c3 3 3 9 0 12"/>',
+  elements: '<circle cx="7" cy="7" r="4"/><rect x="13" y="3" width="8" height="8" rx="1"/><path d="M7 13l4 8H3z"/><path d="M17 13l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.5-2.5 1.5.6-2.8-2.1-1.9 2.8-.3z"/>',
+  brand: '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="9" r="1.5"/><circle cx="12" cy="7" r="1.5"/><circle cx="15.5" cy="9" r="1.5"/><path d="M12 21c-1.5 0-2-1-2-2s1-2 2-2h2a3 3 0 003-3"/>',
+  draw: '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+};
+const PANELS = [["templates", "Templates"], ["photos", "Library"], ["uploads", "Uploads"], ["text", "Text"], ["ad", "Ad words"], ["elements", "Elements"], ["brand", "Brand"], ["draw", "Draw"], ["layers", "Layers"]];
+$("rail").innerHTML = PANELS.map(([k, n]) => `<button data-panel="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${n}</button>`).join("");
+$("rail").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const k = b.dataset.panel; if (k === "draw") { startDraw(); return; } if (k === panelKey && !$("app").classList.contains("nopanel")) { $("app").classList.add("nopanel"); setTimeout(fit, 0); return; } openPanel(k); });
+function openPanel(k) { panelKey = k; $("app").classList.remove("nopanel"); drawPanel(); [...$("rail").children].forEach(b => b.classList.toggle("on", b.dataset.panel === k)); }
+function startDraw() { cv.isDrawingMode = !cv.isDrawingMode; if (!cv.freeDrawingBrush) cv.freeDrawingBrush = new F.PencilBrush(cv); if (cv.freeDrawingBrush.width < 2) { cv.freeDrawingBrush.width = 8; cv.freeDrawingBrush.color = BRAND.blue; } cv.discardActiveObject(); drawCtx(); say(cv.isDrawingMode ? "Draw on the page. Press Done drawing when finished." : "Drawing off."); }
+
+let libFolder = null, libKind = "Photos", libSearch = "";
+async function drawPanel() {
+  const P = $("panel"); const k = panelKey;
+  if (k === "templates") {
+    P.innerHTML = `<h3>Templates</h3><p class="help">Our own starting points in house style, sized to this design. Applying one changes this page (Undo brings it back). The words are your approved Ad Factory lines.</p><div class="tpls" id="tpls">${TEMPLATES.map((t, i) => `<button data-tpl="${i}"><img data-tthumb="${i}" alt="" style="aspect-ratio:${fmt.w}/${fmt.h}">${esc(t.name)}</button>`).join("")}</div>`;
+    TEMPLATES.forEach(async (t, i) => { try { const p = await buildTemplatePage(t); const u = await pageImage(p, 220 / fmt.w, "jpeg"); const im = P.querySelector(`[data-tthumb="${i}"]`); if (im) im.src = u; } catch (e) { console.warn(e); } });
+  }
+  if (k === "photos") {
+    if (!lib) { P.innerHTML = `<h3>Library</h3><p class="help">Loading...</p>`; lib = await StudioCore.library(); }
+    const S = StudioCore.state;
+    const note = lib.empty ? `<p class="help">${S.mode === "db" ? (S.needsMigration ? "The full Library needs migration 3700, then one upload from the Mac." : "The Library is not uploaded yet: Studio > Library > Add media.") : "Showing the Ad Factory photo bench."} Every photo is in Studio > Library once it is.</p>` : "";
+    if (replaceTarget) P.innerHTML = `<p class="help" style="background:var(--yel);color:var(--blue);padding:8px 10px;border-radius:10px;font-weight:700">Replace mode: click a photo to swap it in.</p>`; else P.innerHTML = "";
+    if (!libFolder) {
+      const kinds = ["Photos", "Designs", "Videos"].filter(k2 => lib.folders.some(f => f.kind === k2));
+      const fs = lib.folders.filter(f => f.kind === libKind && (!libSearch || f.label.toLowerCase().includes(libSearch.toLowerCase())));
+      P.innerHTML += `<h3>Library</h3>${note}<input type="search" id="libSearch" placeholder="Search folder names" value="${esc(libSearch)}"><div class="chips" style="margin-top:10px">${kinds.map(k2 => `<button class="chip ${k2 === libKind ? "on" : ""}" data-kind="${k2}">${k2}</button>`).join("")}<button class="chip" data-liked="1">Liked</button></div><div class="folders">${fs.map(f => `<button class="folder" data-folder="${f.id}"><img data-cover="${f.cover}" alt=""><div><b>${esc(f.label)}</b><span>${f.count} ${f.kind.toLowerCase()}</span></div></button>`).join("") || `<p class="help">No folders match.</p>`}</div>`;
+      const covers = fs.map(f => lib.byId[f.cover]).filter(Boolean); const u = await StudioCore.urls(covers, "t");
+      P.querySelectorAll("[data-cover]").forEach(im => { if (u[im.dataset.cover]) im.src = u[im.dataset.cover]; });
+    } else {
+      const items = libFolder === "liked" ? lib.items.filter(x => x.liked && x.view) : (lib.byFolder[libFolder] || []);
+      const f = lib.folders.find(x => x.id === libFolder);
+      P.innerHTML += `<button class="btn sm" id="libBack">All folders</button><h3 style="margin-top:10px">${esc(f ? f.label : "Liked by Jack")}</h3><p class="help">${items.length} items. Click to add; videos open in the Video tab.</p><div class="thumbs">${items.slice(0, 600).map(x => `<button data-item="${x.id}" title="${esc(x.name)}"><img data-thumb="${x.id}" alt="" loading="lazy">${x.kind === "Videos" ? `<span class="badge">${Math.round(x.secs || 0)}s video</span>` : x.liked ? `<span class="badge">Liked</span>` : ""}</button>`).join("")}</div>`;
+      const u = await StudioCore.urls(items.slice(0, 600), "t");
+      P.querySelectorAll("[data-thumb]").forEach(im => { if (u[im.dataset.thumb]) im.src = u[im.dataset.thumb]; });
+    }
+  }
+  if (k === "uploads") {
+    P.innerHTML = `<h3>Uploads</h3><p class="help">Pictures from your computer go on the page and are saved inside the design. You can also drag them straight onto the page.</p><label class="btn main full" style="display:block;text-align:center">Upload pictures<input type="file" id="upl" accept="image/*" multiple hidden></label><h4>This session</h4><div class="thumbs">${UPLOADS.map((u, i) => `<button data-upl="${i}"><img src="${u}" alt=""></button>`).join("") || `<p class="help">Nothing yet.</p>`}</div>`;
+  }
+  if (k === "text") {
+    P.innerHTML = `<h3>Text</h3><div class="addtext">${TEXT_STYLES.map((s, i) => `<button data-ts="${i}" style="font-family:'${s.o.fontFamily || "Poppins"}';font-weight:${s.o.fontWeight || 700};color:${s.o.fill === "#ffffff" || s.o.fill === BRAND.yel ? BRAND.blue : s.o.fill};font-size:${Math.min(26, Math.max(13, s.o.fontSize / 4))}px;${s.o.textBackgroundColor ? `background:${s.o.textBackgroundColor};color:${s.o.fill}` : ""}">${esc(s.sample)}</button>`).join("")}</div>
+      <h4>Font pairs</h4><div class="addtext">${[["Poppins", "Inter"], ["Bebas Neue", "Inter"], ["Playfair Display", "Lora"], ["Montserrat", "Merriweather"], ["Anton", "Work Sans"], ["Fredoka", "Nunito"]].map(([a, b]) => `<button data-pair="${a}|${b}"><span style="font-family:'${a}';font-weight:700;font-size:20px;color:var(--blue)">${a}</span><br><span style="font-family:'${b}';font-size:12px">with ${b}</span></button>`).join("")}</div>`;
+  }
+  if (k === "ad") {
+    if (!adData) { P.innerHTML = `<h3>Ad words</h3><p class="help">Loading your lines...</p>`; adData = await loadAdWords(); }
+    const town = localStorage.getItem("studio-town") || "Edina";
+    P.innerHTML = `<h3>Ad words</h3><p class="help">Your approved lines from the Ad Factory. Pick a town, then click a line to add it. New words or prices need your OK before an ad runs.</p>
+      <select id="town">${adData.towns.map(t => `<option ${t === town ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>
+      ${adData.words.map(([g, ls]) => `<h4>${esc(g)}</h4><div class="lines">${ls.map(l => `<button data-line="${esc(l)}">${esc(l.replace(/\{Town\}/g, town))}</button>`).join("")}</div>`).join("")}
+      <h4>Prices</h4><div class="stk">${adData.prices.map(p => `<button data-price="${esc(p)}">${esc(p.replace(/\|/g, " "))}</button>`).join("")}</div>
+      <h4>Google reviews</h4><div class="lines">${adData.reviews.map(r => `<button data-review="${esc(r)}" style="font-weight:600;font-family:Inter;color:var(--ink)">${esc(r.split("|")[0])}: ${esc(r.split("|")[1].slice(0, 70))}...</button>`).join("")}</div>`;
+  }
+  if (k === "elements") {
+    const sh = ["rect", "round", "pill", "circle", "tri", "star", "burst", "hex", "heart", "bubble", "line", "dash", "arrow", "curve", "check"];
+    P.innerHTML = `<h3>Elements</h3><input type="search" id="elSearch" placeholder="Search elements"><h4>Shapes and lines</h4><div class="els">${sh.map(s => `<button data-el="${s}" title="${s}">${elIcon(s)}</button>`).join("")}</div>
+      <h4>Our pieces</h4><div class="stk">${PIECES.map((p, i) => `<button data-piece="${i}" style="${p.css || ""}">${esc(p.label)}</button>`).join("")}</div>
+      <h4>Icons</h4><div class="els">${(window.StudioStickers ? window.StudioStickers.icons : []).map(n => `<button data-icon="${n}" title="${n}"><svg viewBox="0 0 24 24" fill="none" stroke="#0047ab" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS_SVG[n] || ""}</svg></button>`).join("")}</div>
+      <h4>Photo frames</h4><div class="stk">${[["Circle frame", "circle"], ["Rounded frame", "round"], ["Arch frame", "arch"], ["Star frame", "star"], ["Heart frame", "heart"]].map(([n, s]) => `<button data-frame="${s}">${n}</button>`).join("")}</div>
+      <h4>Tables and charts</h4><div class="stk"><button data-table="3x3">Table 3 x 3</button><button data-table="2x4">Table 2 x 4</button><button data-chart="bars">Bar chart</button><button data-qr="1">QR code to the booking page</button></div>`;
+  }
+  if (k === "brand") {
+    const mine = JSON.parse(localStorage.getItem("studio-colors") || "[]");
+    P.innerHTML = `<h3>Brand</h3><p class="help">House style: royal blue, yellow, navy; Poppins headings, Inter body. Click a color to paint what is selected (or the page when nothing is).</p>
+      <h4>Brand colors</h4><div class="sw">${[["Royal blue", BRAND.blue], ["Yellow", BRAND.yel], ["Navy", BRAND.navy], ["Sky", BRAND.sky], ["Ink", BRAND.ink], ["Soft blue", BRAND.soft], ["White", "#ffffff"], ["Green", BRAND.green]].map(([n, c]) => `<button title="${n} ${c}" data-col="${c}" style="background:${c}"></button>`).join("")}</div>
+      <h4>Your colors</h4><div class="sw">${mine.map(c => `<button title="${c}" data-col="${c}" style="background:${c}"></button>`).join("")}<label title="Add a color" style="width:34px;height:34px;border-radius:50%;border:2px dashed #b9c6d4;display:grid;place-items:center;cursor:pointer;color:var(--blue);font-weight:800">+<input type="color" id="addCol" hidden></label></div>
+      <h4>Pairings that work</h4><div class="stk"><button data-pairc="${BRAND.blue}|#ffffff" style="background:${BRAND.blue};color:#fff">Blue page, white words</button><button data-pairc="${BRAND.yel}|${BRAND.blue}" style="background:${BRAND.yel};color:${BRAND.blue}">Yellow page, blue words</button><button data-pairc="${BRAND.navy}|#ffffff" style="background:${BRAND.navy};color:#fff">Navy page, white words</button><button data-pairc="#ffffff|${BRAND.blue}" style="background:#fff;color:${BRAND.blue};border:1px solid var(--line)">White page, blue words</button></div>
+      <h4>Logo</h4><div class="stk"><button data-piece="${PIECES.findIndex(p => p.kind === "logo")}" style="background:${BRAND.blue};color:${BRAND.yel}">TWO HOUR MAIDS block</button><button data-logoimg="postcard-studio-logo.png"><img src="postcard-studio-logo.png" alt="Logo" style="max-width:100%;max-height:48px"></button></div>
+      <h4>Text styles</h4><div class="addtext">${TEXT_STYLES.slice(0, 4).map((s, i) => `<button data-ts="${i}" style="font-family:Poppins;font-weight:700;color:var(--blue)">${esc(s.name)}</button>`).join("")}</div>`;
+  }
+  if (k === "layers") {
+    const objs = cv.getObjects().slice().reverse(); const act = cv.getActiveObjects();
+    P.innerHTML = `<h3>Layers</h3><p class="help">Top of the list is in front. Click to select; drag isn't needed: use Up and Down.</p><div class="layers">${objs.map(o => `<div class="layer ${act.includes(o) ? "on" : ""}" data-sid="${o.sid}"><span class="nm" data-pick="${o.sid}">${esc(layerName(o))}</span><button data-lup="${o.sid}" title="Forward">Up</button><button data-ldown="${o.sid}" title="Backward">Down</button><button data-lvis="${o.sid}">${o.visible === false ? "Show" : "Hide"}</button><button data-llock="${o.sid}">${o.locked ? "Unlock" : "Lock"}</button></div>`).join("") || `<p class="help">This page is empty.</p>`}</div>`;
+  }
+}
+function layerName(o) { if (o.lname) return o.lname; if (isText(o)) return "Text: " + o.text.replace(/\s+/g, " ").slice(0, 30); if (isImg(o)) return o.role === "bg" ? "Background photo" : "Photo"; if (o.type === "group") return "Group (" + o.getObjects().length + " parts)"; if (o.type === "path") return "Drawing or line"; return o.type[0].toUpperCase() + o.type.slice(1); }
+function elIcon(s) {
+  const m = { rect: '<rect x="3" y="6" width="18" height="12" fill="#0047ab"/>', round: '<rect x="3" y="6" width="18" height="12" rx="4" fill="#0047ab"/>', pill: '<rect x="2" y="8" width="20" height="8" rx="4" fill="#ffe600"/>', circle: '<circle cx="12" cy="12" r="9" fill="#0047ab"/>', tri: '<path d="M12 3l10 18H2z" fill="#0047ab"/>', star: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z" fill="#0047ab"/>', burst: '<path d="M12 1l2 4 4-2-.5 4.5L22 9l-3 3.5 3 3.5-4.5 1.5.5 4.5-4-2-2 4-2-4-4 2 .5-4.5L2 16l3-3.5L2 9l4.5-1.5L6 3l4 2z" fill="#ffe600"/>', hex: '<path d="M12 2l9 5v10l-9 5-9-5V7z" fill="#0047ab"/>', heart: '<path d="M12 21C6 16 2 13 2 8.5 2 5 4.5 3 7 3c2 0 3.5 1 5 3 1.5-2 3-3 5-3 2.5 0 5 2 5 5.5C22 13 18 16 12 21z" fill="#0047ab"/>', bubble: '<path d="M3 4h18v12H9l-5 4 1-4H3z" fill="#0047ab"/>', line: '<path d="M3 12h18" stroke="#0047ab" stroke-width="3" stroke-linecap="round"/>', dash: '<path d="M3 12h18" stroke="#0047ab" stroke-width="3" stroke-dasharray="4 3"/>', arrow: '<path d="M3 12h16M14 6l6 6-6 6" stroke="#0047ab" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>', curve: '<path d="M3 19C6 9 12 6 20 6M16 2l4 4-4 4" stroke="#0047ab" stroke-width="3" fill="none" stroke-linecap="round"/>', check: '<path d="M4 12l5 5L20 6" stroke="#0047ab" stroke-width="3" fill="none" stroke-linecap="round"/>' };
+  return `<svg viewBox="0 0 24 24">${m[s] || ""}</svg>`;
+}
+const ICONS_SVG = { check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>', home: '<path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>', shield: '<path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-.5 9-6 14-14 14z"/><path d="M5 19l7-7"/>', camera: '<path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>', calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>', phone: '<path d="M6.5 3.5h3l1.5 4.5-2 1.5c1 2.5 3 4.5 5.5 5.5l1.5-2 4.5 1.5v3c0 1-1 2-2 2C10.5 19.5 4.5 13.5 4.5 5.5c0-1 1-2 2-2z"/>', gift: '<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18M12 9v11"/><path d="M12 9c-2-4-6-4-6-1.5S9.5 9 12 9c2.5 0 6 1 6-1.5S14 5 12 9z"/>', sparkle: '<path d="M12 3c.8 4.5 2.5 6.2 7 7-4.5.8-6.2 2.5-7 7-.8-4.5-2.5-6.2-7-7 4.5-.8 6.2-2.5 7-7z"/>', people: '<circle cx="9" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M3.5 19c0-3.5 2.5-6 5.5-6s5.5 2.5 5.5 6M14 14c3.5-.5 6.5 1.5 6.5 5"/>', star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/>', tag: '<path d="M3.5 12.5V4h8.5l8.5 8.5-8.5 8.5z"/><circle cx="8" cy="8.5" r="1.5"/>', list: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4 6.5l1 1 2-2M4 12l1 1 2-2M4 17.5l1 1 2-2"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', message: '<path d="M4 5h16v11H9l-5 4z"/>', broom: '<path d="M14.5 3.5l-4 8"/><path d="M7 12.5h7l3 8H4z"/><path d="M8.5 16l-1 4.5M12 16l.5 4.5"/>' };
+const PIECES = [
+  { kind: "pill", text: "BOOK NOW  >", label: "Book now (yellow)", css: `background:${BRAND.yel};color:${BRAND.blue}` },
+  { kind: "pillb", text: "BOOK NOW  >", label: "Book now (blue)", css: `background:${BRAND.blue};color:#fff` },
+  { kind: "burst", text: "$189|+ tax", label: "Price burst", css: `background:${BRAND.yel};color:${BRAND.blue}` },
+  { kind: "seal", text: "$189|every other week", label: "Price seal", css: `background:${BRAND.blue};color:${BRAND.yel}` },
+  { kind: "google", text: "5.0|Google reviews", label: "Google rating card" },
+  { kind: "review", text: "Matthew P.|We've used Twohourmaids a few times now and they have always been prompt, professional, and helpful!", label: "Review card" },
+  { kind: "chip", text: "Insured", label: "Trust chip" },
+  { kind: "band", text: "NOW BOOKING", label: "Blue band", css: `background:${BRAND.blue};color:#fff` },
+  { kind: "nametag", text: "Jack K|Owner, Two Hour Maids", label: "Name tag" },
+  { kind: "url", text: "twohourmaids.com", label: "Web address", css: `background:${BRAND.navy};color:#fff` },
+  { kind: "beforeafter", text: "BEFORE", label: "Before tag", css: `background:${BRAND.blue};color:#fff` },
+  { kind: "beforeafter", text: "AFTER", label: "After tag", css: `background:${BRAND.yel};color:${BRAND.blue}` },
+  { kind: "checkcircle", text: "", label: "Yellow check" },
+  { kind: "logo", text: "", label: "Logo block", css: `background:${BRAND.blue};color:${BRAND.yel}` },
+];
+async function loadAdWords() {
+  // One source of truth: the Ad Factory page's own constants.
+  const out = { towns: ["Edina", "Minneapolis", "St. Paul"], words: [], prices: [], reviews: [] };
+  try {
+    const src = await (await fetch("ad-factory.html", { cache: "no-store" })).text();
+    const grab = name => { const m = src.match(new RegExp("const " + name + " = (\\[[\\s\\S]*?\\]);\\n")); return m ? JSON.parse(m[1].replace(/,\s*\]/g, "]")) : null; };
+    out.towns = grab("TOWNS") || out.towns; out.words = grab("WORDS") || []; out.prices = grab("PRICE_TEXT") || [];
+    const st = src.match(/const STICKERS = (\[[\s\S]*?\]\]\]);/);
+    if (st) { const reviews = [...st[1].matchAll(/look:"review", text:"([^"]+)"/g)].map(m => m[1]); out.reviews = reviews; }
+  } catch (e) { console.warn("ad words", e); }
+  return out;
+}
+async function addFrame(shapeKind) {
+  const s = Math.min(fmt.w, fmt.h) * 0.45;
+  const svg = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect width="600" height="600" fill="#dbe4f0"/><path d="M180 380l90-110 70 80 50-55 90 85z" fill="#9fb3cc"/><circle cx="230" cy="220" r="40" fill="#9fb3cc"/><text x="300" y="500" font-family="Arial" font-size="34" text-anchor="middle" fill="#4a5b6c">Pick a photo</text></svg>`)}`;
+  const img = await F.FabricImage.fromURL(svg);
+  img.set({ natW: 600, natH: 600, scaleX: s / 600, scaleY: s / 600 });
+  applyShape(img, shapeKind, shapeKind === "round" ? 30 : 0); place(img);
+  replaceTarget = img; openPanel("photos"); say("Frame added. Click a photo to fill it.");
+}
+function addTable(spec) {
+  const [r, c] = spec.split("x").map(Number); const u = U(); const cw = 220 * u, ch = 90 * u; const parts = [];
+  for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) {
+    parts.push(new F.Rect({ left: j * cw, top: i * ch, width: cw, height: ch, fill: i === 0 ? BRAND.blue : (i % 2 ? "#fff" : BRAND.soft), stroke: "#c5d2e2", strokeWidth: 2 * u, originX: "left", originY: "top" }));
+    parts.push(new F.Textbox(i === 0 ? "Heading" : "Text", { left: j * cw + 14 * u, top: i * ch + 26 * u, width: cw - 28 * u, fontFamily: i === 0 ? "Poppins" : "Inter", fontWeight: i === 0 ? 700 : 400, fontSize: 30 * u, fill: i === 0 ? "#fff" : BRAND.ink, originX: "left", originY: "top" }));
+  }
+  const g = new F.Group(parts, { subTargetCheck: true, interactive: true, lname: "Table" }); place(g); say("Double-click a cell's words to edit them.");
+}
+function addChart() {
+  const u = U(); const vals = [40, 65, 52, 88]; const parts = [];
+  vals.forEach((v, i) => { parts.push(new F.Rect({ left: i * 120 * u, top: (300 - v * 3) * u, width: 80 * u, height: v * 3 * u, fill: i === 3 ? BRAND.yel : BRAND.blue, rx: 8 * u, ry: 8 * u, originX: "left", originY: "top" })); parts.push(new F.Textbox(["Jan", "Feb", "Mar", "Apr"][i], { left: i * 120 * u, top: 312 * u, width: 80 * u, textAlign: "center", fontFamily: "Inter", fontSize: 26 * u, fill: BRAND.ink, originX: "left", originY: "top" })); });
+  parts.push(new F.Line([0, 300 * u, 460 * u, 300 * u], { stroke: BRAND.navy, strokeWidth: 3 * u }));
+  place(new F.Group(parts, { lname: "Bar chart", subTargetCheck: true, interactive: true })); say("Ungroup the chart to change a bar's height or color.");
+}
+// QR code: drawn with a small built-in encoder (byte mode, error level M) so it needs no outside service.
+async function addQR() {
+  const url = prompt("Link for the QR code", "https://www.twohourmaids.com/");
+  if (!url) return;
+  const m = QR.make(url); const n = m.length; const u = U(); const px = 360 * u / (n + 8); const parts = [new F.Rect({ left: 0, top: 0, width: (n + 8) * px, height: (n + 8) * px, fill: "#fff", originX: "left", originY: "top" })];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) parts.push(new F.Rect({ left: (x + 4) * px, top: (y + 4) * px, width: px + 0.5, height: px + 0.5, fill: BRAND.navy, originX: "left", originY: "top" }));
+  place(new F.Group(parts, { lname: "QR code: " + url, objectCaching: true }));
+}
+
+$("panel").addEventListener("click", async e => {
+  const b = e.target.closest("button,[data-pick]"); if (!b) return; const d = b.dataset;
+  if (d.tpl) return applyTemplate(TEMPLATES[+d.tpl]);
+  if (d.kind) { libKind = d.kind; libFolder = null; return drawPanel(); }
+  if (d.liked) { libFolder = "liked"; return drawPanel(); }
+  if (d.folder) { libFolder = d.folder; return drawPanel(); }
+  if (b.id === "libBack") { libFolder = null; return drawPanel(); }
+  if (d.item) {
+    const x = lib.byId[d.item];
+    if (x.kind === "Videos") return say("Videos are edited in the Video tab. Pictures and designs can go on a page.");
+    const u = await StudioCore.urls([x], "v"); say("Adding...", 900);
+    const opt = { lib: x.demo ? null : x.id }; if (replaceTarget) opt.replace = replaceTarget;
+    try { await addImage(u[x.id], opt); } catch (err) { say("Could not load that picture."); }
+    return drawCtx();
+  }
+  if (d.upl != null) { const opt = replaceTarget ? { replace: replaceTarget } : {}; await addImage(UPLOADS[+d.upl], opt); return drawCtx(); }
+  if (d.ts != null) return addTextStyle(TEXT_STYLES[+d.ts]);
+  if (d.pair) { const [a, c] = d.pair.split("|"); await loadFont(a); await loadFont(c); const h = textBox("A headline that pops", { fontFamily: a, fontSize: 90 * U(), fontWeight: 700 }); place(h, fmt.w / 2, fmt.h * 0.42); const t = textBox("Body text in the pairing font, for the details.", { fontFamily: c, fontSize: 34 * U(), fontWeight: 400, fill: BRAND.ink }); place(t, fmt.w / 2, fmt.h * 0.55); return; }
+  if (d.line) { const town = $("town") ? $("town").value : "Edina"; const t = textBox(d.line.replace(/\{Town\}/g, town), { fontSize: 84 * U(), fontWeight: 800, fill: "#ffffff", shadow: new F.Shadow({ color: "rgba(0,0,0,.55)", blur: 18 * U(), offsetY: 4 * U() }) }); place(t); return; }
+  if (d.price) { place(brandPiece("burst", d.price)); return; }
+  if (d.review) { place(brandPiece("review", d.review)); return; }
+  if (d.el) { const o = shape(d.el); place(o); return; }
+  if (d.piece != null) { const p = PIECES[+d.piece]; place(brandPiece(p.kind, p.text)); return; }
+  if (d.icon) { const path = new F.Path(svgPathsToD(ICONS_SVG[d.icon]), { stroke: BRAND.blue, strokeWidth: 2, fill: null, strokeLineCap: "round", strokeLineJoin: "round", scaleX: 8 * U(), scaleY: 8 * U(), lname: "Icon: " + d.icon }); place(path); return; }
+  if (d.frame) return addFrame(d.frame);
+  if (d.table) return addTable(d.table);
+  if (d.chart) return addChart();
+  if (d.qr) return addQR();
+  if (d.col) { const a = cv.getActiveObjects(); if (!a.length) { cv.backgroundColor = d.col; cv.requestRenderAll(); snapshot(); return drawCtx(); } return each(o => { if (o.type === "line" || (o.type === "path" && !o.fill)) o.set({ stroke: d.col }); else if (o.type === "group") o.getObjects().forEach(p => { if (p.fill === firstFill(o)) p.set({ fill: d.col }); }); else o.set({ fill: d.col }); o.dirty = true; }); }
+  if (d.pairc) { const [bg, fg] = d.pairc.split("|"); cv.backgroundColor = bg; cv.getObjects().forEach(o => { if (isText(o) && !o.textBackgroundColor) o.set({ fill: fg }); }); cv.requestRenderAll(); snapshot(); return; }
+  if (d.logoimg) { await addImage(d.logoimg); return; }
+  if (d.pick) { const o = cv.getObjects().find(x => x.sid === d.pick); if (o) { cv.setActiveObject(o); cv.requestRenderAll(); } return; }
+  const find = s => cv.getObjects().find(x => x.sid === s);
+  if (d.lup) { cv.bringObjectForward(find(d.lup)); snapshot(); return drawPanel(); }
+  if (d.ldown) { cv.sendObjectBackwards(find(d.ldown)); snapshot(); return drawPanel(); }
+  if (d.lvis) { const o = find(d.lvis); o.set({ visible: o.visible === false }); cv.requestRenderAll(); snapshot(); return drawPanel(); }
+  if (d.llock) { const o = find(d.llock); applyLock(o, !o.locked); cv.requestRenderAll(); snapshot(); return drawPanel(); }
+});
+$("panel").addEventListener("input", e => {
+  if (e.target.id === "libSearch") { libSearch = e.target.value; clearTimeout(drawPanel.t); drawPanel.t = setTimeout(() => { drawPanel().then(() => { const s = $("libSearch"); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }); }, 250); }
+  if (e.target.id === "elSearch") { const q = e.target.value.toLowerCase(); $("panel").querySelectorAll(".els button,.stk button").forEach(b => { b.style.display = !q || (b.title + " " + b.textContent).toLowerCase().includes(q) ? "" : "none"; }); }
+});
+$("panel").addEventListener("change", e => {
+  if (e.target.id === "upl") uploadFiles([...e.target.files], replaceTarget ? { replace: replaceTarget } : {});
+  if (e.target.id === "town") { localStorage.setItem("studio-town", e.target.value); drawPanel(); }
+  if (e.target.id === "addCol") { const mine = JSON.parse(localStorage.getItem("studio-colors") || "[]"); if (!mine.includes(e.target.value)) mine.push(e.target.value); localStorage.setItem("studio-colors", JSON.stringify(mine.slice(-24))); drawPanel(); }
+});
+function svgPathsToD(s) {
+  // Turn the icon kit's <path>/<circle>/<rect> pieces into one path.
+  const out = []; const box = document.createElement("div"); box.innerHTML = `<svg>${s}</svg>`;
+  box.querySelectorAll("path,circle,rect").forEach(n => {
+    if (n.tagName === "path") out.push(n.getAttribute("d"));
+    if (n.tagName === "circle") { const cx = +n.getAttribute("cx"), cy = +n.getAttribute("cy"), r = +n.getAttribute("r"); out.push(`M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0`); }
+    if (n.tagName === "rect") { const x = +n.getAttribute("x"), y = +n.getAttribute("y"), w = +n.getAttribute("width"), h = +n.getAttribute("height"); out.push(`M${x} ${y} h${w} v${h} h${-w} Z`); }
+  });
+  return out.join(" ");
+}
+
+/* ------------------------------------------------------------------ templates (our own, built for any size) */
+const BENCH = ["ad-factory/p/p01.jpg", "ad-factory/p/p02.jpg", "ad-factory/p/p05.jpg", "ad-factory/p/p08.jpg", "ad-factory/p/p12.jpg", "ad-factory/p/p20.jpg"];
+const TEMPLATES = [
+  { name: "Photo with headline", photo: 0, build: (W, H, u) => [
+    { t: "img", src: 0, bg: 1 }, { t: "rect", x: W / 2, y: H * 0.8, w: W, h: H * 0.4, fill: "rgba(10,47,81,.78)" },
+    { t: "text", text: "Get your\nSaturday back.", x: W / 2, y: H * 0.74, size: 96, fill: "#fff", weight: 800 },
+    { t: "piece", kind: "pill", text: "BOOK NOW  >", x: W / 2, y: H * 0.9 } ] },
+  { name: "Price burst", photo: 1, build: (W, H, u) => [
+    { t: "img", src: 1, bg: 1 }, { t: "text", text: "Two hours, two pros", x: W / 2, y: H * 0.12, size: 76, fill: BRAND.blue, weight: 800, tbg: BRAND.yel },
+    { t: "piece", kind: "burst", text: "$189|+ tax", x: W * 0.74, y: H * 0.72 }, { t: "piece", kind: "url", text: "twohourmaids.com", x: W / 2, y: H * 0.94 } ] },
+  { name: "Google review", build: (W, H, u) => [
+    { t: "bg", fill: BRAND.blue }, { t: "text", text: "Don't take our\nword for it.", x: W / 2, y: H * 0.2, size: 88, fill: "#fff", weight: 800 },
+    { t: "piece", kind: "review", text: "Jana R.|Pleasant and hard-working cleaning team! Responsive and timely regarding scheduling.", x: W / 2, y: H * 0.52 },
+    { t: "piece", kind: "google", text: "4.9 on Google|66 reviews", x: W / 2, y: H * 0.84 } ] },
+  { name: "Big yellow words", build: (W, H, u) => [
+    { t: "bg", fill: BRAND.yel }, { t: "text", text: "Stop cleaning your\nown kitchen.", x: W / 2, y: H * 0.36, size: 120, fill: BRAND.blue, weight: 800 },
+    { t: "photo-circle", src: 2, x: W / 2, y: H * 0.7, r: Math.min(W, H) * 0.2 }, { t: "piece", kind: "pillb", text: "BOOK NOW  >", x: W / 2, y: H * 0.92 } ] },
+  { name: "Now booking (town)", photo: 3, build: (W, H, u) => [
+    { t: "img", src: 3, bg: 1 }, { t: "piece", kind: "band", text: "NOW BOOKING", x: W / 2, y: H * 0.1 },
+    { t: "text", text: "Edina\nhousecleaning", x: W / 2, y: H * 0.3, size: 104, fill: "#fff", weight: 800, shadow: 1 },
+    { t: "piece", kind: "seal", text: "$189|every other week", x: W * 0.8, y: H * 0.8 } ] },
+  { name: "Trust list", build: (W, H, u) => [
+    { t: "bg", fill: "#ffffff" }, { t: "rect", x: W / 2, y: H * 0.13, w: W, h: H * 0.26, fill: BRAND.blue },
+    { t: "text", text: "Insured. W-2 crews.\nNo contract.", x: W / 2, y: H * 0.13, size: 76, fill: "#fff", weight: 800 },
+    { t: "piece", kind: "checkcircle", x: W * 0.2, y: H * 0.4 }, { t: "text", text: "Two hours, two pros.", x: W * 0.58, y: H * 0.4, size: 52, fill: BRAND.navy, weight: 700, w: W * 0.6, align: "left" },
+    { t: "piece", kind: "checkcircle", x: W * 0.2, y: H * 0.53 }, { t: "text", text: "Gentle,\nnon-toxic products.", x: W * 0.58, y: H * 0.53, size: 52, fill: BRAND.navy, weight: 700, w: W * 0.6, align: "left" },
+    { t: "piece", kind: "checkcircle", x: W * 0.2, y: H * 0.66 }, { t: "text", text: "Book in about\na minute.", x: W * 0.58, y: H * 0.66, size: 52, fill: BRAND.navy, weight: 700, w: W * 0.6, align: "left" },
+    { t: "piece", kind: "pill", text: "BOOK NOW  >", x: W / 2, y: H * 0.86 } ] },
+  { name: "Before and after", build: (W, H, u) => [
+    { t: "bg", fill: BRAND.navy }, { t: "photo-box", src: 4, x: W * 0.27, y: H * 0.5, w: W * 0.46, h: H * 0.6 }, { t: "photo-box", src: 5, x: W * 0.73, y: H * 0.5, w: W * 0.46, h: H * 0.6 },
+    { t: "piece", kind: "beforeafter", text: "BEFORE", x: W * 0.27, y: H * 0.25 }, { t: "piece", kind: "beforeafter", text: "AFTER", x: W * 0.73, y: H * 0.25 },
+    { t: "text", text: "Come home to a\nclean house.", x: W / 2, y: H * 0.9, size: 64, fill: "#fff", weight: 800 } ] },
+  { name: "Blank in brand blue", build: (W, H) => [{ t: "bg", fill: BRAND.blue }] },
+];
+async function buildTemplatePage(t) {
+  const W = fmt.w, H = fmt.h, u = U(); const c = new F.StaticCanvas(null, { width: W, height: H });
+  const steps = t.build(W, H, u); c.backgroundColor = "#ffffff";
+  for (const s of steps) {
+    if (s.t === "bg") c.backgroundColor = s.fill;
+    if (s.t === "rect") c.add(new F.Rect({ left: s.x, top: s.y, width: s.w, height: s.h, fill: s.fill, sid: sid() }));
+    if (s.t === "text") { const tb = textBox(s.text, { fontSize: s.size * u, fill: s.fill, fontWeight: s.weight, left: s.x, top: s.y, width: s.w || W * 0.86, textAlign: s.align || "center", textBackgroundColor: s.tbg || "", sid: sid() }); if (s.shadow) tb.set({ shadow: new F.Shadow({ color: "rgba(0,0,0,.55)", blur: 18 * u, offsetY: 4 * u }) }); c.add(tb); }
+    if (s.t === "piece") { const p = brandPiece(s.kind, s.text); p.set({ left: s.x, top: s.y, sid: sid() }); c.add(p); }
+    if (s.t === "img" || s.t === "photo-circle" || s.t === "photo-box") {
+      const img = await F.FabricImage.fromURL(BENCH[s.src], { crossOrigin: "anonymous" });
+      img.set({ natW: img.width, natH: img.height, sid: sid() });
+      if (s.bg) { fitCover(img, W, H); img.set({ left: W / 2, top: H / 2, role: "bg" }); c.insertAt(0, img); continue; }
+      const bw = s.r ? s.r * 2 : s.w, bh = s.r ? s.r * 2 : s.h;
+      const ar = bw / bh; let cw = img.width, ch = img.height; if (cw / ch > ar) cw = ch * ar; else ch = cw / ar;
+      img.set({ cropX: (img.width - cw) / 2, cropY: (img.height - ch) / 2, width: cw, height: ch, scaleX: bw / cw, scaleY: bh / ch, left: s.x, top: s.y, crop: { zoom: 1, x: 50, y: 50, ratio: ar } });
+      if (s.r) { img.set({ clipPath: Object.assign(new F.Circle({ radius: cw / 2, originX: "center", originY: "center" }), { sh: "circle", rr: 0 }), stroke: BRAND.yel, strokeWidth: 0 }); }
+      else img.set({ clipPath: Object.assign(new F.Rect({ width: cw, height: ch, rx: Math.min(cw, ch) * 0.06, ry: Math.min(cw, ch) * 0.06, originX: "center", originY: "center" }), { sh: "round", rr: 12 }) });
+      c.add(img);
+    }
+  }
+  const p = Object.assign(c.toObject(PROPS), { background: c.backgroundColor, notes: "" }); c.dispose(); return p;
+}
+async function applyTemplate(t) {
+  say("Building...", 900);
+  const p = await buildTemplatePage(t); p.notes = doc.pages[cur].notes || "";
+  doc.pages[cur] = p; await loadPage(cur); snapshot(); say("Template applied. Undo brings back what was there.");
+}
+
+/* ------------------------------------------------------------------ resize, export, save, start */
+function fmtLabel() { $("fmtLabel").textContent = `${fmt.name} - ${fmt.unit === "in" ? `${fmt.iw} x ${fmt.ih} in` : `${fmt.w} x ${fmt.h} px`}`; }
+function scalePage(p, from, to) {
+  const sx = to.w / from.w, sy = to.h / from.h, s = Math.min(sx, sy);
+  (p.objects || []).forEach(o => {
+    if (o.role === "bg" && o.type && o.type.toLowerCase() === "image") { const k = Math.max(to.w / o.width, to.h / o.height); o.scaleX = o.scaleY = k; o.left = to.w / 2; o.top = to.h / 2; return; }
+    o.left = o.left * sx; o.top = o.top * sy; o.scaleX = (o.scaleX || 1) * s; o.scaleY = (o.scaleY || 1) * s;
+  });
+  p.thumb = ""; return p;
+}
+async function doResize(copy) {
+  const picks = [...document.querySelectorAll("#resizeList input:checked")].map(x => FORMATS.find(f => f.key === x.value));
+  const rw = +$("rw").value, rh = +$("rh").value;
+  if (rw && rh) { const u = $("ru").value; picks.push(u === "in" ? { key: "custom", name: "Custom", w: Math.round(rw * 150), h: Math.round(rh * 150), unit: "in", iw: rw, ih: rh } : { key: "custom", name: "Custom", w: rw, h: rh }); }
+  if (!picks.length) return say("Pick a size first.");
+  commitPage();
+  if (!copy && picks.length === 1) {
+    const to = picks[0]; doc.pages = doc.pages.map(p => scalePage(JSON.parse(JSON.stringify(p)), fmt, to)); fmt = to; fmtLabel();
+    doc.undo = doc.pages.map(() => null); doc.redo = doc.pages.map(() => null); $("ovResize").classList.remove("open"); await loadPage(0); fit(); snapshot(); return say("Resized. Check each page.");
+  }
+  // copies: one new saved design per size, this one stays as it is
+  for (const to of picks) {
+    const pages = doc.pages.map(p => scalePage(JSON.parse(JSON.stringify(p)), fmt, to));
+    await StudioCore.designs.save({ name: $("name").value + " - " + to.name, format: to, doc: { pages: pages.map(stripPage) }, thumb: null });
+  }
+  $("ovResize").classList.remove("open"); say(`Made ${picks.length} ${picks.length === 1 ? "copy" : "copies"}. Find them under Designs.`, 3500);
+}
+function stripPage(p) { const q = Object.assign({}, p); delete q.thumb; return q; }
+function download(url, name) { const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function fileBase() { return ($("name").value || "design").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "design"; }
+async function doExport() {
+  commitPage(); const kind = document.querySelector("[name=ex]:checked").value, which = document.querySelector("[name=pg]:checked").value;
+  const scale = +$("exScale").value, clear = $("exClear").checked && kind === "png";
+  const pages = which === "all" || kind === "pdf" ? doc.pages : [doc.pages[cur]];
+  say("Making the file...", 5000);
+  try {
+    if (kind === "svg") { const c = await renderPage(doc.pages[cur], 1); const svg = c.toSVG(); c.dispose(); download(URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })), fileBase() + ".svg"); }
+    else if (kind === "pdf") {
+      const { jsPDF } = window.jspdf; const inch = fmt.unit === "in";
+      const pw = inch ? fmt.iw : fmt.w, ph = inch ? fmt.ih : fmt.h;
+      const pdf = new jsPDF({ orientation: pw > ph ? "landscape" : "portrait", unit: inch ? "in" : "px", format: [pw, ph], hotfixes: ["px_scaling"] });
+      for (let i = 0; i < pages.length; i++) { if (i) pdf.addPage([pw, ph], pw > ph ? "landscape" : "portrait"); const u = await pageImage(pages[i], inch ? 2 : Math.max(1, scale), "jpeg"); pdf.addImage(u, "JPEG", 0, 0, pw, ph); }
+      pdf.save(fileBase() + ".pdf");
+    } else {
+      for (let i = 0; i < pages.length; i++) { const u = await pageImage(pages[i], scale, kind === "jpg" ? "jpeg" : "png", clear); download(u, fileBase() + (pages.length > 1 ? "-" + (i + 1) : "") + "." + kind); await new Promise(r => setTimeout(r, 250)); }
+    }
+    $("ovExport").classList.remove("open"); say("Downloaded.");
+  } catch (e) { console.error(e); say(/tainted|insecure/i.test(e.message) ? "One picture blocks downloads (it came from another site). Replace it from the Library or Uploads." : "Could not make the file: " + e.message, 5000); }
+}
+async function save(quiet) {
+  if (!doc) return; commitPage();
+  const pages = doc.pages.map(stripPage);
+  pages.forEach(p => (p.objects || []).forEach(function strip(o) { if (o.lib && o.src && !/^data:/.test(o.src)) o.src = ""; (o.objects || []).forEach(strip); }));
+  let thumb = null; try { thumb = doc.pages[0].thumb || null; } catch (e) {}
+  try {
+    $("saved").textContent = "Saving...";
+    const r = await StudioCore.designs.save({ id: designId, name: $("name").value, format: fmt, doc: { pages }, thumb });
+    if (r.copied) say("This design was shared with the team, so your changes are saved as your own copy.", 6000);
+    designId = r.id; dirty = false; $("saved").textContent = "Saved in " + StudioCore.designs.where().replace(/ \(.*/, "");
+    history.replaceState(null, "", location.pathname + "?" + new URLSearchParams(Object.assign(Object.fromEntries(Q), { design: designId })).toString());
+  } catch (e) { $("saved").textContent = "Not saved"; if (!quiet) say("Could not save: " + e.message, 5000); }
+}
+function autosave() { clearTimeout(autosave.t); autosave.t = setTimeout(() => save(true), 2500); }
+async function openDesign(rec) {
+  fmt = Object.assign({}, rec.format && rec.format.w ? rec.format : FORMATS[0]); fmtLabel();
+  designId = rec.id || null; $("name").value = rec.name || "Untitled design";
+  doc = { pages: (rec.doc && rec.doc.pages && rec.doc.pages.length ? rec.doc.pages : [blankPage()]), undo: [], redo: [] };
+  $("ovStart").classList.remove("open"); await loadPage(0); fit(); if (!undoStack.length) { undoStack.push(JSON.stringify(pageJSON())); updUndo(); } clearTimeout(changed.t); dirty = false; $("saved").textContent = rec.id ? "Opened" : "";
+  for (let i = 1; i < doc.pages.length; i++) { pageImage(doc.pages[i], 160 / fmt.h, "jpeg").then(u => { doc.pages[i].thumb = u; drawPages(); }).catch(() => {}); }
+  setTimeout(thumbCurrent, 400);
+}
+async function newDesign(f, startPic) {
+  if (f.link) { location.href = f.link; return; }
+  await openDesign({ name: "Untitled " + f.name.toLowerCase(), format: f, doc: { pages: [blankPage()] } });
+  if (startPic) await addImage(startPic, { bg: true });
+}
+async function showStart() {
+  const groups = [...new Set(FORMATS.map(f => f.group))];
+  $("formats").innerHTML = groups.map(g => `<div style="grid-column:1/-1;font-family:Poppins;font-weight:700;color:var(--navy);margin-top:6px">${g}</div>` + FORMATS.filter(f => f.group === g).map(f => { const s = 70 / Math.max(f.w, f.h); return `<button data-fmt="${f.key}"><div class="shape" style="width:${Math.round(f.w * s)}px;height:${Math.round(f.h * s)}px"></div><b>${esc(f.name)}</b><span>${esc(f.sub)}</span></button>`; }).join("")).join("");
+  $("whereSaved").textContent = "Saved in " + StudioCore.designs.where() + ".";
+  await drawMine(false);
+  $("ovStart").classList.add("open");
+}
+async function drawMine(arch) {
+  let list = [];
+  try { list = await StudioCore.designs.list(arch); } catch (e) { $("mine").innerHTML = `<p class="help">Could not load designs: ${esc(e.message)}</p>`; return; }
+  // Staff (Jack 2026-12-13) see their own designs plus ones a manager shared; owner and managers see all and can share.
+  const S = StudioCore.state, mgr = S.mode !== "db" || S.needsMigration || !!S.manager, team = S.mode === "db" && !S.needsMigration;
+  $("mine").innerHTML = list.map(d => `<div class="d"><img src="${d.thumb || ""}" data-open="${d.id}" alt=""><b>${esc(d.name)}</b><span>${esc((d.format && d.format.name) || "")} - ${new Date(d.at).toLocaleString()}${team && d.shared ? " - Shared with the team" : ""}${team && d.mine === false && d.by ? " - by " + esc(d.by) : ""}</span><div class="row"><button class="btn sm" data-open="${d.id}">Open</button><button class="btn sm" data-copy="${d.id}">Make a copy</button>${mgr || d.mine ? `<button class="btn sm" data-arch="${arch ? "back" : "away"}" data-id="${d.id}">${arch ? "Bring back" : "Archive"}</button>` : ""}${team && S.manager && !arch ? `<button class="btn sm" data-share="${d.shared ? "off" : "on"}" data-id="${d.id}">${d.shared ? "Stop sharing" : "Share with the team"}</button>` : ""}</div></div>`).join("") || `<p class="help">${arch ? "Nothing archived." : "No designs yet. Pick a size above."}</p>`;
+}
+$("ovStart").addEventListener("click", async e => {
+  const b = e.target.closest("[data-fmt],[data-open],[data-copy],[data-arch],[data-share],#bCustom"); if (!b) return; const d = b.dataset;
+  if (d.share) { try { await StudioCore.designs.share(d.id, d.share === "on"); say(d.share === "on" ? "Shared: the whole team can open it and make their own copy." : "No longer shared.", 3500); } catch (err) { say("Could not share: " + err.message, 4000); } return drawMine(false); }
+  if (d.fmt) return newDesign(FORMATS.find(f => f.key === d.fmt));
+  if (b.id === "bCustom") { const w = +$("cw").value, h = +$("ch").value, u = $("cu").value; if (!w || !h) return; return newDesign(u === "in" ? { key: "custom", name: "Custom", sub: "", w: Math.round(w * 150), h: Math.round(h * 150), unit: "in", iw: w, ih: h } : { key: "custom", name: "Custom", sub: "", w, h }); }
+  if (d.open) { say("Opening...", 900); return openDesign(await StudioCore.designs.get(d.open)); }
+  if (d.copy) { const r = await StudioCore.designs.get(d.copy); r.id = null; r.name = r.name + " (copy)"; await openDesign(r); return save(); }
+  if (d.arch === "away" || d.arch === "back") { await StudioCore.designs.archive(d.id, d.arch === "away"); return drawMine(d.arch === "back"); }
+  if (d.arch === "0" || d.arch === "1") { e.target.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === b)); return drawMine(d.arch === "1"); }
+});
+$("startPic").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; const u = await shrinkFile(f, 2400); const im = new Image(); im.onload = () => newDesign({ key: "custom", name: "Photo design", sub: "", w: im.width, h: im.height }, u); im.src = u; });
+
+/* ------------------------------------------------------------------ top bar, bottom bar, keys, drop */
+$("bHome").onclick = async () => { if (dirty) await save(true); showStart(); };
+$("bUndo").onclick = () => undoRedo(undoStack, redoStack);
+$("bRedo").onclick = () => undoRedo(redoStack, undoStack);
+$("bSave").onclick = () => save();
+$("bExport").onclick = () => $("ovExport").classList.add("open");
+$("bDoExport").onclick = doExport;
+$("bKeys").onclick = () => $("ovKeys").classList.add("open");
+$("bResize").onclick = () => { $("resizeList").innerHTML = FORMATS.filter(f => !f.link && f.key !== fmt.key).map(f => `<label><input type="checkbox" value="${f.key}"> ${esc(f.name)} <span style="color:var(--mut)">${esc(f.sub)}</span></label>`).join(""); $("ovResize").classList.add("open"); };
+$("bResizeCopy").onclick = () => doResize(true);
+$("bResizeHere").onclick = () => doResize(false);
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $(b.dataset.close).classList.remove("open"));
+$("name").addEventListener("change", () => changed());
+$("pages").addEventListener("click", e => { const b = e.target.closest("[data-pg]"); if (b) return gotoPage(+b.dataset.pg); if (e.target.id === "bAddPage") addPage(false); });
+$("zoom").oninput = e => setZoom(+e.target.value / 100);
+$("bFit").onclick = fit;
+$("bGrid").onclick = () => { grid = !grid; $("bGrid").style.background = grid ? "var(--blue)" : ""; $("bGrid").style.color = grid ? "#fff" : ""; cv.requestRenderAll(); };
+$("bNotes").onclick = () => $("notes").classList.toggle("open");
+$("noteText").oninput = e => { doc.pages[cur].notes = e.target.value; changed(); };
+let showI = 0, showImgs = [];
+$("bShow").onclick = async () => { commitPage(); say("Getting the slideshow ready...", 1500); showImgs = []; for (const p of doc.pages) showImgs.push(await pageImage(p, 1, "jpeg")); showI = cur; $("showImg").src = showImgs[showI]; $("show").classList.add("open"); try { await $("show").requestFullscreen(); } catch (e) {} };
+$("show").onclick = () => { showI = (showI + 1) % showImgs.length; $("showImg").src = showImgs[showI]; };
+window.addEventListener("resize", () => { clearTimeout(fit.t); fit.t = setTimeout(fit, 150); });
+document.addEventListener("keydown", e => {
+  if ($("show").classList.contains("open")) { if (e.key === "Escape") { $("show").classList.remove("open"); if (document.fullscreenElement) document.exitFullscreen(); } if (e.key === "ArrowRight" || e.key === " ") { showI = Math.min(showImgs.length - 1, showI + 1); $("showImg").src = showImgs[showI]; } if (e.key === "ArrowLeft") { showI = Math.max(0, showI - 1); $("showImg").src = showImgs[showI]; } return; }
+  const a = sel(); const tag = (document.activeElement && document.activeElement.tagName) || ""; const typing = /INPUT|TEXTAREA|SELECT/.test(tag) || (a && a.isEditing);
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); return save(); }
+  if (typing) return;
+  if (e.key === "Escape") { document.querySelectorAll(".ov.open").forEach(o => o.classList.remove("open")); if (cv.isDrawingMode) { cv.isDrawingMode = false; drawCtx(); } replaceTarget = null; cv.discardActiveObject(); cv.requestRenderAll(); return; }
+  if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); return e.shiftKey ? undoRedo(redoStack, undoStack) : undoRedo(undoStack, redoStack); }
+  if (mod && e.key.toLowerCase() === "y") { e.preventDefault(); return undoRedo(redoStack, undoStack); }
+  if (mod && e.key.toLowerCase() === "c") { e.preventDefault(); return copy(); }
+  if (mod && e.key.toLowerCase() === "v") { if (clip) { e.preventDefault(); return paste(); } return; }
+  if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); return dup(); }
+  if (mod && e.key.toLowerCase() === "g") { e.preventDefault(); return e.shiftKey ? ungroup() : group(); }
+  if (mod && e.key.toLowerCase() === "a") { e.preventDefault(); const objs = cv.getObjects().filter(o => o.selectable !== false && !o.locked); if (objs.length) { cv.setActiveObject(new F.ActiveSelection(objs, { canvas: cv })); cv.requestRenderAll(); } return; }
+  if (mod && (e.key === "=" || e.key === "+")) { e.preventDefault(); return setZoom(zoom * 1.15); }
+  if (mod && e.key === "-") { e.preventDefault(); return setZoom(zoom / 1.15); }
+  if (mod && e.key === "0") { e.preventDefault(); return fit(); }
+  if (mod && e.key === "]") { e.preventDefault(); return order(e.shiftKey ? "front" : "up"); }
+  if (mod && e.key === "[") { e.preventDefault(); return order(e.shiftKey ? "back" : "down"); }
+  if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); return del(); }
+  if (a && /^Arrow/.test(e.key)) { e.preventDefault(); const n = e.shiftKey ? 10 : 1; const d = { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] }[e.key]; a.set({ left: a.left + d[0], top: a.top + d[1] }); a.setCoords(); cv.requestRenderAll(); clearTimeout(snapshot.t); snapshot.t = setTimeout(snapshot, 400); return; }
+  if (!mod && e.key.toLowerCase() === "t") return addTextStyle(TEXT_STYLES[1], "Your text");
+  if (!mod && e.key.toLowerCase() === "r") return place(shape("rect"));
+  if (!mod && e.key.toLowerCase() === "c") return place(shape("circle"));
+  if (!mod && e.key.toLowerCase() === "l") return place(shape("line"));
+});
+document.addEventListener("paste", async e => { const tag = document.activeElement && document.activeElement.tagName; if (/INPUT|TEXTAREA/.test(tag || "") || (sel() && sel().isEditing)) return; const files = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => /^image\//.test(f.type)); if (files.length) { e.preventDefault(); uploadFiles(files); } else if (!clip) { const t = e.clipboardData && e.clipboardData.getData("text"); if (t) { e.preventDefault(); place(textBox(t.slice(0, 500), { fontSize: 48 * U() })); } } });
+const work = $("work");
+work.addEventListener("dragover", e => { e.preventDefault(); work.classList.add("dragging"); });
+work.addEventListener("dragleave", e => { if (e.target === work.querySelector(".drop")) work.classList.remove("dragging"); });
+work.addEventListener("drop", e => { e.preventDefault(); work.classList.remove("dragging"); const files = [...e.dataTransfer.files]; if (files.length) uploadFiles(files); });
+window.addEventListener("beforeunload", e => { if (dirty) { save(true); e.preventDefault(); e.returnValue = ""; } });
+
+/* ------------------------------------------------------------------ QR codes: qrcode-generator 2.0.4 (MIT, Kazuhiko Arase, web/vendor) */
+const QR = { make(text) { const q = window.qrcode(0, "M"); q.addData(unescape(encodeURIComponent(text))); q.make(); const n = q.getModuleCount(); return [...Array(n)].map((_, r) => [...Array(n)].map((__, c) => q.isDark(r, c))); } };
+
+/* ------------------------------------------------------------------ boot */
+(async function boot() {
+  await document.fonts.ready.catch(() => {});
+  ["Poppins", "Inter"].forEach(loadFont);
+  const s = document.createElement("script"); s.src = "studio-stickers.js"; s.onload = () => { if (panelKey === "elements") drawPanel(); }; document.head.appendChild(s);
+  await StudioCore.connect();
+  const S = StudioCore.state; if (S.why) say(S.why, 5000);
+  openPanel("templates");
+  if (Q.get("design")) { try { return openDesign(await StudioCore.designs.get(Q.get("design"))); } catch (e) { say("Could not open that design: " + e.message, 4000); } }
+  if (Q.get("panel")) openPanel(Q.get("panel"));
+  if (Q.get("format") || Q.get("lib")) {
+    const f = FORMATS.find(x => x.key === (Q.get("format") || "meta-feed")) || FORMATS[0];
+    await newDesign(f);
+    if (Q.get("photo")) await addImage(Q.get("photo"), { bg: true });
+    if (Q.get("lib")) { lib = await StudioCore.library(); const x = lib.byId[Q.get("lib")]; if (x) { const u = await StudioCore.urls([x], "v"); await addImage(u[x.id], { bg: true, lib: x.demo ? null : x.id }); } }
+    return;
+  }
+  await openDesign({ name: "Untitled meta feed ad", format: FORMATS[0], doc: { pages: [blankPage()] } });
+  showStart();
+})();
+</script>
+</body></html>

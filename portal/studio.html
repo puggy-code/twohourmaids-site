@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<!-- Studio (module studio; owner: Claude for Jack, 2026-12-13). www.twohourmaids.com/portal/studio.html
+     Jack 2026-12-13: "One Studio hub" with separate tabs: Design (our own tool that replaces Canva), the Meta Ad Factory, the Video
+     Studio, the Postcard Studio and a Library of every company photo, static and video in dated folders. Each tab is its own page
+     (studio-design.html, ad-factory.html, video-studio.html, postcard-studio.html, studio-library.html) kept open in a frame, so
+     switching tabs never loses work. Sign in here with the app phone + PIN (Jack 2026-12-13: "for our admin and our staff"): owner and
+     managers get every tab; active staff get Design, Ad Factory and Library (no Video or Postcards tabs). Sends, posts, charges and mails nothing. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio - Two Hour Maids</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0047ab;--yel:#ffe600;--navy:#0a2f51;--mut:#4a5b6c;--line:#e3eaf4;--soft:#eef4fd;--bg:#f4f6fa}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:#1f3347;display:flex;flex-direction:column}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:8px 14px;flex:none}
+header h1{font-family:Poppins;font-size:19px;margin:0;color:var(--yel)}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs a{color:#fff;text-decoration:none;font-family:Poppins;font-weight:600;font-size:14px;padding:7px 15px;border-radius:999px;background:rgba(255,255,255,.1)}
+nav.tabs a:hover{background:rgba(255,255,255,.2)}
+nav.tabs a.on{background:var(--yel);color:var(--blue)}
+header .sp{flex:1}header .back{color:#cfe0f5;font-size:13px;text-decoration:none}
+.frames{flex:1;position:relative;min-height:0}
+.frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#fff}
+.frames iframe.on{display:block}
+.home{position:absolute;inset:0;overflow:auto;display:none;padding:26px 22px 60px}
+.home.on{display:block}
+.home .in{max-width:1200px;margin:0 auto}
+.home h2{font-family:Poppins;color:var(--blue);font-size:30px;margin:0 0 4px}
+.home p.lead{color:var(--mut);margin:0 0 22px;font-size:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.tile{display:flex;flex-direction:column;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(0,71,171,.12);text-decoration:none;color:inherit;border:3px solid transparent}
+.tile:hover{border-color:var(--blue)}
+.tile img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#dde3ee}
+.tile .body{padding:14px 16px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.tile h3{margin:0;font-family:Poppins;font-size:19px;color:var(--navy)}
+.tile p{margin:0;color:var(--mut);font-size:14px;line-height:1.5}
+.tile .go{margin-top:auto;align-self:flex-start;background:var(--yel);color:var(--blue);font-family:Poppins;font-weight:700;font-size:14px;padding:9px 16px;border-radius:999px}
+.adbar{position:absolute;left:0;right:0;top:0;z-index:2;background:var(--yel);color:var(--blue);display:none;align-items:center;gap:12px;padding:8px 16px;font-weight:600;font-size:14px}
+.adbar.on{display:flex}.adbar a{background:var(--blue);color:#fff;text-decoration:none;border-radius:999px;padding:6px 14px;font-family:Poppins;font-weight:700}
+.adbar button{margin-left:auto;border:0;background:none;color:var(--blue);font-weight:700;cursor:pointer}
+.frames.withbar iframe.on{top:44px;height:calc(100% - 44px)}
+.who{color:#cfe0f5;font-size:13px;display:flex;align-items:center;gap:10px}
+.who button{border:0;border-radius:999px;font-family:Poppins;font-weight:700;font-size:13px;padding:6px 14px;cursor:pointer;background:var(--yel);color:var(--blue)}
+.who button.ghost{background:rgba(255,255,255,.12);color:#fff}
+.signin{position:fixed;inset:0;background:rgba(10,47,81,.55);display:none;align-items:center;justify-content:center;z-index:20}
+.signin.on{display:flex}
+.signin form{background:#fff;border-radius:20px;padding:26px 26px 22px;width:min(360px,92vw);display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.signin h2{margin:0;font-family:Poppins;color:var(--blue);font-size:22px}.signin p{margin:0;color:var(--mut);font-size:14px}
+.signin label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
+.signin input{font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:12px}
+.signin .row{display:flex;gap:10px;justify-content:flex-end}.signin .err{color:#b3261e;font-size:14px;min-height:1em}
+.signin button{border:0;border-radius:999px;font-family:Poppins;font-weight:700;font-size:15px;padding:10px 18px;cursor:pointer;background:var(--yel);color:var(--blue)}
+.signin button.ghost{background:var(--soft)}
+.staff-hide{display:none!important}
+</style></head><body>
+<header>
+ <h1>Studio</h1>
+ <nav class="tabs" aria-label="Studio tabs">
+  <a href="#home" data-tab="home">Home</a><a href="#design" data-tab="design">Design</a><a href="#ads" data-tab="ads">Ad Factory</a><a href="#video" data-tab="video">Video</a><a href="#postcards" data-tab="postcards">Postcards</a><a href="#library" data-tab="library">Library</a>
+ </nav>
+ <span class="sp"></span><span class="who" id="who"></span><a class="back" id="mgrLink" href="manager.html">Manager page</a>
+</header>
+<div class="signin" id="signin"><form id="siForm" autocomplete="on">
+ <h2>Sign in to the Studio</h2>
+ <p>Use the same phone number and PIN as the Two Hour Maids app.</p>
+ <label>Phone<input id="siPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="(612) 555-0100"></label>
+ <label>PIN<input id="siPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="4 digits"></label>
+ <div class="err" id="siErr"></div>
+ <div class="row"><button type="button" class="ghost" id="siX">Not now</button><button type="submit" id="siGo">Sign in</button></div>
+</form></div>
+<div class="frames" id="frames">
+ <div class="adbar" id="adbar">Want every design tool on an ad (crop, filters, shapes, any size, PDF)? <a href="#design?format=meta-feed&amp;panel=ad">Build it in Design with your ad words</a><button id="adbarX" aria-label="Hide this bar">Hide</button></div>
+ <section class="home" id="home"><div class="in">
+  <h2>What are we making today?</h2>
+  <p class="lead">Every design, ad, video and postcard for Two Hour Maids, and every photo we have. Nothing here posts, mails or spends.</p>
+  <div class="tiles">
+   <a class="tile" href="#design"><img src="ad-factory/p/p02.jpg" alt="Two cleaners smiling in a park"><div class="body"><h3>Design</h3><p>Our own design tool: Meta ads, posts, stories, flyers, door hangers, yard signs, business cards and slides. Templates, text styles, brand colors, photos from the Library, resize to any size, download PNG or PDF.</p><span class="go">Start a design</span></div></a>
+   <a class="tile" href="#ads"><img src="ad-factory/p/p01.jpg" alt="The team smiling on the street"><div class="body"><h3>Meta Ad Factory</h3><p>Pick photos, videos and finished ads, place your words, prices, Google reviews and Book now buttons, and lock the ones you like.</p><span class="go">Open the Ad Factory</span></div></a>
+   <a class="tile" href="#video"><img src="ad-factory/p/p24.jpg" alt="A cleaner from the video shoots"><div class="body"><h3>Video</h3><p>Glue talking clips together, try openings, lay cleaning footage over the talking, add stickers and captions, then render on the Mac.</p><span class="go">Open Video</span></div></a>
+   <a class="tile" href="#postcards"><img src="postcard-studio-duo.jpg" alt="The facilities postcard"><div class="body"><h3>Postcards</h3><p>Type on the postcard, try looks, circle an area for variations, and save both sides for printing (mailing zones built in).</p><span class="go">Open Postcards</span></div></a>
+   <a class="tile" href="#library"><img src="ad-factory/p/p08.jpg" alt="A cleaner at work"><div class="body"><h3>Library</h3><p>Every company photo, design and video in folders by date, each with a cover and a plain name. Rename folders, pick covers, open any picture in Design.</p><span class="go">Open the Library</span></div></a>
+  </div>
+ </div></section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
+<script src="studio-core.js"></script>
+<script>
+"use strict";
+const MANAGER_TABS = ["video", "postcards"];   // staff see Home, Design, Ad Factory and Library
+let staffOnly = false;
+const PAGES = { design: "studio-design.html", ads: "ad-factory.html", video: "video-studio.html", postcards: "postcard-studio.html", library: "studio-library.html" };
+const passOn = new URLSearchParams(location.search); passOn.delete("embed");   // ?local= and ?demo= go to every tab
+const frames = {}, wrap = document.getElementById("frames");
+let barHidden = sessionStorage.getItem("studio-adbar") === "0";
+function src(tab, extra) { const p = new URLSearchParams(passOn); p.set("embed", "1"); if (!/^studio-/.test(PAGES[tab])) p.delete("local"); new URLSearchParams(extra || "").forEach((v, k) => p.set(k, v)); return PAGES[tab] + "?" + p.toString(); }
+function tidy(f) {   // hide a tab's own Studio links (this page has the tabs now)
+  try { const d = f.contentDocument; const s = d.createElement("style"); s.textContent = ".studio-nav{display:none!important}"; d.head.appendChild(s); } catch (e) {}
+}
+function show() {
+  const h = (location.hash || "#home").slice(1); const [tab, extra] = h.split("?");
+  let t = PAGES[tab] || tab === "home" ? tab : "home";
+  if (staffOnly && MANAGER_TABS.includes(t)) t = "home";
+  document.querySelectorAll("nav.tabs a").forEach(a => a.classList.toggle("on", a.dataset.tab === t));
+  document.getElementById("home").classList.toggle("on", t === "home");
+  Object.values(frames).forEach(f => f.classList.remove("on"));
+  if (t !== "home") {
+    let f = frames[t];
+    if (!f || extra) {
+      if (!f) { f = document.createElement("iframe"); f.title = t; f.allow = "fullscreen; clipboard-read; clipboard-write"; f.addEventListener("load", () => tidy(f)); wrap.appendChild(f); frames[t] = f; }
+      f.src = src(t, extra);
+      if (extra) history.replaceState(null, "", "#" + t);
+    }
+    f.classList.add("on");
+  }
+  const bar = t === "ads" && !barHidden; document.getElementById("adbar").classList.toggle("on", bar); wrap.classList.toggle("withbar", bar);
+  document.title = (t === "home" ? "" : { design: "Design", ads: "Ad Factory", video: "Video", postcards: "Postcards", library: "Library" }[t] + " - ") + "Studio - Two Hour Maids";
+}
+document.getElementById("adbarX").onclick = () => { barHidden = true; sessionStorage.setItem("studio-adbar", "0"); show(); };
+window.addEventListener("hashchange", show);
+show();
+// Who is signed in. Staff: hide the owner/manager tabs. Signed out: offer the phone + PIN sign-in (the person types their own PIN).
+(async function who() {
+  const S = await StudioCore.connect(), W = document.getElementById("who");
+  if (S.mode === "local") return;
+  if (S.mode === "db") {
+    staffOnly = !S.manager;
+    if (staffOnly) {
+      document.querySelectorAll(MANAGER_TABS.map(t => `nav.tabs a[data-tab="${t}"], .tiles a[href="#${t}"]`).join(",")).forEach(el => el.classList.add("staff-hide"));
+      document.getElementById("mgrLink").classList.add("staff-hide");
+      show();
+    }
+    W.innerHTML = `<span>${StudioCore.esc(S.name || "Signed in")}</span><button class="ghost" id="soBtn">Sign out</button>`;
+    document.getElementById("soBtn").onclick = async () => { await StudioCore.signOut(); location.reload(); };
+    return;
+  }
+  if (!S.needSignIn) return;
+  W.innerHTML = `<button id="siOpen">Sign in</button>`;
+  const box = document.getElementById("signin");
+  document.getElementById("siOpen").onclick = () => { box.classList.add("on"); document.getElementById("siPhone").focus(); };
+  document.getElementById("siX").onclick = () => box.classList.remove("on");
+  document.getElementById("siForm").onsubmit = async e => {
+    e.preventDefault(); const go = document.getElementById("siGo"), err = document.getElementById("siErr"); err.textContent = ""; go.disabled = true;
+    try { await StudioCore.signIn(document.getElementById("siPhone").value, document.getElementById("siPin").value.trim()); location.reload(); }
+    catch (x) { err.textContent = x.message; go.disabled = false; }
+  };
+  if (!sessionStorage.getItem("studio-signin-seen")) { sessionStorage.setItem("studio-signin-seen", "1"); box.classList.add("on"); }
+})();
+</script>
+</body></html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<!-- Studio > Library (module studio; owner: Claude for Jack, 2026-12-13).
+     Jack 2026-12-13: "a media library tab with ALL company photos, statics and videos, organized into folders by date", each folder
+     with "a simple cover picture and a plain label" so he can tell what a date was. Small copies made on the Mac by
+     scripts/studio-media-library.py (the originals never leave the Mac), kept in the private `studio` bucket; owner, managers and active staff (never the CPA login).
+     Renaming a folder or picking its cover saves through migration 3700 (owner and managers). Staff (Jack 2026-12-13) see and use the
+     Library and add their own photos and videos ("Add photos or videos"), which land in a dated "Added by <name>" folder. Sends, posts, charges and mails nothing; nothing is deleted. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Library - Studio - Two Hour Maids</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0047ab;--yel:#ffe600;--navy:#0a2f51;--sky:#38b6ff;--ink:#1f3347;--mut:#4a5b6c;--line:#e3eaf4;--soft:#eef4fd;--bg:#f4f6fa}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:15px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+.bar{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar h1{font-family:Poppins;color:var(--blue);font-size:22px;margin:0 10px 0 0}
+.bar input[type=search]{border:1.5px solid #b9c6d4;border-radius:12px;padding:8px 12px;width:280px}
+.chip{border:0;background:var(--soft);color:var(--blue);border-radius:999px;padding:7px 14px;font-weight:600;font-size:13.5px}
+.chip.on{background:var(--blue);color:var(--yel)}
+.sp{flex:1}.count{color:var(--mut);font-size:13px}
+.btn{border:2px solid var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:8px 16px;font-family:Poppins;font-weight:700;font-size:13.5px;min-height:40px}
+.btn.main{background:var(--yel);border-color:var(--yel)}.btn.blue{background:var(--blue);color:#fff}
+main{padding:20px;max-width:1500px;margin:0 auto}
+.note{background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(0,71,171,.10);padding:14px 18px;margin:0 0 18px;line-height:1.5}
+.note b{color:var(--blue)}
+.month{font-family:Poppins;color:var(--navy);font-size:18px;margin:22px 0 10px}
+.folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.fold{background:#fff;border-radius:18px;box-shadow:0 10px 30px rgba(0,71,171,.10);overflow:hidden;border:3px solid transparent;text-align:left;padding:0;display:flex;flex-direction:column}
+.fold:hover{border-color:var(--blue)}
+.fold .cov{aspect-ratio:4/3;background:#dbe4f0 center/cover no-repeat;position:relative}
+.fold .kind{position:absolute;left:10px;top:10px;background:var(--blue);color:var(--yel);font-weight:700;font-size:12px;border-radius:999px;padding:3px 10px}
+.fold .kind.Designs{background:var(--yel);color:var(--blue)}.fold .kind.Videos{background:var(--navy);color:#fff}
+.fold .tx{padding:10px 14px 14px}
+.fold b{font-family:Poppins;font-size:14.5px;color:var(--navy);display:block;line-height:1.3}
+.fold span{font-size:12.5px;color:var(--mut)}
+.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.head h2{font-family:Poppins;color:var(--blue);margin:0;font-size:24px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.it{position:relative;border:0;padding:0;background:#dbe4f0;border-radius:12px;overflow:hidden;aspect-ratio:1}
+.it img{width:100%;height:100%;object-fit:cover;display:block}
+.it:hover{outline:3px solid var(--sky)}
+.it .tag{position:absolute;left:6px;bottom:6px;background:rgba(10,47,81,.85);color:#fff;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px}
+.it .lk{position:absolute;right:6px;top:6px;background:var(--yel);color:var(--blue);font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
+.view{position:fixed;inset:0;background:rgba(10,47,81,.92);z-index:20;display:none;grid-template-columns:1fr 340px}
+.view.open{display:grid}
+.view .pic{display:grid;place-items:center;padding:30px;min-width:0;min-height:0;position:relative}
+.view .pic img{max-width:100%;max-height:calc(100vh - 60px);border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.view .pic .nav{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(255,255,255,.15);color:#fff;border-radius:999px;width:48px;height:48px;font-size:22px}
+.view .side{background:#fff;padding:22px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.view .side h3{font-family:Poppins;color:var(--blue);margin:0;font-size:17px;word-break:break-word}
+.view .side .meta{font-size:13px;color:var(--mut);line-height:1.6;word-break:break-word}
+.status{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:999px;padding:10px 20px;font-weight:600;display:none;z-index:30}
+.status.show{display:block}
+.prog{height:8px;background:var(--soft);border-radius:999px;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;background:var(--blue);width:0}
+</style></head><body>
+<div class="bar">
+ <h1>Library</h1>
+ <input type="search" id="q" placeholder="Search folders and file names">
+ <button class="chip on" data-kind="">Everything</button><button class="chip" data-kind="Photos">Photos</button><button class="chip" data-kind="Designs">Designs</button><button class="chip" data-kind="Videos">Videos</button><button class="chip" data-kind="liked">Liked by Jack</button>
+ <span class="sp"></span><span class="count" id="count"></span>
+ <label class="btn main" id="addOne" style="display:none">Add photos or videos<input type="file" id="addf" accept="image/*,video/*" multiple hidden></label>
+ <label class="btn" id="addWrap" style="display:none" title="Owner and managers: the folder the Mac script made">Upload the Mac library<input type="file" id="add" webkitdirectory multiple hidden></label>
+</div>
+<main id="main"><p>Loading the Library...</p></main>
+<div class="view" id="view"><div class="pic"><button class="nav" id="vPrev" style="left:16px" aria-label="Previous">&lsaquo;</button><img id="vImg" alt=""><button class="nav" id="vNext" style="right:16px" aria-label="Next">&rsaquo;</button></div>
+ <div class="side" id="vSide"></div></div>
+<div class="status" id="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
+<script src="studio-core.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), esc = StudioCore.esc;
+const KIND_WORD = { Photos: "photos", Designs: "designs", Videos: "videos", Added: "items" };
+const canManage = () => StudioCore.state.mode !== "db" || !!StudioCore.state.manager;
+let L = null, kind = "", q = "", folder = null, list = [], vi = 0;
+function say(t, ms) { const s = $("status"); s.textContent = t; s.classList.add("show"); clearTimeout(say.t); say.t = setTimeout(() => s.classList.remove("show"), ms || 2500); }
+const io = new IntersectionObserver(async ents => {
+  const want = ents.filter(e => e.isIntersecting).map(e => e.target); if (!want.length) return;
+  want.forEach(el => io.unobserve(el));
+  const items = want.map(el => L.byId[el.dataset.id]).filter(Boolean);
+  const u = await StudioCore.urls(items, "t");
+  want.forEach(el => { const url = u[el.dataset.id]; if (!url) return; if (el.tagName === "IMG") el.src = url; else el.style.backgroundImage = `url("${url}")`; });
+}, { rootMargin: "600px" });
+function pretty(d) { return new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" }); }
+function match(x) { return !q || (x.name || "").toLowerCase().includes(q) || (x.town || "").toLowerCase().includes(q); }
+function draw() {
+  const M = $("main"); const S = StudioCore.state;
+  let note = "";
+  if (L.empty) note = `<div class="note">${S.mode === "db" ? (S.needsMigration ? `<b>Almost there.</b> The Library needs one database change (migration 3700) before it can hold your media. Until then this shows the Ad Factory photo bench.` : (S.manager ? `<b>One step left.</b> On the Mac, the copies are ready in <b>two-hour-maids-media/studio-library</b>. Press <b>Upload the Mac library</b> and pick that folder; it uploads once (about 585 MB) and then every photo, design and video is here.` : `<b>The company Library is not uploaded yet.</b> The owner adds it from the Mac. You can already add your own photos and videos with <b>Add photos or videos</b>. Showing the Ad Factory photo bench until then.`)) : S.mode === "local" ? "" : `<b>Demo.</b> ${esc(S.why || "")} Showing the Ad Factory photo bench.`}</div>`;
+  if (!folder) {
+    let fs = L.folders.filter(f => (!kind || kind === "liked" ? true : f.kind === kind));
+    if (kind === "liked") fs = fs.filter(f => L.byFolder[f.id].some(x => x.liked));
+    if (q) fs = fs.filter(f => f.label.toLowerCase().includes(q) || L.byFolder[f.id].some(match));
+    const total = fs.reduce((n, f) => n + (kind === "liked" ? L.byFolder[f.id].filter(x => x.liked).length : f.count), 0);
+    $("count").textContent = `${total.toLocaleString()} items in ${fs.length} folders`;
+    let html = note, lastMonth = "";
+    fs.forEach(f => {
+      const m = pretty(f.date); if (m !== lastMonth) { if (lastMonth) html += `</div>`; html += `<h3 class="month">${m}</h3><div class="folders">`; lastMonth = m; }
+      const n = kind === "liked" ? L.byFolder[f.id].filter(x => x.liked).length : f.count;
+      html += `<button class="fold" data-folder="${f.id}"><div class="cov" data-id="${f.cover}"><span class="kind ${f.kind}">${f.kind}</span></div><div class="tx"><b>${esc(f.label)}</b><span>${n} ${kind === "liked" ? "liked" : KIND_WORD[f.kind]}</span></div></button>`;
+    });
+    if (lastMonth) html += `</div>`;
+    M.innerHTML = html || note + `<p>No folders match.</p>`;
+  } else {
+    const f = L.folders.find(x => x.id === folder);
+    list = (L.byFolder[folder] || []).filter(x => (kind !== "liked" || x.liked) && match(x));
+    $("count").textContent = `${list.length} items`;
+    M.innerHTML = note + `<div class="head"><button class="btn" id="back">All folders</button><h2 id="ftitle">${esc(f.label)}</h2>${canManage() ? `<button class="btn" id="rename">Rename</button>` : ""}${f.auto !== f.label ? `<span class="count">Mac's name: ${esc(f.auto)}</span>` : ""}</div>
+      <div class="items">${list.map((x, i) => `<button class="it" data-i="${i}" title="${esc(x.name)}"><img data-id="${x.id}" alt="" loading="lazy">${x.kind === "Videos" ? `<span class="tag">${Math.round(x.secs || 0)}s video</span>` : x.kind === "Designs" ? `<span class="tag">${esc(x.type)}</span>` : ""}${x.liked ? `<span class="lk">Liked</span>` : ""}</button>`).join("")}</div>`;
+  }
+  M.querySelectorAll("[data-id]").forEach(el => io.observe(el));
+}
+async function openItem(i) {
+  vi = (i + list.length) % list.length; const x = list[vi]; const f = L.folders.find(y => y.id === x.folder);
+  const old = document.querySelector(".view .pic video"); if (old) { old.pause(); old.remove(); } $("vImg").style.display = "";
+  $("vImg").src = ""; const t = await StudioCore.urls([x], "t"); $("vImg").src = t[x.id] || "";
+  if (x.view) StudioCore.urls([x], "v").then(u => { if (list[vi] === x && u[x.id]) $("vImg").src = u[x.id]; });
+  const S = StudioCore.state;
+  $("vSide").innerHTML = `<button class="btn" id="vClose" style="align-self:flex-end">Close</button><h3>${esc(x.name)}</h3>
+    <div class="meta">${esc(x.kind === "Videos" ? `Video, ${Math.round(x.secs || 0)} seconds` : x.type)}${x.w ? ` - ${x.w} x ${x.h}` : ""}<br>Date: ${new Date(x.date + "T12:00:00").toDateString()}${x.town ? `<br>Town: ${esc(x.town)}` : ""}${x.liked ? `<br><b style="color:var(--blue)">Liked by Jack</b>` : ""}<br>${x.added ? esc(x.src) : "Original on the Mac: " + esc(x.src)}</div>
+    ${x.added && x.type === "video" ? `<button class="btn main" id="vPlay">Play the video</button>` : ""}
+    ${x.view ? `<button class="btn ${x.added && x.type === "video" ? "" : "main"}" data-go="design?lib=${x.id}">Open in Design</button>` : `<button class="btn main" data-go="video">Edit videos in the Video tab</button><p class="meta">Videos are kept full size on the Mac; the Video tab uses web copies of the clips.</p>`}
+    ${x.view ? `<button class="btn" id="vDown">Download this copy (1600 px)</button>` : ""}
+    ${canManage() ? `<button class="btn" id="vCover">Use as the folder cover</button>` : ""}
+    ${x.added && (x.mine || canManage()) && S.mode === "db" ? `<button class="btn" id="vHide">Hide from the Library</button>` : ""}
+    <p class="meta">${vi + 1} of ${list.length} in ${esc(f ? f.label : "")}. Use the arrow keys to flip through.</p>`;
+  $("view").classList.add("open");
+}
+$("main").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.folder) { folder = b.dataset.folder; window.scrollTo(0, 0); return draw(); }
+  if (b.id === "back") { folder = null; return draw(); }
+  if (b.dataset.i != null) return openItem(+b.dataset.i);
+  if (b.id === "rename") {
+    const f = L.folders.find(x => x.id === folder); const v = prompt("Folder name (leave empty to go back to the Mac's name)", f.label); if (v === null) return;
+    try { const r = await StudioCore.labelFolder(folder, v.trim(), null); say(r === "saved" ? "Saved." : "Saved in this browser (the Studio database is not set up yet)."); } catch (err) { say("Could not save: " + err.message, 4000); }
+    draw();
+  }
+});
+$("vSide").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return; const x = list[vi];
+  if (b.dataset.go) { if (parent !== window) parent.location.hash = b.dataset.go; else { const p = new URLSearchParams(location.search); p.delete("embed"); location.href = "studio.html?" + p + "#" + b.dataset.go; } return; }
+  if (b.id === "vClose") { $("view").classList.remove("open"); const v = document.querySelector(".view .pic video"); if (v) { v.pause(); v.remove(); } }
+  if (b.id === "vPlay") {
+    const u = await StudioCore.videoUrl(x); if (!u) return say("Could not open the video.", 4000);
+    const v = document.createElement("video"); v.src = u; v.controls = true; v.autoplay = true; v.playsInline = true;
+    v.style.cssText = "max-width:100%;max-height:100%"; $("vImg").style.display = "none"; $("vImg").after(v);
+  }
+  if (b.id === "vHide") {
+    if (!confirm("Hide this from the Library? It is not deleted; a manager can bring it back.")) return;
+    try { await StudioCore.hideAdded(x.id, true); $("view").classList.remove("open"); L = await StudioCore.library(true); if (!L.byFolder[folder]) folder = null; draw(); say("Hidden."); } catch (err) { say("Could not hide: " + err.message, 4000); }
+  }
+  if (b.id === "vDown") { const u = await StudioCore.urls([x], "v"); const r = await fetch(u[x.id]); const blob = await r.blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = x.name.replace(/\.[^.]+$/, "") + ".webp"; a.click(); }
+  if (b.id === "vCover") { const f = L.folders.find(y => y.id === x.folder); try { await StudioCore.labelFolder(f.id, f.label === f.auto ? "" : f.label, x.id); f.cover = x.id; say("Cover changed."); } catch (err) { say("Could not save: " + err.message, 4000); } }
+});
+$("vPrev").onclick = () => openItem(vi - 1); $("vNext").onclick = () => openItem(vi + 1);
+document.addEventListener("keydown", e => { if (!$("view").classList.contains("open")) return; if (e.key === "Escape") $("view").classList.remove("open"); if (e.key === "ArrowRight") openItem(vi + 1); if (e.key === "ArrowLeft") openItem(vi - 1); });
+document.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => { kind = b.dataset.kind; document.querySelectorAll("[data-kind]").forEach(c => c.classList.toggle("on", c === b)); draw(); });
+$("q").oninput = e => { q = e.target.value.trim().toLowerCase(); clearTimeout(draw.t); draw.t = setTimeout(draw, 200); };
+$("add").onchange = async e => {
+  const files = [...e.target.files]; if (!files.length) return;
+  const M = $("main"); M.insertAdjacentHTML("afterbegin", `<div class="note" id="up"><b>Uploading the Library...</b> Keep this tab open. <span id="upmsg"></span><div class="prog"><i id="upbar"></i></div></div>`);
+  try {
+    const r = await StudioCore.uploadLibrary(files, (d, n, fl) => { $("upmsg").textContent = `${d.toLocaleString()} of ${n.toLocaleString()}${fl ? `, ${fl} failed` : ""}`; $("upbar").style.width = (d / n * 100) + "%"; });
+    say(`Done: ${r.uploaded.toLocaleString()} uploaded${r.failed ? `, ${r.failed} failed (press Add media again to retry)` : ""}.`, 6000);
+    L = await StudioCore.library(true); folder = null; draw();
+  } catch (err) { $("up").innerHTML = `<b>Upload stopped:</b> ${esc(err.message)}`; }
+};
+$("addf").onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ""; if (!files.length) return;
+  const M = $("main"); M.insertAdjacentHTML("afterbegin", `<div class="note" id="up"><b>Adding ${files.length} to the Library...</b> Keep this tab open. <span id="upmsg"></span><div class="prog"><i id="upbar"></i></div></div>`);
+  try {
+    const r = await StudioCore.addMedia(files, (d, n, fl) => { $("upmsg").textContent = `${d} of ${n}${fl ? `, ${fl} could not be added` : ""}`; $("upbar").style.width = (d / n * 100) + "%"; });
+    L = await StudioCore.library(true); folder = null; draw();
+    if (r.failed.length) $("main").insertAdjacentHTML("afterbegin", `<div class="note"><b>${r.added} added.</b> Could not add: ${r.failed.map(esc).join("; ")}</div>`);
+    else say(`${r.added} added. They are in today's "Added by" folder.`, 5000);
+  } catch (err) { $("up").innerHTML = `<b>Stopped:</b> ${esc(err.message)}`; }
+};
+(async function boot() {
+  await StudioCore.connect(); const S = StudioCore.state;
+  if (S.mode === "db" && !S.needsMigration) { $("addOne").style.display = ""; if (S.manager) $("addWrap").style.display = ""; }
+  L = await StudioCore.library();
+  if (S.mode !== "db") { const mine = JSON.parse(localStorage.getItem("studio-folder-names") || "{}"); L.folders.forEach(f => { const m = mine[f.id]; if (m && m.label) f.label = m.label; if (m && m.cover && L.byId[m.cover]) f.cover = m.cover; }); }
+  draw();
+})();
+</script>
+</body></html>
