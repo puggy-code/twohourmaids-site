@@ -76,8 +76,32 @@
 .mt-out{display:block;max-width:520px;margin:10px auto 0;background:#fff;color:#004aad;border:2px solid #004aad;font:700 17px Poppins,Inter,sans-serif;padding:14px;border-radius:14px;width:100%;cursor:pointer}
 .mt-info{max-width:520px;margin:12px auto 0;display:grid;gap:8px}.mt-info[hidden]{display:none}.mt-info a{display:block;border:2px solid #dfe6ee;border-radius:12px;padding:12px;color:#0a2f51;font-weight:700;text-decoration:none;text-align:center}
 .mt-cta p{margin:10px 0 0;color:#dfe8fb}.mt-cta p a{color:#fff}
+.mt-acts{display:grid;gap:12px;max-width:520px;margin:0 auto 22px}
+.mt-huge{display:block;box-sizing:border-box;width:100%;min-height:72px;font:800 24px/1.1 Poppins,Inter,sans-serif;padding:22px 16px;border-radius:16px;text-align:center;text-decoration:none;cursor:pointer;border:0}
+.mt-big.mt-huge{font-size:30px;padding:26px 16px;box-shadow:0 5px 0 #d9c900}
+.mt-alt{background:#004aad;color:#fff}
+.mt-reach{max-width:520px;margin:0 auto 22px;display:grid;gap:6px;background:#f3f6f9;border-radius:16px;padding:16px;position:relative}.mt-reach[hidden]{display:none}
+.mt-reach h3{margin:0 0 4px;font:800 22px Poppins,Inter,sans-serif;color:#0a2f51}
+.mt-reach label{font-weight:700;margin-top:6px;color:#0a2f51}.mt-reach input{font:inherit;font-size:18px;padding:14px 12px;border:2px solid #b9c6d4;border-radius:10px;min-width:0}
+.mt-reach .mt-big{margin-top:12px}.mt-reach .mt-big:disabled{opacity:.55}.mt-reach .hp{position:absolute;left:-9999px;width:1px;height:1px}
+.mt-said{margin:6px 0 0;font-weight:700;color:#0a2f51}
+@media (max-width:799px){.brand img{width:150px;height:116px}.mt-hero .mt-town{display:table;margin:6px auto 14px;text-align:center}.mt-acts{position:relative;z-index:2;margin-top:-56px}}
 </style>
 <section class="sec"><div class="wrap narrow">
+  <div class="mt-acts">
+    <a class="mt-big mt-huge" href="#qb" id="mt-ready">Book now</a>
+    <button type="button" class="mt-huge mt-alt" data-pref="call">Get a call</button>
+    <button type="button" class="mt-huge mt-alt" data-pref="text">Get a text</button>
+  </div>
+  <form class="mt-reach" id="mt-reach" data-endpoint="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/lead-capture" data-org="two-hour-maids" hidden novalidate>
+    <h3 id="mt-reach-h">We will call you</h3>
+    <label for="mt-name">Name</label><input id="mt-name" name="name" autocomplete="name" maxlength="60">
+    <label for="mt-city">City</label><input id="mt-city" name="city" autocomplete="address-level2" maxlength="40" value="Blaine">
+    <label for="mt-phone">Phone</label><input id="mt-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20">
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button type="submit" class="mt-big">Call me</button>
+    <p class="mt-said" role="status" aria-live="polite"></p>
+  </form>
   <div class="tbox qb-box" id="qb" data-avail="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/agent-availability" data-book="/book-now" data-city="blaine">
     <h2 id="qb-h">Open times in Blaine</h2>
     <div class="qb-zip" id="qb-zip-row"><label for="qb-zip">Your ZIP code</label><input id="qb-zip" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="postal-code" placeholder="55441"></div>
@@ -85,9 +109,6 @@
     <div class="qb-times" id="qb-times"></div>
     <p class="qb-more"><a id="qb-more" href="/book-now?service=two_hour">See every open time</a></p>
   </div>
-  <a class="mt-big" href="#qb" id="mt-ready">I'm ready to book a cleaning</a>
-  <button type="button" class="mt-out" id="mt-more">I want more information</button>
-  <div class="mt-info" id="mt-info" hidden><a href="tel:+17632306795">Call us: (763) 230-6795</a><a href="sms:+17632306795">Text us: (763) 230-6795</a></div>
   <noscript><p>Call or text <a href="tel:+17632306795">(763) 230-6795</a>, or <a href="/book-now?service=two_hour">book online</a>.</p></noscript>
 </div></section>
 <section class="mt-sec"><div class="wrap">
@@ -191,8 +212,32 @@
   });
 })();</script>
 <script>(function(){
-  var more = document.getElementById('mt-more'), info = document.getElementById('mt-info');
-  more.addEventListener('click', function () { info.hidden = !info.hidden; });
+  // Jack 2026-12-13: huge Book now, Get a call, Get a text; call/text asks name, city, phone. Sent to lead-capture as 'ad_reach_out'
+  // (the live /start path): one needs_human row in the Franchise OS inbox for a person; nothing texts or calls by itself.
+  // lead-capture keeps no city field, so the city rides in the name ("Jane (Maple Grove)").
+  var f = document.getElementById('mt-reach'), h = document.getElementById('mt-reach-h'), said = f.querySelector('.mt-said'), send = f.querySelector('button[type=submit]'), pref = 'call';
+  var picks = document.querySelectorAll('.mt-acts [data-pref]');
+  for (var i = 0; i < picks.length; i++) picks[i].addEventListener('click', function () {
+    pref = this.getAttribute('data-pref');
+    h.textContent = pref === 'call' ? 'We will call you' : 'We will text you';
+    send.textContent = pref === 'call' ? 'Call me' : 'Text me';
+    said.textContent = ''; send.disabled = false; f.hidden = false;
+    f.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    document.getElementById('mt-name').focus({ preventScroll: true });
+  });
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = function (n) { return String(f.elements[n].value || '').trim(); };
+    if (v('website')) return;
+    var phone = v('phone'), city = v('city');
+    if (!v('name') || phone.replace(/[^0-9]/g, '').length < 10) { said.textContent = 'Add your name and a phone number.'; return; }
+    send.disabled = true;
+    fetch(f.getAttribute('data-endpoint'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      org_slug: f.getAttribute('data-org'), source: 'ad_reach_out', contact_pref: pref, name: v('name') + (city ? ' (' + city + ')' : ''), phone: phone,
+      attribution: window.thmAttribution ? window.thmAttribution() : null }) })
+      .then(function (r) { if (!r.ok) throw new Error('status ' + r.status); said.textContent = pref === 'call' ? 'Thank you! We will call you soon.' : 'Thank you! We will text you soon.'; f.reset(); })
+      .catch(function () { said.textContent = 'That did not go through. Please call or text (763) 230-6795.'; send.disabled = false; });
+  });
 })();</script>
 </main>
 <footer class="foot">
