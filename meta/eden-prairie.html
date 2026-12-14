@@ -100,6 +100,10 @@
 .rp-sum{display:grid;grid-template-columns:repeat(3,1fr);background:#ffe600;border-bottom:3px solid #0047ab}
 .rp-sum div{padding:12px 2px}.rp-sum div+div{border-left:1px solid #0047ab33}
 .rp-sum b{display:block;font:800 20px/1.1 Poppins,Inter,sans-serif;color:#0047ab}.rp-sum span{font-size:13px;color:#0047ab}
+/* Jack 2026-12-13 picked B: alternate blue and yellow (strip blue/yellow/blue; room tiles yellow column, blue column). */
+.rp-sum div+div{border-left:0}.rp-sum div:nth-child(odd){background:#0047ab}.rp-sum div:nth-child(odd) b{color:#ffe600}.rp-sum div:nth-child(odd) span{color:#fff}
+.mt-rooms div:nth-child(odd){background:#ffe600;color:#0a2f51}.mt-rooms div:nth-child(odd):before{background:#0047ab;color:#ffe600}
+.mt-rooms div:nth-child(even){background:#0047ab;color:#fff}.mt-rooms div:nth-child(even):before{background:#ffe600;color:#0a2f51}
 .brand img{width:150px;height:116px}.mt-hero .mt-town{display:table;margin:6px auto 14px;text-align:center}.mt-acts{position:relative;z-index:2;margin-top:-56px}}
 </style>
 <section class="sec"><div class="wrap narrow">
