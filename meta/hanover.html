@@ -104,7 +104,7 @@
   </form>
   <div class="tbox qb-box" id="qb" data-avail="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/agent-availability" data-book="/book-now" data-city="hanover">
     <h2 id="qb-h">Open times in Hanover</h2>
-    <div class="qb-zip" id="qb-zip-row"><label for="qb-zip">Your ZIP code</label><input id="qb-zip" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="postal-code" placeholder="55441"></div>
+    <div class="qb-zip" id="qb-zip-row"><label for="qb-zip">Your ZIP code</label><input id="qb-zip" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="postal-code" placeholder=""></div>
     <p class="qb-out" id="qb-out" role="status" aria-live="polite"></p>
     <div class="qb-times" id="qb-times"></div>
     <p class="qb-more"><a id="qb-more" href="/book-now?service=two_hour">See every open time</a></p>
@@ -233,7 +233,7 @@
     if (!v('name') || phone.replace(/[^0-9]/g, '').length < 10) { said.textContent = 'Add your name and a phone number.'; return; }
     send.disabled = true;
     fetch(f.getAttribute('data-endpoint'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-      org_slug: f.getAttribute('data-org'), source: 'ad_reach_out', contact_pref: pref, name: v('name') + (city ? ' (' + city + ')' : ''), phone: phone,
+      org_slug: f.getAttribute('data-org'), source: 'ad_reach_out', page: '/meta/hanover', contact_pref: pref, name: v('name') + (city ? ' (' + city + ')' : ''), city: city, phone: phone,
       attribution: window.thmAttribution ? window.thmAttribution() : null }) })
       .then(function (r) { if (!r.ok) throw new Error('status ' + r.status); said.textContent = pref === 'call' ? 'Thank you! We will call you soon.' : 'Thank you! We will text you soon.'; f.reset(); })
       .catch(function () { said.textContent = 'That did not go through. Please call or text (763) 230-6795.'; send.disabled = false; });
