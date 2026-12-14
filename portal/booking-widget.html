@@ -716,7 +716,7 @@
       <!-- 2026-10-18: what they type, or a photo, is matched to our extras ("that's an extra, add it?") and to what we don't do. -->
       <div class="bw-notes-tools">
         <label class="bw-notes-photo"><input type="file" id="bw-notes-photo" accept="image/*" capture="environment" hidden>
-          <span aria-hidden="true">&#128247;</span> Send a photo of what needs cleaning</label>
+          Send a photo of what needs cleaning</label>
         <span id="bw-notes-status" class="bw-notes-status" aria-live="polite"></span>
       </div>
       <div id="bw-notes-found" class="bw-notes-found" hidden></div>
@@ -2130,7 +2130,7 @@
         esc(c.item) + (c.kind === "extra" ? " <em>extra</em>" : "") + "</li>";
     }).join("");
     // By-request items the customer asked about (the range hood): the price is shown, but they are arranged with us, not booked here.
-    var ask = (plan.on_request || []).map(function (o) { return "<li class='is-ask'><span>&#9742;</span>" + esc(o.label) + (o.cents != null ? ": " + formatPrice(o.cents) : "") + " <em>by request, we'll confirm</em></li>"; }).join("");
+    var ask = (plan.on_request || []).map(function (o) { return "<li class='is-ask'><span>&bull;</span>" + esc(o.label) + (o.cents != null ? ": " + formatPrice(o.cents) : "") + " <em>by request, we'll confirm</em></li>"; }).join("");
     var nope = plan.not_offered.map(function (n) { return "<li class='is-no'><span>&times;</span>" + esc(n.asked) + ": " + esc(n.why) + "</li>"; }).join("");
     // Priority areas (Jack, 2026-10-28): every clean includes 2 at our price, a 3rd if time allows; more can be added as bounties.
     var prio = (plan.priority_areas || []).map(function (p) { return "<li class='is-extra'><span>&#9733;</span>" + esc(p.simple) + " <em>" + (p.if_time ? "priority area, if time allows" : "priority area, included") + "</em></li>"; }).join("");
@@ -3307,13 +3307,13 @@
       askEngine();
       if (!engineCoupon || engineCoupon.key !== engineKey()) promoNote.textContent = "Checking the code…";
       else if (engineCoupon.applies && selectedFrequency !== "one_time") promoNote.textContent = engineCoupon.code + " is for a one-time clean.";
-      else if (engineCoupon.applies) promoNote.textContent = "🎉 " + engineCoupon.text + " — " + formatPrice(priceForFrequency("one_time")) + ". First-time and age rules are checked when you book.";
+      else if (engineCoupon.applies) promoNote.textContent = engineCoupon.text + " — " + formatPrice(priceForFrequency("one_time")) + ". First-time and age rules are checked when you book.";
       else promoNote.textContent = engineCoupon.text || "Code not recognized.";
       promoNote.hidden = false;
       return;
     }
     if (promoAppliesFor(selectedFrequency)) {
-      promoNote.textContent = "🎉 SPONGE applied — " + formatPrice(priceForFrequency(selectedFrequency)) + " for a first-time customer's One-Time Two Hour Clean.";
+      promoNote.textContent = "SPONGE applied — " + formatPrice(priceForFrequency(selectedFrequency)) + " for a first-time customer's One-Time Two Hour Clean.";
     } else if (CONFIG.PROMO_CODES[code]) {
       promoNote.textContent = "That code only applies to a first-time customer's One-Time Two Hour Clean.";
     } else {
