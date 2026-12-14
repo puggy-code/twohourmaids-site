@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Google Book Button: Jack's Steps</title>
+<!-- Reserve with Google, Jack's checklist (2026-12-14). Route chosen: the Business Profile's own booking link to our /book-now page, tagged
+     utm_campaign=reserve_with_google (Franchise OS 3750 credits the booking; bridge-os module bos_rwg counts views, clicks, bookings,
+     cost per booking for Channel Control key reserve_with_google). Research: bridge-os specs/channels/reserve_with_google.md.
+     Static page: no sign-in, saves nothing, sends nothing. Only Jack signs in to Google. Owner: Claude for Jack. -->
+<style>
+  :root { --bg:#F1F2F5; --card:#fff; --ink:#10151F; --soft:#5E6776; --line:#D3E0F6; --blue:#0047ab; --good:#1E7A46; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10141c; --card:#18202c; --ink:#e8ecf4; --soft:#9aa5b8; --line:#2a3445; --blue:#5b9bff; --good:#5fc28f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { background:var(--blue); color:#fff; padding:16px 20px; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header .sub { opacity:.9; font-size:14px; margin-top:2px; }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:0 0 12px; }
+  .card h2 { margin:0 0 6px; font-size:17px; }
+  ol { margin:6px 0 0; padding-left:22px; } li { margin:6px 0; }
+  .when { color:var(--soft); font-size:14px; }
+  .copy { display:flex; gap:8px; align-items:stretch; margin:8px 0; }
+  .copy code { flex:1; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:13px; word-break:break-all; }
+  .copy button { border:0; border-radius:8px; padding:0 14px; background:var(--blue); color:#fff; font-size:15px; cursor:pointer; }
+  a { color:var(--blue); }
+  .note { color:var(--soft); font-size:14px; }
+  .ok { color:var(--good); font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>A Book button on Google: your steps</h1>
+  <div class="sub">About 10 minutes. Add it by Wed Dec 16 so it shows by Sat Dec 19.</div>
+</header>
+<main>
+
+<div class="card">
+  <h2>What this does</h2>
+  <p>People who find Two Hour Maids in Google Search or Maps get a Book button. It opens our own booking page, so the price list, the card and the booking stay ours, and Franchise OS marks each of these bookings as coming from Google's Book button. It costs nothing. Square was skipped: Google only lets Square businesses with a storefront use it.</p>
+</div>
+
+<div class="card">
+  <h2>1. Add the booking link</h2>
+  <span class="when">Today, on your computer, signed in to the Google account that owns the business profile.</span>
+  <ol>
+    <li>Open <a href="https://www.google.com/search?q=Two+Hour+Maids" target="_blank" rel="noopener">google.com/search?q=Two Hour Maids</a>. Your profile's owner tools show at the top.</li>
+    <li>Click <b>Bookings</b>. If you don't see it, click <b>Edit profile</b> and then <b>Bookings</b>.</li>
+    <li>Click <b>Add link</b> (or the pencil next to an old link).</li>
+    <li>Click <b>Copy</b> below and paste it into the link box:
+      <div class="copy"><code id="u">https://www.twohourmaids.com/book-now?utm_source=google&amp;utm_medium=gbp_booking&amp;utm_campaign=reserve_with_google</code><button type="button" data-copy="u">Copy</button></div></li>
+    <li>If Google shows other booking links from before, remove them. Click <b>Set preferred link</b> on this one.</li>
+    <li>Click <b>Save</b>. Google may take up to 48 hours to show it.</li>
+  </ol>
+  <p class="note">If Google offers you a booking partner such as Square, skip it. Those bookings would go to Square, with Square's prices and no card collected.</p>
+</div>
+
+<div class="card">
+  <h2>2. Check it on your phone</h2>
+  <span class="when">Thu Dec 17 or Fri Dec 18.</span>
+  <ol>
+    <li>On your phone, open <a href="https://maps.google.com/?q=Two+Hour+Maids" target="_blank" rel="noopener">Google Maps: Two Hour Maids</a>.</li>
+    <li>Tap the <b>Book</b> button (it may say Book online or Appointments).</li>
+    <li>Our booking page opens. Tap the address bar: it should still end in <b>utm_campaign=reserve_with_google</b>. Don't book; just close it.</li>
+    <li>Tell Claude what you saw: "Book button works" or "the address lost its ending". If the ending is gone, the bookings still come in, but Franchise OS can't tell they came from this button.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h2>3. Turn the channel on</h2>
+  <span class="when">After step 2 works.</span>
+  <ol>
+    <li>Open <a href="https://www.twohourmaids.com/portal/channels.html" target="_blank" rel="noopener">Channel Control</a>.</li>
+    <li>Find <b>Reserve with Google</b> (key reserve_with_google). Switch it on and set the level above 0. It starts off.</li>
+    <li>With it on, the Mac counts views, clicks, bookings and cost per booking for it every day. It sends nothing to anyone.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h2>4. Once a month: download the numbers</h2>
+  <span class="when">First week of each month, 2 minutes.</span>
+  <ol>
+    <li>Open <a href="https://business.google.com/locations" target="_blank" rel="noopener">business.google.com/locations</a>.</li>
+    <li>Tick Two Hour Maids, click <b>Download insights</b> (or open <b>Performance</b> on the profile and use its download), pick last month, and save the CSV file.</li>
+    <li>Put the file in this folder on the Mac: <b>Puggy OS Data Store / marketing / reserve-with-google / inbox</b>. The Mac reads it the next morning.</li>
+  </ol>
+  <p class="note">If Google offers no download, skip this step. Bookings are still counted. Only the views and clicks numbers will be blank.</p>
+</div>
+
+<div class="card">
+  <h2>Later (optional)</h2>
+  <ol>
+    <li><b>Local Services Ads</b> ("Google Screened"): Google checks the business and owner's background and insurance, which takes 3 to 4 weeks. You pay per lead, about $40 to $66 for house cleaning. Its own booking feature only works through outside booking software, so use it for calls only. Ask Claude when you want it.</li>
+    <li><b>Google Analytics link</b>: Business Profile can now share interactions with GA4. Ask Claude for the steps when you want it.</li>
+  </ol>
+</div>
+
+<p class="note">Claude never signs in to Google, accepts terms or pays. Every step above is yours.</p>
+</main>
+<script>
+  document.querySelectorAll('button[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = document.getElementById(b.getAttribute('data-copy')).textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Copied'; }, function () {
+        var r = document.createRange(); r.selectNodeContents(document.getElementById(b.getAttribute('data-copy')));
+        var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected';
+      });
+      setTimeout(function () { b.textContent = 'Copy'; }, 2000);
+    });
+  });
+</script>
+</body>
+</html>
