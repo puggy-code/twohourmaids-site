@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Google Book Button: Jack's Steps</title>
-<!-- Reserve with Google, Jack's checklist (2026-12-14). Route chosen: the Business Profile's own booking link to our /book-now page, tagged
+<!-- Reserve with Google, Jack's checklist (2026-12-14). Route chosen: the Business Profile's own booking link to our /quick-book page, tagged
      utm_campaign=reserve_with_google (Franchise OS 3750 credits the booking; bridge-os module bos_rwg counts views, clicks, bookings,
      cost per booking for Channel Control key reserve_with_google). Research: bridge-os specs/channels/reserve_with_google.md.
      Static page: no sign-in, saves nothing, sends nothing. Only Jack signs in to Google. Owner: Claude for Jack. -->
@@ -38,7 +38,7 @@
 
 <div class="card">
   <h2>What this does</h2>
-  <p>People who find Two Hour Maids in Google Search or Maps get a Book button. It opens our own booking page, so the price list, the card and the booking stay ours, and Franchise OS marks each of these bookings as coming from Google's Book button. It costs nothing. Square was skipped: Google only lets Square businesses with a storefront use it.</p>
+  <p>People who find Two Hour Maids in Google Search or Maps get a Book button. It opens our own quick booking page (open times first, then the booking form), so the price list, the card and the booking stay ours, and Franchise OS marks each of these bookings as coming from Google's Book button. It costs nothing and runs on our own software: no booking partner, no subscription, no per-booking fee.</p>
 </div>
 
 <div class="card">
@@ -49,7 +49,7 @@
     <li>Click <b>Bookings</b>. If you don't see it, click <b>Edit profile</b> and then <b>Bookings</b>.</li>
     <li>Click <b>Add link</b> (or the pencil next to an old link).</li>
     <li>Click <b>Copy</b> below and paste it into the link box:
-      <div class="copy"><code id="u">https://www.twohourmaids.com/book-now?utm_source=google&amp;utm_medium=gbp_booking&amp;utm_campaign=reserve_with_google</code><button type="button" data-copy="u">Copy</button></div></li>
+      <div class="copy"><code id="u">https://www.twohourmaids.com/quick-book?utm_source=google&amp;utm_medium=gbp_booking&amp;utm_campaign=reserve_with_google</code><button type="button" data-copy="u">Copy</button></div></li>
     <li>If Google shows other booking links from before, remove them. Click <b>Set preferred link</b> on this one.</li>
     <li>Click <b>Save</b>. Google may take up to 48 hours to show it.</li>
   </ol>
@@ -62,7 +62,7 @@
   <ol>
     <li>On your phone, open <a href="https://maps.google.com/?q=Two+Hour+Maids" target="_blank" rel="noopener">Google Maps: Two Hour Maids</a>.</li>
     <li>Tap the <b>Book</b> button (it may say Book online or Appointments).</li>
-    <li>Our booking page opens. Tap the address bar: it should still end in <b>utm_campaign=reserve_with_google</b>. Don't book; just close it.</li>
+    <li>Our page opens with "Pick a time". Tap the address bar: it should still end in <b>utm_campaign=reserve_with_google</b>. Don't book; just close it.</li>
     <li>Tell Claude what you saw: "Book button works" or "the address lost its ending". If the ending is gone, the bookings still come in, but Franchise OS can't tell they came from this button.</li>
   </ol>
 </div>
@@ -91,7 +91,8 @@
 <div class="card">
   <h2>Later (optional)</h2>
   <ol>
-    <li><b>Local Services Ads</b> ("Google Screened"): Google checks the business and owner's background and insurance, which takes 3 to 4 weeks. You pay per lead, about $40 to $66 for house cleaning. Its own booking feature only works through outside booking software, so use it for calls only. Ask Claude when you want it.</li>
+    <li><b>The full Google booking partnership</b> (Actions Center, free): Google built it for booking platforms. The application form asks for 5 business profiles, warns you may get no reply, and needs a street address Google can match, which our profile hides. Claude has the feed files ready and switched off. If you want to try, ask Claude for the form steps. Nothing changes this week.</li>
+    <li><b>Skipped because they cost money</b>: Square, Setmore, Vagaro and Booksy booking, and Local Services Ads booking.</li>
     <li><b>Google Analytics link</b>: Business Profile can now share interactions with GA4. Ask Claude for the steps when you want it.</li>
   </ol>
 </div>

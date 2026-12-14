@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sticker drivers</title>
+<!--
+  Sticker drivers office page (migration 3724; 2026-12-13, owner Jack, built by Claude). Managers: the list of delivery drivers (DoorDash, pizza) with
+  photo status, check photos, add a driver from the paper sign-up sheet, set status. Jack (hq_admin with money access) only: the payout
+  queue, one Approve click per payment ($45 for the first 45 days, then $30), then "Mark paid" after he sends it himself in Venmo or Zelle. This page never moves money or texts anyone.
+  Sign in on manager.html first (same session store as waiting-cards.html). ?demo=1 shows sample data.
+-->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2350; --ink: #10151E; --muted: #5E6776; --bg: #F4F6FB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+  header { background: var(--blue); color: #fff; padding: 18px 20px; }
+  header h1 { font-family: Poppins, Inter, sans-serif; margin: 0; font-size: 24px; }
+  header p { margin: 4px 0 0; color: #DDE6F7; font-size: 14px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+  h2 { font-family: Poppins, Inter, sans-serif; font-size: 18px; margin: 0 0 10px; color: var(--navy); }
+  .note { color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stat { background: #fff; border-radius: 14px; padding: 12px 16px; min-width: 150px; } .stat b { display: block; font-size: 24px; color: var(--blue); }
+  .stat.y { background: var(--yellow); } .stat.y b { color: var(--navy); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px; }
+  td { padding: 8px 6px; border-top: 1px solid #EEF0F4; vertical-align: middle; }
+  .pill { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: #EEF3FC; color: var(--blue); }
+  .pill.y { background: var(--yellow); color: var(--navy); } .pill.g { background: #E7F5EC; color: #157347; } .pill.r { background: #FDECEA; color: #B42318; }
+  button { border: 0; border-radius: 999px; padding: 7px 14px; font-weight: 700; cursor: pointer; background: var(--yellow); color: var(--navy); font-size: 13px; }
+  button.ghost { background: #fff; border: 1.5px solid var(--blue); color: var(--blue); }
+  img.thumb { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; cursor: zoom-in; background: #EEF0F4; }
+  .off { background: #FFF8CC; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-bottom: 14px; }
+  input, select { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid #DDE1E7; }
+  .addf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .addf input, .addf select { width: 100%; }
+  #big { position: fixed; inset: 0; background: rgba(0,0,0,.8); display: none; align-items: center; justify-content: center; } #big img { max-width: 94vw; max-height: 90vh; border-radius: 12px; }
+</style>
+</head>
+<body>
+<header><h1>Sticker drivers</h1><p>Delivery drivers paid $45 for the first 45 days, then $30 every 45 days, to keep our bumper sticker on. Nothing is paid without Jack's click.</p></header>
+<main>
+  <div id="msg"></div>
+  <div id="app" class="note">Loading…</div>
+</main>
+<div id="big" onclick="this.style.display='none'"><img id="bigimg" alt=""></div>
+<script>
+(function () {
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var DEMO = new URLSearchParams(location.search).get("demo") === "1";
+  var sb, data = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var money = function (c) { return "$" + (c / 100).toFixed(0); };
+  var mon = function (m) { return m ? new Date(m + "T12:00:00").toLocaleString("en-US", { month: "short", day: "numeric" }) : ""; };
+  var per = function (n) { return n === 0 ? "Start photo" : n == null ? "" : "Day " + (45 * n); };
+  var PH = { none: ["No photo", "r"], sent: ["To check", "y"], ok: ["OK", "g"], retake: ["Retake asked", "r"] };
+  var PAY = { not_due: ["-", ""], queued: ["Waiting on Jack", "y"], approved: ["Approved, pay by hand", "y"], paid: ["Paid", "g"], skipped: ["Skipped", "r"] };
+
+  function rpc(name, args) {
+    if (DEMO) return Promise.resolve({ data: name === "sticker_drivers_board" ? demoBoard() : { ok: true, token: "demo", link: "/sticker-driver.html?t=demo" } });
+    return sb.rpc(name, args || {});
+  }
+  function act(name, args) {
+    return rpc(name, args).then(function (r) { if (r.error) { $("msg").innerHTML = '<div class="off">' + esc(r.error.message) + "</div>"; return null; } $("msg").innerHTML = ""; return r.data; });
+  }
+  function load() {
+    return rpc("sticker_drivers_board", {}).then(function (r) {
+      if (r.error) { $("app").innerHTML = '<div class="card">' + esc(r.error.message) + "</div>"; return; }
+      data = r.data; render(); thumbs();
+    });
+  }
+  function thumbs() {
+    if (DEMO) return;
+    document.querySelectorAll("img[data-path]").forEach(function (im) {
+      sb.storage.from("people-uploads").createSignedUrl(im.dataset.path, 600).then(function (s) { if (s.data) im.src = s.data.signedUrl; });
+    });
+  }
+  function render() {
+    var d = data, c = d.counts, h = "";
+    if (!d.live) h += '<div class="off"><b>Switch is OFF.</b> The driver page takes no sign-ups or photos, and photos cannot be OK\'d into the payout queue. Jack turns on <i>sticker_drivers_live</i> on the switches page.</div>';
+    if (!d.agreement_approved_version) h += '<div class="off">The sticker agreement is waiting for Jack\'s approval (field wording <i>sticker_agreement</i>). Nobody can sign until it is approved.</div>';
+    h += '<div class="stats"><div class="stat"><b>' + c.active + (c.max_active != null ? ' of ' + c.max_active : '') + "</b>cars with the sticker (this wave)</div><div class='stat'><b>" + c.signed_up + "</b>signed up, sticker not on yet</div>" +
+         "<div class='stat y'><b>" + c.photos_to_check + "</b>photos to check</div><div class='stat'><b>" + c.photo_due_now + "</b>active, photo due now</div></div>";
+    if (d.owner && d.money) {
+      h += '<div class="card"><h2>Payout queue</h2><p class="note">Approve each payment one at a time. Approving moves no money: send it yourself in Venmo or Zelle, then tap Mark paid.</p>';
+      h += d.queue.length ? "<table><tr><th>Driver</th><th>Period</th><th>Photo</th><th>Pay to</th><th>Amount</th><th></th></tr>" + d.queue.map(function (q) {
+        return "<tr><td>" + esc(q.name) + "</td><td>" + per(q.period) + " (" + mon(q.due_on) + ")</td><td><img class='thumb' data-path='" + esc(q.photo_path) + "' alt=''></td><td>" + esc(q.pay_method) + " " + esc(q.pay_handle) +
+          "</td><td>" + money(q.cents) + "</td><td>" + (q.payout === "queued"
+            ? "<button data-a='approve' data-id='" + q.period_id + "'>Approve " + money(q.cents) + "</button> <button class='ghost' data-a='skip' data-id='" + q.period_id + "'>Skip</button>"
+            : "<button data-a='paid' data-id='" + q.period_id + "' data-m='" + esc(q.pay_method) + "'>Mark paid</button>") + "</td></tr>";
+      }).join("") + "</table>" : '<p class="note">Nothing waiting.</p>';
+      h += "</div>";
+    }
+    h += '<div class="card"><h2>Drivers</h2><p class="note">Start photo OK makes a driver active and starts day 1. Then one photo every 45 days.</p>';
+    h += d.drivers.length ? "<table><tr><th>Driver</th><th>Delivers for</th><th>Car</th><th>Status</th><th>Latest photo</th><th>Pay</th><th></th></tr>" + d.drivers.map(function (r) {
+      var ph = PH[r.photo] || PH.none, pay = PAY[r.payout] || PAY.not_due, b = "";
+      if (r.photo === "sent") b += "<button data-a='ok' data-id='" + r.period_id + "'>Photo OK</button> <button class='ghost' data-a='retake' data-id='" + r.period_id + "'>Retake</button> ";
+      if (r.status === "signed_up" && r.signed) b += "<button data-a='active' data-d='" + r.id + "'>Sticker is on</button> ";
+      if (r.status === "active") b += "<button class='ghost' data-a='paused' data-d='" + r.id + "'>Pause</button> ";
+      if (r.status === "paused") b += "<button class='ghost' data-a='active' data-d='" + r.id + "'>Resume</button> ";
+      if (r.status !== "stopped" && r.status !== "declined") b += "<button class='ghost' data-a='stopped' data-d='" + r.id + "'>Stop</button> <button class='ghost' data-a='link' data-d='" + r.id + "'>New link</button>";
+      return "<tr><td><b>" + esc(r.name) + "</b><br><span class='note'>" + esc(r.phone) + "</span></td><td>" + esc(r.delivers_for) + "</td><td>" + esc(r.car) + "</td><td>" + esc(r.status.replace("_", " ")) +
+        (r.signed ? "" : "<br><span class='note'>not signed</span>") + (r.next_due ? "<br><span class='note'>next photo " + mon(r.next_due) + "</span>" : "") + "</td><td>" + (r.period != null ? "<span class='note'>" + per(r.period) + "</span><br>" : "") + (r.photo_path ? "<img class='thumb' data-path='" + esc(r.photo_path) + "' alt=''><br>" : "") +
+        "<span class='pill " + ph[1] + "'>" + ph[0] + "</span></td><td><span class='pill " + pay[1] + "'>" + pay[0] + "</span></td><td>" + b + "</td></tr>";
+    }).join("") + "</table>" : '<p class="note">No drivers yet.</p>';
+    h += "</div>";
+    h += '<details class="card"><summary><b>Add a driver from the paper sign-up sheet</b></summary><p class="note">Makes their private page link. Hand it to them yourself (nothing is texted from here).</p><div class="addf">' +
+      '<input id="a_name" placeholder="Full name"><input id="a_phone" placeholder="Mobile"><input id="a_car" placeholder="Car make, model, color"><input id="a_place" placeholder="Delivers for (DoorDash, pizza place)">' +
+      '<select id="a_pm"><option value="venmo">Venmo</option><option value="zelle">Zelle</option></select><input id="a_handle" placeholder="Venmo or Zelle name"></div><p><button data-a="add">Add driver</button></p><div id="a_out"></div></details>';
+    $("app").innerHTML = h;
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.matches("img.thumb") && t.src) { $("bigimg").src = t.src; $("big").style.display = "flex"; return; }
+    var a = t.dataset && t.dataset.a; if (!a) return;
+    var id = t.dataset.id, d = t.dataset.d, p;
+    if (a === "ok") p = act("sticker_photo_check", { p_period_id: id, p_ok: true });
+    if (a === "retake") p = act("sticker_photo_check", { p_period_id: id, p_ok: false, p_note: prompt("What is wrong with the photo? (optional)") || null });
+    if (a === "approve") p = act("sticker_payout_approve", { p_period_id: id });
+    if (a === "skip") { var why = prompt("Why skip this payment?"); if (!why) return; p = act("sticker_payout_skip", { p_period_id: id, p_reason: why }); }
+    if (a === "paid") { var ref = prompt("Sent in " + t.dataset.m + "? Add the payment note or last digits (optional)."); if (ref === null) return; p = act("sticker_payout_mark_paid", { p_period_id: id, p_method: t.dataset.m, p_ref: ref || null }); }
+    if (a === "active" || a === "paused" || a === "stopped") p = act("sticker_driver_set_status", { p_driver: d, p_status: a, p_note: a === "stopped" ? (prompt("Why? (optional)") || null) : null });
+    if (a === "link") p = act("sticker_driver_new_link", { p_driver: d }).then(function (r) { if (r) prompt("New private link (the old one stops working). Copy it and hand it over:", location.origin + location.pathname.replace(/[^/]*$/, "") + r.link.slice(1)); });
+    if (a === "add") p = act("sticker_driver_add", { p: { full_name: $("a_name").value, phone: $("a_phone").value, car: $("a_car").value, delivers_for: $("a_place").value, pay_method: $("a_pm").value, pay_handle: $("a_handle").value } })
+      .then(function (r) { if (r) prompt("Added. Their private link (shown once):", location.origin + location.pathname.replace(/[^/]*$/, "") + r.link.slice(1)); });
+    if (p) p.then(load);
+  });
+  function demoBoard() {
+    return { live: false, today: "2027-02-01", owner: true, money: true, agreement_approved_version: null,
+      counts: { active: 2, max_active: 15, max_signups: 50, signed_up: 1, photos_to_check: 1, photo_due_now: 1 },
+      queue: [{ period_id: "q1", period: 1, due_on: "2027-01-30", name: "Sam Driver", pay_method: "venmo", pay_handle: "@sam-d", cents: 4500, payout: "queued" },
+              { period_id: "q2", period: 2, due_on: "2027-01-20", name: "Ana Ruiz", pay_method: "zelle", pay_handle: "ana@example.com", cents: 3000, payout: "approved" }],
+      drivers: [{ id: "d1", status: "active", name: "Sam Driver", phone: "(612) 555-0101", car: "Blue Honda Civic", delivers_for: "DoorDash", signed: true, period_id: "q1", period: 1, next_due: "2027-03-16", photo: "ok", payout: "queued", cents: 4500 },
+                { id: "d2", status: "active", name: "Ana Ruiz", phone: "(651) 555-0144", car: "Gray Toyota Camry", delivers_for: "Broadway Pizza", signed: true, period_id: "m2", period: 3, next_due: "2027-03-06", photo: "sent", payout: "not_due", cents: 3000 },
+                { id: "d3", status: "signed_up", name: "Lee Paper", phone: "(763) 555-0177", car: "Red Ford Focus", delivers_for: "Davanni's", signed: false, photo: "none", payout: "not_due" }] };
+  }
+  if (DEMO) { load(); return; }
+  if (!window.supabase) { $("app").innerHTML = '<div class="card">Could not load. Check your connection and reload.</div>'; return; }
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+  sb.auth.getSession().then(function (s) {
+    if (s.data && s.data.session) return load();
+    $("app").innerHTML = '<div class="card">Sign in on the <a href="manager.html">manager page</a> first, then come back.</div>';
+  });
+})();
+</script>
+</body>
+</html>

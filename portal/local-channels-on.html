@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Five local channels: your On switch steps</title>
+<!-- On-switch checklist for five local Minneapolis channels (Jack 2026-12-14; session local-channels-5). Owner: Claude for Jack.
+     Channels: neighborhood_partners, local_news_sites (Bring Me The News, Racket), golf_course_ads, rink_boards, newsletter_ads (Axios).
+     Kits with every source: bridge-os specs/channels/<key>/README.md. Designs: bridge-os run/local_channels/designs (Review Hub group
+     "Local channels"). Static page: ticks save in this browser only. Nothing here emails, pays, uploads or turns a switch on. -->
+<style>
+  :root { --bg:#F1F2F5; --card:#fff; --ink:#10151F; --soft:#5E6776; --line:#D3E0F6; --blue:#004AAD; --warn:#8A5A00; --warnbg:#FFF4DA; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10141c; --card:#18202c; --ink:#e8ecf4; --soft:#9aa5b8; --line:#2a3445; --blue:#5b9bff; --warn:#f2c46b; --warnbg:#2b2416; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { background:var(--blue); color:#fff; padding:14px 20px; }
+  header h1 { margin:0; font-size:18px; font-weight:600; } header .sub { opacity:.85; font-size:13px; }
+  main { max-width:880px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:0 0 12px; }
+  .card h2 { margin:0 0 6px; font-size:17px; }
+  .stop { background:var(--warnbg); border-color:var(--warn); }
+  .stop h2 { color:var(--warn); }
+  ol.steps { margin:0; padding:0; list-style:none; counter-reset:s; }
+  ol.steps li { counter-increment:s; display:grid; grid-template-columns:28px 1fr; gap:8px; padding:9px 0; border-top:1px solid var(--line); }
+  ol.steps li:first-child { border-top:0; }
+  ol.steps li::before { content:counter(s); font-weight:700; color:var(--blue); }
+  ol.steps li label { display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
+  ol.steps li input { margin-top:4px; width:18px; height:18px; flex:none; }
+  ol.steps li.done span { color:var(--soft); text-decoration:line-through; }
+  .meta { color:var(--soft); font-size:13px; }
+  a { color:var(--blue); }
+  code { font:13px ui-monospace, Menlo, monospace; background:var(--line); padding:1px 5px; border-radius:4px; word-break:break-all; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:6px 8px; border-top:1px solid var(--line); vertical-align:top; text-align:left; }
+  th { font-size:13px; color:var(--soft); font-weight:600; }
+  @media print { header { background:#fff; color:#000; border-bottom:1px solid #000; } .card { break-inside:avoid; } body { background:#fff; } }
+</style>
+</head>
+<body>
+<header><h1>Five local channels: your On switch steps</h1><div class="sub">All five are OFF and $0. Nothing was emailed, paid or uploaded. Checked 2026-12-14.</div></header>
+<main>
+
+<div class="card">
+  <h2>Ranked: what each costs and when it is due</h2>
+  <table>
+    <tr><th>#</th><th>Channel</th><th>First buy</th><th>Cost</th><th>Deadline</th></tr>
+    <tr><td>1</td><td><a href="#neighborhood_partners">Neighborhood partners</a></td><td>Countertop card at dog groomers, dog daycares, dry cleaners</td><td>Printing on our Canon + card holders; referral offer is yours to set</td><td>None</td></tr>
+    <tr><td>2</td><td><a href="#local_news_sites">Bring Me The News</a></td><td>2 native newsletter ads</td><td>$1,000 (2026 kit)</td><td>None published</td></tr>
+    <tr><td>3</td><td><a href="#golf_course_ads">Braemar Golf (Edina)</a></td><td>Cart-screen insert ad, 2027 season</td><td>$1,500 (2026 sheet)</td><td><strong>Likely February 2027</strong> (the 2026 sheet came out in February): within 60 days, email in January</td></tr>
+    <tr><td>4</td><td><a href="#rink_boards">Hopkins Pavilion</a></td><td>96 x 33 in dasher board, fall 2027</td><td>$2,395 for 2 years ($1,000 a year + $395 production)</td><td>Not published; ask in March 2027</td></tr>
+    <tr><td>5</td><td><a href="#newsletter_ads">Axios Twin Cities</a></td><td>1 week of Smart Posts or Spotlight</td><td>Ask (no rate card)</td><td>Art 8-10 business days before the run</td></tr>
+  </table>
+  <p class="meta">Prices are the sellers' published numbers; confirm each before paying. Every design is on the Review Hub (group "Local channels") for Love / Keep / Revise. Words that are not your own lines are marked "needs your OK".</p>
+</div>
+
+<div class="card stop">
+  <h2>Before any of these</h2>
+  <ol class="steps">
+    <li><label><input type="checkbox" data-k="g1"><span>Open the <strong>Review Hub</strong>, group <strong>Local channels</strong>, and give each design Love, Keep or Revise. Only Loved designs get sent.</span></label></li>
+    <li><label><input type="checkbox" data-k="g2"><span>Read the new wording marked "needs your OK" in the Axios and Bring Me The News copy (bridge-os <code>specs/channels/newsletter_ads/ad-copy.md</code>, <code>specs/channels/local_news_sites/ad-copy.md</code>) and approve or change it in the approve inbox.</span></label></li>
+    <li><label><input type="checkbox" data-k="g3"><span>Tracking phone numbers come from the channel-attribution work. If they are ready, tell Claude "swap in the tracking numbers" so the print pieces get re-rendered before anything is sent.</span></label></li>
+  </ol>
+</div>
+
+<div class="card" id="neighborhood_partners">
+  <h2>1. Neighborhood partners (dog groomers, dog daycares, dry cleaners)</h2>
+  <p class="meta">Kit: <code>specs/channels/neighborhood_partners/README.md</code>. List: <code>specs/lead-research/neighborhood-partners-2026-12-14.csv</code> (businesses only, public info).</p>
+  <ol class="steps">
+    <li><label><input type="checkbox" data-k="p1"><span><strong>Set the referral offer.</strong> Open <code>specs/channels/neighborhood_partners/offer.md</code>. Choose what their customers get and what the partner gets (both blank today). File your OK in the approve inbox.</span></label></li>
+    <li><label><input type="checkbox" data-k="p2"><span>Tell Claude the offer words. Claude puts them on the countertop card (LC08) and take-one card (LC09) and re-renders.</span></label></li>
+    <li><label><input type="checkbox" data-k="p3"><span>Approve the card holders to buy: 5 x 7 in clear acrylic sign frames and 4 x 6 in card holders, one of each per partner. You pick the store and pay.</span></label></li>
+    <li><label><input type="checkbox" data-k="p4"><span>In the Print center, print project <strong>local-channels-on</strong> page "Partner cards" on the Canon (Heavy 3 paper set at the copier).</span></label></li>
+    <li><label><input type="checkbox" data-k="p5"><span>Open <a href="marketing-tasks.html?kit=neighborhood_partners">Marketing tasks, kit neighborhood_partners</a> and read the cards. To start them, tell Claude "turn on the DROP, VISIT and VA marketing lanes" (owner switch; each lane is OFF until you say so). Crew and field marketers then see the drop and visit cards; the assistant sees the follow-up cards.</span></label></li>
+  </ol>
+</div>
+
+<div class="card" id="local_news_sites">
+  <h2>2. Bring Me The News (and Racket)</h2>
+  <p class="meta">Kit: <code>specs/channels/local_news_sites/README.md</code>. Designs LC11-LC21 at every size BMTN sells.</p>
+  <ol class="steps">
+    <li><label><input type="checkbox" data-k="n1"><span><strong>Email BMTN.</strong> Open your business email, new message to <code>advertising@bringmethenews.com</code>. Paste email 1 from <code>specs/channels/local_news_sites/inquiry-email.md</code>. Send.</span></label></li>
+    <li><label><input type="checkbox" data-k="n2"><span>When they answer, check the copy limits and file size. Tell Claude if anything must be trimmed.</span></label></li>
+    <li><label><input type="checkbox" data-k="n3"><span><strong>Pay:</strong> 2 native newsletter ads, $500 each = <strong>$1,000</strong>, by the invoice or card link they send (you type the card).</span></label></li>
+    <li><label><input type="checkbox" data-k="n4"><span><strong>Upload or reply with:</strong> <code>LC16.jpg</code> (600x300) and the native ad text, link <code>https://twohourmaids.com/book-now?utm_source=local_news_sites&amp;utm_medium=newsletter&amp;utm_campaign=newsbmtn&amp;utm_content=bmtn-600x300</code>.</span></label></li>
+    <li><label><input type="checkbox" data-k="n5"><span>In Channel Control turn on <strong>local_news_sites</strong> and put $1,000 on the dial.</span></label></li>
+    <li><label><input type="checkbox" data-k="n6"><span>Optional: email Racket (email 2 in the same file). Buy only if the quote is under $1,000 and they take home services.</span></label></li>
+  </ol>
+</div>
+
+<div class="card" id="golf_course_ads">
+  <h2>3. Golf: Braemar cart screens (and Brookview)</h2>
+  <p class="meta">Kit: <code>specs/channels/golf_course_ads/README.md</code>. Designs LC04 (1024 x 600), LC05 (314 x 141); Brookview tee sign LC06 and scorecard LC07 are provisional sizes.</p>
+  <ol class="steps">
+    <li><label><input type="checkbox" data-k="f1"><span><strong>In January, email Braemar.</strong> New message to <code>atank@EdinaMN.gov</code>, paste email 1 from <code>specs/channels/golf_course_ads/inquiry-email.md</code>, send.</span></label></li>
+    <li><label><input type="checkbox" data-k="f2"><span>Email Brookview's GM (<code>bdisch@brookviewgolf.com</code>), email 2 from the same file. Forward the sizes they give to Claude.</span></label></li>
+    <li><label><input type="checkbox" data-k="f3"><span><strong>Pay:</strong> Braemar insert ad <strong>$1,500</strong> (2026 price), the way Edina invoices.</span></label></li>
+    <li><label><input type="checkbox" data-k="f4"><span><strong>Send the art:</strong> reply to the ad rep with <code>LC05.jpg</code> (insert) and, if you buy it, <code>LC04.jpg</code> (full screen).</span></label></li>
+    <li><label><input type="checkbox" data-k="f5"><span>In Channel Control turn on <strong>golf_course_ads</strong> with the amount you paid.</span></label></li>
+  </ol>
+</div>
+
+<div class="card" id="rink_boards">
+  <h2>4. Rink boards: Hopkins Pavilion (fall 2027)</h2>
+  <p class="meta">Kit: <code>specs/channels/rink_boards/README.md</code>. Designs LC01 Hopkins 96 x 33 in, LC02 Braemar 96 x 32 in, LC03 St. Louis Park 95.25 x 32 in.</p>
+  <ol class="steps">
+    <li><label><input type="checkbox" data-k="r1"><span><strong>In March 2027, email Prime.</strong> New message to <code>community@primemarketingmn.com</code>, paste email 1 from <code>specs/channels/rink_boards/inquiry-email.md</code>, send.</span></label></li>
+    <li><label><input type="checkbox" data-k="r2"><span>Read and sign their 2-year agreement if the price matches ($1,000 a year + $395 production).</span></label></li>
+    <li><label><input type="checkbox" data-k="r3"><span><strong>Pay:</strong> year 1 + production = <strong>$1,395</strong>, then $1,000 in year 2.</span></label></li>
+    <li><label><input type="checkbox" data-k="r4"><span><strong>Send the art:</strong> ask Claude for the final LC01 print file at Prime's resolution, then reply to Prime with it.</span></label></li>
+    <li><label><input type="checkbox" data-k="r5"><span>In Channel Control turn on <strong>rink_boards</strong>.</span></label></li>
+  </ol>
+</div>
+
+<div class="card" id="newsletter_ads">
+  <h2>5. Axios Twin Cities newsletter</h2>
+  <p class="meta">Kit: <code>specs/channels/newsletter_ads/README.md</code>. Image LC10 (1200 x 675, no words on the photo, as Axios requires). Copy in <code>ad-copy.md</code>.</p>
+  <ol class="steps">
+    <li><label><input type="checkbox" data-k="a1"><span>Open <a href="https://www.axios.com/advertise/local" target="_blank" rel="noopener">axios.com/advertise/local</a>. Fill the form with the answers in <code>specs/channels/newsletter_ads/inquiry-email.md</code> (market Twin Cities, budget "&lt; $10K"). Click Submit.</span></label></li>
+    <li><label><input type="checkbox" data-k="a2"><span>When the quote comes, decide. If one week costs more than $2,500, stop here and do Bring Me The News first.</span></label></li>
+    <li><label><input type="checkbox" data-k="a3"><span><strong>Pay</strong> the insertion order they send (you sign and type the card).</span></label></li>
+    <li><label><input type="checkbox" data-k="a4"><span><strong>Send at least 10 business days before the run:</strong> <code>LC10.jpg</code>, the headline, the body and the link from <code>ad-copy.md</code>.</span></label></li>
+    <li><label><input type="checkbox" data-k="a5"><span>In Channel Control turn on <strong>newsletter_ads</strong> with the amount.</span></label></li>
+  </ol>
+</div>
+
+<p class="meta">Design files: on the Mac at <code>~/bridge-os/run/local_channels/designs/</code> (LC01-LC21, PNG + PDF or JPG). Your ticks save in this browser only.</p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var KEY = "local-channels-on-v1";
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
+  document.querySelectorAll("ol.steps input[type=checkbox]").forEach(function (b) {
+    var li = b.closest("li");
+    b.checked = !!saved[b.dataset.k];
+    li.classList.toggle("done", b.checked);
+    b.addEventListener("change", function () {
+      saved[b.dataset.k] = b.checked;
+      li.classList.toggle("done", b.checked);
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* private mode */ }
+    });
+  });
+})();
+</script>
+</body>
+</html>

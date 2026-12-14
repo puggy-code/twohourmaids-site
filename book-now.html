@@ -3547,23 +3547,29 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       
       
       <label class="bw-field" id="bw-source-field">
-        <span>How did you hear about us? <small>(optional)</small></span>
-        <select id="bw-source" name="how_heard">
+        <span>How did you hear about us?</span>
+        <select id="bw-source" name="how_heard" required aria-required="true">
           <option value="">Choose one</option>
-          <option value="facebook">Facebook / Instagram ad</option>
           <option value="google">Google search</option>
           <option value="google_maps">Google Maps</option>
+          <option value="facebook">Facebook / Instagram</option>
+          <option value="friend">Friend or neighbor</option>
+          <option value="nextdoor">Nextdoor</option>
+          <option value="newspaper_box">Flyer from a newspaper box</option>
+          <option value="flyer_mail">Postcard or flyer in the mail</option>
+          <option value="yard_sign">Yard sign</option>
+          <option value="gas_pump">Gas pump</option>
+          <option value="vehicle">Our car or van</option>
+          <option value="community_board">Community board</option>
+          <option value="event">An event</option>
+          <option value="yelp">Yelp</option>
           <option value="angi">Angi</option>
           <option value="thumbtack">Thumbtack</option>
-          <option value="nextdoor">Nextdoor</option>
-          <option value="flyer_mail">Postcard or flyer</option>
-          <option value="yard_sign">Yard sign</option>
-          <option value="friend">Friend or neighbor</option>
-          <option value="other">Other</option>
+          <option value="other">Other (type it)</option>
         </select>
       </label>
       <label class="bw-field" id="bw-source-other-field" style="display: none">
-        <span>Where did you hear about us? (a few words, optional)</span>
+        <span>Where did you hear about us? (a few words)</span>
         <input type="text" id="bw-source-other" maxlength="80" autocomplete="off">
       </label>
       <p class="bw-sms-note">We'll text you about your appointment. Reply STOP anytime.</p>
@@ -5900,10 +5906,22 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     });
   }
   function autoHeard() { return isMetaVisit() ? "facebook" : friendCode() ? "friend" : null; }
-  // The answer sent with the booking: the automatic one, else the customer's pick (optional since 2026-11-22, #554).
+  // The answer sent with the booking: the automatic one, else the customer's pick (required again from 2026-12-14, PENDING JACK'S OK;
+  // optional 2026-11-22 to 2026-12-14, #554).
   function heardPick() { var el = document.getElementById("bw-source"); return el && el.value ? el.value : null; }
   function heardAnswer() { return autoHeard() || heardPick(); }
   function heardOther() { var el = document.getElementById("bw-source-other"); return heardAnswer() === "other" && el ? el.value.trim().slice(0, 80) || null : null; }
+  // Required from 2026-12-14 (PENDING JACK'S OK): false, with the message shown and the field in view, until it is answered. Both the form's
+  // quickFieldsOk() asks it on every flow's Book (form and wallet).
+  function heardOk() {
+    var a = heardAnswer();
+    if (a && (a !== "other" || heardOther())) return true;
+    var el = document.getElementById(a === "other" ? "bw-source-other" : "bw-source");
+    formError.textContent = a === "other" ? "Please type where you heard about us." : "Please tell us how you heard about us.";
+    formError.hidden = false;
+    try { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus({ preventScroll: true }); } catch (e) { /* the message says where */ }
+    return false;
+  }
   (function wireHeard() {
     var field = document.getElementById("bw-source-field"), pick = document.getElementById("bw-source"), other = document.getElementById("bw-source-other-field");
     if (!field || !pick) return;
@@ -7515,7 +7533,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       return;
     }
 
-    // "How did you hear about us?" is optional (Jack 2026-11-22, paper #554: "make it optional"); the done screen still asks once if it's blank.
+    // "How did you hear about us?" is required (channel-tools-1214, PENDING JACK'S OK; optional from 2026-11-22, #554): quickFieldsOk() above
+    // asks it. A Meta ad or a friend's code answers it on its own (autoHeard), so those visitors never see it. "Other" needs a few words.
 
     if (selectedService === "two_hour" && twoHourAsked() > TWO_HOUR_MAX_REQUESTS) {
       formError.textContent = "The Two Hour Clean takes up to " + TWO_HOUR_MAX_REQUESTS + " special requests (one per line; your priorities count as one). Shorten the list, or choose The Checklist Clean.";
@@ -8185,8 +8204,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var email = document.getElementById("bw-email").value.trim();
     var msg = !name ? "Please add your name." : phone.length < 10 ? "Please add a 10-digit phone number."
       : email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "That email does not look right." : !addr ? "Please add the address of the home we clean." : "";
-    if (msg) { formError.textContent = msg; formError.hidden = false; }
-    return !msg;
+    if (msg) { formError.textContent = msg; formError.hidden = false; return false; }
+    return heardOk();
   }
   // "Explore your home" (2026-10-22): a link to the room-by-room explorer, and a way back with the home size already filled in (?beds=3&baths=2).
   (function () {

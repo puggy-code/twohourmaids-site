@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Google Book Button: Go Live in 6 Clicks</title>
+<!-- Reserve with Google go-live steps (2026-12-14), module reserveWithGoogle. Written from Jack's own Business Profile screen as it looked on
+     2026-12-14: Google Search "Two Hour Maids" > owner panel > Bookings shows ONE link, www.twohourmaids.com (untagged), with a pencil.
+     Static page: no sign-in, saves nothing, sends nothing. Only Jack edits and saves in Google. Owner: Claude for Jack. Fuller checklist:
+     rwg-checklist.html. -->
+<style>
+  :root { --bg:#F1F2F5; --card:#fff; --ink:#10151F; --soft:#5E6776; --line:#D3E0F6; --blue:#0047ab; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10141c; --card:#18202c; --ink:#e8ecf4; --soft:#9aa5b8; --line:#2a3445; --blue:#5b9bff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { background:var(--blue); color:#fff; padding:16px 20px; }
+  header h1 { margin:0; font-size:20px; font-weight:600; } header .sub { opacity:.9; font-size:14px; margin-top:2px; }
+  main { max-width:760px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:0 0 12px; }
+  .card h2 { margin:0 0 6px; font-size:17px; }
+  ol { margin:6px 0 0; padding-left:22px; } li { margin:8px 0; }
+  .copy { display:flex; gap:8px; align-items:stretch; margin:8px 0; }
+  .copy code { flex:1; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px; font-size:13px; word-break:break-all; }
+  .copy button { border:0; border-radius:8px; padding:0 16px; background:var(--blue); color:#fff; font-size:15px; cursor:pointer; }
+  a { color:var(--blue); }
+  .note { color:var(--soft); font-size:14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Google Book button: go live</h1>
+  <div class="sub">2 minutes, on your computer. Do it by Wed Dec 16 so it shows by Sat Dec 19.</div>
+</header>
+<main>
+
+<div class="card">
+  <h2>The link</h2>
+  <div class="copy"><code id="u">https://www.twohourmaids.com/quick-book?utm_source=google&amp;utm_medium=gbp_booking&amp;utm_campaign=reserve_with_google</code><button type="button" data-copy="u">Copy</button></div>
+  <p class="note">Today your Book link is just www.twohourmaids.com, so Franchise OS can't tell those bookings came from Google. This link opens the open-times page and tags each booking "Reserve with Google".</p>
+</div>
+
+<div class="card">
+  <h2>Steps</h2>
+  <ol>
+    <li>Click <b>Copy</b> above.</li>
+    <li>Open <a href="https://www.google.com/search?q=Two+Hour+Maids" target="_blank" rel="noopener">Google: Two Hour Maids</a> in Chrome (signed in as the profile owner). The box <b>Your business on Google</b> shows at the top.</li>
+    <li>In that box, click <b>Bookings</b> (second row, next to Edit services).</li>
+    <li>A window called <b>Booking</b> opens. Next to <b>www.twohourmaids.com</b>, click the <b>pencil</b> on the right.</li>
+    <li>Click in the link box, select all of the old link (Cmd+A), and paste (Cmd+V).</li>
+    <li>Click <b>Save</b>. Google may take up to 48 hours to show the change.</li>
+  </ol>
+  <p class="note">If Google asks you to pick a booking partner (Square and others), skip it. If it asks which link is preferred, pick this one.</p>
+</div>
+
+<div class="card">
+  <h2>Then</h2>
+  <ol>
+    <li>Thu Dec 17 or Fri Dec 18, on your phone: open <a href="https://maps.google.com/?q=Two+Hour+Maids" target="_blank" rel="noopener">Google Maps: Two Hour Maids</a>, tap <b>Book</b>. The page says "Pick a time" and the address ends in <b>reserve_with_google</b>. Don't book; close it.</li>
+    <li>Tell Claude "Book button works". Claude then asks before switching on the Reserve with Google row in <a href="https://www.twohourmaids.com/portal/channels.html" target="_blank" rel="noopener">Channel Control</a> (it is off now).</li>
+  </ol>
+  <p class="note">Free: no partner, no fee. Claude never saves anything in Google for you. Monthly numbers and later options: <a href="rwg-checklist.html">full checklist</a>.</p>
+</div>
+
+</main>
+<script>
+  document.querySelectorAll('button[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var t = document.getElementById(b.getAttribute('data-copy')).textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { b.textContent = 'Copied'; }, function () {
+        var r = document.createRange(); r.selectNodeContents(document.getElementById(b.getAttribute('data-copy')));
+        var s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected';
+      });
+      setTimeout(function () { b.textContent = 'Copy'; }, 2000);
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get paid for our bumper sticker | Two Hour Maids</title>
+<!--
+  Sticker drivers (migration 3724, edge function sticker-driver; 2026-12-13, owner Jack, built by Claude). Public page for delivery drivers
+  (DoorDash, pizza): sign up, sign the sticker agreement, send the start photo and one every 45 days, stop. No login: the private link (?t=<token>) is the only credential.
+  The QR on the break-room poster and the welcome card points here (?org=two-hour-maids). Nothing is texted, charged or paid from this page.
+  Customer-facing words: drafted from specs/vendor-driver-sticker-packet.md (Jack 2026-12-10); need Jack's OK before the switch goes on.
+  ?demo=1 shows sample data without calling anything.
+-->
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2350; --ink: #10151E; --muted: #5E6776; --bg: #F4F6FB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+  .band { background: var(--blue); color: #fff; padding: 26px 18px 30px; }
+  .band .in, .wrap { max-width: 560px; margin: 0 auto; }
+  .kick { display: inline-block; background: var(--yellow); color: var(--navy); font-weight: 800; font-size: 13px; border-radius: 999px; padding: 4px 12px; }
+  h1 { font-family: Poppins, Inter, sans-serif; font-size: 30px; line-height: 1.1; margin: 12px 0 6px; letter-spacing: -0.5px; }
+  .band p { margin: 0; color: #DDE6F7; line-height: 1.45; }
+  .wrap { padding: 16px 16px 48px; }
+  .card { background: #fff; border-radius: 20px; padding: 20px; margin-bottom: 14px; box-shadow: 0 1px 0 #E3E7EF; }
+  h2 { font-family: Poppins, Inter, sans-serif; font-size: 19px; margin: 0 0 8px; color: var(--navy); }
+  p, li { color: var(--muted); line-height: 1.5; }
+  ol { padding-left: 20px; margin: 0; } ol li { margin-bottom: 6px; } ol b { color: var(--ink); }
+  label { display: block; font-weight: 700; font-size: 13px; margin: 12px 0 4px; }
+  input, select, textarea { width: 100%; font: inherit; font-size: 17px; padding: 12px; border-radius: 12px; border: 1px solid #DDE1E7; background: #F8F9FB; }
+  .row { display: flex; gap: 10px; } .row > div { flex: 1; }
+  button { width: 100%; background: var(--yellow); color: var(--navy); border: 0; border-radius: 999px; padding: 15px; font-size: 17px; font-weight: 800; margin-top: 16px; cursor: pointer; }
+  button.ghost { background: #fff; color: var(--blue); border: 2px solid var(--blue); }
+  .hp { position: absolute; left: -5000px; }
+  .ok { color: #157347; font-weight: 700; } .err { color: #B42318; font-weight: 700; }
+  .agree { white-space: pre-wrap; background: #F8F9FB; border-radius: 12px; padding: 14px; font-size: 14px; color: var(--ink); max-height: 260px; overflow: auto; }
+  .months { width: 100%; border-collapse: collapse; font-size: 14px; } .months td { padding: 8px 4px; border-bottom: 1px solid #EEF0F4; }
+  .pill { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: #EEF3FC; color: var(--blue); }
+  .pill.y { background: var(--yellow); color: var(--navy); }
+  .hidden { display: none; }
+  .foot { text-align: center; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="band"><div class="in">
+  <span class="kick">For DoorDash and delivery drivers</span>
+  <h1>$1 a day for our bumper sticker</h1>
+  <p>Two Hour Maids is a Twin Cities house cleaning company. Keep our sticker on your car: $45 for the first 45 days, then $30 every 45 days.</p>
+</div></div>
+<div class="wrap">
+  <div id="closed" class="card hidden"><h2>Not open yet</h2><p>Sign-ups open soon. Questions: call or text (763) 230-6795.</p></div>
+
+  <div id="signup" class="card hidden">
+    <h2>How it works</h2>
+    <ol>
+      <li><b>Put it on.</b> Rear bumper or lower rear window, never over the plate or lights.</li>
+      <li><b>Send a photo.</b> A photo of your car with the sticker on it starts day 1.</li>
+      <li><b>Every 45 days, a new photo.</b> We pay $45 for the first 45 days ($1 a day), then $30 for every 45 days after, by Venmo or Zelle.</li>
+      <li><b>Stop any time.</b> Peel it off and tap Stop. No contract either way.</li>
+    </ol>
+    <form id="f" autocomplete="on">
+      <label for="full_name">Your full name</label><input id="full_name" required maxlength="80" autocomplete="name">
+      <label for="phone">Mobile number</label><input id="phone" required inputmode="tel" maxlength="30" autocomplete="tel">
+      <label for="car">Car (make, model, color)</label><input id="car" required maxlength="120" placeholder="Blue Honda Civic">
+      <label for="delivers_for">Where do you deliver? (DoorDash, a pizza place...)</label><input id="delivers_for" required maxlength="120">
+      <div class="row">
+        <div><label for="pay_method">Pay me by</label><select id="pay_method"><option value="venmo">Venmo</option><option value="zelle">Zelle</option></select></div>
+        <div><label for="pay_handle">Venmo or Zelle name</label><input id="pay_handle" required maxlength="80" placeholder="@name or email"></div>
+      </div>
+      <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit">Sign me up</button>
+      <p id="fmsg"></p>
+    </form>
+  </div>
+
+  <div id="mine" class="hidden">
+    <div class="card"><h2 id="hello">Hi</h2><p id="mystatus"></p><p class="err" id="savelink"></p></div>
+    <div id="signbox" class="card hidden">
+      <h2>Sign the sticker agreement</h2>
+      <div class="agree" id="agreetext"></div>
+      <label for="signname">Type your full name to sign</label><input id="signname" maxlength="80">
+      <button id="signbtn">I agree</button><p id="smsg"></p>
+    </div>
+    <div id="photobox" class="card hidden">
+      <h2 id="phototitle">Your photo</h2>
+      <p>One clear photo of the back of your car with the sticker on it.</p>
+      <input type="file" id="photo" accept="image/jpeg,image/png" capture="environment">
+      <button id="photobtn">Send photo</button><p id="pmsg"></p>
+    </div>
+    <div class="card"><h2>Your photos and pay</h2><p id="nextdue"></p><table class="months" id="months"></table></div>
+    <div class="card"><h2>Stop</h2><p>Peel the sticker off, then tap Stop. Pay stops after the last 45 days you sent a photo for.</p>
+      <button class="ghost" id="stopbtn">Stop</button><p id="xmsg"></p></div>
+  </div>
+  <p class="foot">Two Hour Maids &middot; (763) 230-6795 &middot; twohourmaids.com</p>
+</div>
+<script>
+(function () {
+  var FN = "https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/sticker-driver";
+  var q = new URLSearchParams(location.search), ORG = q.get("org") || "two-hour-maids", DEMO = q.get("demo") === "1";
+  var token = q.get("t") || "";
+  var $ = function (id) { return document.getElementById(id); };
+  var show = function (id, on) { $(id).classList.toggle("hidden", !on); };
+  var ERR = { phone: "Check the mobile number.", already_signed_up: "This number is already signed up. Use the link you saved, or text (763) 230-6795.", full: "We have all the drivers we need for now. Text (763) 230-6795 to get on the list.",
+    missing: "Fill in every box.", off: "Not open yet.", name_mismatch: "Type your name the same way you signed up.", agreement_pending: "The agreement is not ready yet. Check back soon.",
+    not_active: "Photos are paused for your car. Text us with questions.", already_ok: "This photo is already approved. Send the next one when it is due.", not_signed: "Sign the agreement first.", not_due_yet: "Your next photo is not due yet.", size: "That photo is too big or too small.", type: "Send a JPG or PNG photo." };
+  var say = function (id, err) { $(id).className = "err"; $(id).textContent = ERR[err] || "Something went wrong. Text (763) 230-6795."; };
+  var PHOTO = { none: "No photo yet", sent: "Photo sent", ok: "Photo approved", retake: "Please send a new photo" };
+  var PAY = { not_due: "", queued: " coming", approved: " coming", paid: " paid", skipped: "Not paid" };
+
+  function post(body) {
+    if (DEMO) return Promise.resolve(demo(body));
+    return fetch(FN, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
+  function demo(b) {
+    if (b.action === "view") return { ok: true, photo_open: true, next_due: "2027-03-31", driver: { first_name: "Sam", status: "active", car: "Blue Honda Civic", delivers_for: "DoorDash", pay_method: "venmo", signed: true, sticker_on_date: "2026-12-16" },
+      agreement: { version: 1, title: "Bumper sticker agreement", body: "Two Hour Maids pays you to keep our bumper sticker on the back of your car..." },
+      periods: [{ period: 2, due_on: "2027-03-01", photo: "sent", payout: "not_due", cents: 3000 }, { period: 1, due_on: "2027-01-30", photo: "ok", payout: "paid", cents: 4500 }, { period: 0, due_on: "2026-12-16", photo: "ok", payout: "not_due", cents: 0 }] };
+    return { ok: true, token: "demo" };
+  }
+  function day(m) { return new Date(m + "T12:00:00").toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric" }); }
+  function money(c) { return "$" + Math.round((c || 0) / 100); }
+
+  function view() {
+    show("signup", false); show("mine", true);
+    post({ action: "view", token: token }).then(function (r) {
+      if (!r.ok) { show("mine", false); if (r.error === "off") show("closed", true); else { $("closed").innerHTML = "<h2>Link not found</h2><p>Text (763) 230-6795 for a new link.</p>"; show("closed", true); } return; }
+      var d = r.driver;
+      $("hello").textContent = "Hi " + d.first_name;
+      $("mystatus").textContent = { signed_up: "You are signed up. Once the sticker is on your " + d.car + ", send a photo below to start day 1.", active: "Your sticker is on your " + d.car + " since " + day(d.sticker_on_date) + ". Thank you.",
+        paused: "Your sticker payments are paused. Text us with questions.", stopped: "You have stopped. Thank you for driving with our sticker.", declined: "We could not add your car this time." }[d.status] || "";
+      show("signbox", !d.signed && d.status !== "stopped" && d.status !== "declined");
+      if (r.agreement) { $("agreetext").textContent = r.agreement.body; $("signbtn").dataset.v = r.agreement.version; }
+      else { $("agreetext").textContent = "The agreement is not ready yet. Check back soon."; $("signbtn").disabled = true; }
+      show("photobox", d.signed && r.photo_open);
+      $("phototitle").textContent = d.status === "signed_up" ? "Start photo: your car with the sticker on" : "Your 45-day photo";
+      $("nextdue").textContent = r.next_due ? "Next photo due " + day(r.next_due) + " (you can send it up to 5 days early)." : "";
+      $("months").innerHTML = r.periods.length ? r.periods.map(function (m) {
+        var what = m.period === 0 ? "Start photo" : "Day " + (45 * m.period) + " (" + day(m.due_on) + ")";
+        var pay = m.payout === "skipped" ? "Not paid" : (PAY[m.payout] ? money(m.cents) + PAY[m.payout] : "");
+        return "<tr><td>" + what + "</td><td><span class='pill'>" + PHOTO[m.photo] + "</span></td><td>" + (pay ? "<span class='pill y'>" + pay + "</span>" : "") + "</td></tr>";
+      }).join("") : "<tr><td>No photos yet</td></tr>";
+    });
+  }
+
+  $("f").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var b = { action: "signup", org: ORG, website: $("website").value };
+    ["full_name", "phone", "car", "delivers_for", "pay_method", "pay_handle"].forEach(function (k) { b[k] = $(k).value; });
+    post(b).then(function (r) {
+      if (!r.ok) return say("fmsg", r.error);
+      token = r.token; history.replaceState(null, "", "?org=" + ORG + "&t=" + encodeURIComponent(token) + (DEMO ? "&demo=1" : ""));
+      view(); $("savelink").textContent = "Bookmark this page or save the link: it is your own page for photos and pay.";
+    });
+  });
+  $("signbtn").addEventListener("click", function () {
+    post({ action: "sign", token: token, name: $("signname").value, version: Number($("signbtn").dataset.v) }).then(function (r) { if (!r.ok) return say("smsg", r.error); view(); });
+  });
+  $("photobtn").addEventListener("click", function () {
+    var f = $("photo").files[0]; if (!f) return say("pmsg", "type");
+    var rd = new FileReader();
+    rd.onload = function () { post({ action: "photo", token: token, data_base64: String(rd.result).split(",")[1] }).then(function (r) {
+      if (!r.ok) return say("pmsg", r.error); $("pmsg").className = "ok"; $("pmsg").textContent = "Got it. Thank you."; view(); }); };
+    rd.readAsDataURL(f);
+  });
+  $("stopbtn").addEventListener("click", function () {
+    if (!confirm("Stop the sticker payments?")) return;
+    post({ action: "stop", token: token }).then(function (r) { if (!r.ok) return say("xmsg", r.error); view(); });
+  });
+
+  if (token) view();
+  else if (DEMO) show("signup", true);
+  else fetch(FN + "?org=" + encodeURIComponent(ORG)).then(function (r) { return r.json(); }).then(function (r) { show(r.open ? "signup" : "closed", true); })
+    .catch(function () { show("closed", true); });
+})();
+</script>
+</body>
+</html>
