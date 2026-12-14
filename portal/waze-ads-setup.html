@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Waze Ads: Jack's setup steps</title>
+<!-- Waze Ads setup checklist (Jack 2026-12-14, channel waze_ads, session cre-brokers-waze). Owner: Claude for Jack.
+     The account, billing and publish steps only Jack can do. Method kit: bridge-os specs/channels/waze_ads.md; logging: bridge-os
+     team/bos_waze_ads.py -> FOS log_channel_week. Static page: ticks are saved in this browser only. Nothing here signs up, spends,
+     sends or turns a switch on. -->
+<style>
+  :root { --bg:#F1F2F5; --card:#fff; --ink:#10151F; --soft:#5E6776; --line:#D3E0F6; --blue:#1F4FD8; --warn:#8A5A00; --warnbg:#FFF4DA; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10141c; --card:#18202c; --ink:#e8ecf4; --soft:#9aa5b8; --line:#2a3445; --blue:#5b9bff; --warn:#f2c46b; --warnbg:#2b2416; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { background:var(--blue); color:#fff; padding:14px 20px; }
+  header h1 { margin:0; font-size:18px; font-weight:600; } header .sub { opacity:.85; font-size:13px; }
+  main { max-width:860px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:0 0 12px; }
+  .card h2 { margin:0 0 6px; font-size:16px; }
+  .stop { background:var(--warnbg); border-color:var(--warn); }
+  .stop h2 { color:var(--warn); }
+  ol.steps { margin:0; padding:0; list-style:none; counter-reset:s; }
+  ol.steps li { counter-increment:s; display:grid; grid-template-columns:28px 1fr; gap:8px; padding:10px 0; border-top:1px solid var(--line); }
+  ol.steps li:first-child { border-top:0; }
+  ol.steps li::before { content:counter(s); font-weight:700; color:var(--blue); }
+  ol.steps li label { display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
+  ol.steps li input { margin-top:4px; width:18px; height:18px; flex:none; }
+  ol.steps li.done span { color:var(--soft); text-decoration:line-through; }
+  .meta { color:var(--soft); font-size:13px; }
+  a { color:var(--blue); }
+  code { font:13px ui-monospace, Menlo, monospace; background:var(--line); padding:1px 5px; border-radius:4px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td { padding:6px 8px; border-top:1px solid var(--line); vertical-align:top; }
+  td:first-child { color:var(--soft); width:34%; }
+  @media print { header { background:#fff; color:#000; border-bottom:1px solid #000; } .card { break-inside:avoid; } body { background:#fff; } }
+</style>
+</head>
+<body>
+<header><h1>Waze Ads: your setup steps</h1><div class="sub">Channel waze_ads. Everything stays OFF and $0 until you decide. Checked 2026-12-14.</div></header>
+<main>
+
+<div class="card stop">
+  <h2>Read first: Waze is now part of Google Ads</h2>
+  <p>Waze stopped selling its own ads in 2023. ads.waze.com is gone. A Waze pin now runs only inside a Google Ads
+  <strong>Performance Max campaign with store goals</strong>, and only at a <strong>visible, verified business address</strong>.</p>
+  <p>Our Business Profile hides its address (the old listing address is your apartment and stays hidden). So today there is
+  <strong>no Waze pin to buy</strong>. Steps 2 to 9 only make sense after step 1 says yes.</p>
+</div>
+
+<div class="card">
+  <h2>The plan if you go ahead</h2>
+  <table>
+    <tr><td>Campaign</td><td>One Performance Max store-goals campaign: Directions + Calls, one location</td></tr>
+    <tr><td>Where</td><td>About 10 miles around the Golden Valley office: I-394 corridor, Golden Valley Business Park, reaching the I-494 office strip in Bloomington and Edina</td></tr>
+    <tr><td>Budget</td><td>Your number. Claude's proposal: $15 a day for 4 weeks (about $420). Google publishes no minimum</td></tr>
+    <tr><td>Good result after 4 weeks</td><td>10 or more directions or calls and at least 1 Facilities walk-through booked</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Steps only you can do</h2>
+  <ol class="steps" id="steps">
+    <li><label><input type="checkbox" data-k="1"><span><strong>Decide the address.</strong> Is there a real business location (an office the business actually uses) whose address can be public? If no, stop here: Waze stays OFF. Never use the apartment.</span></label></li>
+    <li><label><input type="checkbox" data-k="2"><span>Open <a href="https://business.google.com" target="_blank" rel="noopener">business.google.com</a> and sign in with the business Google account. Click the Two Hour Maids profile, then <strong>Edit profile</strong> &gt; <strong>Location</strong> &gt; <strong>Business location</strong>, enter the office address, set "Show business address to customers" to <strong>Yes</strong>, then <strong>Save</strong>. Google may ask for a new verification; follow its steps (video or postcard).</span></label></li>
+    <li><label><input type="checkbox" data-k="3"><span>Open <a href="https://ads.google.com" target="_blank" rel="noopener">ads.google.com</a> and sign in with the same business Google account. If there is no Google Ads account yet, click <strong>New Google Ads account</strong>, then <strong>Switch to Expert Mode</strong> &gt; <strong>Create an account without a campaign</strong>, time zone Central, currency US dollar, <strong>Submit</strong>.</span></label></li>
+    <li><label><input type="checkbox" data-k="4"><span><strong>Billing (you type the card yourself).</strong> Click <strong>Admin</strong> (gear, left side) &gt; <strong>Billing</strong> &gt; <strong>Setup</strong>. Country United States, business account, the business name and billing address, then add the business card and choose <strong>Automatic payments</strong>. Click <strong>Submit</strong>. No ad runs until a campaign is published.</span></label></li>
+    <li><label><input type="checkbox" data-k="5"><span><strong>Link the Business Profile.</strong> Click <strong>Tools</strong> &gt; <strong>Data manager</strong> &gt; <strong>Google Business Profile</strong> &gt; <strong>Link</strong>, choose the Two Hour Maids profile, <strong>Continue</strong>. Then on business.google.com approve the link request if Google asks.</span></label></li>
+    <li><label><input type="checkbox" data-k="6"><span><strong>Set the goals.</strong> Click <strong>Goals</strong> &gt; <strong>Conversions</strong> &gt; <strong>Summary</strong>. Find <strong>Local actions - Directions</strong> and <strong>Clicks to call</strong>; for each, open it, set "Goal and action optimization" to <strong>Primary</strong>, <strong>Save</strong>.</span></label></li>
+    <li><label><input type="checkbox" data-k="7"><span><strong>Build the campaign but do not publish.</strong> Click <strong>+ Create</strong> &gt; <strong>Campaign</strong> &gt; objective <strong>Local store visits and promotions</strong> &gt; <strong>Performance Max</strong>. Pick the Golden Valley location, set the radius to about 10 miles, final URL <code>https://www.twohourmaids.com/facilities?utm_source=google&amp;utm_medium=pmax&amp;utm_campaign=waze_ads</code>, budget $0 for now. Stop at the Review screen; Google keeps it as a draft.</span></label></li>
+    <li><label><input type="checkbox" data-k="8"><span><strong>Add your OK words.</strong> Use only headlines you have approved for Facilities (the assistant has the list), the logo and real photos. Send the draft link to Claude to check before you publish.</span></label></li>
+    <li><label><input type="checkbox" data-k="9"><span><strong>Go live, when you decide.</strong> In Channel Control turn <strong>Waze Ads</strong> on and set the weekly budget on the dial. Then in Google Ads set the same daily budget and click <strong>Publish campaign</strong>. Write down the 10-digit customer ID (top right) for the assistant.</span></label></li>
+  </ol>
+  <p class="meta">Your ticks save in this browser only.</p>
+</div>
+
+<div class="card">
+  <h2>After it is live (the assistant does this each Monday)</h2>
+  <p>Google Ads &gt; Campaigns &gt; the Waze campaign &gt; <strong>Download</strong> &gt; CSV, daily rows with Cost, Impr., Clicks, Directions and Clicks to call. Put it in <code>Puggy OS Data Store/marketing/waze-ads/inbox</code>. The Mac turns it into the week's row for Channel Control "Log the week" (spend, impressions, directions + calls, bookings).</p>
+</div>
+
+</main>
+<script>
+(function () {
+  "use strict";
+  var KEY = "waze-ads-setup-v1";
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
+  var boxes = document.querySelectorAll("#steps input[type=checkbox]");
+  boxes.forEach(function (b) {
+    var li = b.closest("li");
+    b.checked = !!saved[b.dataset.k];
+    li.classList.toggle("done", b.checked);
+    b.addEventListener("change", function () {
+      saved[b.dataset.k] = b.checked;
+      li.classList.toggle("done", b.checked);
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* private mode */ }
+    });
+  });
+})();
+</script>
+</body>
+</html>
