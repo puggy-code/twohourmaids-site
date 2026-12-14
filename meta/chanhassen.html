@@ -37,8 +37,8 @@
   <div class="mt-hero"><div class="wrap">
   <div class="mt-town">Chanhassen housecleaning</div>
   <h1>Two hours, two pros. $189.</h1>
-  <p>Every other week. $222 one time. Plus tax.</p>
-  <div class="mt-chips"><span>Insured</span><span>W-2 crews</span><span>Gentle products</span><span>No contract</span></div>
+  <p class="mt-sub">Every other week. $222 one time. Plus tax.</p>
+  <div class="mt-chips"><span>Insured</span><span>W-2 crews</span><span class="mt-gentle">Gentle products</span><span>No contract</span></div>
 </div></div>
   <svg class="curve" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,0 C0,62 268,113 600,113 C932,113 1200,62 1200,0 V121 H0 Z" fill="#fff"/></svg>
 </header>
@@ -110,6 +110,9 @@
 .mt-sec h2,.mt-step b,.mt-reach h3,.mt-reach label,.mt-said,.mt-card-h em,.mt-info a{color:#0047ab}
 .mt-step:nth-child(3){border-top-color:#ffe600}
 html body .mbar.mbar{background:rgba(0,71,171,.88)}
+/* Jack 2026-12-13 markup "Remove these and show the text below": no price line or Gentle products in the hero (the price block says it),
+   and no floating Book/Call/Text bar, so the big buttons show in full. */
+.mt-hero .mt-sub,.mt-chips .mt-gentle{display:none}html body .mbar.mbar{display:none!important}
 /* Jack 2026-12-13 "company colors official": one blue on these pages = house style royal blue #0047AB (docs/DESIGN-STYLE.md),
    not the logo-file #004AAD. */
 .mt-hero,.mt-cta,.mt-alt{background:#0047ab}.mt-town,.mt-kick,.mt-big,.mt-out{color:#0047ab}.mt-out{border-color:#0047ab}html body .bar a.call{color:#0047ab}
