@@ -86,7 +86,7 @@ function match(x) { return !q || (x.name || "").toLowerCase().includes(q) || (x.
 function draw() {
   const M = $("main"); const S = StudioCore.state;
   let note = "";
-  if (L.empty) note = `<div class="note">${S.mode === "db" ? (S.needsMigration ? `<b>Almost there.</b> The Library needs one database change (migration 3700) before it can hold your media. Until then this shows the Ad Factory photo bench.` : (S.manager ? `<b>One step left.</b> On the Mac, the copies are ready in <b>two-hour-maids-media/studio-library</b>. Press <b>Upload the Mac library</b> and pick that folder; it uploads once (about 585 MB) and then every photo, design and video is here.` : `<b>The company Library is not uploaded yet.</b> The owner adds it from the Mac. You can already add your own photos and videos with <b>Add photos or videos</b>. Showing the Ad Factory photo bench until then.`)) : S.mode === "local" ? "" : `<b>Demo.</b> ${esc(S.why || "")} Showing the Ad Factory photo bench.`}</div>`;
+  if (L.empty) note = `<div class="note">${S.mode === "db" ? (S.needsMigration ? `<b>Almost there.</b> The Library needs one database change (migration 3700) before it can hold your media. Until then this shows the Ad Factory photo bench.` : (S.manager ? `<b>One step left.</b> On the Mac, the copies are ready in <b>two-hour-maids-media/studio-library</b>. Press <b>Upload the Mac library</b> and pick that folder; it uploads once (about 2.5 GB: the pictures first, then small copies of every video so they play here) and then every photo, design and video is here.` : `<b>The company Library is not uploaded yet.</b> The owner adds it from the Mac. You can already add your own photos and videos with <b>Add photos or videos</b>. Showing the Ad Factory photo bench until then.`)) : S.mode === "local" ? "" : `<b>Demo.</b> ${esc(S.why || "")} Showing the Ad Factory photo bench.`}</div>`;
   if (!folder) {
     let fs = L.folders.filter(f => (!kind || kind === "liked" ? true : f.kind === kind));
     if (kind === "liked") fs = fs.filter(f => L.byFolder[f.id].some(x => x.liked));
@@ -110,6 +110,8 @@ function draw() {
   }
   M.querySelectorAll("[data-id]").forEach(el => io.observe(el));
 }
+// Plays here: a video the team added (its own file), or a Mac library video with a small web copy (m/<id>.mp4).
+const playable = x => (x.added && x.type === "video") || (!x.added && !!x.m);
 async function openItem(i) {
   vi = (i + list.length) % list.length; const x = list[vi]; const f = L.folders.find(y => y.id === x.folder);
   const old = document.querySelector(".view .pic video"); if (old) { old.pause(); old.remove(); } $("vImg").style.display = "";
@@ -118,8 +120,8 @@ async function openItem(i) {
   const S = StudioCore.state;
   $("vSide").innerHTML = `<button class="btn" id="vClose" style="align-self:flex-end">Close</button><h3>${esc(x.name)}</h3>
     <div class="meta">${esc(x.kind === "Videos" ? `Video, ${Math.round(x.secs || 0)} seconds` : x.type)}${x.w ? ` - ${x.w} x ${x.h}` : ""}<br>Date: ${new Date(x.date + "T12:00:00").toDateString()}${x.town ? `<br>Town: ${esc(x.town)}` : ""}${x.liked ? `<br><b style="color:var(--blue)">Liked by Jack</b>` : ""}<br>${x.added ? esc(x.src) : "Original on the Mac: " + esc(x.src)}</div>
-    ${x.added && x.type === "video" ? `<button class="btn main" id="vPlay">Play the video</button>` : ""}
-    ${x.view ? `<button class="btn ${x.added && x.type === "video" ? "" : "main"}" data-go="design?lib=${x.id}">Open in Design</button>` : `<button class="btn main" data-go="video">Edit videos in the Video tab</button><p class="meta">Videos are kept full size on the Mac; the Video tab uses web copies of the clips.</p>`}
+    ${playable(x) ? `<button class="btn main" id="vPlay">Play the video</button>` : ""}
+    ${x.view ? `<button class="btn ${playable(x) ? "" : "main"}" data-go="design?lib=${x.id}">Open in Design</button>` : `<button class="btn ${playable(x) ? "" : "main"}" data-go="video">Edit videos in the Video tab</button><p class="meta">Videos are kept full size on the Mac${x.m ? "; this is a small web copy (640 px)" : ""}. The Video tab uses web copies of the clips.</p>`}
     ${x.view ? `<button class="btn" id="vDown">Download this copy (1600 px)</button>` : ""}
     ${canManage() ? `<button class="btn" id="vCover">Use as the folder cover</button>` : ""}
     ${x.added && (x.mine || canManage()) && S.mode === "db" ? `<button class="btn" id="vHide">Hide from the Library</button>` : ""}

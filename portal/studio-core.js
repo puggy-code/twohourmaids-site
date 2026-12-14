@@ -145,13 +145,14 @@
     if (r.error) throw r.error;
     return "saved";
   }
-  // Add media: upload the folder the Mac script wrote (manifest.json, t/, v/) to <org>/library/. Skips files already there.
+  // Add media: upload the folder the Mac script wrote (manifest.json, t/, v/, and m/ for videos) to <org>/library/. Skips files
+  // already there. m/<id>.mp4 is the small playable copy of a video (studio-library-video-copies.py); originals stay on the Mac.
   async function uploadLibrary(files, onProgress) {
     await connect();
     if (S.mode !== "db") throw new Error("Sign in first (the manager page), then come back.");
     if (S.needsMigration) throw new Error("The Library needs migration 3700 applied first.");
     var have = {};
-    for (var sub of ["t", "v"]) {
+    for (var sub of ["t", "v", "m"]) {
       for (var off = 0; ; off += 1000) {
         var l = await S.sb.storage.from("studio").list(S.org + "/library/" + sub, { limit: 1000, offset: off });
         (l.data || []).forEach(function (o) { have[sub + "/" + o.name] = 1; });
@@ -162,18 +163,19 @@
     files.forEach(function (f) {
       var rel = (f.webkitRelativePath || f.name).split("/").slice(1).join("/") || f.name;
       if (rel === "manifest.json") manifest = f;
-      else if (/^(t|v)\/[0-9a-f]{12}\.webp$/.test(rel) && !have[rel]) todo.push([rel, f]);
+      else if ((/^(t|v)\/[0-9a-f]{12}\.webp$/.test(rel) || /^m\/[0-9a-f]{12}\.mp4$/.test(rel)) && !have[rel]) todo.push([rel, f]);
     });
     if (!manifest) throw new Error("That folder has no manifest.json. Pick the studio-library folder the Mac script made.");
     // Send only the copies the manifest lists (older runs can leave unused copies in the folder).
     var want = {};
-    (JSON.parse(await manifest.text()).items || []).forEach(function (it) { want["t/" + it.id + ".webp"] = 1; want["v/" + it.id + ".webp"] = 1; });
+    (JSON.parse(await manifest.text()).items || []).forEach(function (it) { want["t/" + it.id + ".webp"] = 1; want["v/" + it.id + ".webp"] = 1; if (it.m) want["m/" + it.id + ".mp4"] = 1; });
     todo = todo.filter(function (j) { return want[j[0]]; });
+    todo.sort(function (a, b) { return (a[0][0] === "m") - (b[0][0] === "m"); });   // every picture first, then the video copies
     var done = 0, failed = 0, i = 0;
     async function worker() {
       while (i < todo.length) {
         var job = todo[i++];
-        var r = await S.sb.storage.from("studio").upload(S.org + "/library/" + job[0], job[1], { upsert: true, contentType: "image/webp" });
+        var r = await S.sb.storage.from("studio").upload(S.org + "/library/" + job[0], job[1], { upsert: true, contentType: job[0][0] === "m" ? "video/mp4" : "image/webp" });
         if (r.error) failed++;
         done++; if (onProgress) onProgress(done, todo.length, failed);
       }
@@ -249,9 +251,13 @@
     var st = await S.sb.rpc("studio_library_state"); if (!st.error) S.libState = st.data;
     S.lib = null;
   }
+  // A video's playable copy: what the team added (item.video), or a Mac library video's small copy (item.m: <org>/library/m/<id>.mp4).
   async function videoUrl(item) {
-    if (!item || !item.video || S.mode !== "db") return null;
-    var r = await S.sb.storage.from("studio").createSignedUrl(item.video, 3600);
+    if (!item) return null;
+    if (item.m && !item.added && S.mode === "local") return S.local + "/m/" + item.id + ".mp4";
+    var p = item.added ? item.video : item.m ? S.org + "/library/m/" + item.id + ".mp4" : null;
+    if (!p || S.mode !== "db") return null;
+    var r = await S.sb.storage.from("studio").createSignedUrl(p, 3600);
     return r.data ? r.data.signedUrl : null;
   }
 
