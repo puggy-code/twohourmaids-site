@@ -447,17 +447,17 @@
     if (qs.get('card') === 'added') h += '<div class="card"><p class="ok" style="margin:0">Thank you, your card is saved.</p></div>';
     if (qs.get('tip') === 'thanks') h += '<div class="card"><p class="ok" style="margin:0">Thank you! Your tip goes to your team.</p></div>';
 
-    // 2026-12-11 (Jack): "Customize your next clean" moved to the top, with requests first, photo first, bounties and rewards explained, and what is coming May 15.
+    // 2026-12-11 (Jack): "Customize your next clean" moved to the top, with requests first, photo first, bounties and rewards explained. 2026-12-13 (Jack: "All of A and B", cleanup rows 8-9): the Coming May 15 box is gone; the Bounties tile shows only while bounties are on.
     // Was: 5. Anything you want done? One box: a message to us, the next-visit list (the punch list, with a photo), or a last-minute idea for
     // today's team (0602, shown only while it is open). Same server actions as before: message, punch_add, idea_chat / idea_submit.
     h += '<div class="card" id="ask"><h2>Customize your next clean</h2>' +
       '<p class="sub cz-lead">Every clean can be made yours. Snap a photo of what you want done and your team handles it on your next visit.</p>' +
       '<div class="cz-tiles">' +
       '<details class="cz"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>Special requests</b><span class="i" aria-hidden="true">i</span></summary><p>Take a photo of any spot you want done, pick the room and send it. Your team does it on your next visit and shows you an after photo. The Two Hour Clean includes up to ' + (window.MAX_REQUESTS || 2) + ' special requests a visit.</p></details>' +
-      '<details class="cz"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.1 0 2.8 6 1.4 6 4.3 0 1.2-1.3 2.1-3 2.1-1.4 0-2.6-.6-3.1-1.6M12 6.5v11"/></svg><b>Bounties</b><span class="i" aria-hidden="true">i</span></summary><p>Want something extra done? Add a $1 to $3 bounty to a request. Your team earns it when it is done, and you can hold it until you OK the after photo. 100% goes to the people who clean your home. Bounties show up below on the cleans that offer them.</p></details>' +
-      '<details class="cz"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18M12 9v11M12 9c-1-3-5-4-5-1.5S12 9 12 9zm0 0c1-3 5-4 5-1.5S12 9 12 9z"/></svg><b>Earn rewards</b><span class="i" aria-hidden="true">i</span></summary><p>Buy six, gift one: every 6th clean earns a free clean to give a friend. Your progress is under Perks, further down this page.</p></details>' +
+      '<details class="cz" id="cz-bounty" style="display:none"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.1 0 2.8 6 1.4 6 4.3 0 1.2-1.3 2.1-3 2.1-1.4 0-2.6-.6-3.1-1.6M12 6.5v11"/></svg><b>Bounties</b><span class="i" aria-hidden="true">i</span></summary><p>Want something extra done? Add a $1 to $3 bounty to a request. Your team earns it when it is done, and you can hold it until you OK the after photo. 100% goes to the people who clean your home. Bounties show up below on the cleans that offer them.</p></details>' +
+      '<details class="cz"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18M12 9v11M12 9c-1-3-5-4-5-1.5S12 9 12 9zm0 0c1-3 5-4 5-1.5S12 9 12 9z"/></svg><b>Earn rewards</b><span class="i" aria-hidden="true">i</span></summary><p>Buy Six, Gift One: after your 6th cleaning, you get one free cleaning to gift to a friend. Your progress is under Perks, further down this page.</p></details>' +
       '</div>' +
-      '<div class="cz-soon"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><div><b>Coming May 15</b><span>Window cleaning, air duct cleaning and carpet cleaning. Add them right here when they launch.</span></div></div>' +
+      '</div>' +
       '<div class="seg" role="group" aria-label="Who it is for"><button type="button" class="on" data-mode="punch">Special request</button><button type="button" data-mode="msg">Message us</button><button type="button" data-mode="idea" id="mode-idea" hidden>Today\'s team</button></div>' +
       '<p class="sub" id="askhint"></p><div id="ichat"></div>' +
       '<textarea id="asktext" maxlength="1000" placeholder="Tell us here. We read every one."></textarea>' +
@@ -598,8 +598,9 @@
     if (ly) {
       var dots = ''; for (var di = 0; di < 6; di++) dots += '<span class="dot' + (di < ly.filled ? ' on' : '') + '"></span>';
       h += fold('perks', 'Perks', '<div class="card" id="perks">' + (ly.loyal_since ? '<p><span class="badge">Loyal since ' + esc(ly.loyal_since) + '</span></p>' : '') +
-        '<p class="sub">Buy six, gift one: every 6th clean earns a free clean to give a friend.</p><div class="dots">' + dots + '</div>' +
-        (ly.earned ? '<p class="ok">You earned a free clean to give!</p>' : '') +
+        // Same words as the after-cleaning report (web/report.html, locked; Jack 2026-12-13: "pretty much identical").
+        '<p><b>Buy Six, Gift One</b></p><p class="sub">After your 6th cleaning, you get one free cleaning to gift to a friend.</p><div class="dots">' + dots + '</div>' +
+        '<p class="sub">' + (ly.earned ? 'You earned a free clean. Who should get it?' : ly.filled + ' of 6 cleans. Your 6th earns a free clean to give.') + '</p>' +
         (ly.give_codes || []).map(function (g, i) { return '<div class="row"><div><b>' + esc(g.code) + '</b><div class="sub">A free clean to give</div></div><button class="btn" data-give="' + i + '">Share</button> <button class="btn" data-gift="' + i + '">Text it to a friend</button></div><div class="gift-form" data-giftform="' + i + '" hidden><label>Their first name<input maxlength="40" data-gname="' + i + '"></label><label>Their mobile number<input type="tel" inputmode="tel" maxlength="20" data-gphone="' + i + '"></label><p class="sub">Our team will send them one text from a person\'s phone, saying the gift is from you. We never text them again.</p><button class="btn" data-gsend="' + i + '">Send the gift</button> <span class="sub" data-gmsg="' + i + '"></span></div>'; }).join('') +
         (ex.free_clean_credit ? '<p class="ok">A free clean credit applies to your next clean.</p>' : '') +
         (ex.referrals && ex.referrals.length ? '<h3>Friends you referred</h3><ul>' + ex.referrals.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' : '') +
@@ -630,7 +631,7 @@
       '<label class="sub" for="omv">When did you move in?</label><input type="date" id="omv">' +
       '<label class="sub" for="ohh">Pets, kids and anything the team should know</label><textarea id="ohh" maxlength="300" placeholder="Biscuit the beagle, Maya (6) and Leo (3)"></textarea><button id="osave">Save</button> <span id="onote"></span></div>');
 
-    h += fold('explore', 'Explore your home', '<div class="card" id="explore"><p>Tap the parts of your home and see what two cleaners can do in the time you have, and which level fits best.</p><a class="btn alt" href="explore.html">Open the home explorer</a></div>');
+    h += fold('explore', 'Explore your home', '<div class="card" id="explore"><p>Tap the parts of your home and see what we can do in the time you have, and which level fits best.</p><a class="btn alt" href="explore.html">Open the home explorer</a></div>');
     root.innerHTML = h;
     groupMore();
     var rr = document.getElementById('rotreq');
@@ -773,6 +774,8 @@
           if (!res.ok) return;
           var list = document.getElementById('plist'); if (!list) return;
           document.getElementById('pbwrap').style.display = res.j.bounties_on ? 'block' : 'none';
+          // The Bounties explainer shows only while bounties are on (Jack 2026-12-13, "All of A and B", cleanup row 8).
+          var czb = document.getElementById('cz-bounty'); if (czb) czb.style.display = res.j.bounties_on ? '' : 'none';
           // The Two Hour Clean (Jack, 2026-11-01): no extras or bounties, up to 2 special requests a visit; punch items count.
           PBN = res.j.two_hour_next
             ? 'Your next clean is a Two Hour Clean: it takes up to ' + (res.j.max_requests || 2) + ' special requests and no extras' + (res.j.requests_left != null ? ' (' + res.j.requests_left + ' left)' : '') + '.'

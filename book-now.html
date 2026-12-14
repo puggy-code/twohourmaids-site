@@ -2955,7 +2955,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
           <ul class="bw-est-list">
             <li><small>Service</small><b id="bw-est-name">Two Hour Clean</b></li>
             <li><small>Cleaning time</small><b id="bw-est-time">2 hr</b></li>
-            <li><small>Crew</small><b id="bw-est-crew">Team of 2</b></li>
+            
             <li><small>Price</small><b id="bw-est-price">$189</b></li>
             <li class="bw-est-fit"><span id="bw-est-why" class="bw-est-why"></span></li>
           </ul>
@@ -3047,7 +3047,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
           <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="1.6"/><path d="M12 9v4l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 2h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         </span>
         <span class="bw-svc-name">Two Hour Clean</span>
-        <span class="bw-svc-sub">A team of two, two hours</span>
+        <span class="bw-svc-sub">Two hours, one flat rate</span>
       </button>
       
       <button type="button" class="bw-svc-btn" data-service="works">
@@ -3421,7 +3421,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     </div>
     
     <div id="bw-quick-top" class="bw-quick-top" hidden>
-      <p class="bw-quick-what"><b>A team of two, about 2 hours.</b> For well-kept homes. <button type="button" class="bw-quick-link" id="bw-quick-fits">What fits in 2 hours</button></p>
+      <p class="bw-quick-what"><b>About 2 hours, one flat rate.</b> For well-kept homes. <button type="button" class="bw-quick-link" id="bw-quick-fits">What fits in 2 hours</button></p>
       <div id="bw-quick-chips" class="bw-quick-chips" role="radiogroup" aria-label="How often"></div>
     </div>
     <div id="bw-quick-pay" class="bw-quick-pay" hidden>
@@ -3570,7 +3570,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       
       <label class="bw-checkbox-row bw-rewards-optin">
         <input type="checkbox" id="bw-marketing-consent">
-        <span><b>Join TWONEYs rewards.</b> Earn credit toward window, carpet and air duct cleaning, plus member offers by text. Up to 4 texts a month; msg &amp; data rates may apply. Reply STOP to opt out. Not required to book.</span>
+        <span><b>Join TWONEYs rewards.</b> Member offers by text. Up to 4 texts a month; msg &amp; data rates may apply. Reply STOP to opt out. Not required to book.</span>
       </label>
 
       
@@ -3733,7 +3733,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       <summary><span class="bw-cat-name">House cleaning</span><span class="bw-cat-sub">Two Hour Clean and Checklist Clean</span></summary>
       <div class="bw-cat-body">
         <article class="bw-menu-svc">
-          <h4>Two Hour Clean <span>A team of two, two hours</span></h4>
+          <h4>Two Hour Clean <span>Two hours, one flat rate</span></h4>
           <p>Flat rate, for a well-kept average home.</p>
           <details class="bw-view-checklist"><summary>View our checklist</summary>
             <div id="bw-menu-checklist" class="bw-rooms"></div>
@@ -3751,7 +3751,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     </details>
 
     
-    <details class="bw-menu-cat">
+    
+    <details class="bw-menu-cat" id="bw-menu-care" hidden>
       <summary><span class="bw-cat-name">Year-round home care</span><span class="bw-cat-sub">Plans and cleaning packs</span></summary>
       <div class="bw-cat-body">
         <article class="bw-menu-svc">
@@ -4291,7 +4292,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   // ---------- Select services (white tiles) ----------
   var stepServices = document.getElementById("bw-step-services");
   var SERVICE_COPY = {
-    two_hour: { time: "2 hrs \u00b7 team of 2", desc: "A team of two, two hours, one flat rate. Built for a well-kept, average-size home." },
+    two_hour: { time: "2 hrs \u00b7 flat rate", desc: "Two hours, one flat rate. Built for a well-kept, average-size home." },
     works: { time: "Untimed \u00b7 every room", desc: "Our standard checklist, completed in every room of your home. We stay until the whole home is done." },
     checklist_clean: { time: "Untimed \u00b7 every room", desc: "Our standard checklist in every room, at the level you choose. Detailing is part of the Four Hour Home Detailing." },
     four_hour: { time: "", desc: "The standard checklist first, then the detailing you choose, in the order you rank it." }
@@ -4322,7 +4323,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   // service (no refund or tax claims we do not make).
   var SERVICE_FEATURES = {
     // Plain facts only, never a ranking claim we have no data for (Jack, 2026-11-04; the website test checks the whole form).
-    two_hour: { highlight: "A team of two, two hours", sub: "One flat rate", feats: ["Standard checklist", "For well-kept homes"], info: true }, // cus-0003
+    two_hour: { highlight: "Two hours, start to finish", sub: "One flat rate", feats: ["Standard checklist", "For well-kept homes"], info: true }, // cus-0003
     works: { highlight: "Every room", sub: "Priced by our time estimate for your home", feats: ["Full checklist, every room", "Add extras"] },
     checklist_clean: { highlight: "Every room, untimed", sub: "Priced by level", feats: ["Our full checklist in every room", "Add your special requests", "Free to reschedule"] },
     four_hour: { highlight: "Your list, ranked", sub: "Any two times in a row", feats: ["Full clean first", "Then your detailing list", "After your first clean"] } // prc-0344
@@ -7594,7 +7595,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       promo_applied: promoAppliesFor(selectedFrequency),
       beds_baths_confirmed: selectedService === "works" ? document.getElementById("bw-accuracy-confirm").checked : null,
       marketing_consent: document.getElementById("bw-marketing-consent").checked === true,
-      marketing_consent_version: 3, // TWONEYs wording (0331)
+      marketing_consent_version: 4, // TWONEYs wording v4 (3570, Jack 2026-12-13 "All of A and B"): no credit toward window, carpet or duct cleaning; v3 (0331) stays on file
       attribution: attribution(), // first and last touch, from pixel.js (_shared/attribution.ts keeps only its known fields)
       preferred_language: (document.getElementById("bw-lang") || {}).value === "es" ? "es" : "en", // texts to this customer go out in this language (0101)
       batch_code: batchCode(),
@@ -8195,7 +8196,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       card.id = "bw-explore-card"; card.className = "bw-explore";
       var link = document.createElement("a");
       link.href = new URL("explore.html", location.href).href; link.target = "_top";
-      link.innerHTML = "<b>Not sure what you need?</b> Tap the parts of your home and see what two cleaners can do in the time you have \u203A";
+      link.innerHTML = "<b>Not sure what you need?</b> Tap the parts of your home and see what we can do in the time you have \u203A";
       card.appendChild(link); holder.insertBefore(card, holder.firstChild);
     }
     var q = new URLSearchParams(location.search);
@@ -8419,12 +8420,12 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var timeEl = document.getElementById("bw-est-time");
     timeEl.textContent = svc === "two_hour" ? "2 hr" : "";
     timeEl.parentNode.style.display = svc === "two_hour" ? "" : "none";
-    document.getElementById("bw-est-crew").textContent = "Team of 2";
+    // The Crew row ("Team of 2") was removed 2026-12-13 (Jack: "Yes, fix all 3").
     document.getElementById("bw-est-price").textContent = price;
     var perShort = /one-time/.test(per) ? "one time" : per.replace(/^a visit, /, "");
     document.getElementById("bw-est-price").parentNode.querySelector("small").textContent = "Price" + (perShort ? ", " + perShort : "");
     var why = svc === "two_hour"
-      ? homeLabel() + " fits a team of two in two hours: the kitchen, the floors, up to 2½ baths and 2 to 4 bedrooms."
+      ? homeLabel() + " fits in two hours: the kitchen, the floors, up to 2½ baths and 2 to 4 bedrooms."
       : svc === "four_hour" ? "After your first clean: a full clean first, then your detailing list, in order."
       : fits ? "The Checklist Clean goes through every room on our checklist."
       : homeLabel() + " is more than two hours covers (up to 4 bedrooms and 2½ baths). The Checklist Clean works through every room on our checklist.";
