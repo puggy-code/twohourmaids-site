@@ -292,6 +292,7 @@
       <button class="tab" data-tab="field" role="tab" id="tab-field" hidden>Field</button>
       <button class="tab" data-tab="fieldpay" role="tab" id="tab-fieldpay" hidden>Field pay</button>
       <button class="tab" data-tab="leads" role="tab" id="tab-leads" hidden>Lead sources</button>
+      <button class="tab" data-tab="scorecard" role="tab" id="tab-scorecard" hidden>Scorecard</button>
       <button class="tab" data-tab="golive" role="tab" id="tab-golive" hidden>Go-live</button>
       <button class="tab" data-tab="controls" role="tab" id="tab-controls" hidden>Control board</button>
       <button class="tab" data-tab="backoffice" role="tab" id="tab-backoffice" hidden>Back office</button>
@@ -312,6 +313,7 @@
     <section data-pane="field" hidden></section>
     <section data-pane="fieldpay" hidden></section>
     <section data-pane="leads" hidden></section>
+    <section data-pane="scorecard" hidden></section>
     <section data-pane="golive" hidden></section>
     <section data-pane="controls" hidden></section>
     <section data-pane="backoffice" hidden></section>
@@ -339,6 +341,7 @@
 <!-- Worklists (3501/3502, written, not applied): the list behind each person-run channel's weekly command, and field ZIP gaps. Sends nothing. -->
 <script src="worklist-tab.js"></script>
 <script src="lead-sources-tab.js"></script>
+<script src="scorecard-tab.js"></script>
 <!-- Ad budgets on a Google / Meta channel card (2580/2581): live budget, approval card, spend read back, caps, owner setup. Shows only once ad-budgets-panel.js is published next to this page. -->
 <script src="ad-budgets-panel.js"></script>
 <script>
@@ -535,6 +538,7 @@
         $("tab-field").hidden = !window.FieldTab; // field hub: owner approves wording and sets prices; managers read
         $("tab-worklists").hidden = !window.WorklistTab; // owner + managers; the switch is owner only (set_channel_worklists checks)
         $("tab-week").hidden = !window.FieldWeekTab; // this week's field-marketing plan from the dials (2490); owner + managers, read-only
+        $("tab-scorecard").hidden = !window.ScorecardTab; // weekly scorecard + call-tracking plan (3780/3781); read-only, owner + managers
         $("tab-leads").hidden = !window.LeadSourcesTab; // lead sources + untagged customers (2600/2601); owner edits, managers tag customers
         $("tab-backoffice").hidden = !window.BackOfficeTab; // owner + managers; hidden until back-office-tab.js is published next to this page (Jack 2026-11-26)
         $("tab-comms").hidden = !S.canEdit || !window.CommsTab; // owner only (2531): drafts for Jack, pause only, read-only inbox
@@ -664,6 +668,7 @@
     else if (S.tab === "fieldpay" && window.FieldPayTab) window.FieldPayTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "worklists" && window.WorklistTab) window.WorklistTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "week" && window.FieldWeekTab) window.FieldWeekTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    else if (S.tab === "scorecard" && window.ScorecardTab) window.ScorecardTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "leads" && window.LeadSourcesTab) window.LeadSourcesTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "golive" && window.GoLiveTab) window.GoLiveTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "controls" && window.ControlBoardTab) window.ControlBoardTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
