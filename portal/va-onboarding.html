@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Assistant onboarding | Two Hour Maids</title>
+<!-- va-portal module (owner: va-portal, Jack 2026-12-13): the virtual assistant's own onboarding. Opened from the one-time link the owner
+     makes on the Work tab. Four short steps: agreement, about you (W-8BEN details), Wise, PIN. Talks only to the va-onboarding function. -->
+<style>
+  :root { --bg: #f4f6fb; --card: #fff; --ink: #10151F; --muted: #5E6776; --line: #D3E0F6; --brand: #1F4FD8; --brand-ink: #fff; --ok: #1E7A46; --err: #b42318; --soft: #eaf0fb; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0e1118; --card: #181c26; --ink: #eef1f7; --muted: #a2a9b8; --line: #2a3040; --brand: #6ea3ff; --brand-ink: #0e1118; --ok: #6ee7a0; --err: #fca5a5; --soft: #1f2636; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 16px 56px; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Arial, sans-serif; line-height: 1.5; }
+  main { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 4px 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 0 0 14px; }
+  .steps { display: flex; gap: 6px; margin: 0 0 16px; }
+  .steps span { flex: 1; height: 4px; border-radius: 4px; background: var(--line); }
+  .steps span.on { background: var(--brand); }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+  input, select { width: 100%; font: inherit; font-size: 17px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; margin: 5px 0 0; }
+  input.bad { border-color: var(--err); }
+  .terms p { margin: 0 0 10px; font-size: 15px; }
+  .chk { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--ink); margin: 14px 0 0; }
+  .chk input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; }
+  .row { display: flex; gap: 10px; margin: 18px 0 0; }
+  button { font: inherit; font-size: 17px; font-weight: 600; border: 0; border-radius: 12px; padding: 13px 16px; cursor: pointer; flex: 1; }
+  .go { background: var(--brand); color: var(--brand-ink); }
+  .back { background: var(--soft); color: var(--ink); flex: 0 0 auto; }
+  .err { color: var(--err); font-size: 14px; margin: 10px 0 0; min-height: 1em; }
+  .note { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .hidden { display: none; }
+  .hp { position: absolute; left: -9999px; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="hello">Welcome</h1>
+  <p class="sub" id="lead">Four short steps. Your answers save as you go.</p>
+  <div class="steps" id="bar"><span></span><span></span><span></span><span></span></div>
+
+  <section class="card" id="s0">
+    <h2>1. Your agreement</h2>
+    <div class="terms" id="terms"></div>
+    <label for="legal_name">Your full legal name</label>
+    <input id="legal_name" autocomplete="name">
+    <label for="agreement_name">Type your full legal name again to sign</label>
+    <input id="agreement_name" autocomplete="off">
+  </section>
+
+  <section class="card hidden" id="s1">
+    <h2>2. About you (W-8BEN)</h2>
+    <p class="note">The US tax form for people outside the US. No tax ID needed here.</p>
+    <label for="preferred_name">What should we call you?</label>
+    <input id="preferred_name" autocomplete="nickname">
+    <label for="email">Email (optional)</label>
+    <input id="email" type="email" autocomplete="email">
+    <label for="citizenship">Country of citizenship</label>
+    <input id="citizenship" value="Philippines">
+    <label for="address">Home address (street)</label>
+    <input id="address" autocomplete="street-address">
+    <label for="city">City or municipality</label>
+    <input id="city" autocomplete="address-level2">
+    <label for="country">Country you live in</label>
+    <input id="country" value="Philippines" autocomplete="country-name">
+    <label for="birth_date">Date of birth</label>
+    <input id="birth_date" type="date">
+    <p class="note" id="cert"></p>
+    <label class="chk"><input type="checkbox" id="cert_ok"> <span>I certify the above is true.</span></label>
+    <label for="signed_name">Type your full legal name to sign</label>
+    <input id="signed_name" autocomplete="off">
+  </section>
+
+  <section class="card hidden" id="s2">
+    <h2>3. How you get paid (Wise)</h2>
+    <p class="note" id="paynote"></p>
+    <label for="wise_email">Email on your Wise account</label>
+    <input id="wise_email" type="email" autocomplete="email">
+    <label for="wise_name">Name on your Wise account</label>
+    <input id="wise_name">
+    <label for="wise_currency">Currency you receive</label>
+    <select id="wise_currency"><option value="PHP">PHP (Philippine peso)</option><option value="USD">USD (US dollar)</option></select>
+  </section>
+
+  <section class="card hidden" id="s3">
+    <h2>4. Your PIN</h2>
+    <p class="note" id="pinnote"></p>
+    <label for="pin">Pick a 4-digit PIN</label>
+    <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
+    <label for="pin2">Type it again</label>
+    <input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
+    <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  </section>
+
+  <section class="card hidden" id="done">
+    <h2>You're all set</h2>
+    <p id="donemsg"></p>
+    <p class="note">Sign in at <a href="https://app.twohourmaids.com">app.twohourmaids.com</a> with your phone number (09XX XXX XXXX) and your PIN. Your tasks are on the Desk tab.</p>
+  </section>
+
+  <p class="err" id="err" role="alert"></p>
+  <div class="row" id="nav"><button class="back hidden" id="prev">Back</button><button class="go" id="next">Next</button></div>
+</main>
+<script>
+(function () {
+  var FN = "https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/va-onboarding";
+  var q = new URLSearchParams(location.search), ORG = q.get("org") || "", TOKEN = q.get("t") || "";
+  var step = 0, info = null, timer = null;
+  var FIELDS = ["legal_name", "agreement_name", "preferred_name", "email", "citizenship", "address", "city", "country", "birth_date", "signed_name", "wise_email", "wise_name", "wise_currency"];
+  var NEEDS = [["legal_name", "agreement_name"], ["country", "citizenship", "address", "city", "residence_country", "birth_date", "signed_name", "cert_ok", "us_person", "email"], ["wise_email", "wise_name", "wise_currency"], []];
+  var WORDS = { legal_name: "Add your full legal name.", agreement_name: "Type your legal name exactly to sign.", email: "Check your email.", country: "Add your country.",
+    residence_country: "Add the country you live in.", citizenship: "Add your country of citizenship.", us_person: "This form is only for people who are not US citizens or residents.",
+    address: "Add your street address.", city: "Add your city.", birth_date: "Add your date of birth (18 or older).", signed_name: "Type your legal name exactly to sign.",
+    cert_ok: "Tick the box to certify.", wise_email: "Add the email on your Wise account.", wise_name: "Add the name on your Wise account.", wise_currency: "Pick a currency." };
+  var $ = function (id) { return document.getElementById(id); };
+  function money(c, cur) { return (cur === "USD" ? "US$" : cur + " ") + (c / 100).toFixed(c % 100 ? 2 : 0); }
+  function call(body) {
+    body.org = ORG; body.token = TOKEN;
+    return fetch(FN, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: "network" }; }); })
+      .catch(function () { return { ok: false, error: "network" }; });
+  }
+  function draft() { var d = {}; FIELDS.forEach(function (k) { d[k] = $(k).value; }); d.cert_ok = $("cert_ok").checked; return d; }
+  function save() { clearTimeout(timer); timer = setTimeout(function () { call({ action: "save", draft: draft() }); }, 600); }
+  function show(n) {
+    step = n;
+    ["s0", "s1", "s2", "s3"].forEach(function (id, i) { $(id).classList.toggle("hidden", i !== n); });
+    Array.prototype.forEach.call($("bar").children, function (s, i) { s.classList.toggle("on", i <= n); });
+    $("prev").classList.toggle("hidden", n === 0);
+    $("next").textContent = n === 3 ? "Finish" : "Next";
+    $("err").textContent = ""; window.scrollTo(0, 0);
+  }
+  function mark(fields) {
+    document.querySelectorAll("input.bad").forEach(function (e) { e.classList.remove("bad"); });
+    fields.forEach(function (f) { var e = $(f === "residence_country" ? "country" : f); if (e) e.classList.add("bad"); });
+    $("err").textContent = fields.map(function (f) { return WORDS[f] || "Check " + f; }).join(" ");
+  }
+  function localCheck(n) {
+    var f = [], n2 = function (x) { return x.toLowerCase().replace(/[^a-z]/g, ""); };
+    if (n === 0) { if ($("legal_name").value.trim().length < 2) f.push("legal_name"); if (!$("agreement_name").value || n2($("agreement_name").value) !== n2($("legal_name").value)) f.push("agreement_name"); }
+    if (n === 1) { ["citizenship", "address", "city", "country", "birth_date"].forEach(function (k) { if (!$(k).value.trim()) f.push(k === "country" ? "residence_country" : k); });
+      if (!$("cert_ok").checked) f.push("cert_ok"); if (n2($("signed_name").value) !== n2($("legal_name").value)) f.push("signed_name"); }
+    if (n === 2) { if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($("wise_email").value.trim())) f.push("wise_email"); if ($("wise_name").value.trim().length < 2) f.push("wise_name"); }
+    return f;
+  }
+  function finish() {
+    var pin = $("pin").value, pin2 = $("pin2").value;
+    if (!/^\d{4}$/.test(pin)) { $("err").textContent = "Your PIN is 4 numbers."; return; }
+    if (pin !== pin2) { $("err").textContent = "The two PINs do not match."; return; }
+    var d = draft(); d.w8ben = { citizenship: d.citizenship, address: d.address, city: d.city, country: d.country, birth_date: d.birth_date, signed_name: d.signed_name };
+    $("next").disabled = true; $("err").textContent = "";
+    call({ action: "finish", pin: pin, data: d, website: $("website").value }).then(function (r) {
+      $("next").disabled = false;
+      if (r.ok) {
+        ["s0", "s1", "s2", "s3", "bar", "nav", "lead"].forEach(function (id) { $(id).classList.add("hidden"); });
+        $("done").classList.remove("hidden"); $("hello").textContent = "Welcome, " + (r.first_name || "");
+        $("donemsg").textContent = "Your agreement is signed and your pay is set up.";
+        return;
+      }
+      if (r.error === "incomplete" && r.fields) {
+        for (var i = 0; i < NEEDS.length; i++) if (r.fields.some(function (f) { return NEEDS[i].indexOf(f) >= 0; })) { show(i); break; }
+        mark(r.fields); return;
+      }
+      $("err").textContent = { weak_pin: "Pick a harder PIN (not 1111, 1234 or part of your phone number).", exists: "This phone already has an account. Sign in at app.twohourmaids.com.",
+        bad_token: "This link has expired or was already used. Ask Jack for a new one.", rate_limited: "Too many tries. Wait an hour and try again." }[r.error] || "Something went wrong. Try again in a minute.";
+    });
+  }
+  $("next").onclick = function () {
+    if (step === 3) return finish();
+    var f = localCheck(step); if (f.length) return mark(f);
+    save(); show(step + 1);
+  };
+  $("prev").onclick = function () { show(step - 1); };
+  FIELDS.concat(["cert_ok"]).forEach(function (k) { $(k).addEventListener("input", save); $(k).addEventListener("change", save); });
+  if (!ORG || !TOKEN) { $("err").textContent = "This link is not complete. Ask Jack for a new one."; $("nav").classList.add("hidden"); return; }
+  call({ action: "load" }).then(function (r) {
+    if (!r.ok) { $("err").textContent = "This link has expired or was already used. Ask Jack for a new one."; $("nav").classList.add("hidden"); $("s0").classList.add("hidden"); return; }
+    info = r;
+    $("hello").textContent = "Welcome, " + r.first_name;
+    $("terms").innerHTML = ""; r.agreement.forEach(function (t) { var p = document.createElement("p"); p.textContent = t; $("terms").appendChild(p); });
+    $("cert").textContent = r.w8_cert;
+    $("paynote").textContent = money(r.monthly, r.currency) + " a month, sent on the last day of each month." + (r.first_period !== r.monthly ? " Your first payment is " + money(r.first_period, r.currency) + "." : "");
+    $("pinnote").textContent = "You sign in with your phone number ending " + r.phone_hint + " and this PIN. Keep it to yourself.";
+    var d = r.draft || {};
+    FIELDS.forEach(function (k) { if (d[k] != null && d[k] !== "") $(k).value = d[k]; });
+    $("cert_ok").checked = d.cert_ok === true;
+    show(0);
+  });
+})();
+</script>
+</body>
+</html>
