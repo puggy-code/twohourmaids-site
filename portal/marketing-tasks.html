@@ -40,6 +40,7 @@
   .btn.main { background:var(--yellow); border-color:var(--yellow); }
   h2 { font:800 21px Poppins, sans-serif; color:var(--blue); margin:26px 0 4px; }
   .lanehint { color:var(--muted); margin:0 0 10px; font-size:14px; }
+  .insert { border:2px solid var(--blue, #004AAD); border-radius:8px; padding:10px 12px; margin:0 0 12px; font-size:15px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:12px; }
   .card { background:#fff; border-radius:18px; box-shadow:0 10px 30px rgba(0,71,171,.10); padding:14px 16px; }
   .card:target { outline:2px solid var(--blue); }
@@ -88,6 +89,7 @@
     <label><input type="checkbox" id="jack"> Needs Jack only</label>
     <button class="btn main" id="print">Print this view</button>
   </div>
+  <div class="insert" id="insert" hidden></div>
   <div id="out"></div>
 </main>
 <script>
@@ -137,6 +139,10 @@
       html += `<h2>${esc(l.key)}: ${esc(l.label)} (${cs.length})</h2><p class="lanehint">${esc(l.who)}</p><div class="grid">${cs.map(card).join('')}</div>`;
     }
     $('out').innerHTML = html || '<p class="empty">No cards match.</p>';
+    // Facilities kits (Jack 2026-12-14): every packet, folder or mailer carries the "Does your team know how to do this?" sheet.
+    const facKit = ['property_mgmt', 'office', 'medical', 'church', 'daycare_school', 'public'].includes(state.kit);
+    $('insert').hidden = !facKit;
+    $('insert').innerHTML = facKit ? '<b>Facilities packet insert:</b> put one <a href="fac-expert-sheet.html" target="_blank">"Does your team know how to do this?" sheet</a> (two-sided Letter) in every packet, folder or mailer for this kit, behind the Facilities one-pager.' : '';
     const u = new URL(location.href);
     state.lane ? u.searchParams.set('lane', state.lane) : u.searchParams.delete('lane');
     state.kit ? u.searchParams.set('kit', state.kit) : u.searchParams.delete('kit');
