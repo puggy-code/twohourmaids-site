@@ -119,7 +119,31 @@ html body .mbar.mbar{background:rgba(0,71,171,.88)}
 /* Jack 2026-12-13 "company colors official": one blue on these pages = house style royal blue #0047AB (docs/DESIGN-STYLE.md),
    not the logo-file #004AAD. */
 .mt-hero,.mt-cta,.mt-alt{background:#0047ab}.mt-town,.mt-kick,.mt-big,.mt-out{color:#0047ab}.mt-out{border-color:#0047ab}html body .bar a.call{color:#0047ab}
-.brand img{width:150px;height:116px}.mt-hero .mt-town{display:table;margin:6px auto 14px;text-align:center}.mt-acts{position:relative;z-index:2;margin-top:-56px}}
+.brand img{width:150px;height:116px}.mt-hero .mt-town{display:table;margin:6px auto 14px;text-align:center}.mt-acts{position:relative;z-index:2;margin-top:-56px}
+/* Jack 2026-12-13 "focus up and center up ... tidied and spaced ... neat and proper": one centered axis, one spacing scale
+   (8/12/16/24/32), one radius (14px). Header: phone | logo | menu, balanced (the hero's Book now is the one Book now).
+   Hero: flat town pill, balanced headline, centered chips, a shallow curve. One primary button (Book now) with Get a call and
+   Get a text as two smaller outlined buttons side by side, then the open-times card. Style only: no words or prices change. */
+.masthead:has(.mt-hero) .bar{padding:8px 16px}.masthead:has(.mt-hero) .bar .call{display:none!important}
+.masthead:has(.mt-hero) .brand img{width:96px;height:74px}
+.masthead:has(.mt-hero) .curve{height:28px}
+.masthead:has(.mt-hero){background:#0047ab}.masthead:has(.mt-hero)::before{display:none}.masthead:has(.mt-hero) .bar{background:none}
+html body #main>section.sec.sec.sec:has(.mt-acts){padding-top:0!important}
+.mt-hero{text-align:center;padding:8px 0 36px}
+.mt-hero .mt-town{display:inline-block;transform:none;box-shadow:none;margin:0 0 16px;padding:8px 16px;border-radius:99px;font-size:15px;letter-spacing:.04em;white-space:nowrap}
+.mt-hood{margin:-8px 0 12px}
+.mt-hero h1{font-size:clamp(32px,9.4vw,40px);line-height:1.08;text-wrap:balance;margin:0 auto 16px;max-width:12em}
+.mt-chips{justify-content:center;gap:8px}.mt-chips span{font-size:13px;padding:6px 12px}
+.mt-acts{margin:24px auto 32px;grid-template-columns:1fr 1fr;gap:16px 12px}
+.mt-acts .mt-big.mt-huge{grid-column:1/-1;min-height:60px;padding:16px;font-size:22px;border-radius:14px;box-shadow:0 4px 0 #d9c900}
+.mt-acts .mt-alt.mt-huge{min-height:52px;padding:12px 8px;font-size:17px;border-radius:14px;background:#fff;color:#0047ab;border:2px solid #0047ab}
+.mt-reach{margin:0 auto 24px;border-radius:14px}
+#qb.qb-box{padding:24px 20px;border-radius:14px;text-align:center}
+#qb.qb-box h2{font-size:24px;line-height:1.2;text-wrap:balance;margin:0 0 4px}
+#qb .qb-zip{margin:16px auto 12px;width:200px;max-width:100%;justify-items:center}#qb .qb-zip input{box-sizing:border-box;width:100%;text-align:center;border-radius:14px}
+#qb .qb-times{gap:12px;margin:12px 0 8px}#qb .qb-time{border-radius:14px}
+.mt-sec{padding-top:32px}.mt-sec h2{margin:12px 0 16px}
+.mt-cta .mt-town{transform:none;box-shadow:none;border-radius:99px;padding:6px 14px}.mt-cta .mt-big{border-radius:14px}}
 </style>
 <section class="sec"><div class="wrap narrow">
   <div class="mt-acts">
