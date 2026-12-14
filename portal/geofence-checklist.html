@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Geofence ads: Jack's setup checklist</title>
+<!--
+  Jack's own steps to open the geofence ad account for Facilities by Two Hour Maids (channel key geofence_ads), 2026-12-14.
+  Built by the geofence-ads session. Static page: ticks are saved in this browser only (localStorage). Nothing here spends money or sends anything.
+  Research and budget: bridge-os specs/channels/geofence_ads.md. Series: bridge-os specs/facilities-7-touch-cadence.md.
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: #f7f8fa; color: #14202b; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: #4a5866; margin: 0 0 16px; }
+  .box { background: #fff; border: 1px solid #d9dee4; border-radius: 10px; padding: 14px 16px; margin: 14px 0; }
+  .box h2 { font-size: 17px; margin: 0 0 8px; color: #0047ab; }
+  ol { margin: 0; padding-left: 0; list-style: none; counter-reset: s; }
+  li { counter-increment: s; display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid #eef1f4; }
+  li:first-child { border-top: 0; }
+  li input { margin-top: 5px; width: 18px; height: 18px; flex: none; }
+  li label::before { content: counter(s) ". "; font-weight: 700; }
+  li.done label { color: #6b7783; text-decoration: line-through; }
+  code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+  a { color: #0047ab; }
+  .note { font-size: 14px; color: #4a5866; }
+  .bar { height: 8px; background: #e6eaef; border-radius: 99px; overflow: hidden; margin: 8px 0 0; }
+  .bar i { display: block; height: 100%; background: #0047ab; width: 0; }
+  button { font: inherit; border: 1px solid #c4ccd5; background: #fff; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Geofence ads: your setup steps</h1>
+  <p class="sub">Facilities by Two Hour Maids. Ads shown to phones in a prospect's building the week before our packet drop and for 30 days after it.
+    Everything stays off until you finish these steps and turn the channel on. About 30 minutes.</p>
+  <div class="box"><b id="count">0 of 0 done</b><div class="bar"><i id="fill"></i></div></div>
+
+  <div class="box">
+    <h2>A. Open the GroundTruth account (self-serve, no minimum)</h2>
+    <ol>
+      <li><input type="checkbox" id="a1"><label for="a1">Open <a href="https://www.groundtruth.com/work-with-us/" target="_blank" rel="noopener">groundtruth.com/work-with-us</a> and choose <b>Self-Serve, Get started</b>. Sign up with owner@ (the business Google account), not your personal email.</label></li>
+      <li><input type="checkbox" id="a2"><label for="a2">Business name: <b>Facilities by Two Hour Maids</b>. Website: <code>twohourmaids.com</code>. Category: Home and business services / cleaning.</label></li>
+      <li><input type="checkbox" id="a3"><label for="a3">Add a payment card. Use a Privacy.com card locked to GroundTruth with a <b>$300 monthly limit</b>, so the account cannot spend past the test budget.</label></li>
+      <li><input type="checkbox" id="a4"><label for="a4">Save the login in 1Password (vault: Puggy OS Agents, item name <code>GroundTruth Ads Manager</code>).</label></li>
+      <li><input type="checkbox" id="a5"><label for="a5">In the account, invite the VA as a user who can edit campaigns and upload locations, but cannot change billing.</label></li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <h2>B. Make the first campaign, paused</h2>
+    <ol>
+      <li><input type="checkbox" id="b1"><label for="b1">New campaign, goal <b>Website visits</b>, channel <b>Mobile and desktop display</b>. Name it <code>FAC7 geofence</code>.</label></li>
+      <li><input type="checkbox" id="b2"><label for="b2">Budget: <b>$10 a day</b>, end date 60 days out. Bid: start at $8 CPM (the floor is $3.50).</label></li>
+      <li><input type="checkbox" id="b3"><label for="b3">Click URL: the Book a walkthrough landing page from the Reserve with Google checklist (<a href="rwg-checklist.html">rwg-checklist.html</a>), with <code>?utm_source=geofence&amp;utm_medium=display&amp;utm_campaign=fac7</code> on the end.</label></li>
+      <li><input type="checkbox" id="b4"><label for="b4">Ads: upload the Facilities banners from the Ad Factory (<a href="ad-factory.html">ad-factory.html</a>) once you have approved their wording. No prospect names or buildings in any ad.</label></li>
+      <li><input type="checkbox" id="b5"><label for="b5">Leave the campaign <b>paused</b>. The VA uploads locations and turns buildings on as the series reaches them.</label></li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <h2>C. Turn it on (only when you are ready to spend)</h2>
+    <ol>
+      <li><input type="checkbox" id="c1"><label for="c1">On the Channels board (<a href="channels.html">channels.html</a>) switch <b>Geofence ads</b> on.</label></li>
+      <li><input type="checkbox" id="c2"><label for="c2">Tell Claude "geofence ads on". It sets <code>geofence_ads_on</code> to 1 on the Mac, and the VA's on and off list starts filling in.</label></li>
+      <li><input type="checkbox" id="c3"><label for="c3">Unpause the <code>FAC7 geofence</code> campaign in GroundTruth.</label></li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <h2>D. Later, only if the test works</h2>
+    <ol>
+      <li><input type="checkbox" id="d1"><label for="d1">After 60 days: at least 2 booked walkthroughs from geofenced prospects, or more walkthroughs than the holdout group? Then keep it. If not, pause the campaign and cancel the Privacy card.</label></li>
+      <li><input type="checkbox" id="d2"><label for="d2">Optional next step: ask El Toro for a B2B IP targeting quote (ads to the office's own internet line). Their new-client minimum is about $5,000, so only after GroundTruth proves out.</label></li>
+    </ol>
+  </div>
+
+  <p class="note">What the VA does each week: upload the open-window list, turn buildings on and off, mark each one, and import the GroundTruth report so spend and walkthroughs show on the Channels board.
+    Medical offices and churches get a 1-mile area instead of their building (GroundTruth rule for sensitive places).</p>
+  <p><button id="reset" type="button">Clear my ticks</button></p>
+</main>
+<script>
+  const KEY = 'geofence-checklist-v1';
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+  const boxes = [...document.querySelectorAll('li input[type=checkbox]')];
+  function paint() {
+    const n = boxes.filter(b => b.checked).length;
+    boxes.forEach(b => b.closest('li').classList.toggle('done', b.checked));
+    document.getElementById('count').textContent = n + ' of ' + boxes.length + ' done';
+    document.getElementById('fill').style.width = (100 * n / boxes.length) + '%';
+  }
+  boxes.forEach(b => {
+    b.checked = !!saved[b.id];
+    b.addEventListener('change', () => { saved[b.id] = b.checked; localStorage.setItem(KEY, JSON.stringify(saved)); paint(); });
+  });
+  document.getElementById('reset').addEventListener('click', () => { localStorage.removeItem(KEY); boxes.forEach(b => b.checked = false); paint(); });
+  paint();
+</script>
+</body>
+</html>
