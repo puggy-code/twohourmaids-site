@@ -85,7 +85,22 @@
 .mt-reach label{font-weight:700;margin-top:6px;color:#0a2f51}.mt-reach input{font:inherit;font-size:18px;padding:14px 12px;border:2px solid #b9c6d4;border-radius:10px;min-width:0}
 .mt-reach .mt-big{margin-top:12px}.mt-reach .mt-big:disabled{opacity:.55}.mt-reach .hp{position:absolute;left:-9999px;width:1px;height:1px}
 .mt-said{margin:6px 0 0;font-weight:700;color:#0a2f51}
-@media (max-width:799px){.brand img{width:150px;height:116px}.mt-hero .mt-town{display:table;margin:6px auto 14px;text-align:center}.mt-acts{position:relative;z-index:2;margin-top:-56px}}
+.rp{display:none}
+@media (max-width:799px){
+/* Jack 2026-12-13: the pricing section looks like his locked after-cleaning report (docs/report-designs/residential-phone-LOCKED-2026-12-03-v2.html):
+   cobalt rules, two centered columns with a yellow center line, the yellow three-stat strip. "Not so much information": price + 3 short lines. */
+.mt-price{padding-top:22px}.mt-price .mt-kick,.mt-price>.wrap>h2,.mt-price .mt-tiles,.mt-price .mt-pills{display:none}
+.rp{display:block;margin:0 -20px;padding:22px 0 0;border-top:3px solid #0047ab;text-align:center}
+.rp h2{font:800 24px/1.15 Poppins,Inter,sans-serif;color:#0047ab;margin:0 0 14px}
+.rp-cols{display:grid;grid-template-columns:1fr 1fr;position:relative;margin:0 20px}
+.rp-cols:before{content:"";position:absolute;left:50%;top:6px;bottom:6px;width:3px;margin-left:-1.5px;background:#ffe600;border-radius:2px}
+.rp-cols div{padding:4px 6px}.rp-cols small{display:block;font:700 15px Poppins,Inter,sans-serif;color:#4a5b6c}
+.rp-cols b{display:block;font:800 46px/1.05 Poppins,Inter,sans-serif;color:#0047ab;margin-top:4px}
+.rp-tax{margin:8px 0 16px;font-size:14px;color:#4a5b6c}
+.rp-sum{display:grid;grid-template-columns:repeat(3,1fr);background:#ffe600;border-bottom:3px solid #0047ab}
+.rp-sum div{padding:12px 2px}.rp-sum div+div{border-left:1px solid #0047ab33}
+.rp-sum b{display:block;font:800 20px/1.1 Poppins,Inter,sans-serif;color:#0047ab}.rp-sum span{font-size:13px;color:#0047ab}
+.brand img{width:150px;height:116px}.mt-hero .mt-town{display:table;margin:6px auto 14px;text-align:center}.mt-acts{position:relative;z-index:2;margin-top:-56px}}
 </style>
 <section class="sec"><div class="wrap narrow">
   <div class="mt-acts">
@@ -111,7 +126,13 @@
   </div>
   <noscript><p>Call or text <a href="tel:+17632306795">(763) 230-6795</a>, or <a href="/book-now?service=two_hour">book online</a>.</p></noscript>
 </div></section>
-<section class="mt-sec"><div class="wrap">
+<section class="mt-sec mt-price"><div class="wrap">
+  <div class="rp">
+    <h2>Simple, flat pricing</h2>
+    <div class="rp-cols"><div><small>Every 2 weeks</small><b>$189</b></div><div><small>One time</small><b>$222</b></div></div>
+    <p class="rp-tax">Plus tax</p>
+    <div class="rp-sum"><div><b>2 hrs</b><span>Cleaning</span></div><div><b>W-2</b><span>Our own team</span></div><div><b>No</b><span>Contract</span></div></div>
+  </div>
   <span class="mt-kick">Why Coon Rapids books us</span>
   <h2>Simple, flat pricing</h2>
   <div class="mt-tiles">
