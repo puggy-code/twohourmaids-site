@@ -52,3 +52,4 @@
 /feed/rss2 /feed.xml 301
 /feed/atom /feed.xml 301
 /staff https://app.twohourmaids.com 302
+/r/* https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/r/:splat 302
