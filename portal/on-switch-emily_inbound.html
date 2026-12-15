@@ -12,6 +12,28 @@ li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{backgro
 .barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
 box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Emily answers calls + texts: On switch</h1><p>On-switch checklist &middot; key emily_inbound &middot; Two Hour Maids marketing</p></header><main>
 <p class="note">Channel Control switch <code>emily_inbound</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2 id="turn-it-on">Turn it on: pick up, buy, switch on</h2><p>Short SOP for the day Jack turns this channel on. Nothing here is bought or started until <code>emily_inbound</code> is ON in Channel Control.</p>
+<h4>Pick up</h4>
+<ol>
+<li><span class="tag va">VA</span> Gather what Emily says: <code>tools/emily/prompt.md</code> and <code>specs/emily-improvement-drafts-2026-12-14.md</code> (drafts D1 to D5, not live).</li>
+<li><span class="tag va">VA</span> Gather the profile photo <code>designs/emily-profile-1080.png</code> (1080 x 1080 px, D407) for the line. Nothing to print.</li>
+<li><span class="tag va">VA</span> Copy the live Twilio webhook hosts, the ElevenLabs agent and number assignment, the ElevenLabs credit left and the A2P status onto the FOS card (steps 3 to 6).</li>
+</ol>
+<h4>Buy</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Texts through Twilio, US long code: $0.0083 a segment plus carrier fees, about 1 to 1.5 cents a segment all in (checked 2026-12-15), <a href="https://www.twilio.com/en-us/sms/pricing/us">https://www.twilio.com/en-us/sms/pricing/us</a>.</li>
+<li><span class="tag jack">Jack</span> A2P 10DLC, only if 6795 is not yet Verified: brand $4.50 one-time (sole proprietor or low-volume) or $46 (standard), $15 campaign vetting, $2 a month (sole proprietor) or about $1.50 to $10 a month (standard) (checked 2026-12-15), <a href="https://support.twilio.com/hc/en-us/articles/1260803965530">https://support.twilio.com/hc/en-us/articles/1260803965530</a>. Pages differ; confirm on the live fee page before paying.</li>
+<li><span class="tag jack">Jack</span> ElevenLabs plan bigger than Creator (121,000 characters a month): not priced yet (rate card at <a href="https://elevenlabs.io/pricing">https://elevenlabs.io/pricing</a>).</li>
+<li><span class="tag jack">Jack</span> Number rental for 763-230-6795: not priced yet (read the Twilio console billing page).</li>
+</ol>
+<h4>Switch on</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Turn <code>emily_inbound</code> ON in Channel Control (twohourmaids.com/portal/channels.html), only after A2P reads Verified and credit is above the safe line you set (step 9).</li>
+<li><span class="tag jack">Jack</span> Answer questions 1 and 2 in questions.md, file A2P yourself if needed and approve Emily's text wording (steps 7 and 8).</li>
+<li><span class="tag mac">Mac</span> Run <code>team/mainline_inbox.py status</code> and confirm Emily answers and the watchdog is running (step 10).</li>
+<li><span class="tag va">VA</span> With Jack's OK, send one test text from a person's phone (never the sign line) and place one test call; save both transcripts and check the booking (steps 11 and 12).</li>
+<li><span class="tag va">VA</span> Week 1 Monday: print the scorecard, read the last 10 transcripts and check ElevenLabs credit (steps 13 to 15).</li>
+</ol>
 <h2>1. Jack, the day you flip the switch</h2>
 <ol><li><b><span class="tag jack">Jack</span></b> Answer questions 1 and 2 in questions.md (A2P filing, ElevenLabs plan size) and, if A2P is not filed, submit the brand and campaign in the Twilio console yourself and pay the fees on your card.</li><li><b><span class="tag jack">Jack</span></b> Approve or change Emily's text wording (prompt Texting section and the drafts D1 to D5). Only the words you approve go live.</li><li><b><span class="tag jack">Jack</span></b> Flip <code>emily_inbound</code> on in Channel Control (twohourmaids.com/portal/channels.html) once step 6 reads Verified and credit is above the safe line you set.</li><li><b><span class="tag jack">Jack</span></b> To pause, turn <code>emily_inbound</code> off in Channel Control and tell the VA; callers then get voicemail.</li></ol>
 <h2>2. The plan in short</h2>
@@ -98,7 +120,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Emily answer
 <h2>6. Open questions for Jack</h2><h2>Open questions for Jack: Emily answers calls + texts</h2>
 <h3>Open questions</h3>
 <ol>
-<li>Top question. A2P 10DLC: is the brand and campaign for 763-230-6795 filed and Verified? If not, you must file it in the Twilio console and pay (about $4.50 to $46 brand, $15 vetting, $2 to $10 a month). Texting stays risky until then. Do it now, or leave texts to Emily OFF until you do? Suggested: file now.</li>
+<li>Answered 2026-12-15 (checked in Twilio): A2P 10DLC is in place. Brand APPROVED (Standard), campaign VERIFIED (use case Customer care) on Messaging Service MG336d8a225dda038b24d0459b355971ac, with +17632306795 in its pool. Still open: before this channel sends marketing or promotional texts, check whether the campaign needs a Marketing or Mixed use case.</li>
 <li>ElevenLabs plan: the Creator plan (121,000 characters a month) ran out Dec 11 and cannot be topped up. Move to a bigger plan before the switch? Options: A) stay on Creator and watch the credit weekly, B) move up one plan, C) pay for the next plan and add a Twilio voicemail backup. Suggested: B.</li>
 <li>Backup: if Emily goes silent, where should callers land? A) Twilio voicemail, B) ring the 9124 line in business hours, C) nothing. Suggested: A plus B.</li>
 <li>Do you OK the draft wording D1 to D5 in specs/emily-improvement-drafts-2026-12-14.md, or edit them?</li>

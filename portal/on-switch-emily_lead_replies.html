@@ -12,6 +12,30 @@ li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{backgro
 .barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
 box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Emily replies to platform + Meta leads: On switch</h1><p>On-switch checklist &middot; key emily_lead_replies &middot; Two Hour Maids marketing</p></header><main>
 <p class="note">Channel Control switch <code>emily_lead_replies</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2 id="turn-it-on">Turn it on: pick up, buy, switch on</h2><p>Short SOP for the day Jack turns this channel on. Nothing here is bought or started until <code>emily_lead_replies</code> is ON in Channel Control.</p>
+<h4>Pick up</h4>
+<ol>
+<li><span class="tag va">VA</span> Copy each live Meta lead form's consent line and privacy link from <a href="https://adsmanager.facebook.com/">https://adsmanager.facebook.com/</a> onto the FOS card (step 1).</li>
+<li><span class="tag va">VA</span> Copy the four Meta texts from <code>team/bos_meta_texts.py</code> and Emily's first text onto the card as the only words that may go out (step 2).</li>
+<li><span class="tag va">VA</span> Gather the profile photo <code>designs/leadreplies-profile-1080.png</code> (1080 x 1080 px, D408). Nothing to print.</li>
+<li><span class="tag jack">Jack</span> Sit with the VA at your Angi login so the Angi pro terms on texting leads can be read (step 4).</li>
+</ol>
+<h4>Buy</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Texts through Twilio, US long code: $0.0083 a segment plus carrier fees, about 5 cents a lead for the 4-text sequence (checked 2026-12-15), <a href="https://www.twilio.com/en-us/sms/pricing/us">https://www.twilio.com/en-us/sms/pricing/us</a>.</li>
+<li><span class="tag jack">Jack</span> A2P 10DLC, only if not yet filed (one brand and campaign cover all texting): brand $4.50 to $46, $15 vetting, $2 to $10 a month (checked 2026-12-15), <a href="https://support.twilio.com/hc/en-us/articles/1260803965530">https://support.twilio.com/hc/en-us/articles/1260803965530</a>. Pages differ; confirm on the live fee page before paying.</li>
+<li><span class="tag jack">Jack</span> Angi lead prices: not priced yet (the Angi dashboard shows them).</li>
+<li><span class="tag jack">Jack</span> Nothing to buy for Meta lead spend here: it sits in the Meta channel's own budget (gtm-plan.md Budget).</li>
+</ol>
+<h4>Switch on</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Turn <code>emily_lead_replies</code> ON in Channel Control (twohourmaids.com/portal/channels.html), for Meta leads only (step 8).</li>
+<li><span class="tag jack">Jack</span> Re-approve or rewrite text 3 (the old $189 line) and the Meta consent wording, and file A2P if needed (steps 5 and 6).</li>
+<li><span class="tag va">VA</span> Run one fake lead through on Jack's own phone only and save the four texts and timing (step 7).</li>
+<li><span class="tag mac">Mac</span> Confirm <code>meta_texts_on</code> is set and the LaunchAgent runs from the pinned main clone (step 9).</li>
+<li><span class="tag va">VA</span> Watch the first 5 real leads live and write the result on the card and the Jack Queue (steps 10 and 11).</li>
+<li><span class="tag va">VA</span> Week 1 Monday: count sent, replies, bookings and STOPs, and read 10 threads (steps 12 to 14).</li>
+</ol>
 <h2>1. Jack, the day you flip the switch</h2>
 <ol><li><b><span class="tag jack">Jack</span></b> Re-approve or rewrite text 3 (it quotes $189 plus tax) and the Meta consent line wording. You say yes or edit each.</li><li><b><span class="tag jack">Jack</span></b> If A2P is not filed, file the brand and campaign in the Twilio console and pay the fees on your card.</li><li><b><span class="tag jack">Jack</span></b> Flip <code>emily_lead_replies</code> on for Meta leads only in Channel Control after the steps above are done.</li><li><b><span class="tag jack">Jack</span></b> To pause, turn <code>emily_lead_replies</code> off in Channel Control; the Mac sender stops at the next minute.</li></ol>
 <h2>2. The plan in short</h2>
@@ -98,7 +122,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Emily replie
 <ol>
 <li>Top question. Meta lead forms: do you OK adding 'we may text you at this number' to the forms? If a form does not say it, texting that person is risky. Suggested: yes, add the line.</li>
 <li>Text 3 (day 2, 10 AM) still quotes $189 plus tax. Pick: A) rewrite to the current price list line, B) cut text 3 and keep three texts, C) keep as written. Suggested: A.</li>
-<li>A2P 10DLC for 763-230-6795: file now and wait for Verified before any lead text? Suggested: yes.</li>
+<li>Answered 2026-12-15 (checked in Twilio): A2P 10DLC is in place. Brand APPROVED (Standard), campaign VERIFIED (use case Customer care) on Messaging Service MG336d8a225dda038b24d0459b355971ac, with +17632306795 in its pool. Still open: before this channel sends marketing or promotional texts, check whether the campaign needs a Marketing or Mixed use case.</li>
 <li>Angi leads: allow Emily to text them if Angi's terms permit? Suggested: yes after the VA reads the terms with you.</li>
 <li>Send window for the first text: 9 AM to 9 PM Central. OK, or start at 8 AM?</li>
 <li>When the schedule is full: pause Meta lead ads first and waitlist new leads. OK?</li>

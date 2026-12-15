@@ -12,6 +12,26 @@ li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{backgro
 .barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
 box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Speed to lead: On switch</h1><p>On-switch checklist &middot; key speed_to_lead &middot; Two Hour Maids marketing</p></header><main>
 <p class="note">Channel Control switch <code>speed_to_lead</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2 id="turn-it-on">Turn it on: pick up, buy, switch on</h2><p>Short SOP for the day Jack turns this channel on. Nothing here is bought or started until <code>speed_to_lead</code> is ON in Channel Control.</p>
+<h4>Pick up</h4>
+<ol>
+<li><span class="tag va">VA</span> Copy the profile photo <code>designs/speedtolead-profile-1080.png</code> (1080 x 1080 px, D474) to the FOS card. Nothing to print.</li>
+<li><span class="tag va">VA</span> Gather the lead source list, the table and column names for received_at and first_reply_at, and the A2P status for 6795, all written on the FOS card (steps 1, 2 and 7).</li>
+<li><span class="tag va">VA</span> Gather the two weeks of baseline reply times collected with texting OFF (step 3).</li>
+</ol>
+<h4>Buy</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Texts, about 5 cents a lead for a short sequence: text price seen $0.0083 a segment plus carrier fees (checked 2026-12-15), <a href="https://www.twilio.com/en-us/sms/pricing/us">https://www.twilio.com/en-us/sms/pricing/us</a>. Plan cap is $25 a month.</li>
+<li><span class="tag jack">Jack</span> A2P 10DLC registration, one time: brand fee $4.50 to $46, vetting $15, then $2 to $10 a month (checked 2026-12-15, verify live), <a href="https://support.twilio.com/hc/en-us/articles/1260803965530">https://support.twilio.com/hc/en-us/articles/1260803965530</a>. Only if the status for 6795 is not already Verified.</li>
+</ol>
+<h4>Switch on</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Turn <code>speed_to_lead</code> ON in Channel Control (twohourmaids.com/portal/channels.html).</li>
+<li><span class="tag jack">Jack</span> Pick who sends the first reply (Emily, a card, or Emily after a head start) and approve the first-reply words per source (steps 4 and 5).</li>
+<li><span class="tag mac">Mac</span> If the card path is chosen, confirm <code>lead_reply_drafts</code> runs every 5 minutes from <code>~/src/bos-watch-live</code> (step 9).</li>
+<li><span class="tag va">VA</span> Watch the first 10 leads live, write minutes to reply for each, and send any lead over 15 minutes to the Jack Queue with the cause (steps 10 and 11).</li>
+<li><span class="tag va">VA</span> Week 1: on Monday write median minutes to reply by source and list every lead over 1 hour with the cause (steps 12 and 13).</li>
+</ol>
 <h2>1. Jack, the day you flip the switch</h2>
 <ol><li><b><span class="tag jack">Jack</span></b> Pick who sends the first reply: Emily at once, a reply card for you, or Emily after a short human head start. You answer question 1 in questions.md.</li><li><b><span class="tag jack">Jack</span></b> Approve the first-reply words per source. You say yes or edit each.</li><li><b><span class="tag jack">Jack</span></b> Flip <code>speed_to_lead</code> on in Channel Control when the reply path and A2P are ready.</li><li><b><span class="tag jack">Jack</span></b> To pause, turn <code>speed_to_lead</code> off in Channel Control; the drip and the card job stop.</li></ol>
 <h2>2. The plan in short</h2>
@@ -99,7 +119,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Speed to lea
 <li>Top question. Who sends the first reply? A) Emily at once (needs A2P Verified and consent wording on forms), B) a reply card for you every 5 minutes (you send), C) Emily after an 18-minute head start for you. Your Dec 6 words say Emily does it all, but the card job still exists. Suggested: A.</li>
 <li>Speed target: first reply under 5 minutes inside 9 AM to 9 PM, and by 9 AM for night leads. OK?</li>
 <li>May the VA time a Twin Cities competitor's quote form once, with a test email, to see how fast they reply? Suggested: yes, once.</li>
-<li>A2P 10DLC for 763-230-6795: file now? Suggested: yes.</li>
+<li>Answered 2026-12-15 (checked in Twilio): A2P 10DLC is in place. Brand APPROVED (Standard), campaign VERIFIED (use case Customer care) on Messaging Service MG336d8a225dda038b24d0459b355971ac, with +17632306795 in its pool. Still open: before this channel sends marketing or promotional texts, check whether the campaign needs a Marketing or Mixed use case.</li>
 <li>Do you want leads from Angi included now, or only Meta and the web form first? Suggested: Meta and web first.</li>
 </ol>
 <h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/speed_to_lead/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/speed_to_lead/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/speed_to_lead/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/speed_to_lead/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/speed_to_lead/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/speed_to_lead/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/speed_to_lead/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/speed_to_lead/questions.md">questions.md</a></p>

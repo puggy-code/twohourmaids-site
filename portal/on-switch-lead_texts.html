@@ -12,6 +12,27 @@ li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{backgro
 .barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
 box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Lead follow-up texts: On switch</h1><p>On-switch checklist &middot; key lead_texts &middot; Two Hour Maids marketing</p></header><main>
 <p class="note">Channel Control switch <code>lead_texts</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2 id="turn-it-on">Turn it on: pick up, buy, switch on</h2><p>Short SOP for the day Jack turns this channel on. Nothing here is bought or started until <code>lead_texts</code> is ON in Channel Control.</p>
+<h4>Pick up</h4>
+<ol>
+<li><span class="tag va">VA</span> Copy the four text wordings (info, day 2, day 5, day 10) from <code>team/bos_lead_codes.py</code> TEXTS onto the FOS card for Jack (step 2). Nothing to print.</li>
+<li><span class="tag va">VA</span> Pick up the status of the 6 "Please build" items in <code>specs/handoff-franchise-os-lead-text-ok.md</code> and the A2P brand and campaign status for 6795 from Twilio Trust Hub (steps 1 and 3).</li>
+<li><span class="tag va">VA</span> Gather the file <code>designs/leadtexts-profile-1080.png</code> (1080 px) if a profile image is needed. The printed call sheet comes from the 5:30 AM print stack: Jack picks it up from the Canon C5235 as usual.</li>
+</ol>
+<h4>Buy</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Texts, about $0.0083 a segment plus carrier fees (carrier fees not confirmed); four texts to one lead is about 5 cents, plan cap $25 a month (checked 2026-12-15), <a href="https://www.twilio.com/en-us/sms/pricing/us">https://www.twilio.com/en-us/sms/pricing/us</a>.</li>
+<li><span class="tag jack">Jack</span> A2P 10DLC registration, only if not already filed: brand $4.50 to $46 one time, $15 vetting, $2 to $10 a month (checked 2026-12-15), <a href="https://support.twilio.com/hc/en-us/articles/1260803965530">https://support.twilio.com/hc/en-us/articles/1260803965530</a>. Verify the live fees in the Twilio console before paying.</li>
+</ol>
+<h4>Switch on</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Turn <code>lead_texts</code> ON in Channel Control (twohourmaids.com/portal/channels.html).</li>
+<li><span class="tag jack">Jack</span> Approve or edit the four texts, say if the free deep clean line is true, and approve the 9 to 6 weekday send window (step 5).</li>
+<li><span class="tag jack">Jack</span> File the A2P brand and campaign in the Twilio console if it is not Verified (step 6).</li>
+<li><span class="tag va">VA</span> With Jack's OK, run one fake lead through Jack's own phone and save all four texts with times (step 7).</li>
+<li><span class="tag mac">Mac</span> Set <code>text_ok_bridge_on</code> to 1 only on Jack's yes and confirm the worker claims <code>lead.text_ok</code> (steps 8 and 9).</li>
+<li><span class="tag va">VA</span> Week 1: confirm each info text went and each consent record is saved, then write the Monday card (steps 11 to 14).</li>
+</ol>
 <h2>1. Jack, the day you flip the switch</h2>
 <ol><li><b><span class="tag jack">Jack</span></b> Approve or edit each of the four texts, say if the free deep clean line is true, and approve the send window (9 to 6 weekdays).</li><li><b><span class="tag jack">Jack</span></b> If A2P is not filed, file the brand and campaign in the Twilio console and pay on your card.</li><li><b><span class="tag jack">Jack</span></b> Flip <code>lead_texts</code> on in Channel Control; then tell the VA so a Mac session can set <code>text_ok_bridge_on</code>.</li><li><b><span class="tag jack">Jack</span></b> To pause, turn <code>lead_texts</code> off in Channel Control; a Mac session sets <code>text_ok_bridge_on</code> to 0.</li></ol>
 <h2>2. The plan in short</h2>
@@ -97,7 +118,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Lead follow-
 <h3>Open questions</h3>
 <ol>
 <li>Top question. Is the free deep clean you offer on the call still real for every lead? The info text depends on it. A) yes, B) only after the walkthrough, C) remove it.</li>
-<li>A2P 10DLC for 763-230-6795: file now and wait for Verified before this sequence runs? Suggested: yes.</li>
+<li>Answered 2026-12-15 (checked in Twilio): A2P 10DLC is in place. Brand APPROVED (Standard), campaign VERIFIED (use case Customer care) on Messaging Service MG336d8a225dda038b24d0459b355971ac, with +17632306795 in its pool. Still open: before this channel sends marketing or promotional texts, check whether the campaign needs a Marketing or Mixed use case.</li>
 <li>Texting a business owner's cell after a verbal yes: keep the call-sheet record as the proof, or add a second text asking 'Reply YES to get texts from us' first? Suggested: keep the verbal record plus a line in text 1.</li>
 <li>Send window: 9 AM to 6 PM weekdays. OK?</li>
 <li>Walkthrough page and your video link are not set. OK to launch with 'reply with a day and time' until they exist?</li>

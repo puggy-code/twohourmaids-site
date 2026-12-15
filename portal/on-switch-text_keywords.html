@@ -12,6 +12,28 @@ li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{backgro
 .barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
 box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Text keywords (SPONGE, WALKTHROUGH): On switch</h1><p>On-switch checklist &middot; key text_keywords &middot; Two Hour Maids marketing</p></header><main>
 <p class="note">Channel Control switch <code>text_keywords</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2 id="turn-it-on">Turn it on: pick up, buy, switch on</h2><p>Short SOP for the day Jack turns this channel on. Nothing here is bought or started until <code>text_keywords</code> is ON in Channel Control.</p>
+<h4>Pick up</h4>
+<ol>
+<li><span class="tag va">VA</span> Print <code>designs/textkw-card-front.png</code> and <code>designs/textkw-card-back.png</code> (5.5 x 4.2 in, D476 and D477) on the Canon C5235 through the Print center, as 1 proof set only. The first real batch is on one piece only, a card, and its size comes from the other channel that pays for it.</li>
+<li><span class="tag va">VA</span> Issue the real placement's own QR code (designs.md Partner codes), add it to <code>designs/codes.json</code> and re-render before any real print.</li>
+<li><span class="tag va">VA</span> Gather the Twilio Trust Hub A2P status for 6795, the four keywords (PRICE, BACKUP, WALKTHROUGH, SPONGE) and each reply text, all on the FOS card (steps 1, 3 and 4).</li>
+</ol>
+<h4>Buy</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Texts, 2 segments or less per keyword text: $0.0083 a segment plus carrier fees (checked 2026-12-15), <a href="https://www.twilio.com/en-us/sms/pricing/us">https://www.twilio.com/en-us/sms/pricing/us</a>. Plan cap is $10 a month.</li>
+<li><span class="tag jack">Jack</span> A2P 10DLC registration, one time, only if not already filed: brand fee $4.50 to $46, vetting $15, then $2 to $10 a month (checked 2026-12-15, verify live), <a href="https://support.twilio.com/hc/en-us/articles/1260803965530">https://support.twilio.com/hc/en-us/articles/1260803965530</a>. Jack files it in the Twilio console and pays on his card.</li>
+<li><span class="tag jack">Jack</span> Printing of the keyword pieces: Nothing to buy here. The keyword rides on pieces other channels already pay for (research.md Cost).</li>
+</ol>
+<h4>Switch on</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Turn <code>text_keywords</code> ON in Channel Control (twohourmaids.com/portal/channels.html).</li>
+<li><span class="tag jack">Jack</span> Approve the reply text and printed disclosure line for each keyword (step 5), and file A2P if it is not Verified (step 6).</li>
+<li><span class="tag va">VA</span> With Jack's OK, test each keyword from Jack's own phone only: reply, time, sign-off, STOP and HELP (step 7).</li>
+<li><span class="tag field">Field</span> Hand out the first printed piece that carries the keyword only after the switch is on and the tests pass (step 9).</li>
+<li><span class="tag va">VA</span> Week 1: read every keyword thread for the first 7 days and note wrong or missing replies (step 10).</li>
+<li><span class="tag va">VA</span> On Monday write keyword texts by keyword, continued threads, bookings and STOPs on the card (steps 12 to 14).</li>
+</ol>
 <h2>1. Jack, the day you flip the switch</h2>
 <ol><li><b><span class="tag jack">Jack</span></b> Approve the reply text and printed disclosure line for each keyword. You say yes or edit each.</li><li><b><span class="tag jack">Jack</span></b> If A2P is not filed, file it with the keyword opt-in text in the Twilio console and pay on your card.</li><li><b><span class="tag jack">Jack</span></b> Flip <code>text_keywords</code> on in Channel Control after the tests pass.</li><li><b><span class="tag jack">Jack</span></b> To pause, turn <code>text_keywords</code> off; people texting a keyword then reach Emily as normal messages.</li></ol>
 <h2>2. The plan in short</h2>
@@ -99,7 +121,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Text keyword
 <li>Top question. Texts to 763-230-6795 go to Emily, not Franchise OS. Should Emily answer keywords from her prompt (a prompt change you approve), or do you want the SPONGE&lt;n&gt; keyword code deployed in Franchise OS first? Suggested: Emily from her prompt.</li>
 <li>Approve these four keywords: PRICE, BACKUP, WALKTHROUGH, SPONGE? Add or drop any.</li>
 <li>What should PRICE reply with: the live price list line only, or a link to twohourmaids.com/quick-book? Suggested: the price list line, no link.</li>
-<li>A2P 10DLC for 763-230-6795: file now with the keyword opt-in wording? Suggested: yes.</li>
+<li>Answered 2026-12-15 (checked in Twilio): A2P 10DLC is in place. Brand APPROVED (Standard), campaign VERIFIED (use case Customer care) on Messaging Service MG336d8a225dda038b24d0459b355971ac, with +17632306795 in its pool. Still open: before this channel sends marketing or promotional texts, check whether the campaign needs a Marketing or Mixed use case.</li>
 <li>Which piece prints a keyword first? Suggested: the 5.5 x 4.2 home card.</li>
 </ol>
 <h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/questions.md">questions.md</a></p>

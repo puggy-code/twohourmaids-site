@@ -12,6 +12,28 @@ li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{backgro
 .barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
 box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Missed-call text-back: On switch</h1><p>On-switch checklist &middot; key missed_call_textback &middot; Two Hour Maids marketing</p></header><main>
 <p class="note">Channel Control switch <code>missed_call_textback</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2 id="turn-it-on">Turn it on: pick up, buy, switch on</h2><p>Short SOP for the day Jack turns this channel on. Nothing here is bought or started until <code>missed_call_textback</code> is ON in Channel Control.</p>
+<h4>Pick up</h4>
+<ol>
+<li><span class="tag va">VA</span> Copy the profile photo <code>designs/missedcall-profile-1080.png</code> (1080 x 1080 px, D434) and <code>designs/brief.json</code> to the FOS card. Nothing to print.</li>
+<li><span class="tag va">VA</span> Gather the draft wording from research.md Specs for Jack to approve, and the Twilio Trust Hub screen showing the A2P status for 6795.</li>
+<li><span class="tag va">VA</span> Open the Franchise OS missed-call text-back function and its skip list (staff numbers, Jack's numbers, do-not-contact, STOP, landlines).</li>
+</ol>
+<h4>Buy</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Text messages: about $0.0083 a segment plus carrier fees (checked 2026-12-15), <a href="https://www.twilio.com/en-us/sms/pricing/us">https://www.twilio.com/en-us/sms/pricing/us</a>. One text per missed call, cents a week; the monthly cap is $10.</li>
+<li><span class="tag jack">Jack</span> A2P 10DLC, only if not already filed: brand $4.50 to $46, vetting $15, then $2 to $10 a month (checked 2026-12-15), <a href="https://support.twilio.com/hc/en-us/articles/1260803965530">https://support.twilio.com/hc/en-us/articles/1260803965530</a>. Verify on the live Twilio fee page before paying. Jack pays in the Twilio console himself.</li>
+<li><span class="tag jack">Jack</span> Twilio Lookup line-type check: not priced yet (the VA reads the Twilio Lookup pricing page and sends Jack the quote).</li>
+</ol>
+<h4>Switch on</h4>
+<ol>
+<li><span class="tag jack">Jack</span> Turn <code>missed_call_textback</code> ON in Channel Control (twohourmaids.com/portal/channels.html), only after the test below passes (step 7).</li>
+<li><span class="tag va">VA</span> Before that: write how FOS decides a call is missed, its delay and cooldown, and what the skip list covers (steps 1 and 2).</li>
+<li><span class="tag jack">Jack</span> Approve or rewrite the draft text and the 9 AM to 9 PM send window, and file A2P if it is not Verified (steps 4 and 5).</li>
+<li><span class="tag va">VA</span> Record the A2P status, then test from Jack's own phone: call, let it miss, read the text and its time, reply, confirm Emily answers (steps 3 and 6).</li>
+<li><span class="tag va">VA</span> Week 1: read every text sent and tick right number, inside hours, one per 24 hours, no staff number; write the result on the card (steps 9 and 10).</li>
+<li><span class="tag va">VA</span> Monday: write the weekly counts and ask why Emily did not answer each missed call (steps 11 to 13).</li>
+</ol>
 <h2>1. Jack, the day you flip the switch</h2>
 <ol><li><b><span class="tag jack">Jack</span></b> Approve or rewrite the draft text (research.md Specs) and the send window 9 AM to 9 PM. You say yes or edit.</li><li><b><span class="tag jack">Jack</span></b> If A2P is not filed, file the brand and campaign in the Twilio console and pay on your card.</li><li><b><span class="tag jack">Jack</span></b> Flip <code>missed_call_textback</code> on in Channel Control after the test passes.</li><li><b><span class="tag jack">Jack</span></b> To pause, turn <code>missed_call_textback</code> off in Channel Control.</li></ol>
 <h2>2. The plan in short</h2>
@@ -99,7 +121,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Missed-call 
 <li>Approve the draft text: <code>Sorry we missed your call. How can we help? Reply here and we will get right back to you. Reply STOP to stop texts.</code> signed <code>Two Hour Maids</code>? Edit or yes.</li>
 <li>Night misses: wait until 9 AM, or send at once? Suggested: wait until 9 AM.</li>
 <li>Should the text carry a booking link twohourmaids.com/quick-book? A link can cause carrier filtering. Suggested: no link.</li>
-<li>A2P 10DLC for 763-230-6795: file now? Suggested: yes.</li>
+<li>Answered 2026-12-15 (checked in Twilio): A2P 10DLC is in place. Brand APPROVED (Standard), campaign VERIFIED (use case Customer care) on Messaging Service MG336d8a225dda038b24d0459b355971ac, with +17632306795 in its pool. Still open: before this channel sends marketing or promotional texts, check whether the campaign needs a Marketing or Mixed use case.</li>
 </ol>
 <h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/questions.md">questions.md</a></p>
 </main></body></html>
