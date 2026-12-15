@@ -66,6 +66,10 @@ o('c1').textContent='\u00d7 '+st.b;o('c2').textContent='\u00d7 '+st.r;s.dataset.
 s.querySelectorAll('[data-b]').forEach(function(x,i){x.textContent=B[st.s][i];x.hidden=!B[st.s][i];});
 s.querySelectorAll('[data-s]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.s===st.s));});}
 s.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;if(t.dataset.k){var k=t.dataset.k;st[k]=Math.max(1,Math.min(k==='b'?5:10,st[k]+Number(t.dataset.d)));}if(t.dataset.s)st.s=t.dataset.s;draw();});})();</script>
+<section class="sec"><div class="wrap narrow">
+<h2>Related</h2>
+<ul><li><a href="/faq">House cleaning questions and answers</a></li><li><a href="/services">Our cleaning services</a></li><li><a href="/service-area">Where we clean</a></li></ul>
+</div></section>
 </main>
 <footer class="foot">
   <div class="wrap cols">
