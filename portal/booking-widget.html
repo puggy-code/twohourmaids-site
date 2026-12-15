@@ -4072,7 +4072,15 @@
     var recurring = selectedFrequency !== "one_time";
     var tip = tipCents();
     var rows = [];
-    rows.push(["Cleaning" + (recurring ? " (each visit)" : ""), price == null ? "—" : formatPrice(price)]);
+    // Jack 2026-12-14: the quarter of the visit that is not taxed (dusting knick-knacks and organizing) is its own line.
+    var untaxedShare = 1 - (Number(SALES_TAX.taxable_share) || 1);
+    if (price != null && untaxedShare > 0 && salesTaxRate() > 0) {
+      var untaxedPart = Math.round(price * untaxedShare);
+      rows.push(["Cleaning" + (recurring ? " (each visit)" : ""), formatPrice(price - untaxedPart)]);
+      rows.push(["Dusting knick-knacks and organizing (not taxed)", formatPrice(untaxedPart)]);
+    } else {
+      rows.push(["Cleaning" + (recurring ? " (each visit)" : ""), price == null ? "—" : formatPrice(price)]);
+    }
     // Name three (0303): shown here, worked out again by create-booking (which is what is charged). One-time: the price goes down
     // (and is taxed after the discount). Recurring: a one-time discount on the first visit; the per-visit price is unchanged.
     // One discount per booking, as create-booking decides it: a promo price (SPONGE, senior, the name code) already is the discount, and the
@@ -4097,7 +4105,7 @@
       ? "<br><b>Service fee " + formatPrice(tf.fee) + "</b><br><span>Credit cards only: covers card processing. None on debit cards" + (recurring && bankOffered() ? " or bank payments" : "") + ".</span>"
       : (noCardFee() ? "<br><span>No service fee on debit cards.</span>" : "");
     var taxInfo = taxPart + feePart;
-    if (tax > 0) rows.push([(tf.fee > 0 ? "Taxes, regulatory, and fees" /* Jack 2026-12-14 */ : "Sales tax") + infoBtn("About taxes and fees", taxInfo), formatPrice(tax)]);
+    if (tax > 0) rows.push([(tf.fee > 0 ? "Taxes and fees (" + (Number(SALES_TAX.fee_pct) || 0) + "%)" /* Jack 2026-12-14: legally "Taxes and fees" */ : "Sales tax") + infoBtn("About taxes and fees", taxInfo), formatPrice(tax)]);
     if (tip > 0) rows.push(["Tip for your team", formatPrice(tip)]);
     var total = price == null ? null : price - nOff - cOff - sOff - rOff + tax + tip;
     orderTotalNow = total == null ? 0 : total; // the wallet shows this (the credit-card total until a card is known)
