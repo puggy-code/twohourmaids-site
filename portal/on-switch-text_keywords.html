@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Text keywords (SPONGE, WALKTHROUGH): On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Text keywords (SPONGE, WALKTHROUGH): On switch</h1><p>On-switch checklist &middot; key text_keywords &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>text_keywords</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Approve the reply text and printed disclosure line for each keyword. You say yes or edit each.</li><li><b><span class="tag jack">Jack</span></b> If A2P is not filed, file it with the keyword opt-in text in the Twilio console and pay on your card.</li><li><b><span class="tag jack">Jack</span></b> Flip <code>text_keywords</code> on in Channel Control after the tests pass.</li><li><b><span class="tag jack">Jack</span></b> To pause, turn <code>text_keywords</code> off; people texting a keyword then reach Emily as normal messages.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><ul>
+<li>Cents per keyword text. A2P fees once. Print costs are in other channels. VA 20 minutes a week.</li>
+<li>Cap: $10 a month.</li>
+</ul>
+<h3>Success rule</h3><p>By week 8: at least 1 keyword text per 100 pieces handed out and 1 booking per 10 keyword texts, with zero STOP complaints. Read from Channel Control columns sent, replies, bookings.</p>
+<h3>Stop rule</h3><p>Pause and tell Jack if a keyword gets a reply before consent wording is approved, STOP rate tops 3 percent, a reserved word was used, or Emily answers a keyword with an invented offer.</p>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<p>Options for Jack:</p>
+<ol>
+<li>PRICE returns the live price list line only.</li>
+<li>SPONGE returns the code and says it comes off when the booking is made (no totals).</li>
+<li>WALKTHROUGH offers a free 15-minute office walkthrough.</li>
+</ol>
+<p>Prices come only from the price book. Never invent a discount or a deadline.</p>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Text keywords (SPONGE, WALKTHROUGH) (<code>text_keywords</code>)</h2>
+<p>Tags: <b><span class="tag va">VA</span></b> assistant, <b><span class="tag field">Field</span></b> someone in person, <b><span class="tag jack">Jack</span></b> only Jack (pays, signs, approves wording, flips the switch), <b><span class="tag mac">Mac</span></b> automated on the Mac. Do nothing that contacts a person until Jack has turned <code>text_keywords</code> on in Channel Control and approved the exact words.</p>
+<h3>Before the switch</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> List the four keywords and, for each, the piece it will print on and the reply text. Write them on the FOS card.</li>
+<li><b><span class="tag va">VA</span></b> Check none is a Twilio reserved word (STOP, QUIT, END, CANCEL, UNSUBSCRIBE, START, YES, UNSTOP, HELP, INFO).</li>
+</ol>
+<h3>Account setup</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Pick the route per keyword (Emily prompt or FOS sms-inbound) and write what must change. Do not edit the prompt or deploy anything; send the list to the Jack Queue.</li>
+<li><b><span class="tag va">VA</span></b> In Twilio Trust Hub write the A2P brand and campaign status for 6795; stop if not Verified.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the reply text and printed disclosure line for each keyword. You say yes or edit each.</li>
+<li><b><span class="tag jack">Jack</span></b> If A2P is not filed, file it with the keyword opt-in text in the Twilio console and pay on your card.</li>
+<li><b><span class="tag va">VA</span></b> With Jack's OK, test each keyword from Jack's own phone only: reply, time, sign-off, STOP and HELP behavior.</li>
+</ol>
+<h3>Launch</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Flip <code>text_keywords</code> on in Channel Control after the tests pass.</li>
+<li><b><span class="tag field">Field</span></b> Hand out the first printed piece that carries the keyword only after the switch is on.</li>
+<li><b><span class="tag va">VA</span></b> Read every keyword thread for the first 7 days and note wrong or missing replies.</li>
+<li><b><span class="tag mac">Mac</span></b> If FOS routes keywords, the Mac only reads counts; it sends nothing.</li>
+</ol>
+<h3>Weekly routine</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Monday: write keyword texts by keyword, continued threads, bookings and STOPs on the card.</li>
+<li><b><span class="tag va">VA</span></b> Monday: read 5 threads for the right disclosure, sign-off and no invented offer.</li>
+<li><b><span class="tag va">VA</span></b> Monday: list pieces handed out per keyword from the field sheet.</li>
+<li><b><span class="tag mac">Mac</span></b> Weekly roll-up reads the counts into Channel Control.</li>
+</ol>
+<h3>Stop / pause</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> To pause, turn <code>text_keywords</code> off; people texting a keyword then reach Emily as normal messages.</li>
+<li><b><span class="tag va">VA</span></b> Log which printed pieces still show the keyword so Jack can decide on reprints.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Text keywords (SPONGE, WALKTHROUGH) (<code>text_keywords</code>)</h2>
+<p>Each keyword names the piece it is printed on, so a text tells us the source. Where a QR is also printed, it has its own tracked link.</p>
+<h3>UTM</h3>
+<p><code>utm_source=text_keywords&amp;utm_medium=sms&amp;utm_campaign=text_keywords-202701</code></p>
+<p>Landing page: <a href="https://twohourmaids.com/quick-book">https://twohourmaids.com/quick-book</a> (with the UTM above).</p>
+<h3>QR</h3>
+<p>One QR per printed piece, each from qr_issue(channel, piece, placement), pointing at twohourmaids.com/r/text-keywords-&lt;piece&gt; which redirects to /quick-book with the UTM. The /r/ redirects do not exist yet (Jack's web step). The QR sits beside the keyword line on the card.</p>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, every piece shows the main line (763) 230-6795).</p>
+<h3>KPIs</h3>
+<p>Channel Control row KPIs: sent, replies, bookings.</p>
+<ul>
+<li>keyword texts received, by keyword.</li>
+<li>replies sent (should equal keyword texts minus STOP and reserved words).</li>
+<li>conversations that continued.</li>
+<li>bookings from a keyword thread.</li>
+<li>STOP count.</li>
+<li>pieces handed out per keyword.</li>
+</ul>
+<h3>Weekly log</h3>
+<p>Every Monday by noon the VA writes the week's numbers on the channel's FOS card, and a manager logs them with <code>log_channel_week('text_keywords', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html, managers only). The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
+<ul>
+<li>Who: the VA. Source: the Twilio message log counts by keyword and the Emily threads. When: Monday by noon.</li>
+<li>Numbers: units = keyword texts, leads = continued threads, bookings, spend = text cost.</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: text_keywords</h2>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $200") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Review Hub: D476 D477 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
+<table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/textkw-card-front.png</td><td>Keyword card front</td><td>5.5 x 4.2 in</td><td>D476</td><td>yes</td><td>none</td></tr><tr><td>designs/textkw-card-back.png</td><td>Keyword card back with disclosure</td><td>5.5 x 4.2 in</td><td>D477</td><td>yes</td><td>n2wbqw</td></tr></table>
+<p>Partner codes: every QR is its own tracked FOS code (<code>qr_issue(channel, piece, placement)</code>, docs/QR-CODES.md in franchise-os). The codes above were issued for the draft (placement "Draft sample, partner A"), kept in designs/codes.json. Before printing for a real partner or placement, the VA issues that placement's own code, adds it to codes.json and re-renders. One code per placement and piece; never reuse a code.</p>
+<h2>6. Open questions for Jack</h2><h2>Open questions for Jack: Text keywords (SPONGE, WALKTHROUGH)</h2>
+<h3>Open questions</h3>
+<ol>
+<li>Top question. Texts to 763-230-6795 go to Emily, not Franchise OS. Should Emily answer keywords from her prompt (a prompt change you approve), or do you want the SPONGE&lt;n&gt; keyword code deployed in Franchise OS first? Suggested: Emily from her prompt.</li>
+<li>Approve these four keywords: PRICE, BACKUP, WALKTHROUGH, SPONGE? Add or drop any.</li>
+<li>What should PRICE reply with: the live price list line only, or a link to twohourmaids.com/quick-book? Suggested: the price list line, no link.</li>
+<li>A2P 10DLC for 763-230-6795: file now with the keyword opt-in wording? Suggested: yes.</li>
+<li>Which piece prints a keyword first? Suggested: the 5.5 x 4.2 home card.</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/text_keywords/questions.md">questions.md</a></p>
+</main></body></html>

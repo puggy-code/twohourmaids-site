@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Newspaper-tube flyers: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Newspaper-tube flyers: On switch</h1><p>On-switch checklist &middot; key flyer_tubes &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>flyer_tubes</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><span class="tag jack">Jack</span> Approve the offer (gtm-plan.md), the weekly cap and the flyer proof on the Review Hub. Tap approve; the VA does not print before you do.</li><li><span class="tag jack">Jack</span> Turn <code>flyer_tubes</code> ON (or confirm it stays ON) in Channel Control at twohourmaids.com/portal/channels.html, at the weekly cap you approve.</li><li><span class="tag jack">Jack</span> To end the channel, turn <code>flyer_tubes</code> OFF in Channel Control and tell the VA.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><p>Jack's number is $317.32 a week, about $1,375 a month. Planning only: month 1 should spend far less if tubes are scarce; the VA records actual spend each week. Hard cap: the weekly number Jack keeps. If the finder has 0 usable routes, spend is $0 and the VA tells Jack to pause the line item.</p>
+<h3>Success rule</h3><p>After 6 weeks live: cost per booking at or under $150, or at least 1 booking per 3 routes run. Estimate; Jack can change it (questions.md 3).</p>
+<h3>Stop rule</h3><p>Stop when 3 routes in a row find fewer than 30 tubes per 100 houses, or after $900 spent with 0 bookings, or when the capacity gate pauses the channel.</p>
+<p><b>Capacity gate.</b> One crew, near full. If the next open start date is more than 3 weeks out the VA pauses new placements and tells Jack; if there is no opening for 6 weeks the channel is paused and any lead that still arrives goes to the waitlist with an honest "booked through &lt;date&gt;" reply once Jack approves that wording. Facilities work can still be offered when homes are full.</p>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<p>Options for Jack to pick from (never an invented discount or deadline; the printed home line stays "Two Hour Maids cleans any home for $200" on home ads only):</p>
+<ol>
+<li>Print the $200 home line and the QR only.</li>
+<li>A first-clean offer Jack sets (amount and end date not set here).</li>
+<li>A free add-on on the first clean that Jack names, with an end date he sets.</li>
+</ol>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>Runbook: Newspaper-tube flyers</h2>
+<p>Tags: <span class="tag va">VA</span> the assistant, <span class="tag field">Field</span> in person, <span class="tag jack">Jack</span> only Jack, <span class="tag mac">Mac</span> automated. Nothing here contacts a customer or prospect until the switch <code>flyer_tubes</code> is ON in Channel Control (twohourmaids.com/portal/channels.html) and Jack approved the exact words. Cards: TUBE-01 and up (kit <code>ch_flyer_tubes</code>).</p>
+<h3>Before the switch</h3>
+<ol>
+<li><span class="tag va">VA</span> Read README.md, research.md and gtm-plan.md. Open FOS cards TUBE-01 to TUBE-05 for kit <code>ch_flyer_tubes</code>.</li>
+<li><span class="tag va">VA</span> Ask the lead session for the current TUBE route list and tube counts. Write route id, street group, houses and tubes found on the card.</li>
+<li><span class="tag va">VA</span> Confirm from the list how many routes have 30 or more tubes per 100 houses. If none, post that on the card and stop.</li>
+<li><span class="tag jack">Jack</span> Approve the offer (gtm-plan.md), the weekly cap and the flyer proof on the Review Hub. Tap approve; the VA does not print before you do.</li>
+</ol>
+<h3>Account setup</h3>
+<ol>
+<li><span class="tag jack">Jack</span> Turn <code>flyer_tubes</code> ON (or confirm it stays ON) in Channel Control at twohourmaids.com/portal/channels.html, at the weekly cap you approve.</li>
+<li><span class="tag va">VA</span> Request one QR per route with <code>qr_issue</code> and send the list to the lead session for the flyer art.</li>
+<li><span class="tag va">VA</span> Print the flyers for one route (100 plus 10) on Canon_C5240_UFR, sort by route in a labeled bag. Test one flyer in a real tube.</li>
+</ol>
+<h3>Launch</h3>
+<ol>
+<li><span class="tag field">Field</span> Place one flyer in each newspaper tube or box on the test route. Never in a mailbox, never on a door. Skip full or broken tubes and houses with a no soliciting sign.</li>
+<li><span class="tag field">Field</span> Count tubes found and flyers placed. Photo of the route's first and last tube for the card. Return the unused flyers.</li>
+<li><span class="tag va">VA</span> Post the counts on the route card and mark the route Done. If under 30 tubes per 100 houses, mark the route Thin.</li>
+</ol>
+<h3>Weekly routine</h3>
+<ol>
+<li><span class="tag va">VA</span> Every Monday read scans per route code and bookings (FOS and Emily's call log). Write them on the card.</li>
+<li><span class="tag va">VA</span> Every Monday write spend (cents), flyers placed, leads and bookings and have a manager log with <code>log_channel_week</code>.</li>
+<li><span class="tag va">VA</span> Every Monday run the capacity gate; if the next open start date is more than 3 weeks out, hold new routes and tell Jack.</li>
+</ol>
+<h3>Stop / pause</h3>
+<ol>
+<li><span class="tag va">VA</span> When the Stop rule fires, mark the routes Paused, stop printing, and log the reason. Nothing is deleted.</li>
+<li><span class="tag jack">Jack</span> To end the channel, turn <code>flyer_tubes</code> OFF in Channel Control and tell the VA.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Newspaper-tube flyers</h2>
+<h3>UTM</h3>
+<p><code>https://twohourmaids.com/quick-book?utm_source=flyer_tubes&amp;utm_medium=offline&amp;utm_campaign=flyer_tubes-202601</code> Change the month in <code>utm_campaign=flyer_tubes-&lt;yyyymm&gt;</code> each month. Each route uses utm_content=route-&lt;id&gt;.</p>
+<h3>QR</h3>
+<p>One QR per route (route code), versions A/B only if Jack picks two offers. Every QR is its own tracked code from <code>qr_issue(channel, piece, placement)</code>, printed under the QR as a code, one per piece and placement, never reused.</p>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending</p>
+<p>The channel-attribution session assigns a number from <code>team/bos_call_tracking.py</code>. Until then print the main line (763) 230-6795 and never print a number that is not live.</p>
+<h3>KPIs</h3>
+<p>Channel Control KPIs for <code>flyer_tubes</code>: routes run, flyers placed, scans, bookings, spend. Leading number: scans per 100 flyers placed.</p>
+<p>Definitions for the weekly log: spend = dollars paid that week (cents when logged); units = flyers placed in tubes; leads = calls, texts and quick-book forms traced to this channel; bookings = first visits booked from this channel that week.</p>
+<h3>Weekly log</h3>
+<p>Every Monday the VA writes the prior week's spend, units, leads and bookings on the FOS card for <code>flyer_tubes</code> and a manager logs them through <code>log_channel_week(key, week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html; managers only until Jack opens it to the VA role). Example: <code>log_channel_week("flyer_tubes", "2027-W03", 0, 0, 0, 0, "no route run; tube finder at 0")</code>. The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
+<h2>5. Designs</h2><h2>Designs: flyer_tubes</h2>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $200") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Review Hub: D414 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
+<table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/tube-flyer.pdf</td><td>Flyer for newspaper tubes, QR per route</td><td>8.5 x 11 in</td><td>D414</td><td>yes</td><td>tuffn4</td></tr></table>
+<p>Partner codes: every QR is its own tracked FOS code (<code>qr_issue(channel, piece, placement)</code>, docs/QR-CODES.md in franchise-os). The codes above were issued for the draft (placement "Draft sample, partner A"), kept in designs/codes.json. Before printing for a real partner or placement, the VA issues that placement's own code, adds it to codes.json and re-renders. One code per placement and piece; never reuse a code.</p>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: Newspaper-tube flyers (<code>flyer_tubes</code>)</h2>
+<p>Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Offer: pick one of the three in gtm-plan.md, and give amounts and end dates if it is not the $200 line only.</li>
+<li>The $317.32 a week: keep it as the cap even when 0 tubes are found, or spend only on routes that are real? Suggested: spend only on real routes.</li>
+<li>Success rule: cost per booking at or under $150 after 6 weeks, or 1 booking per 3 routes. OK, or change?</li>
+<li>Who places flyers: a crew member on a day off, a field marketer, or a paid helper? Pay rate if a helper.</li>
+<li>Flyer size: full Letter or half sheet? Suggested: half sheet so it rolls into a tube.</li>
+<li>When the schedule is full: pause routes, or run on with a waitlist line on the flyer? Suggested: pause.</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/flyer_tubes/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/flyer_tubes/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/flyer_tubes/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/flyer_tubes/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/flyer_tubes/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/flyer_tubes/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/flyer_tubes/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/flyer_tubes/questions.md">questions.md</a></p>
+</main></body></html>

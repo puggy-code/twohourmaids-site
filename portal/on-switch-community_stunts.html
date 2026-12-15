@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Community stunts: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Community stunts: On switch</h1><p>On-switch checklist &middot; key community_stunts &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>community_stunts</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><span class="tag jack">Jack</span> Approve the stunt plan, the spend cap, the nomination wording, the photo release and the press note on the Approve page.</li><li><span class="tag jack">Jack</span> Turn <code>community_stunts</code> ON in Channel Control.</li><li><span class="tag jack">Jack</span> Approve the FOS pull request for the nomination page (customer-facing).</li><li><span class="tag jack">Jack</span> Choose the nominee and the clean date, and approve the first contact words. Emily handles any reply.</li><li><span class="tag jack">Jack</span> Approve any press note before it goes out; you send it yourself.</li><li><span class="tag jack">Jack</span> Flip <code>community_stunts</code> OFF in Channel Control.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><ul>
+<li>Jan $120 to $200, Feb $70 to $190, Mar $60 to $150 (Channel D plan): about $250 to $540 over 90 days.</li>
+<li>Cap: $200 a stunt unless Jack raises it. VA about 4 hours a stunt.</li>
+<li>Free: bags and gloves from the City, press note, the nomination page.</li>
+</ul>
+<h3>Success rule</h3><p>By day 90 at least 10 nominations, 1 local press mention or published photo, and at least 2 bookings credited to the nomination or stunt links.</p>
+<h3>Stop rule</h3><p>Stop if a recipient or neighbor objects, if a stunt would put crew safety or the schedule at risk, or after 3 stunts with 0 nominations and 0 mentions.</p>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<p>Options for Jack (pick one, or write your own; nothing here is an approved offer):</p>
+<p>A) Free service only: a snow shovel route, one nurse clean a month, one teacher lounge reset. No price shown. B) Add a thank-you note card with Jack's approved offer for the nominator. C) Nominee gets one free clean; nominator gets nothing (keeps it clean of incentives).</p>
+<p>Prices come only from the price book. Never invent proof, discounts or deadlines.</p>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>Runbook: Community stunts</h2>
+<p>Tags: <span class="tag va">VA</span> the assistant, <span class="tag field">Field</span> in person, <span class="tag jack">Jack</span> only Jack, <span class="tag mac">Mac</span> automated. Nothing here contacts a customer or prospect until the switch <code>community_stunts</code> is ON in Channel Control and Jack approved the exact words.</p>
+<h3>Before the switch</h3>
+<ol>
+<li><span class="tag va">VA</span> Read README.md, research.md and gtm-plan.md and open <code>stunt_plans()</code> in <code>team/bos_organic.py</code>.</li>
+<li><span class="tag va">VA</span> Build the press list of 10 Twin Cities outlets with the public tips address or form. Names and contact paths only.</li>
+<li><span class="tag va">VA</span> Draft the nomination page text, the photo release and the press note as copy blocks for Jack.</li>
+<li><span class="tag jack">Jack</span> Approve the stunt plan, the spend cap, the nomination wording, the photo release and the press note on the Approve page.</li>
+</ol>
+<h3>Account setup</h3>
+<ol>
+<li><span class="tag jack">Jack</span> Turn <code>community_stunts</code> ON in Channel Control.</li>
+<li><span class="tag jack">Jack</span> Approve the FOS pull request for the nomination page (customer-facing).</li>
+<li><span class="tag va">VA</span> Check the nomination form works with a fake name; ask the manager to remove it.</li>
+<li><span class="tag mac">Mac</span> <code>bos_organic.py</code> lists the three stunts on the monthly plan; it does not contact anyone.</li>
+</ol>
+<h3>Launch</h3>
+<ol>
+<li><span class="tag field">Field</span> On a snow day with spare crew time, shovel the approved route; take photos with permission; do not leave flyers.</li>
+<li><span class="tag va">VA</span> Read each nomination and pick candidates for Jack to judge. Do not contact nominees.</li>
+<li><span class="tag jack">Jack</span> Choose the nominee and the clean date, and approve the first contact words. Emily handles any reply.</li>
+<li><span class="tag field">Field</span> Do the nurse or teacher clean as a normal visit; take before and after photos with the signed release.</li>
+</ol>
+<h3>Weekly routine</h3>
+<ol>
+<li><span class="tag va">VA</span> Monday: nominations received, scans, mentions; write them on the weekly card.</li>
+<li><span class="tag va">VA</span> Monday: log cost of any stunt done; write spend, units, leads, bookings for the manager's <code>log_channel_week</code>.</li>
+<li><span class="tag va">VA</span> Monday: plan next month's stunt and its slow week with the schedule owner.</li>
+<li><span class="tag jack">Jack</span> Approve any press note before it goes out; you send it yourself.</li>
+</ol>
+<h3>Stop / pause</h3>
+<ol>
+<li><span class="tag jack">Jack</span> Flip <code>community_stunts</code> OFF in Channel Control.</li>
+<li><span class="tag va">VA</span> Take down the nomination page text only if Jack says; write the reason on the card.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Community stunts</h2>
+<h3>UTM</h3>
+<p><code>https://twohourmaids.com/quick-book?utm_source=community_stunts&amp;utm_medium=referral&amp;utm_campaign=community_stunts-202701</code></p>
+<p>Change the month in <code>utm_campaign=community_stunts-&lt;yyyymm&gt;</code> each month. Each stunt has its own link: <code>&amp;placement=snow-shovel</code>, <code>&amp;placement=nurse-thanks</code>, <code>&amp;placement=teacher-lounge</code>.</p>
+<h3>QR</h3>
+<p>Printed pieces (a thank-you card, a flyer for a stunt) each get their own tracked code from <code>qr_issue(channel, piece, placement)</code>: one per stunt piece, never reused. Printed under the QR as "Partner code xxxxxx".</p>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending</p>
+<p>The channel-attribution session assigns a number from <code>team/bos_call_tracking.py</code>. Until then print and post the main line (763) 230-6795. Never print a number that is not live.</p>
+<h3>KPIs</h3>
+<p>Channel Control KPIs for <code>community_stunts</code>: spend, units, leads, bookings, cost per lead, cost per booking, revenue. Leading numbers for this channel: nominations, press mentions, QR scans, photos approved.</p>
+<p>Definitions for the weekly log:</p>
+<ul>
+<li>spend = stunt cost in cents.</li>
+<li>units = stunts done.</li>
+<li>leads = nominations received and any inquiry after a stunt.</li>
+<li>bookings = bookings credited to a stunt link or code.</li>
+</ul>
+<h3>Weekly log</h3>
+<p>Every Monday the VA writes the week's spend, units, leads and bookings on the channel's FOS card (the weekly log card). A manager logs them with <code>log_channel_week(key, week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html; managers only until Jack opens it to the VA role). The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it. Where the numbers live: the nomination form logs, <code>marketing_scans</code> (QR scans), press clippings in the FOS card, Channel Control.</p>
+<h2>5. Designs</h2><h2>Designs: community_stunts</h2>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $200") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Review Hub: D398 D399 D400 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
+<table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/stunts-nominate-1200.png</td><td>Nomination post image</td><td>1200 x 1200 px</td><td>D398</td><td>yes</td><td>none</td></tr><tr><td>designs/stunts-card-6x4-front.png</td><td>Thank-you card front</td><td>6 x 4 in</td><td>D399</td><td>yes</td><td>none</td></tr><tr><td>designs/stunts-card-6x4-back.png</td><td>Thank-you card back</td><td>6 x 4 in</td><td>D400</td><td>yes</td><td>8duayd</td></tr></table>
+<p>Partner codes: every QR is its own tracked FOS code (<code>qr_issue(channel, piece, placement)</code>, docs/QR-CODES.md in franchise-os). The codes above were issued for the draft (placement "Draft sample, partner A"), kept in designs/codes.json. Before printing for a real partner or placement, the VA issues that placement's own code, adds it to codes.json and re-renders. One code per placement and piece; never reuse a code.</p>
+<h2>6. Open questions for Jack</h2><h2>Open questions for Jack: Community stunts</h2>
+<h3>Open questions</h3>
+<ol>
+<li>Approve the three stunts and the cap of $200 each? (yes / change)</li>
+<li>Nominations: judged by you only, never drawn by chance? Suggested: yes, judged.</li>
+<li>Cleaning for a Reason: apply as a partner company? (yes / no / later)</li>
+<li>Press: you send the press notes yourself, or may the VA send after your yes? Suggested: you.</li>
+<li>Snow shovel: only for nominated neighbors, or any posted route in west-metro ZIPs? Suggested: nominated only.</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/community_stunts/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/community_stunts/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/community_stunts/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/community_stunts/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/community_stunts/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/community_stunts/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/community_stunts/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/community_stunts/questions.md">questions.md</a></p>
+</main></body></html>

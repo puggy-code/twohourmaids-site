@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Emily answers calls + texts: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Emily answers calls + texts: On switch</h1><p>On-switch checklist &middot; key emily_inbound &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>emily_inbound</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Answer questions 1 and 2 in questions.md (A2P filing, ElevenLabs plan size) and, if A2P is not filed, submit the brand and campaign in the Twilio console yourself and pay the fees on your card.</li><li><b><span class="tag jack">Jack</span></b> Approve or change Emily's text wording (prompt Texting section and the drafts D1 to D5). Only the words you approve go live.</li><li><b><span class="tag jack">Jack</span></b> Flip <code>emily_inbound</code> on in Channel Control (twohourmaids.com/portal/channels.html) once step 6 reads Verified and credit is above the safe line you set.</li><li><b><span class="tag jack">Jack</span></b> To pause, turn <code>emily_inbound</code> off in Channel Control and tell the VA; callers then get voicemail.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><ul>
+<li>Month 1: ElevenLabs plan (price unverified, Jack picks), Twilio texts about $0.012 a segment, A2P fees if not yet paid ($4.50 to $46 brand plus $15 vetting plus $2 to $10 a month). VA time about 3 hours to set up, then 30 minutes a week.</li>
+<li>Cap: Jack sets. Free: the Monday scorecard, Franchise OS tools, the watchdog.</li>
+</ul>
+<h3>Success rule</h3><p>By week 8: at least 6 of every 10 callers or texters who ask for a price get a booking or a held opening, no stall older than 2 days, and ElevenLabs credit never reaches 0 mid-month. Read from the weekly scorecard and Channel Control columns calls, leads, bookings.</p>
+<h3>Stop rule</h3><p>Pause (mainline_inbox.py inbox) and tell Jack the same day if: Emily gives a wrong price, promises a call or Jack follow-up, texts someone who said STOP, or the credit hits 0 twice in 3 months. Resume only after Jack OKs the fix.</p>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<p>Options for Jack:</p>
+<ol>
+<li>No offer of its own. Emily states only the price list and the code a caller asks about (SPONGE, never offered first).</li>
+<li>Add one line to her greeting that names the current approved offer, once Jack picks one.</li>
+<li>Keep it as is: price list only.</li>
+</ol>
+<p>Prices come only from the price book. Never invent a discount or a deadline.</p>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Emily answers calls + texts (<code>emily_inbound</code>)</h2>
+<p>Tags: <b><span class="tag va">VA</span></b> assistant, <b><span class="tag field">Field</span></b> someone in person, <b><span class="tag jack">Jack</span></b> only Jack (pays, signs, approves wording, flips the switch), <b><span class="tag mac">Mac</span></b> automated on the Mac. Do nothing that contacts a person until Jack has turned <code>emily_inbound</code> on in Channel Control and approved the exact words.</p>
+<h3>Before the switch</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Read tools/emily/prompt.md top to bottom and specs/emily-improvement-drafts-2026-12-14.md once, so you know what Emily says.</li>
+<li><b><span class="tag va">VA</span></b> Open the FOS inbox and list every 'Emily stalled' note from the last 30 days on the FOS card, with the date and the reason if known.</li>
+</ol>
+<h3>Account setup</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> In Twilio console (<a href="https://console.twilio.com/">https://console.twilio.com/</a>) open Phone Numbers, Active numbers, +1 763-230-6795. Copy the voice and messaging webhook hosts onto the FOS card. Expected: api.elevenlabs.io for both.</li>
+<li><b><span class="tag va">VA</span></b> In the ElevenLabs dashboard open Agents and note which phone number the Two Hour Maids agent is assigned to and whether the Twilio SMS channel is on.</li>
+<li><b><span class="tag va">VA</span></b> Note the ElevenLabs credit left and the reset date on the FOS card. Write the number of characters, not a guess.</li>
+<li><b><span class="tag va">VA</span></b> In Twilio, Trust Hub, A2P 10DLC, write the brand and campaign status for 6795 on the card. If it is not Verified, stop here and put it on the Jack Queue.</li>
+<li><b><span class="tag jack">Jack</span></b> Answer questions 1 and 2 in questions.md (A2P filing, ElevenLabs plan size) and, if A2P is not filed, submit the brand and campaign in the Twilio console yourself and pay the fees on your card.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve or change Emily's text wording (prompt Texting section and the drafts D1 to D5). Only the words you approve go live.</li>
+</ol>
+<h3>Launch</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Flip <code>emily_inbound</code> on in Channel Control (twohourmaids.com/portal/channels.html) once step 6 reads Verified and credit is above the safe line you set.</li>
+<li><b><span class="tag mac">Mac</span></b> Run <code>team/mainline_inbox.py status</code> and confirm Emily is the answering side and the watchdog LaunchAgent is running from ~/src/bos-emily-live.</li>
+<li><b><span class="tag va">VA</span></b> With Jack's OK, send one test text from a person's phone (never the sign line 763-202-4368) and place one test call. Save both transcripts on the FOS card.</li>
+<li><b><span class="tag va">VA</span></b> Check the booking in Franchise OS: right service, right price from price_quote, weekday, sign-off correct, no Jack follow-up promise.</li>
+</ol>
+<h3>Weekly routine</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Monday: print the scorecard (<code>team/bos_emily_scorecard.py</code>) and write calls, texts, leads, bookings, stalls and credit left on the FOS card.</li>
+<li><b><span class="tag va">VA</span></b> Monday: read the last 10 transcripts. Mark any wrong price, any promise to call, any missing sign-off. Send those to the Jack Queue.</li>
+<li><b><span class="tag va">VA</span></b> Monday: if credit left is under 25 percent of the month with more than 7 days to the reset, put a yes-lane item on the Jack Queue the same day.</li>
+<li><b><span class="tag mac">Mac</span></b> Daily: the watchdog hands unanswered first texts back to Emily after 40 seconds and files stalls to the FOS inbox.</li>
+</ol>
+<h3>Stop / pause</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> To pause, turn <code>emily_inbound</code> off in Channel Control and tell the VA; callers then get voicemail.</li>
+<li><b><span class="tag mac">Mac</span></b> <code>team/mainline_inbox.py inbox</code> moves texts to the Franchise OS inbox so nobody is left without an answer.</li>
+<li><b><span class="tag va">VA</span></b> Log why it was paused and what Jack must decide on the FOS card.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Emily answers calls + texts (<code>emily_inbound</code>)</h2>
+<p>Emily is the receiving end of every channel. She does not have her own ad link, so this channel is tracked by call and text counts and by the 'how did you hear about us' answer she records.</p>
+<h3>UTM</h3>
+<p><code>utm_source=emily_inbound&amp;utm_medium=phone&amp;utm_campaign=emily_inbound-202701</code></p>
+<p>Landing page: <a href="https://twohourmaids.com/quick-book">https://twohourmaids.com/quick-book</a> (with the UTM above).</p>
+<h3>QR</h3>
+<p>No QR for this channel. Printed pieces from other channels carry their own tracked QR; Emily tags the lead with the channel when the caller names a card, sign, ad or partner.</p>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, every piece shows the main line (763) 230-6795).</p>
+<h3>KPIs</h3>
+<p>Channel Control row KPIs: calls, leads, bookings.</p>
+<ul>
+<li>calls: answered calls a week (<code>emily_calls</code> rows, source call).</li>
+<li>texts: new text threads a week (source text).</li>
+<li>leads: threads that left a name and a need.</li>
+<li>bookings: booked through Emily (book_by_phone).</li>
+<li>stalls: unanswered threads older than 5 minutes (target 0).</li>
+<li>credit: ElevenLabs characters left on the day of the log.</li>
+</ul>
+<h3>Weekly log</h3>
+<p>Every Monday by noon the VA writes the week's numbers on the channel's FOS card, and a manager logs them with <code>log_channel_week('emily_inbound', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html, managers only). The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
+<ul>
+<li>Who: the VA. Where: the Emily scorecard printout from <code>team/bos_emily_scorecard.py</code> and the FOS inbox. When: Monday by noon for the week before.</li>
+<li>Numbers go in: units = calls plus text threads, leads, bookings, spend = ElevenLabs plus Twilio for the week.</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: emily_inbound</h2>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $200") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>review_hub: none: Emily is an answering service, nothing is printed for this channel. The one piece below is the profile photo the channel uses.</p>
+<p>Review Hub: D407 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
+<table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/emily-profile-1080.png</td><td>Profile photo for the line</td><td>1080 x 1080 px</td><td>D407</td><td>yes</td><td>none</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Open questions for Jack: Emily answers calls + texts</h2>
+<h3>Open questions</h3>
+<ol>
+<li>Top question. A2P 10DLC: is the brand and campaign for 763-230-6795 filed and Verified? If not, you must file it in the Twilio console and pay (about $4.50 to $46 brand, $15 vetting, $2 to $10 a month). Texting stays risky until then. Do it now, or leave texts to Emily OFF until you do? Suggested: file now.</li>
+<li>ElevenLabs plan: the Creator plan (121,000 characters a month) ran out Dec 11 and cannot be topped up. Move to a bigger plan before the switch? Options: A) stay on Creator and watch the credit weekly, B) move up one plan, C) pay for the next plan and add a Twilio voicemail backup. Suggested: B.</li>
+<li>Backup: if Emily goes silent, where should callers land? A) Twilio voicemail, B) ring the 9124 line in business hours, C) nothing. Suggested: A plus B.</li>
+<li>Do you OK the draft wording D1 to D5 in specs/emily-improvement-drafts-2026-12-14.md, or edit them?</li>
+<li>Calls on 6795: the Dec 7 note says voicemail, the Dec 11 check says ElevenLabs. Which should be true on launch day? Suggested: ElevenLabs answers.</li>
+<li>When the schedule is full: Emily offers the flex waitlist. OK, or pause the ads that send people here?</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/emily_inbound/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/emily_inbound/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/emily_inbound/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/emily_inbound/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/emily_inbound/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/emily_inbound/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/emily_inbound/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/emily_inbound/questions.md">questions.md</a></p>
+</main></body></html>

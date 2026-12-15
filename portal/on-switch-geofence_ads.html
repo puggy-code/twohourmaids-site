@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Geofence ads (Facilities display ads near target buildings): On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Geofence ads (Facilities display ads near target buildings): On switch</h1><p>On-switch checklist &middot; key geofence_ads &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>geofence_ads</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><span class="tag jack">Jack</span> Approve the offer, the creatives and the budget on the Approve page.</li><li><span class="tag jack">Jack</span> Turn <code>geofence_ads</code> ON in Channel Control (twohourmaids.com/portal/channels.html).</li><li><span class="tag jack">Jack</span> Create the GroundTruth Ads Manager account (groundtruth.com, self-serve) with owner@twohourmaids.com and add the card. The VA does not type passwords or card numbers.</li><li><span class="tag jack">Jack</span> Review the campaign summary and press submit.</li><li><span class="tag jack">Jack</span> Pause the campaign in GroundTruth or turn the switch OFF.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><p>Month 1 $300, month 2 $300, month 3 $0 until read. Cap $600 total. VA time: about 4 hours the first month, 1 hour a week after. Free: the export tool and the CSV. Capacity gate: one crew, near full. When the schedule is full, pause the flight and waitlist new walk-throughs.</p>
+<h3>Success rule</h3><p>At least 2 booked walk-throughs from geofenced prospects in 60 days, or a higher walk-through rate than the holdout group.</p>
+<h3>Stop rule</h3><p>0 walk-throughs after $600 or 60 days: pause, log why, do not renew.</p>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<p>Options for Jack:</p>
+<ol>
+<li>Free walk-through with a written checklist.</li>
+<li>Free walk-through plus "Starting at $213.54" a visit.</li>
+<li>Free first-visit photo report after the walk-through.</li>
+</ol>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>Runbook: Geofence ads (Facilities)</h2>
+<p>Tags: <span class="tag va">VA</span> assistant, <span class="tag field">Field</span> in person, <span class="tag jack">Jack</span> only Jack, <span class="tag mac">Mac</span> automated. No step contacts anyone until switch <code>geofence_ads</code> is ON and Jack approved the words.</p>
+<h3>Before the switch (no account needed)</h3>
+<ol>
+<li><span class="tag va">VA</span> Read README.md, research.md, gtm-plan.md and ../geofence_ads.md. Open FOS cards <code>GEOF-01</code> to <code>GEOF-05</code>.</li>
+<li><span class="tag mac">Mac</span> Run <code>/opt/homebrew/bin/python3 team/bos_geofence.py export</code> to write <code>run/geofence/targets-&lt;date&gt;.csv</code>.</li>
+<li><span class="tag va">VA</span> Review the CSV: only businesses, no homes, apartments, group homes, schools or childcare. Strip <code>lead_id</code> and <code>segment</code> columns in a copy if the template rejects them.</li>
+<li><span class="tag va">VA</span> Draft 3 display ads at 300x250 and 728x90 from the Facilities lines. No health or religion wording, no "we saw you".</li>
+<li><span class="tag jack">Jack</span> Approve the offer, the creatives and the budget on the Approve page.</li>
+</ol>
+<h3>Account setup (after Jack flips the switch)</h3>
+<ol>
+<li><span class="tag jack">Jack</span> Turn <code>geofence_ads</code> ON in Channel Control (twohourmaids.com/portal/channels.html).</li>
+<li><span class="tag jack">Jack</span> Create the GroundTruth Ads Manager account (groundtruth.com, self-serve) with owner@twohourmaids.com and add the card. The VA does not type passwords or card numbers.</li>
+<li><span class="tag va">VA</span> In Location Manager upload the CSV. Fix or drop rows listed under Invalid Addresses. Note sensitive rows forced to 1 mile.</li>
+</ol>
+<h3>Launch</h3>
+<ol>
+<li><span class="tag va">VA</span> Create the display campaign: daily budget $10, flight 30 days, lookback per vendor default, final URL with the UTM. Upload creatives. Do not submit.</li>
+<li><span class="tag jack">Jack</span> Review the campaign summary and press submit.</li>
+<li><span class="tag va">VA</span> Next business day check status (approved or rejected). Copy any rejection reason to the card.</li>
+</ol>
+<h3>Weekly routine</h3>
+<ol>
+<li><span class="tag va">VA</span> Every Monday copy spend, impressions, clicks and walk-throughs onto the FOS card.</li>
+<li><span class="tag va">VA</span> Ask a manager to run <code>log_channel_week</code>. Compare geofenced prospects with the holdout list.</li>
+<li><span class="tag va">VA</span> Capacity check: if the schedule is full, ask Jack to pause (step 16).</li>
+</ol>
+<h3>Stop / pause</h3>
+<ol>
+<li><span class="tag va">VA</span> Apply the stop rule from gtm-plan.md and flag Jack if met.</li>
+<li><span class="tag jack">Jack</span> Pause the campaign in GroundTruth or turn the switch OFF.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Geofence ads</h2>
+<h3>UTM</h3>
+<p><code>https://twohourmaids.com/facilities?utm_source=groundtruth&amp;utm_medium=cpc&amp;utm_campaign=geofence_ads-202701&amp;utm_content=&lt;creative-id&gt;</code> Change the month each month. Meta backstop: <code>utm_source=meta</code>, same campaign. Landing: twohourmaids.com/facilities.</p>
+<h3>QR</h3>
+<p>No QR on display ads. Printed pieces in the cadence carry their own QR from the other channels. This channel: none.</p>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending</p>
+<p>Assigned by the channel-attribution session from <code>team/bos_call_tracking.py</code>. Until then the main line (763) 230-6795. Display ads show a link, not a number.</p>
+<h3>KPIs</h3>
+<p>Channel Control KPIs for <code>geofence_ads</code>: spend, units (impressions), leads, bookings, cost per lead, cost per booking, revenue. Leading numbers: clicks, click rate, visits with the UTM, walk-throughs booked, geofenced prospects versus holdout prospects.</p>
+<h3>Weekly log</h3>
+<p>Every Monday the VA copies the week's spend, impressions, clicks and walk-throughs from GroundTruth onto the FOS card for <code>geofence_ads</code>; a manager logs them with <code>log_channel_week(key, week, spend_cents, units, leads, bookings, note)</code>, for example <code>log_channel_week("geofence_ads", "2027-W05", 7000, 8500, 4, 0, "20 geofences live")</code>. The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
+<h2>5. Designs</h2><h2>Designs: geofence_ads</h2>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the office floor "Offices from $213.54 a visit" or a free walk-through line, never the house price) at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Review Hub: D415 D416 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
+<table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/geofence-display-300x250.png</td><td>Display ad medium rectangle</td><td>300 x 250 px</td><td>D415</td><td>yes</td><td>none</td></tr><tr><td>designs/geofence-display-1200x628.png</td><td>Display ad landscape</td><td>1200 x 628 px</td><td>D416</td><td>yes</td><td>none</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Open questions for Jack: Geofence ads</h2>
+<h3>Open questions</h3>
+<ol>
+<li>Budget: A) $300 a month for 60 days ($600 cap, suggested), B) $150 a month for 60 days, C) $500 a month for 60 days.</li>
+<li>Offer: pick one of the three in gtm-plan.md.</li>
+<li>Are medical offices and churches in or out? They get a 1-mile floor and weak targeting. Suggested: out for the first 60 days.</li>
+<li>OK to run the Meta 1-mile pins as a backstop at about $5 a day, or GroundTruth only?</li>
+<li>Success rule: 2 walk-throughs in 60 days or beat the holdout. OK, or change?</li>
+<li>When the schedule is full: pause and waitlist walk-throughs? Suggested: yes.</li>
+<li>Who opens the GroundTruth account: you, with the VA building the campaign after?</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/geofence_ads/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/geofence_ads/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/geofence_ads/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/geofence_ads/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/geofence_ads/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/geofence_ads/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/geofence_ads/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/geofence_ads/questions.md">questions.md</a></p>
+</main></body></html>

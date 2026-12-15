@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Packet drops (realtors, businesses, new movers): On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Packet drops (realtors, businesses, new movers): On switch</h1><p>On-switch checklist &middot; key packet_drops &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>packet_drops</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><span class="tag jack">Jack</span> Approve the packet insert and card wording on the Jack Queue.</li><li><span class="tag jack">Jack</span> Set the job live and price the routes in FOS with <code>set_field_job</code>.</li><li><span class="tag jack">Jack</span> Read the log and approve the next routes.</li><li><span class="tag jack">Jack</span> Turn the job off in FOS and switch <code>packet_drops</code> OFF in Channel Control.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><ul>
+<li>Month 1: 50 stops x $2 = $100 plus about $20 print. Months 2 and 3: up to $400 a month.</li>
+<li>Cap: $1,000 for 90 days.</li>
+</ul>
+<h3>Success rule</h3><p>By day 90: 600 stops, 30 scans or calls, 5 walk-throughs, 1 customer won. Cost per walk-through under $150.</p>
+<h3>Stop rule</h3><p>0 scans or calls from the first 200 stops: pause the job, ask agents what the desks said, tell Jack.</p>
+<h3>Offer</h3><p>OFFER: Jack to set Options for Jack:</p>
+<ul>
+<li>Free quote on a turnover clean for any listing or building they send.</li>
+<li>A packet with the commercial line and no price cut.</li>
+<li>A first-visit trial at the floor (needs Jack's price rule).</li>
+</ul>
+<p>No discount, deadline or proof is printed until Jack picks one. The only price used is "Starting at $213.54" a visit for facilities work.</p>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Packet drops (realtors, businesses, new movers) (<code>packet_drops</code>)</h2>
+<p>Tags: <span class="tag va">VA</span> assistant, <span class="tag field">Field</span> someone in person, <span class="tag jack">Jack</span> only Jack, <span class="tag mac">Mac</span> automated on Jack's Mac. Do nothing here until Jack has turned <code>packet_drops</code> on in Channel Control (twohourmaids.com/portal/channels.html). No step contacts anyone before the switch is ON and Jack approved the exact words.</p>
+<h3>Before the switch</h3>
+<ol>
+<li><span class="tag va">VA</span> Read specs/field-jobs-pipeline-2026-12-13.md and open the pm_office and realtor_office routes in FOS.</li>
+</ol>
+<h3>Account setup</h3>
+<ol>
+<li><span class="tag jack">Jack</span> Approve the packet insert and card wording on the Jack Queue.</li>
+<li><span class="tag jack">Jack</span> Set the job live and price the routes in FOS with <code>set_field_job</code>.</li>
+<li><span class="tag va">VA</span> Print 100 inserts and 100 cards on the Canon; check each QR opens the booking page with the batch code.</li>
+<li><span class="tag va">VA</span> Assemble packets: folder, insert, card.</li>
+</ol>
+<h3>Launch</h3>
+<ol>
+<li><span class="tag field">Field</span> On a weekday 10am to 3pm, visit the first stop in uniform and ask, "Who handles vendors or turnovers here?"</li>
+<li><span class="tag field">Field</span> Hand over the packet only if the person agrees. Never leave anything at a door.</li>
+<li><span class="tag field">Field</span> Mark the stop done in the field app with the person's role.</li>
+<li><span class="tag va">VA</span> Check results daily and note any complaint.</li>
+</ol>
+<h3>Weekly routine</h3>
+<ol>
+<li><span class="tag va">VA</span> Every Monday log stops, scans, calls and walk-throughs; a manager logs them with <code>log_channel_week</code>.</li>
+<li><span class="tag va">VA</span> Pay agents through the field app after stop checks.</li>
+<li><span class="tag jack">Jack</span> Read the log and approve the next routes.</li>
+</ol>
+<h3>Stop / pause</h3>
+<ol>
+<li><span class="tag jack">Jack</span> Turn the job off in FOS and switch <code>packet_drops</code> OFF in Channel Control.</li>
+<li><span class="tag va">VA</span> Collect unused packets and note who asked to be left alone.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Packet drops (realtors, businesses, new movers) (<code>packet_drops</code>)</h2>
+<p>Landing page: <a href="https://twohourmaids.com/quick-book">https://twohourmaids.com/quick-book</a> Campaign: <code>packet_drops-2027q1</code>.</p>
+<h3>UTM</h3>
+<p><code>utm_source=packet_drops&amp;utm_medium=offline&amp;utm_campaign=packet_drops-2027q1&amp;utm_content=&lt;piece&gt;</code></p>
+<ul>
+<li>Realtor packet: <code>utm_content=realtor</code></li>
+<li>PM packet: <code>utm_content=pm</code></li>
+<li>Business desk: <code>utm_content=desk</code></li>
+</ul>
+<h3>QR</h3>
+<p>One QR batch per place type (fkre26, fkpm26 and the field-job batch codes); each stop has its own printed partner code. One QR per piece and version, each its own tracked code, printed as "Partner code xxxxxx". Never reuse a printed QR for a different placement.</p>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795).</p>
+<h3>KPIs</h3>
+<p>Channel Control KPIs for <code>packet_drops</code>: spend, units, leads, bookings, cost per lead, cost per booking, revenue.</p>
+<ul>
+<li>stops done (units)</li>
+<li>scans and calls from batch codes (leads)</li>
+<li>walk-throughs and bookings</li>
+<li>revenue from drop-sourced customers</li>
+<li>Leading number: stops with a named person met.</li>
+</ul>
+<h3>Weekly log</h3>
+<p>Every Monday by noon the VA writes the week's spend, units, leads and bookings on the channel's FOS card. A manager logs them through <code>log_channel_week('packet_drops', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html; managers only). The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
+<ul>
+<li>Who: the VA reads the field gig board results and the QR batch scans.</li>
+<li>units = stops, leads = scans plus calls, bookings = jobs booked.</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: packet_drops</h2>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the office floor "Offices from $213.54 a visit" or a free walk-through line, never the house price) at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Review Hub: D450 D451 D452 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
+<table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/packet-insert-letter.pdf</td><td>Packet insert for realtors and property managers</td><td>8.5 x 11 in</td><td>D450</td><td>yes</td><td>zf4mx6</td></tr><tr><td>designs/packet-card-front.png</td><td>Packet card front</td><td>6 x 4 in</td><td>D451</td><td>yes</td><td>none</td></tr><tr><td>designs/packet-card-back.png</td><td>Packet card back with QR</td><td>6 x 4 in</td><td>D452</td><td>yes</td><td>2fweu4</td></tr></table>
+<p>Partner codes: every QR is its own tracked FOS code (<code>qr_issue(channel, piece, placement)</code>, docs/QR-CODES.md in franchise-os). The codes above were issued for the draft (placement "Draft sample, partner A"), kept in designs/codes.json. Before printing for a real partner or placement, the VA issues that placement's own code, adds it to codes.json and re-renders. One code per placement and piece; never reuse a code.</p>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: Packet drops (realtors, businesses, new movers) (<code>packet_drops</code>)</h2>
+<p>Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Pay per stop for packet routes: $2, $3 or another number?</li>
+<li>Realtor and PM packet words: approve the commercial line only?</li>
+<li>Which routes first: realtor offices, property managers or both?</li>
+<li>Cap on stops per week while the crew is near full?</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/packet_drops/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/packet_drops/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/packet_drops/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/packet_drops/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/packet_drops/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/packet_drops/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/packet_drops/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/packet_drops/questions.md">questions.md</a></p>
+</main></body></html>

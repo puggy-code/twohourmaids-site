@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Missed-call text-back: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Missed-call text-back: On switch</h1><p>On-switch checklist &middot; key missed_call_textback &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>missed_call_textback</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Approve or rewrite the draft text (research.md Specs) and the send window 9 AM to 9 PM. You say yes or edit.</li><li><b><span class="tag jack">Jack</span></b> If A2P is not filed, file the brand and campaign in the Twilio console and pay on your card.</li><li><b><span class="tag jack">Jack</span></b> Flip <code>missed_call_textback</code> on in Channel Control after the test passes.</li><li><b><span class="tag jack">Jack</span></b> To pause, turn <code>missed_call_textback</code> off in Channel Control.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><ul>
+<li>Cents a week in texts. A2P fees as in research.md. VA 30 minutes a week.</li>
+<li>Cap: $10 a month.</li>
+</ul>
+<h3>Success rule</h3><p>By week 8: at least 1 in 4 text-backs gets a reply and at least 1 in 10 books, with zero STOP complaints. Read from Channel Control columns sent, replies, bookings.</p>
+<h3>Stop rule</h3><p>Pause and tell Jack if: more than 3 percent of text-backs get STOP, a text goes out at night, a staff number is texted, or the same number gets two texts in 24 hours.</p>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<p>Options for Jack:</p>
+<ol>
+<li>No offer. The text only asks how we can help.</li>
+<li>The text names the office line 'Starting at $213.54' a visit when the caller number matches a facilities lead (needs Jack's OK).</li>
+<li>A text with the booking link twohourmaids.com/quick-book (needs a short link first).</li>
+</ol>
+<p>Prices come only from the price book. Never invent a discount or a deadline.</p>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Missed-call text-back (<code>missed_call_textback</code>)</h2>
+<p>Tags: <b><span class="tag va">VA</span></b> assistant, <b><span class="tag field">Field</span></b> someone in person, <b><span class="tag jack">Jack</span></b> only Jack (pays, signs, approves wording, flips the switch), <b><span class="tag mac">Mac</span></b> automated on the Mac. Do nothing that contacts a person until Jack has turned <code>missed_call_textback</code> on in Channel Control and approved the exact words.</p>
+<h3>Before the switch</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Open the Franchise OS function for missed-call text-back and write on the FOS card how it decides a call is missed, its delay and cooldown.</li>
+<li><b><span class="tag va">VA</span></b> Check the skip list: staff numbers, Jack's numbers, do-not-contact, earlier STOP, landlines. Write what is covered and what is not.</li>
+</ol>
+<h3>Account setup</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> In Twilio Trust Hub write the A2P brand and campaign status for 6795; use the Jack Queue if not Verified.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve or rewrite the draft text (research.md Specs) and the send window 9 AM to 9 PM. You say yes or edit.</li>
+<li><b><span class="tag jack">Jack</span></b> If A2P is not filed, file the brand and campaign in the Twilio console and pay on your card.</li>
+<li><b><span class="tag va">VA</span></b> With Jack's OK, test from Jack's own phone: call, let it miss, read the text and time, reply, confirm Emily answers and signs correctly.</li>
+</ol>
+<h3>Launch</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Flip <code>missed_call_textback</code> on in Channel Control after the test passes.</li>
+<li><b><span class="tag mac">Mac</span></b> Confirm nothing on the Mac sends this text; Franchise OS does. The Mac only reads counts.</li>
+<li><b><span class="tag va">VA</span></b> Read every text sent in week 1 and tick each: right number, inside hours, one per 24 hours, no staff number.</li>
+<li><b><span class="tag va">VA</span></b> Write the week 1 result on the card and send problems to the Jack Queue.</li>
+</ol>
+<h3>Weekly routine</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Monday: write missed calls, texts sent, replies, bookings, STOPs and skips on the card.</li>
+<li><b><span class="tag va">VA</span></b> Monday: for every missed call ask why Emily did not answer; if credit was 0, flag it on the Emily card.</li>
+<li><b><span class="tag va">VA</span></b> Monday: read 5 reply threads for correct sign-off and no Jack promise.</li>
+<li><b><span class="tag mac">Mac</span></b> Weekly roll-up reads the counts into Channel Control.</li>
+</ol>
+<h3>Stop / pause</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> To pause, turn <code>missed_call_textback</code> off in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Log why and list any text that went wrong for Jack.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Missed-call text-back (<code>missed_call_textback</code>)</h2>
+<p>The channel is tracked by missed calls, texts sent and replies. The channel that caused the call is unknown, so the VA reads the caller's earlier source if the number matches a lead.</p>
+<h3>UTM</h3>
+<p><code>utm_source=missed_call_textback&amp;utm_medium=sms&amp;utm_campaign=missed_call_textback-202701</code></p>
+<p>Landing page: <a href="https://twohourmaids.com/quick-book">https://twohourmaids.com/quick-book</a> (with the UTM above).</p>
+<h3>QR</h3>
+<p>No QR. If Jack approves a booking link, it is twohourmaids.com/r/missed-call-textback-reply and redirects to /quick-book with the UTM. The /r/ link does not exist yet (Jack's web step).</p>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, every piece shows the main line (763) 230-6795).</p>
+<h3>KPIs</h3>
+<p>Channel Control row KPIs: sent, replies, bookings.</p>
+<ul>
+<li>missed calls a week.</li>
+<li>texts sent (should equal missed calls minus skips).</li>
+<li>replies and reply rate.</li>
+<li>bookings from a text-back thread.</li>
+<li>STOP count.</li>
+<li>skips by reason (landline, cooldown, staff, do-not-contact).</li>
+</ul>
+<h3>Weekly log</h3>
+<p>Every Monday by noon the VA writes the week's numbers on the channel's FOS card, and a manager logs them with <code>log_channel_week('missed_call_textback', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html, managers only). The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
+<ul>
+<li>Who: the VA. Source: the FOS function log and the Emily threads. When: Monday by noon.</li>
+<li>Numbers: units = texts sent, leads = replies, bookings, spend = text cost.</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: missed_call_textback</h2>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $200") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>review_hub: none: Automatic text flow, nothing printed. The one piece below is the profile photo the channel uses.</p>
+<p>Review Hub: D434 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
+<table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/missedcall-profile-1080.png</td><td>Profile photo</td><td>1080 x 1080 px</td><td>D434</td><td>yes</td><td>none</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Open questions for Jack: Missed-call text-back</h2>
+<h3>Open questions</h3>
+<ol>
+<li>Top question. Do you want this at all while Emily answers every call? It only fires on a miss (credit at 0, voicemail). Suggested: yes, as the safety net, once A2P is Verified.</li>
+<li>Approve the draft text: <code>Sorry we missed your call. How can we help? Reply here and we will get right back to you. Reply STOP to stop texts.</code> signed <code>Two Hour Maids</code>? Edit or yes.</li>
+<li>Night misses: wait until 9 AM, or send at once? Suggested: wait until 9 AM.</li>
+<li>Should the text carry a booking link twohourmaids.com/quick-book? A link can cause carrier filtering. Suggested: no link.</li>
+<li>A2P 10DLC for 763-230-6795: file now? Suggested: yes.</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/missed_call_textback/questions.md">questions.md</a></p>
+</main></body></html>

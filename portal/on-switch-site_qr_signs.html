@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>On-site QR signs: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>On-site QR signs: On switch</h1><p>On-switch checklist &middot; key site_qr_signs &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>site_qr_signs</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Ask each commercial client the sign question and say yes, no or not asked for each so the VA can record it.</li><li><b><span class="tag jack">Jack</span></b> Pick a printer and pay the order on your card.</li><li><b><span class="tag jack">Jack</span></b> Flip <code>site_qr_signs</code> on in Channel Control once printed signs and permit answers are in.</li><li><b><span class="tag jack">Jack</span></b> To pause, turn <code>site_qr_signs</code> off in Channel Control and tell the crew.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><ul>
+<li>One-time print order priced from the rate cards (unverified; ask for a quote); Jack pays. VA 3 hours setup, 20 minutes a week.</li>
+<li>Cap: Jack sets after the quotes.</li>
+</ul>
+<h3>Success rule</h3><p>By week 12: at least 5 scans and 1 walkthrough request per 5 signs in use, read from the tracked QR counts and Channel Control columns scans, bookings.</p>
+<h3>Stop rule</h3><p>Remove a sign the same day if a client says no, a city objects, or a sign is out where it is not allowed. Stop the channel if 0 scans after 8 weeks of 5 signs in use.</p>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<p>Options for Jack:</p>
+<ol>
+<li>No offer on the sign; the QR goes to /facilities.</li>
+<li>The QR goes to the walkthrough page when it exists.</li>
+<li>The QR goes to /quick-book for house pieces (only for a home sign Jack approves).</li>
+</ol>
+<p>Prices come only from the price book. Never invent a discount or a deadline.</p>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: On-site QR signs (<code>site_qr_signs</code>)</h2>
+<p>Tags: <b><span class="tag va">VA</span></b> assistant, <b><span class="tag field">Field</span></b> someone in person, <b><span class="tag jack">Jack</span></b> only Jack (pays, signs, approves wording, flips the switch), <b><span class="tag mac">Mac</span></b> automated on the Mac. Do nothing that contacts a person until Jack has turned <code>site_qr_signs</code> on in Channel Control and approved the exact words.</p>
+<h3>Before the switch</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Read specs/signs-vehicle-designs.md and specs/handoff-franchise-os-sign-day.md once.</li>
+<li><b><span class="tag va">VA</span></b> List current commercial clients from Franchise OS and mark which Jack has asked, using the sign OK list counts only.</li>
+</ol>
+<h3>Account setup</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Ask each commercial client the sign question and say yes, no or not asked for each so the VA can record it.</li>
+<li><b><span class="tag va">VA</span></b> Email two sign printers for a rate card for the three sizes (24 x 36 in insert, 5 x 7 in cling, 12 x 24 in magnets). Ask for price, turnaround and file specs. Put the quotes on the card.</li>
+<li><b><span class="tag jack">Jack</span></b> Pick a printer and pay the order on your card.</li>
+<li><b><span class="tag va">VA</span></b> Ask the city of each yes site (Minneapolis Planning and Zoning for Minneapolis) in writing whether an indoor sign or cling needs a permit; save the answer.</li>
+<li><b><span class="tag va">VA</span></b> Get one QR per piece and placement from qr_issue and scan a proof of each before print.</li>
+</ol>
+<h3>Launch</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Flip <code>site_qr_signs</code> on in Channel Control once printed signs and permit answers are in.</li>
+<li><b><span class="tag field">Field</span></b> On a yes client's day the crew sets the A-frame inside the front lobby or the cling inside the entry glass, takes a photo, and takes the A-frame home after.</li>
+<li><b><span class="tag va">VA</span></b> Record placement date, spot and QR code per sign on the card.</li>
+<li><b><span class="tag mac">Mac</span></b> The Mac keeps the sign OK list and the day line; it sends nothing.</li>
+</ol>
+<h3>Weekly routine</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Monday: write signs in use, scans per code, requests and bookings on the card.</li>
+<li><b><span class="tag va">VA</span></b> Monday: list any sign with 0 scans for 4 weeks for Jack to move or drop.</li>
+<li><b><span class="tag field">Field</span></b> After each visit the crew checks the cling is intact and the QR is clean.</li>
+<li><b><span class="tag mac">Mac</span></b> Weekly roll-up reads the scan counts into Channel Control.</li>
+</ol>
+<h3>Stop / pause</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> To pause, turn <code>site_qr_signs</code> off in Channel Control and tell the crew.</li>
+<li><b><span class="tag field">Field</span></b> Remove every sign at the next visit and return it to the shelf.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: On-site QR signs (<code>site_qr_signs</code>)</h2>
+<p>Every sign has its own QR and its own Partner code. A scan tells us which sign and which building.</p>
+<h3>UTM</h3>
+<p><code>utm_source=site_qr_signs&amp;utm_medium=offline&amp;utm_campaign=site_qr_signs-202701</code></p>
+<p>Landing page: <a href="https://twohourmaids.com/quick-book">https://twohourmaids.com/quick-book</a> (with the UTM above).</p>
+<h3>QR</h3>
+<p>One QR per piece and placement from qr_issue(channel='site_qr_signs', piece, placement), landing on /facilities (facility keys land there). Examples to issue: aframe-&lt;client&gt;, cling-&lt;client&gt;, sheet-&lt;batch&gt;. Each prints its own 'Partner code xxxxxx'. The VA scans one proof of every code before print. The /r/ redirects do not exist yet (Jack's web step).</p>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, every piece shows the main line (763) 230-6795).</p>
+<h3>KPIs</h3>
+<p>Channel Control row KPIs: signs in use, scans, bookings.</p>
+<ul>
+<li>signs placed (running total, by kind).</li>
+<li>scans per sign per week.</li>
+<li>walkthrough requests from a scan.</li>
+<li>bookings traced to a sign.</li>
+<li>clients who said yes, no, not asked.</li>
+<li>signs lost or removed.</li>
+</ul>
+<h3>Weekly log</h3>
+<p>Every Monday by noon the VA writes the week's numbers on the channel's FOS card, and a manager logs them with <code>log_channel_week('site_qr_signs', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html, managers only). The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
+<ul>
+<li>Who: the VA. Source: the QR scan counts per code, the sign OK list and the crew's day line. When: Monday by noon.</li>
+<li>Numbers: units = signs placed, leads = scans that left a request, bookings, spend = print and permit costs for the week.</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: site_qr_signs</h2>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the office floor "Offices from $213.54 a visit" or a free walk-through line, never the house price) at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Review Hub: D471 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
+<table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/qrsign-cling-5x7.png</td><td>Window cling with tracked QR</td><td>5 x 7 in</td><td>D471</td><td>yes</td><td>none</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Open questions for Jack: On-site QR signs</h2>
+<h3>Open questions</h3>
+<ol>
+<li>Top question. Sign copy: the standard says signs print logo and QR only, with no price line. The Nov 19 draft had 'Scan for your building's price'. Logo and QR only, or keep one line like 'Cleaned by Two Hour Maids'? Suggested: logo and QR only.</li>
+<li>Which pieces do you want first: A) lobby A-frame insert, B) window cling, C) the 'We clean Suite ___' sheet? Suggested: B then A.</li>
+<li>Permits: OK for the VA to ask Minneapolis (and the west-metro city of each site) in writing whether interior signs need a permit? Suggested: yes.</li>
+<li>Budget: what cap for the first print order? Suggested: set after two quotes.</li>
+<li>Home clients: any yard sign for house cleans, or commercial only? Suggested: commercial only.</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/site_qr_signs/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/site_qr_signs/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/site_qr_signs/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/site_qr_signs/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/site_qr_signs/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/site_qr_signs/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/site_qr_signs/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/site_qr_signs/questions.md">questions.md</a></p>
+</main></body></html>
