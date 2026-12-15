@@ -864,6 +864,12 @@
   #bw-root .bw-cu-list li { padding: 10px 0; border-top: 1px solid #e6ebf2; font-size: 1rem; line-height: 1.45; color: #3d4b63; }
   #bw-root .bw-cu-list b { color: #0a2f51; }
   #bw-root .bw-cu-ok { width: 100%; border: 0; border-radius: 16px; background: #ffed00; color: #0a2f51; font: 800 1.125rem Poppins, var(--mac-font); min-height: 52px; cursor: pointer; }
+  /* Jack 2026-12-14 ("the font is off-center ... clean this up"): the pop-up centered, one heading font, a pill button. */
+  #bw-root .bw-cu-card { padding: 26px 22px 20px; text-align: center; }
+  #bw-root .bw-cu-card h3 { margin: 0 0 14px; font: 800 1.3rem/1.3 Poppins, var(--mac-font) !important; text-align: center; text-wrap: balance; }
+  #bw-root .bw-cu-list li { padding: 12px 4px; font: 400 1rem/1.45 Inter, var(--mac-font) !important; text-align: center; }
+  #bw-root .bw-cu-list b { font-weight: 700; }
+  #bw-root .bw-cu-ok { border-radius: 999px; font: 800 1.125rem Poppins, var(--mac-font) !important; min-height: 56px; }
   #bw-root .bw-triage b { color: var(--t-ink); }
   #bw-root .bw-triage a { display: block; margin-top: 6px; color: #0B4AA8; font-weight: 600; text-decoration: none; }
   #bw-root .bw-2h-prio { margin: 4px 0 16px; display: grid; gap: 10px; }
@@ -1410,6 +1416,23 @@
   #bw-root #bw-contact-lines b { font-weight: 500; }
   #bw-root #bw-contact-lines span { color: var(--t-muted); font-size: .875rem; overflow-wrap: anywhere; }
   #bw-root .bw-rule { display: flex; gap: 14px; padding: 10px 0 2px; }
+  /* Jack 2026-12-14: the policies box (collapsed; the i opens the cancellation, lockout and re-clean words, unchanged). */
+  #bw-root .bw-rules-block { border: 2px solid #0047AB; border-radius: 16px; padding: 14px 16px; }
+  #bw-root .bw-pol-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #bw-root .bw-pol-head b { font: 700 1rem/1.35 Poppins, var(--mac-font); color: #0a2f51; }
+  #bw-root .bw-pol-i { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #0047AB; background: #fff; color: #0047AB; font: italic 700 1.05rem Georgia, serif; cursor: pointer; }
+  #bw-root .bw-pol-i[aria-expanded="true"] { background: #FFE600; border-color: #FFE600; color: #0a2f51; }
+  #bw-root .bw-pol-more { margin-top: 8px; border-top: 1px solid #e6ebf2; }
+  #bw-root .bw-pol-end { margin: 18px 0 12px; }
+  /* Jack 2026-12-14 (X'ed out on his phone): no Choose a plan rows (the plan is picked on the card above), no Add more time, no
+     'Nothing is charged today' card note (the plan agreement says it), no fresh linens box, no pets line, no photos note or photo
+     button; 'How did you hear about us?' moves to after booking. Defaults are unchanged (no linens, no extra time). */
+  #bw-root #bw-shift-note, /* Jack 2026-12-14: struck through */
+  #bw-root #bw-went-well-wrap, /* Jack 2026-12-14: X'ed out */
+  #bw-root #bw-sheet-plans, #bw-root #bw-upsell, #bw-root #bw-card-save-note, #bw-root #bw-fresh-linens-wrap, #bw-root .bw-pet-note,
+  #bw-root .bw-photo-note, #bw-root .bw-notes-tools, #bw-root #bw-source-field, #bw-root #bw-source-other-field { display: none !important; }
+  #bw-root .bw-pol-end .bw-recurring-consent { margin: 12px 0 0; }
+  #bw-root .bw-pol-end .bw-quick-terms { margin: 10px 0 0; font-size: .875rem; }
   #bw-root .bw-rule-ico { flex: none; width: 28px; height: 28px; }
   #bw-root .bw-rule-ico svg { width: 28px; height: 28px; fill: var(--t-muted); }
   #bw-root .bw-rule b { font: 500 1rem var(--mac-font); color: var(--t-ink); }
@@ -1806,6 +1829,12 @@ main .sec, main .sec.soft, .bn-top, .bn-lean, .faqp-sec { background: transparen
 
 
 </style>
+<!-- Jack 2026-12-14: no "Returning customer?" button; two tabs at the top instead. "Customer portal" shows the same sign-in (phone,
+     email or address + PIN, or a text code) in place of the booking card; "Book a clean" brings the card back. -->
+<div class="tw2-tabs" role="tablist" aria-label="Book or sign in">
+  <button type="button" role="tab" id="tw2-tab-book" aria-selected="true">Book a clean</button>
+  <button type="button" role="tab" id="tw2-tab-portal" aria-selected="false">Customer portal</button>
+</div>
 <div class="w2" data-w="2">
     <p class="s">I'd like a <span class="pick" data-pick="svc"></span> for my <span class="pick" data-pick="beds"></span>, <span class="pick" data-pick="baths"></span> home, <span class="pick" data-pick="freq"></span>, starting <span class="pick" data-pick="time"></span>.</p>
     <!-- Jack 2026-12-03: "Tap the blue words" is now a small pop-up under the sentence, its arrow on the first blue word. It sits in the
@@ -1839,9 +1868,12 @@ main .sec, main .sec.soft, .bn-top, .bn-lean, .faqp-sec { background: transparen
         <div class="panel opts">
           <fieldset>
             <legend>How often</legend>
+            <button type="button" class="one-pick" id="tw2-freq-btn" aria-label="Your frequency" aria-expanded="false" aria-controls="tw2-freqs"></button>
             <div id="tw2-freqs"></div>
           </fieldset>
-          <fieldset>
+          <!-- Jack 2026-12-14 (crossed out on his phone): no "Which week" box; the calendar is the only way to pick a day. Hidden, not
+               removed, so the page's script still finds its pieces. -->
+          <fieldset hidden style="display:none">
             <legend>Which week</legend>
             <div id="tw2-weeks"></div>
             <div class="range" id="tw2-range">
@@ -1851,9 +1883,10 @@ main .sec, main .sec.soft, .bn-top, .bn-lean, .faqp-sec { background: transparen
           </fieldset>
           <fieldset>
             <legend>Type of clean</legend>
+            <button type="button" class="one-pick" id="tw2-svc-btn" aria-label="Your service" aria-expanded="false" aria-controls="tw2-svcs"></button>
             <div id="tw2-svcs"></div>
           </fieldset>
-          <button type="button" class="help-wave" id="tw2-help">Want help finding the right option?<small>Four quick taps and we will point you to the right clean.</small></button>
+          <button type="button" class="help-wave" id="tw2-help" hidden style="display:none">Want help finding the right option?<small>Four quick taps and we will point you to the right clean.</small></button>
         </div>
       </div>
     </div></div>
@@ -1861,7 +1894,7 @@ main .sec, main .sec.soft, .bn-top, .bn-lean, .faqp-sec { background: transparen
     <div class="row"><div><span class="your-price">Your price</span><div class="price-box"><div class="price" data-price></div><span class="tax">before tax</span></div></div><button class="btn-y" data-book>Book this clean →</button></div>
     <!-- Jack 2026-12-03: returning customers: one full-width yellow button (moved under the price, Jack 2026-12-03) (option 1 of site/drafts/book-now-retyel-phone.html), first at the
          top, then moved into the card just above the price (Jack: "above the 189 price") with a slow glass shine. It opens the sign-in under it. -->
-    <button type="button" class="ret-y" id="ret-toggle" aria-expanded="false" aria-controls="ret">Returning customer? <b>Click here</b> &rarr;</button>
+    <button type="button" class="ret-y" id="ret-toggle" hidden style="display:none" aria-expanded="false" aria-controls="ret">Returning customer? <b>Click here</b> &rarr;</button>
     <div class="w2 ret" id="ret" hidden>
       <p class="s" id="ret-s"></p>
       <div class="row"><p class="ret-note" id="ret-note" aria-live="polite"></p><div class="ret-btns" id="ret-btns"></div></div>
@@ -2107,6 +2140,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     { key: '1200', label: '12:00 PM', window: '11:40 AM–12:20 PM' },
     { key: '1430', label: '2:40 PM', window: '2:20–3:00 PM' }
   ];
+  var NO_WEEK_BOX = true;
   var MAX_DAYS_AHEAD = 42, TWO_TIME_OVER_MIN = 130; // _shared/bookingWindow.ts, _shared/slots.ts
   // This sentence's keys -> the booking form's.
   var SVC_KEY = { two_hour: 'two_hour', checklist: 'works', four_hour: 'four_hour' };
@@ -2118,15 +2152,16 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
   var $ = function (id) { return document.getElementById(id); };
   var B = function () { return window.THM_BOOKING; };
   function wkey() { return SVC_KEY[s.svc]; }
+  function twoTimes() { return s.svc !== 'checklist' && minutesNow() > TWO_TIME_OVER_MIN; } // Jack 2026-12-14: a Checklist Clean holds one time
   function minutesNow() { var b = B(); return (b && b.minutes(wkey())) || FALLBACK_MIN[wkey()]; }
 
   // ---- the live board: "YYYY-MM-DD" -> { "0900": 'best'|'ok'|null, ..., closed?: label }
   function load() {
-    var key = c.zip + '|' + minutesNow();
+    var key = c.zip + '|' + minutesNow() + '|' + wkey();
     if (c.key === key || c.want === key) return;
     c.want = key;
     var t = today(), e = addDays(t, MAX_DAYS_AHEAD);
-    var u = FN + '?org_slug=' + ORG + '&start=' + fmt(t) + '&end=' + fmt(e) + '&minutes=' + encodeURIComponent(key.split('|')[1]) + '&city=' + encodeURIComponent(c.zip);
+    var u = FN + '?org_slug=' + ORG + '&start=' + fmt(t) + '&end=' + fmt(e) + '&minutes=' + encodeURIComponent(key.split('|')[1]) + '&service=' + encodeURIComponent(wkey()) + '&city=' + encodeURIComponent(c.zip);
     fetch(u).then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); }).then(function (d) {
       if (c.want !== key) return; // a newer ZIP or clean was asked for meanwhile
       var near = {};
@@ -2165,6 +2200,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
   // ---- week / range
   function weekStart(d) { var x = new Date(d); x.setDate(x.getDate() - x.getDay()); return x; }
   function rangeNow() {
+    if (NO_WEEK_BOX) return [fmt(today()), fmt(addDays(today(), MAX_DAYS_AHEAD))]; // Jack 2026-12-14: no Which week box, so every open day counts
     if (c.week === 'custom' && c.from && c.to) return [c.from, c.to];
     var w = { this: 0, next: 1, two: 2 }[c.week] || 0, a = addDays(weekStart(today()), 7 * w), b = addDays(a, 6);
     if (w === 0) a = today();
@@ -2175,8 +2211,9 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
   // ---- the sentence's "starting ..." word
   function timePick() {
     if (!c.key) {
-      return { val: c.zip && c.want ? 'finding times near you…' : timeLabel(s).replace(' · ', ' at '), note: 'Type your ZIP below to see every open time.',
-        opts: [['zip', 'Show me the calendar']], set: function () { $('tw2-zip').focus(); } };
+      var typed = $('tw2-zip').value.replace(/\D/g, '').length === 5;
+      return { val: c.zip && c.want ? 'finding times near you…' : timeLabel(s).replace(' · ', ' at '), note: typed ? 'Finding open times near ' + esc($('tw2-zip').value) + '…' : 'Type your ZIP below to see every open time.',
+        opts: [['zip', 'Show me the calendar']], set: function () { if ($('tw2-zip').value.replace(/\D/g, '').length === 5) zipSync(); else $('tw2-zip').focus(); } };
     }
     var top = bestTimes(4);
     return {
@@ -2196,11 +2233,20 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
   }
 
   // ---- the panel on the right: how often, which week
+  var openList = ''; // Jack 2026-12-14: "Your service" / "Your frequency" are one button each; a tap opens that list, a pick closes it
   function renderOptions() {
+    var fb = $('tw2-freq-btn'), sb = $('tw2-svc-btn');
+    fb.innerHTML = '<span>Your frequency: <b>' + FREQ[s.freq] + '</b></span><span class="op-p">' + money(priceOf(s)) + ' <i aria-hidden="true">&#9662;</i></span>';
+    sb.innerHTML = '<span>Your service: <b>' + ({ checklist: 'Checklist Clean', two_hour: 'Two Hour Clean', four_hour: 'Four Hour Home Detailing' })[s.svc] + '</b></span><span class="op-p">' + money(priceOf(s)) + ' <i aria-hidden="true">&#9662;</i></span>';
+    fb.setAttribute('aria-label', 'Your frequency: ' + FREQ[s.freq] + ', ' + money(priceOf(s))); sb.setAttribute('aria-label', 'Your service: ' + ({ checklist: 'Checklist Clean', two_hour: 'Two Hour Clean', four_hour: 'Four Hour Home Detailing' })[s.svc] + ', ' + money(priceOf(s)));
+    fb.setAttribute('aria-expanded', String(openList === 'freq')); sb.setAttribute('aria-expanded', String(openList === 'svc'));
+    $('tw2-freqs').hidden = openList !== 'freq'; $('tw2-svcs').hidden = openList !== 'svc';
+    fb.onclick = function () { openList = openList === 'freq' ? '' : 'freq'; renderOptions(); };
+    sb.onclick = function () { openList = openList === 'svc' ? '' : 'svc'; renderOptions(); };
     $('tw2-freqs').innerHTML = Object.keys(FREQ).map(function (k) {
       return '<label class="r"><input type="radio" name="tw2-freq" value="' + k + '"' + (s.freq === k ? ' checked' : '') + '><span>' + FREQ[k] + '</span><span class="rp">' + money(priceOf(Object.assign({}, s, { freq: k }))) + '</span></label>';
     }).join('');
-    $('tw2-freqs').querySelectorAll('input').forEach(function (i) { i.onchange = function () { s.freq = i.value; root.tw.render(); }; });
+    $('tw2-freqs').querySelectorAll('input').forEach(function (i) { i.onchange = function () { s.freq = i.value; openList = ''; root.tw.render(); }; });
     var weeks = [['this', 'This week'], ['next', 'Next week'], ['two', 'In 2 weeks'], ['custom', 'Pick a range']];
     $('tw2-weeks').innerHTML = weeks.map(function (w) {
       return '<label class="r"><input type="radio" name="tw2-week" value="' + w[0] + '"' + (c.week === w[0] ? ' checked' : '') + '><span>' + w[1] +
@@ -2218,7 +2264,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     $('tw2-svcs').innerHTML = SVC_ROWS.map(function (v) {
       return '<label class="r"><input type="radio" name="tw2-svc" value="' + v[0] + '"' + (s.svc === v[0] ? ' checked' : '') + '><span>' + v[1] + '</span><button type="button" class="info" data-info="' + v[0] + '" aria-label="About the ' + v[1] + '">i</button><span class="rp">' + money(priceOf(Object.assign({}, s, { svc: v[0] }))) + '</span></label><div class="svc-blurb" data-blurb="' + v[0] + '">' + v[2] + '</div>';
     }).join('');
-    $('tw2-svcs').querySelectorAll('input').forEach(function (i) { i.onchange = function () { s.svc = i.value; root.tw.render(); }; });
+    $('tw2-svcs').querySelectorAll('input').forEach(function (i) { i.onchange = function () { s.svc = i.value; openList = ''; root.tw.render(); }; });
     $('tw2-svcs').querySelectorAll('.info').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); var bl = $('tw2-svcs').querySelector('[data-blurb="' + b.getAttribute('data-info') + '"]'); if (bl) bl.classList.toggle('on'); }; });
     var mn = fmt(today()), mx = fmt(addDays(today(), MAX_DAYS_AHEAD));
     ['tw2-rfrom', 'tw2-rto'].forEach(function (id) { $(id).min = mn; $(id).max = mx; });
@@ -2280,26 +2326,26 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     if (!c.day) {
       var rg = rangeNow(), any = false;
       for (var d = parseD(rg[0]); fmt(d) <= rg[1]; d.setDate(d.getDate() + 1)) if (openStarts(fmt(d)).length) { any = true; break; }
-      box.innerHTML = '<p class="tnote">' + (any ? 'Pick a day with green dots to see its times.' : 'Nothing open in ' + (c.week === 'custom' ? 'that range' : 'that week') + ' for a ' + esc(SVC[s.svc].name.replace(/^The /, '')) + '. Try the next week.') + '</p>';
+      box.innerHTML = '<p class="tnote">' + (any ? 'Pick a day with green dots to see its times.' : (NO_WEEK_BOX ? 'Nothing open in the next six weeks for a ' + esc(SVC[s.svc].name.replace(/^The /, '')) + '. Try another clean.' : 'Nothing open in ' + (c.week === 'custom' ? 'that range' : 'that week') + ' for a ' + esc(SVC[s.svc].name.replace(/^The /, '')) + '. Try the next week.')) + '</p>';
       return;
     }
     box.innerHTML = '<h4>' + parseD(c.day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + '</h4><div class="tlist">' +
       SLOTS.map(function (sl) {
         var t = startTier(c.day, sl.key);
-        return '<button class="t' + (c.slot === sl.key && t ? ' on' : '') + '" type="button" data-s="' + sl.key + '"' + (t ? '' : ' disabled') + '>' + sl.label + '<small>' + (t ? 'arrive ' + sl.window : whyNot(sl.key)) + '</small>' + (t === 'best' ? '<span class="near">team nearby</span>' : '') + '</button>';
+        return '<button class="t' + (c.slot === sl.key && t ? ' on' : '') + '" type="button" data-s="' + sl.key + '"' + (t ? '' : ' disabled') + '><span class="tt">' + sl.label.split(' ')[0] + '<span class="ap">' + sl.label.split(' ')[1] + '</span></span><small>' + (t ? 'arrive<b>' + sl.window.replace(/ ?[AP]M/g, '') + '</b>' : whyNot(sl.key)) + '</small>' + (t === 'best' ? '<span class="near">team nearby</span>' : '') + '</button>';
       }).join('') + '</div><p class="tnote">' + noteFor() + '</p>';
     box.querySelectorAll('.t:not(:disabled)').forEach(function (b) { b.onclick = function () { c.slot = b.getAttribute('data-s'); picked(); }; });
   }
   function whyNot(k) {
     var only = ONLY[wkey()];
     if (only && only.indexOf(k) < 0) return 'starts 9:00 only';
-    if (minutesNow() > TWO_TIME_OVER_MIN && k === SLOTS[SLOTS.length - 1].key) return 'too late to start';
+    if (twoTimes() && k === SLOTS[SLOTS.length - 1].key) return 'too late to start';
     return 'taken';
   }
   function noteFor() {
     var bits = [], name = SVC[s.svc].name.replace(/^The /, '');
     if (s.svc === 'four_hour') bits.push('Four Hour Home Detailing starts at 9:00 and uses the 12:00 time too.');
-    else if (minutesNow() > TWO_TIME_OVER_MIN) bits.push('A ' + esc(name) + ' this size needs two times in a row, so 2:40 cannot start one.');
+    else if (twoTimes()) bits.push('A ' + esc(name) + ' this long needs two times in a row, so 2:40 cannot start one.');
     if (EVERY[s.freq] && c.day && c.slot) bits.push('Repeats ' + FREQ[s.freq].toLowerCase() + ' on ' + parseD(c.day).toLocaleDateString('en-US', { weekday: 'long' }) + 's at ' + slotLabel(c.slot) + ' (dashed days).');
     return bits.join(' ') || 'Each time is a 40-minute arrival window.';
   }
@@ -2334,7 +2380,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     this.value = z; this.className = ''; msg.className = 'zmsg';
     if (z.length < 5) { if (c.zip) closeCal(); msg.textContent = 'Type your ZIP to see every open time on a calendar.'; return; }
     var b = B();
-    if (!b) { msg.textContent = 'The booking form is still loading. Try again in a moment.'; return; }
+    if (!b) { msg.textContent = 'Checking ' + z + '…'; zipRetry(); return; } // Jack 2026-12-14: never ask again for a ZIP already typed; retry once the form loads
     var city = b.served(z);
     if (!city) {
       if (c.zip) closeCal();
@@ -2348,6 +2394,16 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     msg.textContent = 'Checking open times in ' + city + '…';
     root.tw.render(); // shows "finding times near you…" and starts the lookup
   });
+  // Jack 2026-12-14 bug: the ZIP showed in the box (typed before the booking form loaded, or filled back in by the phone's AutoFill /
+  // back button) but the page still said "Type your ZIP". Any 5-digit ZIP in the box is now read: on load, on show, on change, and again
+  // when the booking form finishes loading.
+  function zipSync() { var z = $('tw2-zip'); if (z.value.replace(/\D/g, '').length === 5 && z.value.replace(/\D/g, '').slice(0, 5) !== c.zip) z.dispatchEvent(new Event('input')); }
+  var zipTimer = null;
+  function zipRetry() { if (zipTimer) return; var n = 0; zipTimer = setInterval(function () { if (B() || ++n > 60) { clearInterval(zipTimer); zipTimer = null; if (B()) zipSync(); } }, 300); }
+  $('tw2-zip').addEventListener('change', zipSync);
+  $('tw2-calwrap').addEventListener('click', function () { if (!c.zip) { if ($('tw2-zip').value.replace(/\D/g, '').length === 5) zipSync(); else $('tw2-zip').focus(); } }); // a tap on the locked calendar reads the ZIP in the box
+  $('tw2-zip').addEventListener('blur', zipSync);
+  window.addEventListener('load', zipSync); window.addEventListener('pageshow', zipSync); setTimeout(zipSync, 0);
   function openCal() {
     $('tw2-zmsg').innerHTML = '<b>' + esc(c.city) + '</b> · ' + (c.near ? 'Dark dots are times a team is already working near you.' : 'Green dots are open times. Pick a day, then a time.');
     $('tw2-calwrap').classList.add('on'); $('tw2-calwrap').classList.remove('fog'); $('tw2-zgate').classList.remove('locked');
@@ -2432,6 +2488,16 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
   // time" falls back to the text code (0891) or the emailed link (0594), then the account page asks them to pick a PIN. Every "no" reads
   // the same, so the page never tells anyone whether something is on file. PIN sign-in is off until customer_pin_login_enabled (2790).
   var KEEP = 'thm_account', YEAR = 365 * 864e5;
+  (function () { // Jack 2026-12-14: the Customer portal tab
+    var tb = document.getElementById('tw2-tab-book'), tp = document.getElementById('tw2-tab-portal'), card = document.querySelector('#tw2 .w2[data-w="2"]'), r = document.getElementById('ret');
+    function show(portal) {
+      tb.setAttribute('aria-selected', String(!portal)); tp.setAttribute('aria-selected', String(portal));
+      card.classList.toggle('portal', portal); r.hidden = !portal;
+      if (portal) { var f = r.querySelector('input'); if (f) f.focus(); }
+    }
+    tb.onclick = function () { show(false); }; tp.onclick = function () { show(true); };
+    if (/[?&](portal|account)=1/.test(location.search) || location.hash === '#portal') show(true);
+  })();
   document.getElementById('ret-toggle').onclick = function () { var r = document.getElementById('ret'), open = r.hidden; r.hidden = !open; this.setAttribute('aria-expanded', String(open)); if (open) { var f = r.querySelector('input'); if (f) f.focus(); } };
   var mode = 'pin', ident = '', phone = '', note = '', busy = false;
   var s = document.getElementById('ret-s'), btns = document.getElementById('ret-btns'), noteEl = document.getElementById('ret-note');
@@ -2566,6 +2632,7 @@ footer ul:has(> li > a[href^="/house-cleaning-"]) li { break-inside: avoid; }
 (function () {
   var tip = document.getElementById('tw2-tip'), KEY = 'thm_bw_tip';
   if (!tip) return;
+  return; // Jack 2026-12-14: no "Tap a blue word to change it" bubble (it stays hidden; the element is kept so other scripts still find it)
   try { if (localStorage.getItem(KEY)) return; } catch (e) {}
   var card = tip.closest('.w2');
   function close() { tip.hidden = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} }
@@ -2768,6 +2835,43 @@ main .bn-top { padding: 22px 0 64px; }
 /* Jack 2026-12-03 marks: "Book this clean" in the Two Hour Clean blue with white words; "Returning customer?" a little bigger and blue on hover. */
 html body #tw2 .row .btn-y[data-book] { background: #1f5fd1; color: #fff; box-shadow: 0 8px 20px rgba(31,95,209,.35); transition: background-color .2s ease, transform .15s ease; }
 html body #tw2 .row .btn-y[data-book]:hover, html body #tw2 .row .btn-y[data-book]:focus-visible { background: #184fb3; }
+/* Jack 2026-12-14 ("crammed and hard to read ... make them more tidied"): each time tile is the time big on one line, AM/PM small next to it,
+   the arrival window on one short line under it; a taken time is plain grey, no strike-through. */
+#tw2 .tlist .t { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 84px; padding: 12px 6px; border-radius: 16px; text-decoration: none; }
+#tw2 .tlist .t .tt { font: 800 19px/1 var(--head); letter-spacing: -.5px; white-space: nowrap; }
+#tw2 .tlist .t .ap { font: 700 11px var(--head); margin-left: 2px; letter-spacing: 0; }
+#tw2 .tlist .t small { margin: 0; font: 500 12px/1.25 var(--body); }
+#tw2 .tlist .t small b { display: block; font: 600 12.5px/1.25 var(--body); white-space: nowrap; }
+#tw2 .tlist .t:disabled { text-decoration: none; background: #f4f6f9; border-color: #eef1f5; color: #a9b4c4; }
+#tw2 .tlist .t:disabled small { color: #a9b4c4; }
+/* Jack 2026-12-14: one button each for the service and the frequency (Your service: ... / Your frequency: ...); the choices open under it. */
+#tw2 .opts fieldset > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#tw2 .one-pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 58px; margin: 0 0 8px; padding: 10px 18px; border: 2px solid #0047AB; border-radius: 999px; background: #fff; color: #0a2f51; font: 500 16px var(--body); text-align: left; cursor: pointer; box-sizing: border-box; }
+#tw2 .one-pick b { font: 700 16px var(--head); color: #0047AB; }
+#tw2 .one-pick .op-p { font: 700 16px var(--head); white-space: nowrap; }
+#tw2 .one-pick i { font-style: normal; display: inline-block; transition: transform .2s ease; }
+#tw2 .one-pick[aria-expanded="true"] { background: #FFE600; border-color: #FFE600; }
+#tw2 .one-pick[aria-expanded="true"] i { transform: rotate(180deg); }
+/* Jack 2026-12-14: Book a clean | Customer portal tabs over the card (royal blue + yellow, pill tabs). */
+#tw2 .tw2-tabs { display: flex; gap: 8px; max-width: 900px; margin: 0 auto 12px; padding: 6px; border-radius: 999px; background: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-sizing: border-box; }
+#tw2 .tw2-tabs button { flex: 1; min-height: 52px; border: 0; border-radius: 999px; background: transparent; color: #fff; font: 700 17px Poppins, "Segoe UI", Arial, sans-serif; cursor: pointer; }
+#tw2 .tw2-tabs button[aria-selected="true"] { background: #FFE600; color: #0a2f51; box-shadow: 0 6px 16px rgba(0,0,0,.22); }
+#tw2 .w2[data-w="2"].portal > *:not(#ret) { display: none !important; }
+#tw2 .w2[data-w="2"].portal > #ret { display: block; margin: 0; box-shadow: none; padding: 0; }
+@media (max-width: 760px) { #tw2 .tw2-tabs button { min-height: 48px; font-size: 15.5px; } }
+/* Jack 2026-12-14 (circled on his phone): on phones the price and Book this clean are one big yellow bar fixed to the bottom of the
+   screen, about a sixth of its height, edge to edge. The button goes royal blue so it shows on the yellow. Words and prices untouched. */
+@media (max-width: 760px) {
+  html body #tw2 .w2[data-w="2"] > .row { left: 0; right: 0; bottom: 0; min-height: max(118px, 16.7vh); box-sizing: border-box; gap: 14px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) 20px; border: 0; border-radius: 22px 22px 0 0; background: #FFE600;
+    -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -8px 28px rgba(10,47,81,.30); }
+  html body #tw2 .w2[data-w="2"] > .row .your-price { font-size: 15px; color: #0047AB; border-bottom-color: #0047AB; }
+  html body #tw2 .w2[data-w="2"] > .row .price { font-size: 46px; color: #0a2f51; }
+  html body #tw2 .w2[data-w="2"] > .row .tax { font-size: 13px; color: #0a2f51; }
+  html body #tw2 .w2[data-w="2"] > .row .btn-y[data-book] { flex: 1 1 auto; max-width: 230px; min-height: 68px; padding: 0 16px; font-size: 19px;
+    border-radius: 999px; background: #0047AB; color: #fff; box-shadow: 0 8px 20px rgba(0,71,171,.35); }
+  html body { padding-bottom: calc(max(118px, 16.7vh) + 16px); }
+}
 html body #tw2 .w2[data-w="2"] .ret-y { min-height: 56px; font-size: 17px; }
 html body #tw2 .w2[data-w="2"] .ret-y b { font-size: 17px; }
 html body #tw2 .w2[data-w="2"] .ret-y:hover, html body #tw2 .w2[data-w="2"] .ret-y:focus-visible { background: #1f5fd1; color: #fff; }
@@ -3393,7 +3497,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     
     <div id="bw-waves" class="bw-waves" aria-label="Meet the team" hidden></div>
     
-    <div class="bw-know" aria-label="Good to know">
+    
+    <div class="bw-know" aria-label="Good to know" hidden style="display:none">
       <div class="bw-know-i"><b>Photo report</b><span>After every visit: rooms done, photos, who came, and a PDF to keep.</span></div>
       <div class="bw-know-i"><b>Arrival promise</b><span>An arrival window, 20 minutes either side. Pick 9:00, 12:00 or 2:40.</span></div>
       <div class="bw-know-i"><b>Quick answers</b><span>Do I need to be home? No. Contract? Never. Supplies? We bring them.</span></div>
@@ -3406,11 +3511,11 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     
     <div id="bw-rules" class="bw-sec-block bw-rules-block"></div>
     
-    <div id="bw-triage" class="bw-triage"><b>Your first 2 cleans are Catch-Up Cleans.</b> <details class="bw-whats"><summary>What's that?</summary><p>We get your home up to speed, kitchen and baths first. What we can't reach is done free next visit. We promise excellence, not perfection.</p></details></div>
+    <div id="bw-triage" class="bw-triage" style="display:none"><b>Your first two cleans are catch&#8209;up cleans.</b> <details class="bw-whats"><summary>What's that?</summary><p>We get your home up to speed, kitchen and baths first. What we can't reach is done free next visit. We promise excellence, not perfection.</p></details></div>
     
     <div id="bw-catchup-pop" class="bw-cu-pop" hidden role="dialog" aria-modal="true" aria-labelledby="bw-catchup-h">
       <div class="bw-cu-card">
-        <h3 id="bw-catchup-h">Your first 2 cleans are Catch-Up Cleans</h3>
+        <h3 id="bw-catchup-h">Your first two cleans are catch&#8209;up cleans</h3>
         <ul class="bw-cu-list">
           <li><b>We get your home up to speed,</b> kitchen and baths first.</li>
           <li><b>What we can't reach</b> is done free next visit.</li>
@@ -3446,13 +3551,14 @@ body.qz-gone #fb.fb-center { transform: none !important; }
         <input type="tel" id="bw-phone" name="phone" autocomplete="tel" required>
       </label>
 
-      <label class="bw-field">
+      
+      <label class="bw-field" hidden style="display:none">
         <span>Language for our texts</span>
         <select id="bw-lang" name="lang"><option value="en">English</option><option value="es">Español</option></select>
       </label>
 
       
-      <label class="bw-field">
+      <label class="bw-field" hidden style="display:none">
         <span>How should we reach you about your cleans?</span>
         <select id="bw-contact-pref" name="contact_pref">
           <option value="text">Text me</option>
@@ -3461,7 +3567,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       </label>
 
       
-      <label class="bw-field">
+      <label class="bw-field" hidden style="display:none">
         <span>Do you have kids? We leave a free holiday-themed toy for each child after the clean nearest a holiday.</span>
         <select id="bw-kids" name="kids">
           <option value="0">No kids at home</option>
@@ -4519,7 +4625,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     sentTimes = null; sentTime = null; renderSentence();
     var t = new Date(), e = new Date(t.getTime() + 42 * 86400000); // offer times 6 weeks ahead (walkthrough R2 24)
     var url = CONFIG.AVAILABILITY_URL + "?org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG) + "&start=" + dateStr(t.getFullYear(), t.getMonth(), t.getDate()) +
-      "&end=" + dateStr(e.getFullYear(), e.getMonth(), e.getDate()) + "&suggest=1&minutes=" + (currentDurationMinutes() || 0) + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
+      "&end=" + dateStr(e.getFullYear(), e.getMonth(), e.getDate()) + "&suggest=1&minutes=" + (currentDurationMinutes() || 0) + "&service=" + encodeURIComponent(selectedService || "") + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
     fetch(url).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); }).then(function (d) {
       var starts = CONFIG.SERVICES[selectedService] && CONFIG.SERVICES[selectedService].startSlots;
       sentTimes = rankedSuggested(d).filter(function (x) { return sentSlot(x.slot) && (!starts || starts.indexOf(x.slot) >= 0); }).slice(0, 5);
@@ -5444,9 +5550,10 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     paintFreshLinens();
     var n = document.getElementById("bw-2h-cap");
     if (!n) return;
-    n.hidden = selectedService !== "two_hour";
-    if (n.hidden) return;
     var used = twoHourAsked();
+    // Jack 2026-12-14 (struck through): the line shows only when the customer is over the limit, so they know why it will not book.
+    n.hidden = selectedService !== "two_hour" || used <= TWO_HOUR_MAX_REQUESTS;
+    if (n.hidden) return;
     n.textContent = "The Two Hour Clean takes up to " + TWO_HOUR_MAX_REQUESTS + " special requests, one per line" +
       (document.getElementById("bw-2h-prio-text").value.trim() ? " (your priorities count as one)" : "") + ", and no extras. " +
       used + " of " + TWO_HOUR_MAX_REQUESTS + " used.";
@@ -5914,6 +6021,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   // Required from 2026-12-14 (PENDING JACK'S OK): false, with the message shown and the field in view, until it is answered. Both the form's
   // quickFieldsOk() asks it on every flow's Book (form and wallet).
   function heardOk() {
+    return true; // Jack 2026-12-14 ("save for after they book"): not asked on the form; the done screen asks a new customer (askHeard)
     var a = heardAnswer();
     if (a && (a !== "other" || heardOther())) return true;
     var el = document.getElementById(a === "other" ? "bw-source-other" : "bw-source");
@@ -5925,7 +6033,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   (function wireHeard() {
     var field = document.getElementById("bw-source-field"), pick = document.getElementById("bw-source"), other = document.getElementById("bw-source-other-field");
     if (!field || !pick) return;
-    if (autoHeard()) field.style.display = "none";
+    field.style.display = "none"; // Jack 2026-12-14: asked after booking instead (askHeard on the done screen)
     pick.addEventListener("change", function () { if (other) other.style.display = pick.value === "other" ? "" : "none"; });
   })();
   // Kids' holiday gift (0555): one age band per child, nothing else.
@@ -6872,7 +6980,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var planWhen = "after each completed visit";   // DRAFT WORDING (3053, Jack's OK): the consent line below uses this
     var totalInfo = (ownerCardNote ? (recurring ? ownerCardNotePlan : ownerCardNote) : recurring ? "Nothing is charged today. Your card is saved and charged after each completed visit. Cancel your plan anytime." : "Nothing is charged today. Your card is saved and charged after your visit is completed. Our cancellation policy applies.") +
       (SALES_TAX.enabled && !(tax > 0) ? "<br><span>Enter your ZIP to see taxes and fees.</span>" : "") + (tip > 0 ? "<br><span>Tips are not taxed.</span>" : "");
-    html += "<div class='bw-order-row bw-order-total'><span>Total" + infoBtn("About this charge", totalInfo) + "</span><span>" + (total == null ? "—" : formatPrice(total)) + "</span></div>";
+    html += "<div class='bw-order-row bw-order-total'><span>Total" /* Jack 2026-12-14: no (i) here */ + "</span><span>" + (total == null ? "—" : formatPrice(total)) + "</span></div>";
     renderPayMethod();
     // Nothing charged at booking (3053): the card note and, for a plan, the agreement to the charges after each completed visit.
     var saveNote = document.getElementById("bw-card-save-note");
@@ -7110,7 +7218,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var lastDay = new Date(y, m + 1, 0).getDate();
     var end = dateStr(y, m, lastDay);
 
-    var url = CONFIG.AVAILABILITY_URL + "?org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG) + "&start=" + start + "&end=" + end + "&minutes=" + (currentDurationMinutes() || 0) + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
+    var url = CONFIG.AVAILABILITY_URL + "?org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG) + "&start=" + start + "&end=" + end + "&minutes=" + (currentDurationMinutes() || 0) + "&service=" + encodeURIComponent(selectedService || "") + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
 
     fetch(url, { method: "GET" })
       .then(function (r) { if (!r.ok) throw new Error("bad status"); return r.json(); })
@@ -7150,7 +7258,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var box = document.getElementById("bw-best"), list = document.getElementById("bw-best-list");
     if (!box || !list) return;
     var t = new Date(), e = new Date(t.getTime() + 42 * 86400000);
-    var url = CONFIG.AVAILABILITY_URL + "?org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG) + "&start=" + dateStr(t.getFullYear(), t.getMonth(), t.getDate()) + "&end=" + dateStr(e.getFullYear(), e.getMonth(), e.getDate()) + "&suggest=1&minutes=" + (currentDurationMinutes() || 0) + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
+    var url = CONFIG.AVAILABILITY_URL + "?org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG) + "&start=" + dateStr(t.getFullYear(), t.getMonth(), t.getDate()) + "&end=" + dateStr(e.getFullYear(), e.getMonth(), e.getDate()) + "&suggest=1&minutes=" + (currentDurationMinutes() || 0) + "&service=" + encodeURIComponent(selectedService || "") + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
     fetch(url).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); }).then(function (d) {
       var starts = CONFIG.SERVICES[selectedService] && CONFIG.SERVICES[selectedService].startSlots;
       var sug = rankedSuggested(d).filter(function (x) { return !starts || starts.indexOf(x.slot) >= 0; });
@@ -7364,7 +7472,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   function pickSlot(dStr, slot) {
     releaseHold();
     calError.hidden = true;
-    holdApi({ action: "hold", date: dStr, slot: slot.key, minutes: currentDurationMinutes() || 0, city: selectedCity || undefined })
+    holdApi({ action: "hold", date: dStr, slot: slot.key, minutes: currentDurationMinutes() || 0, service: selectedService || undefined, city: selectedCity || undefined })
       .then(function (data) {
         if (data && data.ok) {
           hold = { id: data.hold_id, expiresAt: Date.parse(data.expires_at) || Date.now() + CONFIG.HOLD_MINUTES * 60000 };
@@ -7452,6 +7560,17 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var pay = document.getElementById("bw-quick-pay"), terms = pay.querySelector(".bw-quick-terms");
     var consent = document.getElementById("bw-recurring-consent-wrap");
     if (consent) pay.insertBefore(consent, terms);
+    // Jack 2026-12-14 ("Put the card policy wrapped up in our policies and keep that at the end of the booking page"): the policies box,
+    // the plan's card agreement (still a required tick with its exact words: Minnesota's automatic renewal rules) and the terms line
+    // sit together at the end, just above the booking button.
+    var end = document.getElementById("bw-pol-end"), rules = document.getElementById("bw-rules"), errEl = document.getElementById("bw-form-error");
+    if (!end && rules && errEl) {
+      end = document.createElement("div"); end.id = "bw-pol-end"; end.className = "bw-pol-end";
+      errEl.parentNode.insertBefore(end, errEl);
+      end.appendChild(rules);
+      if (consent) end.appendChild(consent);
+      if (terms) terms.style.display = "none"; // the same line shows under the booking button (bw-sheet-fine)
+    }
     pay.hidden = false;
     try { renderOrder(); } catch (e) { /* the total comes with the next change */ }
     mountWallets();
@@ -8508,10 +8627,14 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var X = "<i class='bw-rule-ico' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-3.3 4.3L12 11.6l3.3-3.3 1.4 1.4-3.3 3.3 3.3 3.3-1.4 1.4-3.3-3.3-3.3 3.3-1.4-1.4 3.3-3.3-3.3-3.3z'/></svg></i>";
     var pol = document.getElementById("bw-policy");
     var polText = pol && !pol.hidden ? pol.textContent.trim() : "";
-    el.innerHTML = "<h4 class='bw-sec'>Rules &amp; restrictions</h4>" +
+    // Jack 2026-12-14: the rules fold into one "agree to our policies" box; the i button opens the same words.
+    var open = el.getAttribute("data-open") === "1";
+    el.innerHTML = "<div class='bw-pol-head'><b>By booking, you agree to our policies</b><button type='button' class='bw-pol-i' aria-expanded='" + open + "' aria-controls='bw-pol-more' aria-label='See our policies'>i</button></div>" +
+      "<div id='bw-pol-more' class='bw-pol-more'" + (open ? "" : " hidden") + ">" +
       "<div class='bw-rule'>" + X + "<div><b>Cancellation policy</b><p>Cancel at least 48 hours before your visit. Inside 48 hours there is a $50 fee.</p></div></div>" +
       "<div class='bw-rule'>" + X + "<div><b>Lockouts</b><p>If the team cannot get in within 30 minutes, after 2 texts and a call, the visit is a lockout and a fee of 30% of the visit may apply. We waive it for a real emergency.</p></div></div>" +
-      (polText ? "<div class='bw-rule'>" + X + "<div><b>Re-cleans and refunds</b><p>" + esc(polText) + "</p></div></div>" : "");
+      (polText ? "<div class='bw-rule'>" + X + "<div><b>Re-cleans and refunds</b><p>" + esc(polText) + "</p></div></div>" : "") + "</div>";
+    el.querySelector(".bw-pol-i").onclick = function () { el.setAttribute("data-open", open ? "0" : "1"); renderRules(); };
   }
 
   // ---- the times panel: city, date (the dot calendar), the open times ----
@@ -8689,7 +8812,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     } else if (slowOff > 0) {
       note.textContent = "Slow day: " + formatPrice(slowOff) + " off this clean (one-time bookings; one discount per booking).";
     } else {
-      note.textContent = currentDurationMinutes() > TWO_TIME_OVER_MIN ? "A clean this long needs two back-to-back times, so fewer start times show." : (smartOn ? "These times fit the clean and the drive between homes. " : "Pick a time. ") + "Arrival is a 30 minute window.";
+      note.textContent = currentDurationMinutes() > TWO_TIME_OVER_MIN && selectedService !== "works" ? "A clean this long needs two back-to-back times, so fewer start times show." : (smartOn ? "These times fit the clean and the drive between homes. " : "Pick a time. ") + "Arrival is a 30 minute window.";
     }
   }
 

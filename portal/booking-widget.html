@@ -576,7 +576,8 @@
          crew member's consent (CREW_WAVES.live below); placeholders until then. Shot spec: bridge-os knowledge/marketing/brand-stripe/crew-wave-video-shot-spec.md. -->
     <div id="bw-waves" class="bw-waves" aria-label="Meet the team" hidden></div>
     <!-- Good to know, shown once a clean is picked (Jack, 2026-11-08: roll-out ideas 10, 12, 13, 18). -->
-    <div class="bw-know" aria-label="Good to know">
+    <!-- Jack 2026-12-14 (X'ed out on his phone): the four Good to know tiles are gone. -->
+    <div class="bw-know" aria-label="Good to know" hidden style="display:none">
       <div class="bw-know-i"><b>Photo report</b><span>After every visit: rooms done, photos, who came, and a PDF to keep.</span></div>
       <div class="bw-know-i"><b>Arrival promise</b><span>An arrival window, 20 minutes either side. Pick 9:00, 12:00 or 2:40.</span></div>
       <div class="bw-know-i"><b>Quick answers</b><span>Do I need to be home? No. Contract? Never. Supplies? We bring them.</span></div>
@@ -598,12 +599,12 @@
     <div id="bw-rules" class="bw-sec-block bw-rules-block"></div>
     <!-- Every first clean is a triage clean (Jack, 2026-10-19: "the first is the worst"), one line right under the price (prc-0029, cus-0045),
          same price as later visits (prc-0025). Plain copy for everyone, no lookup; hidden once the page knows this is a returning customer. -->
-    <div id="bw-triage" class="bw-triage"><b>Your first 2 cleans are Catch-Up Cleans.</b> <details class="bw-whats"><summary>What's that?</summary><p>We get your home up to speed, kitchen and baths first. What we can't reach is done free next visit. We promise excellence, not perfection.</p></details></div>
+    <div id="bw-triage" class="bw-triage" style="display:none"><!-- Jack 2026-12-14: X'ed out on his phone; the pop-up on Book this clean still explains catch-up cleans --><b>Your first two cleans are catch&#8209;up cleans.</b> <details class="bw-whats"><summary>What's that?</summary><p>We get your home up to speed, kitchen and baths first. What we can't reach is done free next visit. We promise excellence, not perfection.</p></details></div>
     <!-- The Catch-Up explainer (Jack, walkthrough R3 22: "one line on the booking page plus an explainer that pops up when they book"): once,
          when a first-time visitor holds a time. The words are the line's own. -->
     <div id="bw-catchup-pop" class="bw-cu-pop" hidden role="dialog" aria-modal="true" aria-labelledby="bw-catchup-h">
       <div class="bw-cu-card">
-        <h3 id="bw-catchup-h">Your first 2 cleans are Catch-Up Cleans</h3>
+        <h3 id="bw-catchup-h">Your first two cleans are catch&#8209;up cleans</h3>
         <ul class="bw-cu-list">
           <li><b>We get your home up to speed,</b> kitchen and baths first.</li>
           <li><b>What we can't reach</b> is done free next visit.</li>
@@ -641,13 +642,15 @@
         <input type="tel" id="bw-phone" name="phone" autocomplete="tel" required>
       </label>
 
-      <label class="bw-field">
+      <!-- Jack 2026-12-14 (X'ed out on his phone): the language, how-we-reach-you and kids questions are hidden; their defaults (English,
+           Text me, No kids) still go with the booking, so nothing downstream changes. -->
+      <label class="bw-field" hidden style="display:none">
         <span>Language for our texts</span>
         <select id="bw-lang" name="lang"><option value="en">English</option><option value="es">Español</option></select>
       </label>
 
       <!-- How we reach them (0564; Jack 2026-10-28): some customers, often older, do not use text. Calls replace every text for them. -->
-      <label class="bw-field">
+      <label class="bw-field" hidden style="display:none">
         <span>How should we reach you about your cleans?</span>
         <select id="bw-contact-pref" name="contact_pref">
           <option value="text">Text me</option>
@@ -657,7 +660,7 @@
 
       <!-- Kids' holiday gift (0555; Jack 2026-10-28): free, one holiday-themed toy per child left after the clean nearest each major holiday.
            Only an age band per child is kept, so a toddler never gets small parts. -->
-      <label class="bw-field">
+      <label class="bw-field" hidden style="display:none">
         <span>Do you have kids? We leave a free holiday-themed toy for each child after the clean nearest a holiday.</span>
         <select id="bw-kids" name="kids">
           <option value="0">No kids at home</option>
@@ -1749,7 +1752,7 @@
     sentTimes = null; sentTime = null; renderSentence();
     var t = new Date(), e = new Date(t.getTime() + 42 * 86400000); // offer times 6 weeks ahead (walkthrough R2 24)
     var url = CONFIG.AVAILABILITY_URL + "?org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG) + "&start=" + dateStr(t.getFullYear(), t.getMonth(), t.getDate()) +
-      "&end=" + dateStr(e.getFullYear(), e.getMonth(), e.getDate()) + "&suggest=1&minutes=" + (currentDurationMinutes() || 0) + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
+      "&end=" + dateStr(e.getFullYear(), e.getMonth(), e.getDate()) + "&suggest=1&minutes=" + (currentDurationMinutes() || 0) + "&service=" + encodeURIComponent(selectedService || "") + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
     fetch(url).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); }).then(function (d) {
       var starts = CONFIG.SERVICES[selectedService] && CONFIG.SERVICES[selectedService].startSlots;
       sentTimes = rankedSuggested(d).filter(function (x) { return sentSlot(x.slot) && (!starts || starts.indexOf(x.slot) >= 0); }).slice(0, 5);
@@ -2674,9 +2677,10 @@
     paintFreshLinens();
     var n = document.getElementById("bw-2h-cap");
     if (!n) return;
-    n.hidden = selectedService !== "two_hour";
-    if (n.hidden) return;
     var used = twoHourAsked();
+    // Jack 2026-12-14 (struck through): the line shows only when the customer is over the limit, so they know why it will not book.
+    n.hidden = selectedService !== "two_hour" || used <= TWO_HOUR_MAX_REQUESTS;
+    if (n.hidden) return;
     n.textContent = "The Two Hour Clean takes up to " + TWO_HOUR_MAX_REQUESTS + " special requests, one per line" +
       (document.getElementById("bw-2h-prio-text").value.trim() ? " (your priorities count as one)" : "") + ", and no extras. " +
       used + " of " + TWO_HOUR_MAX_REQUESTS + " used.";
@@ -3144,6 +3148,7 @@
   // Required from 2026-12-14 (PENDING JACK'S OK): false, with the message shown and the field in view, until it is answered. Both the form's
   // quickFieldsOk() asks it on every flow's Book (form and wallet).
   function heardOk() {
+    return true; // Jack 2026-12-14 ("save for after they book"): not asked on the form; the done screen asks a new customer (askHeard)
     var a = heardAnswer();
     if (a && (a !== "other" || heardOther())) return true;
     var el = document.getElementById(a === "other" ? "bw-source-other" : "bw-source");
@@ -3155,7 +3160,7 @@
   (function wireHeard() {
     var field = document.getElementById("bw-source-field"), pick = document.getElementById("bw-source"), other = document.getElementById("bw-source-other-field");
     if (!field || !pick) return;
-    if (autoHeard()) field.style.display = "none";
+    field.style.display = "none"; // Jack 2026-12-14: asked after booking instead (askHeard on the done screen)
     pick.addEventListener("change", function () { if (other) other.style.display = pick.value === "other" ? "" : "none"; });
   })();
   // Kids' holiday gift (0555): one age band per child, nothing else.
@@ -4102,7 +4107,7 @@
     var planWhen = "after each completed visit";   // DRAFT WORDING (3053, Jack's OK): the consent line below uses this
     var totalInfo = (ownerCardNote ? (recurring ? ownerCardNotePlan : ownerCardNote) : recurring ? "Nothing is charged today. Your card is saved and charged after each completed visit. Cancel your plan anytime." : "Nothing is charged today. Your card is saved and charged after your visit is completed. Our cancellation policy applies.") +
       (SALES_TAX.enabled && !(tax > 0) ? "<br><span>Enter your ZIP to see taxes and fees.</span>" : "") + (tip > 0 ? "<br><span>Tips are not taxed.</span>" : "");
-    html += "<div class='bw-order-row bw-order-total'><span>Total" + infoBtn("About this charge", totalInfo) + "</span><span>" + (total == null ? "—" : formatPrice(total)) + "</span></div>";
+    html += "<div class='bw-order-row bw-order-total'><span>Total" /* Jack 2026-12-14: no (i) here */ + "</span><span>" + (total == null ? "—" : formatPrice(total)) + "</span></div>";
     renderPayMethod();
     // Nothing charged at booking (3053): the card note and, for a plan, the agreement to the charges after each completed visit.
     var saveNote = document.getElementById("bw-card-save-note");
@@ -4340,7 +4345,7 @@
     var lastDay = new Date(y, m + 1, 0).getDate();
     var end = dateStr(y, m, lastDay);
 
-    var url = CONFIG.AVAILABILITY_URL + "?org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG) + "&start=" + start + "&end=" + end + "&minutes=" + (currentDurationMinutes() || 0) + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
+    var url = CONFIG.AVAILABILITY_URL + "?org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG) + "&start=" + start + "&end=" + end + "&minutes=" + (currentDurationMinutes() || 0) + "&service=" + encodeURIComponent(selectedService || "") + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
 
     fetch(url, { method: "GET" })
       .then(function (r) { if (!r.ok) throw new Error("bad status"); return r.json(); })
@@ -4380,7 +4385,7 @@
     var box = document.getElementById("bw-best"), list = document.getElementById("bw-best-list");
     if (!box || !list) return;
     var t = new Date(), e = new Date(t.getTime() + 42 * 86400000);
-    var url = CONFIG.AVAILABILITY_URL + "?org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG) + "&start=" + dateStr(t.getFullYear(), t.getMonth(), t.getDate()) + "&end=" + dateStr(e.getFullYear(), e.getMonth(), e.getDate()) + "&suggest=1&minutes=" + (currentDurationMinutes() || 0) + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
+    var url = CONFIG.AVAILABILITY_URL + "?org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG) + "&start=" + dateStr(t.getFullYear(), t.getMonth(), t.getDate()) + "&end=" + dateStr(e.getFullYear(), e.getMonth(), e.getDate()) + "&suggest=1&minutes=" + (currentDurationMinutes() || 0) + "&service=" + encodeURIComponent(selectedService || "") + (selectedCity ? "&city=" + encodeURIComponent(selectedCity) : "");
     fetch(url).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); }).then(function (d) {
       var starts = CONFIG.SERVICES[selectedService] && CONFIG.SERVICES[selectedService].startSlots;
       var sug = rankedSuggested(d).filter(function (x) { return !starts || starts.indexOf(x.slot) >= 0; });
@@ -4594,7 +4599,7 @@
   function pickSlot(dStr, slot) {
     releaseHold();
     calError.hidden = true;
-    holdApi({ action: "hold", date: dStr, slot: slot.key, minutes: currentDurationMinutes() || 0, city: selectedCity || undefined })
+    holdApi({ action: "hold", date: dStr, slot: slot.key, minutes: currentDurationMinutes() || 0, service: selectedService || undefined, city: selectedCity || undefined })
       .then(function (data) {
         if (data && data.ok) {
           hold = { id: data.hold_id, expiresAt: Date.parse(data.expires_at) || Date.now() + CONFIG.HOLD_MINUTES * 60000 };
@@ -4682,6 +4687,17 @@
     var pay = document.getElementById("bw-quick-pay"), terms = pay.querySelector(".bw-quick-terms");
     var consent = document.getElementById("bw-recurring-consent-wrap");
     if (consent) pay.insertBefore(consent, terms);
+    // Jack 2026-12-14 ("Put the card policy wrapped up in our policies and keep that at the end of the booking page"): the policies box,
+    // the plan's card agreement (still a required tick with its exact words: Minnesota's automatic renewal rules) and the terms line
+    // sit together at the end, just above the booking button.
+    var end = document.getElementById("bw-pol-end"), rules = document.getElementById("bw-rules"), errEl = document.getElementById("bw-form-error");
+    if (!end && rules && errEl) {
+      end = document.createElement("div"); end.id = "bw-pol-end"; end.className = "bw-pol-end";
+      errEl.parentNode.insertBefore(end, errEl);
+      end.appendChild(rules);
+      if (consent) end.appendChild(consent);
+      if (terms) terms.style.display = "none"; // the same line shows under the booking button (bw-sheet-fine)
+    }
     pay.hidden = false;
     try { renderOrder(); } catch (e) { /* the total comes with the next change */ }
     mountWallets();
@@ -5738,10 +5754,14 @@
     var X = "<i class='bw-rule-ico' aria-hidden='true'><svg viewBox='0 0 24 24'><path d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm-3.3 4.3L12 11.6l3.3-3.3 1.4 1.4-3.3 3.3 3.3 3.3-1.4 1.4-3.3-3.3-3.3 3.3-1.4-1.4 3.3-3.3-3.3-3.3z'/></svg></i>";
     var pol = document.getElementById("bw-policy");
     var polText = pol && !pol.hidden ? pol.textContent.trim() : "";
-    el.innerHTML = "<h4 class='bw-sec'>Rules &amp; restrictions</h4>" +
+    // Jack 2026-12-14: the rules fold into one "agree to our policies" box; the i button opens the same words.
+    var open = el.getAttribute("data-open") === "1";
+    el.innerHTML = "<div class='bw-pol-head'><b>By booking, you agree to our policies</b><button type='button' class='bw-pol-i' aria-expanded='" + open + "' aria-controls='bw-pol-more' aria-label='See our policies'>i</button></div>" +
+      "<div id='bw-pol-more' class='bw-pol-more'" + (open ? "" : " hidden") + ">" +
       "<div class='bw-rule'>" + X + "<div><b>Cancellation policy</b><p>Cancel at least 48 hours before your visit. Inside 48 hours there is a $50 fee.</p></div></div>" +
       "<div class='bw-rule'>" + X + "<div><b>Lockouts</b><p>If the team cannot get in within 30 minutes, after 2 texts and a call, the visit is a lockout and a fee of 30% of the visit may apply. We waive it for a real emergency.</p></div></div>" +
-      (polText ? "<div class='bw-rule'>" + X + "<div><b>Re-cleans and refunds</b><p>" + esc(polText) + "</p></div></div>" : "");
+      (polText ? "<div class='bw-rule'>" + X + "<div><b>Re-cleans and refunds</b><p>" + esc(polText) + "</p></div></div>" : "") + "</div>";
+    el.querySelector(".bw-pol-i").onclick = function () { el.setAttribute("data-open", open ? "0" : "1"); renderRules(); };
   }
 
   // ---- the times panel: city, date (the dot calendar), the open times ----
@@ -5919,7 +5939,7 @@
     } else if (slowOff > 0) {
       note.textContent = "Slow day: " + formatPrice(slowOff) + " off this clean (one-time bookings; one discount per booking).";
     } else {
-      note.textContent = currentDurationMinutes() > TWO_TIME_OVER_MIN ? "A clean this long needs two back-to-back times, so fewer start times show." : (smartOn ? "These times fit the clean and the drive between homes. " : "Pick a time. ") + "Arrival is a 30 minute window.";
+      note.textContent = currentDurationMinutes() > TWO_TIME_OVER_MIN && selectedService !== "works" ? "A clean this long needs two back-to-back times, so fewer start times show." : (smartOn ? "These times fit the clean and the drive between homes. " : "Pick a time. ") + "Arrival is a 30 minute window.";
     }
   }
 
@@ -6964,6 +6984,12 @@
   #bw-root .bw-cu-list li { padding: 10px 0; border-top: 1px solid #e6ebf2; font-size: 1rem; line-height: 1.45; color: #3d4b63; }
   #bw-root .bw-cu-list b { color: #0a2f51; }
   #bw-root .bw-cu-ok { width: 100%; border: 0; border-radius: 16px; background: #ffed00; color: #0a2f51; font: 800 1.125rem Poppins, var(--mac-font); min-height: 52px; cursor: pointer; }
+  /* Jack 2026-12-14 ("the font is off-center ... clean this up"): the pop-up centered, one heading font, a pill button. */
+  #bw-root .bw-cu-card { padding: 26px 22px 20px; text-align: center; }
+  #bw-root .bw-cu-card h3 { margin: 0 0 14px; font: 800 1.3rem/1.3 Poppins, var(--mac-font) !important; text-align: center; text-wrap: balance; }
+  #bw-root .bw-cu-list li { padding: 12px 4px; font: 400 1rem/1.45 Inter, var(--mac-font) !important; text-align: center; }
+  #bw-root .bw-cu-list b { font-weight: 700; }
+  #bw-root .bw-cu-ok { border-radius: 999px; font: 800 1.125rem Poppins, var(--mac-font) !important; min-height: 56px; }
   #bw-root .bw-triage b { color: var(--t-ink); }
   #bw-root .bw-triage a { display: block; margin-top: 6px; color: #0B4AA8; font-weight: 600; text-decoration: none; }
   #bw-root .bw-2h-prio { margin: 4px 0 16px; display: grid; gap: 10px; }
@@ -7510,6 +7536,23 @@
   #bw-root #bw-contact-lines b { font-weight: 500; }
   #bw-root #bw-contact-lines span { color: var(--t-muted); font-size: .875rem; overflow-wrap: anywhere; }
   #bw-root .bw-rule { display: flex; gap: 14px; padding: 10px 0 2px; }
+  /* Jack 2026-12-14: the policies box (collapsed; the i opens the cancellation, lockout and re-clean words, unchanged). */
+  #bw-root .bw-rules-block { border: 2px solid #0047AB; border-radius: 16px; padding: 14px 16px; }
+  #bw-root .bw-pol-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #bw-root .bw-pol-head b { font: 700 1rem/1.35 Poppins, var(--mac-font); color: #0a2f51; }
+  #bw-root .bw-pol-i { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #0047AB; background: #fff; color: #0047AB; font: italic 700 1.05rem Georgia, serif; cursor: pointer; }
+  #bw-root .bw-pol-i[aria-expanded="true"] { background: #FFE600; border-color: #FFE600; color: #0a2f51; }
+  #bw-root .bw-pol-more { margin-top: 8px; border-top: 1px solid #e6ebf2; }
+  #bw-root .bw-pol-end { margin: 18px 0 12px; }
+  /* Jack 2026-12-14 (X'ed out on his phone): no Choose a plan rows (the plan is picked on the card above), no Add more time, no
+     'Nothing is charged today' card note (the plan agreement says it), no fresh linens box, no pets line, no photos note or photo
+     button; 'How did you hear about us?' moves to after booking. Defaults are unchanged (no linens, no extra time). */
+  #bw-root #bw-shift-note, /* Jack 2026-12-14: struck through */
+  #bw-root #bw-went-well-wrap, /* Jack 2026-12-14: X'ed out */
+  #bw-root #bw-sheet-plans, #bw-root #bw-upsell, #bw-root #bw-card-save-note, #bw-root #bw-fresh-linens-wrap, #bw-root .bw-pet-note,
+  #bw-root .bw-photo-note, #bw-root .bw-notes-tools, #bw-root #bw-source-field, #bw-root #bw-source-other-field { display: none !important; }
+  #bw-root .bw-pol-end .bw-recurring-consent { margin: 12px 0 0; }
+  #bw-root .bw-pol-end .bw-quick-terms { margin: 10px 0 0; font-size: .875rem; }
   #bw-root .bw-rule-ico { flex: none; width: 28px; height: 28px; }
   #bw-root .bw-rule-ico svg { width: 28px; height: 28px; fill: var(--t-muted); }
   #bw-root .bw-rule b { font: 500 1rem var(--mac-font); color: var(--t-ink); }
