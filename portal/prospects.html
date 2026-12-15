@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Prospect list · Two Hour Maids</title>
+<!--
+  PROSPECT LIST (channel-prospects module, 2026-12-15; migrations 3512 + 3515 live, 3906 written NOT applied). Owner, managers and the VA.
+  Today's prospects per channel (medical offices, churches, school fundraisers, new tenants and the other person-run channels):
+    prospect_worklist(ch, 100)     who is due today (new, or next touch today or earlier); cold calling only lists numbers checked against do-not-call
+    prospect_funnel(ch) / prospect_week(ch)   stage counts, overdue, and this week's touches / talked / wins
+    prospect_log(id, kind, outcome, note, next, minutes)   "Log what happened": a PERSON did it first; this only records it
+    prospect_convert(id, partner)  won or partner
+    prospect_set_verified(ids, true)   the VA checked the place is real. Unverified rows (the church list) are never routed.
+    prospect_route_work(ch, routes, stops)   owner and managers: verified, unrouted prospects become field routes. Every route is
+                                   HIDDEN with rate 0 until Jack sets the pay. Field work is OFFERED to 1099 agents, never assigned:
+                                   this page never claims a route for anyone and never picks an agent.
+    prospect_routes(ch)            (3906, not applied yet) the routes the channel's prospects sit on; the page says so until it is live.
+  It sends nothing (no text, email or call), spends nothing, prices nothing and turns no switch on.
+  Everything goes through RPCs with the publishable anon key and the signed-in staff session. No service_role key, ever.
+  ?demo=1 runs on sample data in this browser only (nothing is saved). ?demo=1&role=va shows the VA view.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2F51; --sky: #38B6FF; --ink: #1F3347; --muted: #4A5B6C;
+          --line: #E3EAF4; --soft: #EEF4FD; --soft2: #F4F6FA; --green: #178A43; --orange: #C2410C; --red: #B42318; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 400 16px/1.45 Inter, system-ui, sans-serif; color: var(--ink); background: var(--soft2); }
+  h1, h2, h3, .num, button, .chip { font-family: Poppins, Inter, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+  .hero { background: var(--blue); color: #fff; padding: 22px 0 26px; }
+  .hero .kick { font: 700 12px Poppins, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: var(--yellow); }
+  .hero h1 { margin: 6px 0 0; font-size: 32px; font-weight: 800; line-height: 1.1; }
+  .hero .bar { width: 56px; height: 5px; background: var(--yellow); border-radius: 3px; margin: 12px 0 10px; }
+  .hero p { margin: 0; color: #DCE8FA; font-size: 15px; }
+  .hero .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .hero a, .hero .who button { color: #fff; font: 600 14px Inter, sans-serif; background: none; border: 0; cursor: pointer; text-decoration: underline; padding: 0; min-height: 0; }
+  .demo { margin-top: 10px; background: var(--navy); color: #fff; border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+  main { padding: 16px 0 60px; }
+  .card { background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,71,171,.14); padding: 16px; margin-bottom: 14px; }
+  .look { background: #fff; border: 2px solid var(--blue); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+  h2 { color: var(--blue); font-size: 21px; font-weight: 800; margin: 0 0 8px; line-height: 1.15; }
+  h3 { color: var(--blue); font-size: 17px; font-weight: 700; margin: 0; line-height: 1.2; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .chip { border: 0; border-radius: 999px; padding: 8px 14px; background: var(--soft); color: var(--blue); font-weight: 600; font-size: 14px; cursor: pointer; min-height: 38px; }
+  .chip.on { background: var(--blue); color: var(--yellow); }
+  .chip .n { opacity: .8; margin-left: 4px; font-weight: 500; }
+  .band { background: var(--yellow); color: var(--blue); border-radius: 18px; padding: 14px 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .band .num { font-size: 26px; font-weight: 800; line-height: 1; }
+  .band .lb { font: 600 13px Inter, sans-serif; color: var(--navy); margin-top: 4px; }
+  .stages { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: var(--muted); }
+  .stages b { color: var(--ink); }
+  .row { border-top: 1px solid var(--line); padding: 14px 0; }
+  .row:first-child { border-top: 0; padding-top: 4px; }
+  .row .head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .row .meta { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .row .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .pill { display: inline-block; border-radius: 999px; padding: 3px 10px; font: 600 13px Inter, sans-serif; white-space: nowrap; }
+  .p-new { background: var(--soft); color: var(--blue); }
+  .p-contacted { background: #E6F4FF; color: #075985; }
+  .p-talking { background: var(--blue); color: var(--yellow); }
+  .p-partner, .p-won { background: #E3F4EA; color: var(--green); }
+  .p-warn { background: #FDECE3; color: var(--orange); }
+  .p-route { background: var(--navy); color: #fff; }
+  button { border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .main { background: var(--yellow); color: var(--blue); border: 0; }
+  .second { background: #fff; color: var(--blue); border: 2px solid var(--blue); }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, .chip:focus-visible, input:focus, select:focus, textarea:focus { outline: none; box-shadow: 0 0 0 3px rgba(56,182,255,.45); border-color: var(--sky); }
+  label { display: block; font: 600 14px Inter, sans-serif; color: var(--ink); margin: 10px 0 4px; }
+  input, select, textarea { width: 100%; font: 16px Inter, sans-serif; color: var(--ink); background: #fff; border: 1.5px solid #B9C6D4; border-radius: 12px; padding: 10px 12px; }
+  textarea { min-height: 70px; resize: vertical; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .err { color: var(--red); font-size: 14px; margin-top: 8px; }
+  .ok { color: var(--green); font-size: 14px; margin-top: 8px; }
+  .empty { text-align: center; padding: 22px 8px; color: var(--muted); }
+  .ck { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--yellow); color: var(--blue); align-items: center; justify-content: center; font-weight: 800; font-size: 13px; vertical-align: middle; margin-right: 6px; }
+  .rt { border-top: 1px solid var(--line); padding: 10px 0; }
+  .rt:first-child { border-top: 0; }
+  .sheet-bg { position: fixed; inset: 0; background: rgba(10,47,81,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+  .sheet { background: #fff; width: 100%; max-width: 560px; border-radius: 24px 24px 0 0; padding: 18px 18px 24px; max-height: 92vh; overflow: auto; }
+  .sheet h2 { padding-bottom: 8px; border-bottom: 3px solid var(--yellow); }
+  .sheet .acts { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  @media (min-width: 700px) { .sheet-bg { align-items: center; } .sheet { border-radius: 24px; } }
+  @media (max-width: 480px) { .band { grid-template-columns: repeat(2, 1fr); } .hero h1 { font-size: 28px; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="top">
+      <div class="kick">Channels</div>
+      <div class="who" id="who-box" hidden><span id="who"></span> · <button id="signout" type="button">Sign out</button></div>
+    </div>
+    <h1>Prospect list</h1>
+    <div class="bar"></div>
+    <p>Who to see today, what happened, and the field routes it makes. Nothing here texts, emails or calls anyone.</p>
+    <p style="margin-top:8px"><a href="channels.html">‹ Channel Control</a></p>
+    <div id="demo-note" class="demo" hidden>Demo: sample prospects, nothing is saved.</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <form class="card" id="signin" hidden>
+    <h2>Sign in</h2>
+    <p class="muted">Owner, managers and the VA. Same phone and PIN as the app.</p>
+    <label for="si-phone">Phone</label><input id="si-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(612) 555-0100">
+    <label for="si-pin">PIN</label><input id="si-pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="••••">
+    <div id="si-err" class="err" hidden></div>
+    <div style="margin-top:14px"><button class="main" id="si-go" type="submit">Sign in</button></div>
+  </form>
+
+  <div id="app" hidden>
+    <section class="card">
+      <h2>Channel</h2>
+      <div class="chips" id="channels" role="tablist" aria-label="Channel"></div>
+    </section>
+
+    <div class="band" id="band" aria-live="polite"></div>
+
+    <section class="card">
+      <div class="head" style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
+        <h2 id="list-title">Today</h2><span class="muted" id="list-count"></span>
+      </div>
+      <div class="stages" id="stages"></div>
+      <div class="chips" id="stage-filter" aria-label="Stage">
+        <button class="chip on" data-stage="all" type="button">All</button>
+        <button class="chip" data-stage="new" type="button">New</button>
+        <button class="chip" data-stage="contacted" type="button">Contacted</button>
+        <button class="chip" data-stage="talking" type="button">Talking</button>
+        <button class="chip" data-stage="partner" type="button">Partner</button>
+        <button class="chip" data-stage="unverified" type="button">Needs checking</button>
+      </div>
+      <div id="list"></div>
+    </section>
+
+    <section class="look" id="routes-card">
+      <h2>Field routes</h2>
+      <p class="muted" id="routes-why">Verified prospects with an address become packet-drop routes. Every route stays <b>hidden with pay $0</b> until Jack sets the pay; then it is <b>offered</b> on the 1099 field board. Nobody is assigned. Unchecked places (the church list) are never routed.</p>
+      <div id="routes-build" hidden>
+        <div class="two">
+          <div><label for="rt-max">Up to how many routes</label><input id="rt-max" type="number" min="1" max="40" value="5"></div>
+          <div><label for="rt-stops">Stops per route</label><input id="rt-stops" type="number" min="3" max="15" value="10"></div>
+        </div>
+        <div style="margin-top:12px"><button class="main" id="rt-go" type="button">Build routes</button></div>
+        <div id="rt-msg" aria-live="polite"></div>
+      </div>
+      <p class="muted" id="routes-va" hidden>The owner or a manager builds routes. You can mark places checked below.</p>
+      <div id="routes"></div>
+    </section>
+  </div>
+</main>
+
+<div class="sheet-bg" id="sheet" hidden>
+  <form class="sheet" id="log-form" role="dialog" aria-modal="true" aria-labelledby="log-title">
+    <h2 id="log-title">Log what happened</h2>
+    <p class="muted" id="log-who"></p>
+    <p class="muted">Do the call, email or visit yourself first. This only writes it down.</p>
+    <div class="two">
+      <div><label for="lg-kind">What you did</label>
+        <select id="lg-kind">
+          <option value="call">Called</option><option value="visit">Visited</option><option value="email">Emailed (from my own inbox)</option>
+          <option value="meeting">Met</option><option value="letter">Mailed a letter</option><option value="packet">Left a packet</option><option value="note">Note only</option>
+        </select></div>
+      <div><label for="lg-outcome">What happened</label>
+        <select id="lg-outcome">
+          <option value="no_answer">No answer</option><option value="left_message">Left a message</option><option value="talked">Talked</option>
+          <option value="interested">Interested</option><option value="referred">Sent me to someone else</option><option value="not_interested">Not interested</option>
+          <option value="bad_info">Wrong or closed place</option><option value="won">Won</option><option value="do_not_contact">Asked us never to contact again</option>
+          <option value="none">Nothing to report</option>
+        </select></div>
+    </div>
+    <label for="lg-note">Note</label><textarea id="lg-note" maxlength="500" placeholder="Who you spoke to, what they said"></textarea>
+    <div class="two">
+      <div><label for="lg-next">Next touch (blank = the usual)</label><input id="lg-next" type="date"></div>
+      <div><label for="lg-min">Minutes spent</label><input id="lg-min" type="number" min="0" max="600" inputmode="numeric"></div>
+    </div>
+    <p class="muted" id="lg-dnc" hidden>"Never contact again" is permanent: the place leaves every list for good.</p>
+    <div id="lg-err" class="err" hidden></div>
+    <div class="acts">
+      <button class="main" id="lg-save" type="submit">Save</button>
+      <button class="second" id="lg-cancel" type="button">Cancel</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var AUTH_EMAIL_DOMAIN = "staff.franchise-os.local"; // src/lib/auth.ts
+  var params = new URLSearchParams(location.search);
+  var DEMO = params.get("demo") === "1" || window.PROSPECTS_DEMO === true;
+
+  // The channels the shared prospect list serves (3512). Loaded lists today: medical offices, churches, school fundraisers, new tenants.
+  var CHANNELS = [
+    ["medical_offices", "Medical offices"], ["churches", "Churches"], ["school_fundraisers", "School fundraisers"], ["new_tenants", "New tenants"],
+    ["referral_partners", "Referral partners"], ["associations", "Associations"], ["cold_calling", "Cold calling"], ["property_managers", "Property managers"],
+    ["commercial", "Commercial"], ["group_homes", "Group homes"], ["hoa_apartments", "HOAs + apartments"], ["packet_drops", "Packet drops"], ["events", "Events"]
+  ];
+  var STAGE_WORD = { "new": "New", contacted: "Contacted", talking: "Talking", partner: "Partner", won: "Won", lost: "Lost", do_not_contact: "Do not contact" };
+  var ROUTE_ROLES = ["hq_admin", "manager"];
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function digits(s) { return String(s || "").replace(/\D/g, ""); }
+  function normalizePhone(input) { var d = digits(input); if (d.length === 10) return "+1" + d; if (d.length === 11 && d[0] === "1") return "+" + d; return "+" + d; }
+  function num(n) { return Number(n || 0).toLocaleString("en-US"); }
+  function niceErr(e) {
+    var m = (e && e.message) || String(e);
+    if (/managers only|42501/.test(m)) return "Your role can't do that here.";
+    return m;
+  }
+  function show(el, msg, cls) { el.className = cls || "err"; el.hidden = !msg; el.textContent = msg || ""; }
+
+  // ------------------------------------------------------------------ data
+  var api;
+  if (!DEMO) {
+    var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } });
+    var ok = function (r) { if (r.error) throw r.error; return r.data; };
+    api = {
+      session: function () { return sb.auth.getSession().then(function (r) { return r.data.session; }); },
+      signIn: function (phone, pin) { return sb.auth.signInWithPassword({ email: normalizePhone(phone).replace("+", "") + "@" + AUTH_EMAIL_DOMAIN, password: "pin-" + pin }).then(ok); },
+      signOut: function () { return sb.auth.signOut(); },
+      me: function (uid) { return sb.from("profiles").select("id, full_name, role").eq("id", uid).maybeSingle().then(ok); },
+      worklist: function (ch) { return sb.rpc("prospect_worklist", { p_channel: ch, p_limit: 100 }).then(ok); },
+      funnel: function (ch) { return sb.rpc("prospect_funnel", { p_channel: ch, p_days: 28 }).then(ok); },
+      week: function (ch) { return sb.rpc("prospect_week", { p_channel: ch }).then(ok); },
+      log: function (id, kind, outcome, note, next, minutes) {
+        return sb.rpc("prospect_log", { p_id: id, p_kind: kind, p_outcome: outcome, p_note: note || null, p_next: next || null, p_minutes: minutes }).then(ok);
+      },
+      convert: function (id, partner) { return sb.rpc("prospect_convert", { p_id: id, p_partner: !!partner }).then(ok); },
+      verify: function (ids) { return sb.rpc("prospect_set_verified", { p_ids: ids, p_ok: true }).then(ok); },
+      routeWork: function (ch, max, stops) { return sb.rpc("prospect_route_work", { p_channel: ch, p_max_routes: max, p_stops: stops }).then(ok); },
+      routes: function (ch) { return sb.rpc("prospect_routes", { p_channel: ch }).then(ok); }
+    };
+  } else {
+    api = demoApi(params.get("role") || "hq_admin");
+  }
+
+  // ------------------------------------------------------------------ state
+  var S = { me: null, channel: null, stage: "all", rows: [], funnels: {}, week: null, routes: null, routesMissing: false, logFor: null };
+
+  function canRoute() { return S.me && ROUTE_ROLES.indexOf(S.me.role) >= 0; }
+  function openCount(f) { if (!f || !f.stages) return 0; var s = f.stages; return (s["new"] || 0) + (s.contacted || 0) + (s.talking || 0) + (s.partner || 0); }
+  function chName(k) { for (var i = 0; i < CHANNELS.length; i++) if (CHANNELS[i][0] === k) return CHANNELS[i][1]; return k; }
+
+  // ------------------------------------------------------------------ start
+  function start() {
+    return api.session().then(function (s) {
+      if (!s) { $("signin").hidden = false; $("app").hidden = true; return; }
+      return api.me(s.user.id).then(function (me) {
+        if (!me || ["hq_admin", "manager", "va"].indexOf(me.role) < 0) {
+          $("signin").hidden = false; show($("si-err"), "This page is for the owner, managers and the VA."); return;
+        }
+        S.me = me;
+        $("signin").hidden = true; $("app").hidden = false; $("who-box").hidden = false; $("who").textContent = me.full_name || "";
+        $("routes-build").hidden = !canRoute(); $("routes-va").hidden = canRoute();
+        return loadFunnels().then(function () {
+          var first = CHANNELS.filter(function (c) { return openCount(S.funnels[c[0]]) > 0; })[0];
+          return pick((first || CHANNELS[0])[0]);
+        });
+      });
+    }).catch(function (e) { $("signin").hidden = false; show($("si-err"), niceErr(e)); });
+  }
+
+  function loadFunnels() {
+    return Promise.all(CHANNELS.map(function (c) {
+      return api.funnel(c[0]).then(function (f) { S.funnels[c[0]] = f; }).catch(function () { S.funnels[c[0]] = null; });
+    })).then(renderChannels);
+  }
+
+  function pick(ch) {
+    S.channel = ch; S.routes = null; S.routesMissing = false;
+    renderChannels();
+    $("list").innerHTML = '<div class="empty">Loading…</div>';
+    return Promise.all([
+      api.worklist(ch).then(function (r) { S.rows = r || []; }),
+      api.week(ch).then(function (w) { S.week = w; }).catch(function () { S.week = null; }),
+      api.funnel(ch).then(function (f) { S.funnels[ch] = f; }).catch(function () {}),
+      loadRoutes(ch)
+    ]).then(render).catch(function (e) { $("list").innerHTML = '<div class="err">' + esc(niceErr(e)) + "</div>"; });
+  }
+
+  function loadRoutes(ch) {
+    return api.routes(ch).then(function (r) { S.routes = r || []; S.routesMissing = false; }).catch(function (e) {
+      S.routes = null;
+      S.routesMissing = /prospect_routes|PGRST202|Could not find the function/i.test((e && (e.message || e.code)) || "");
+    });
+  }
+
+  // ------------------------------------------------------------------ render
+  function renderChannels() {
+    var withN = CHANNELS.map(function (c) { return { k: c[0], name: c[1], n: openCount(S.funnels[c[0]]), all: S.funnels[c[0]] }; });
+    withN.sort(function (a, b) { return (b.n > 0) - (a.n > 0); });
+    $("channels").innerHTML = withN.map(function (c) {
+      return '<button type="button" role="tab" class="chip' + (c.k === S.channel ? " on" : "") + '" data-ch="' + esc(c.k) + '" aria-selected="' + (c.k === S.channel) + '">' +
+        esc(c.name) + '<span class="n">' + (c.n ? num(c.n) : "") + "</span></button>";
+    }).join("");
+  }
+
+  function render() {
+    renderChannels();
+    var f = S.funnels[S.channel] || {}, w = S.week || {};
+    $("band").innerHTML = [
+      [S.rows.length >= 100 ? "100+" : num(S.rows.length), "due today"],
+      [num(w.touches), "touches this week"],
+      [num(w.talked), "talked this week"],
+      [num(f.won), "won or partner"]
+    ].map(function (b) { return '<div><div class="num">' + esc(b[0]) + '</div><div class="lb">' + esc(b[1]) + "</div></div>"; }).join("");
+    var st = f.stages || {};
+    $("stages").innerHTML = ["new", "contacted", "talking", "partner", "won", "lost"].map(function (k) {
+      return "<span>" + esc(STAGE_WORD[k]) + " <b>" + num(st[k]) + "</b></span>";
+    }).join("") + (f.overdue ? '<span class="pill p-warn">' + num(f.overdue) + " overdue</span>" : "");
+    $("list-title").textContent = chName(S.channel) + ": today";
+    renderList();
+    renderRoutes();
+  }
+
+  function filtered() {
+    return S.rows.filter(function (r) {
+      if (S.stage === "all") return true;
+      if (S.stage === "unverified") return r.verified === false;
+      return r.stage === S.stage;
+    });
+  }
+
+  function renderList() {
+    var rows = filtered();
+    $("list-count").textContent = rows.length ? num(rows.length) + " shown" : "";
+    var unverified = rows.filter(function (r) { return r.verified === false; });
+    var head = unverified.length > 1
+      ? '<div style="margin-bottom:8px"><button class="second" type="button" data-act="verify-all">Mark all ' + num(unverified.length) + " shown as checked</button></div>"
+      : "";
+    if (!rows.length) {
+      $("list").innerHTML = '<div class="empty"><span class="ck">✓</span>Nobody is due today for this ' + (S.stage === "all" ? "channel" : "filter") + ".</div>";
+      return;
+    }
+    $("list").innerHTML = head + rows.map(function (r) {
+      var tags = '<span class="pill p-' + esc(r.stage) + '">' + esc(STAGE_WORD[r.stage] || r.stage) + "</span>";
+      if (r.verified === false) tags += ' <span class="pill p-warn">Needs checking</span>';
+      if (r.route_id) tags += ' <span class="pill p-route">On a route</span>';
+      if (r.days_overdue > 0) tags += ' <span class="pill p-warn">' + num(r.days_overdue) + "d late</span>";
+      var meta = [r.contact_name, r.phone, r.email].filter(Boolean).map(esc).join(" · ");
+      var where = [r.address, r.zip].filter(Boolean).map(esc).join(", ");
+      var acts = '<button class="main" type="button" data-act="log" data-id="' + esc(r.id) + '">Log what happened</button>';
+      if (r.verified === false) acts += '<button class="second" type="button" data-act="verify" data-id="' + esc(r.id) + '">Verified</button>';
+      if (r.stage === "talking" || r.stage === "partner") {
+        if (r.stage !== "partner") acts += '<button class="second" type="button" data-act="partner" data-id="' + esc(r.id) + '">Partner</button>';
+        acts += '<button class="second" type="button" data-act="won" data-id="' + esc(r.id) + '">Won</button>';
+      }
+      return '<div class="row" data-row="' + esc(r.id) + '"><div class="head"><h3>' + esc(r.name) + "</h3><div>" + tags + "</div></div>" +
+        (meta ? '<div class="meta">' + meta + "</div>" : "") + (where ? '<div class="meta">' + where + "</div>" : "") +
+        (r.notes ? '<div class="meta">' + esc(r.notes) + "</div>" : "") +
+        '<div class="meta">' + (r.touches ? num(r.touches) + " touches" : "Not touched yet") + (r.qr_batch ? " · packet " + esc(r.qr_batch) : "") + "</div>" +
+        '<div class="acts">' + acts + '</div><div class="rowmsg"></div></div>';
+    }).join("");
+  }
+
+  function renderRoutes() {
+    var el = $("routes");
+    if (S.routesMissing) {
+      el.innerHTML = '<p class="muted">The route list shows here once migration 3906 is applied. Routes you build still go to the field board, hidden.</p>';
+      return;
+    }
+    if (!S.routes) { el.innerHTML = ""; return; }
+    if (!S.routes.length) { el.innerHTML = '<p class="muted">No routes for this channel yet.</p>'; return; }
+    el.innerHTML = '<h3 style="margin:12px 0 4px">' + num(S.routes.length) + " route" + (S.routes.length === 1 ? "" : "s") + "</h3>" + S.routes.map(function (r) {
+      var tags = r.hidden ? '<span class="pill p-warn">Hidden: pay not set</span>' : '<span class="pill p-new">Offered on the field board</span>';
+      if (r.claimed) tags += ' <span class="pill p-route">Claimed</span>';
+      return '<div class="rt"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(r.name) + "</b><span>" + tags + "</span></div>" +
+        '<div class="meta muted">' + esc(r.area_description || "") + " · " + num(r.stops_done) + " of " + num(r.stops) + " stops done · " + esc(r.status) + "</div></div>";
+    }).join("");
+  }
+
+  // ------------------------------------------------------------------ actions
+  function rowMsg(id, msg, cls) {
+    var row = document.querySelector('[data-row="' + id + '"] .rowmsg'); if (row) show(row, msg, cls);
+  }
+  function refresh() { return pick(S.channel); }
+
+  $("channels").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-ch]"); if (!b) return;
+    pick(b.getAttribute("data-ch"));
+  });
+  $("stage-filter").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-stage]"); if (!b) return;
+    S.stage = b.getAttribute("data-stage");
+    document.querySelectorAll("#stage-filter .chip").forEach(function (x) { x.classList.toggle("on", x === b); });
+    renderList();
+  });
+  $("list").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-act]"); if (!b) return;
+    var act = b.getAttribute("data-act"), id = b.getAttribute("data-id");
+    if (act === "log") return openLog(id);
+    if (act === "verify" || act === "verify-all") {
+      var ids = act === "verify" ? [id] : filtered().filter(function (r) { return r.verified === false; }).map(function (r) { return r.id; });
+      if (act === "verify-all" && !confirm("Mark " + ids.length + " places as checked (real, open, right address)? Checked places can be put on field routes.")) return;
+      b.disabled = true;
+      return api.verify(ids).then(refresh).catch(function (e) { b.disabled = false; if (id) rowMsg(id, niceErr(e)); else alert(niceErr(e)); });
+    }
+    if (act === "won" || act === "partner") {
+      var r = S.rows.filter(function (x) { return x.id === id; })[0];
+      if (!confirm("Mark " + (r ? r.name : "this one") + " as " + (act === "won" ? "won" : "a partner") + "?")) return;
+      b.disabled = true;
+      return api.convert(id, act === "partner").then(refresh).catch(function (e) { b.disabled = false; rowMsg(id, niceErr(e)); });
+    }
+  });
+
+  function openLog(id) {
+    var r = S.rows.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+    S.logFor = r;
+    $("log-who").textContent = r.name + (r.contact_name ? " · " + r.contact_name : "");
+    $("lg-kind").value = S.channel === "cold_calling" ? "call" : "visit";
+    $("lg-outcome").value = "talked"; $("lg-note").value = ""; $("lg-next").value = ""; $("lg-min").value = "";
+    $("lg-dnc").hidden = true; show($("lg-err"), "");
+    $("sheet").hidden = false; $("lg-kind").focus();
+  }
+  function closeLog() { $("sheet").hidden = true; S.logFor = null; }
+  $("lg-cancel").addEventListener("click", closeLog);
+  $("sheet").addEventListener("click", function (ev) { if (ev.target === $("sheet")) closeLog(); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("sheet").hidden) closeLog(); });
+  $("lg-outcome").addEventListener("change", function () { $("lg-dnc").hidden = $("lg-outcome").value !== "do_not_contact"; });
+  $("log-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var r = S.logFor; if (!r) return;
+    var outcome = $("lg-outcome").value, mins = $("lg-min").value === "" ? null : parseInt($("lg-min").value, 10);
+    if (mins != null && (isNaN(mins) || mins < 0 || mins > 600)) return show($("lg-err"), "Minutes: 0 to 600.");
+    if (outcome === "do_not_contact" && !confirm(r.name + " will never be contacted again. This cannot be undone.")) return;
+    $("lg-save").disabled = true;
+    api.log(r.id, $("lg-kind").value, outcome, $("lg-note").value.trim(), $("lg-next").value, mins).then(function () {
+      closeLog(); return refresh();
+    }).catch(function (e) { show($("lg-err"), niceErr(e)); }).then(function () { $("lg-save").disabled = false; });
+  });
+
+  $("rt-go").addEventListener("click", function () {
+    var max = Math.min(Math.max(parseInt($("rt-max").value, 10) || 5, 1), 40);
+    var stops = Math.min(Math.max(parseInt($("rt-stops").value, 10) || 10, 3), 15);
+    if (!confirm("Build up to " + max + " routes of " + stops + " stops for " + chName(S.channel) + "?\n\nThey stay hidden with pay $0 until Jack sets the pay, then they are offered on the field board. Nobody is assigned and nothing is sent.")) return;
+    $("rt-go").disabled = true; show($("rt-msg"), "");
+    api.routeWork(S.channel, max, stops).then(function (res) {
+      res = res || {};
+      var msg;
+      if (res.runner === "jack") msg = res.todo ? (res.todo === "already open" ? "Jack already has an open to-do for this list." : "This channel is Jack's: one to-do was added to his EOS list.") : "Nothing open to work.";
+      else if (res.runner === "va") msg = "The VA works this list from here; no routes are made for it.";
+      else msg = res.routes ? "Made " + num(res.routes) + " hidden route" + (res.routes === 1 ? "" : "s") + " with " + num(res.stops) + " stops. Pay is $0 until Jack sets it." : "No new routes: every checked place with an address is already on a route, or there are fewer than 3 in a ZIP.";
+      show($("rt-msg"), msg, "ok");
+      return refresh();
+    }).catch(function (e) { show($("rt-msg"), niceErr(e)); }).then(function () { $("rt-go").disabled = false; });
+  });
+
+  function fail(msg) { show($("si-err"), msg); }
+  $("signin").addEventListener("submit", function (ev) {
+    ev.preventDefault(); fail("");
+    var phone = $("si-phone").value, pin = $("si-pin").value.trim();
+    if (digits(phone).length < 10) return fail("Enter your 10-digit phone.");
+    if (!/^\d{4}$/.test(pin)) return fail("PIN is 4 digits.");
+    $("si-go").disabled = true;
+    api.signIn(phone, pin).then(start).catch(function (e) { fail(niceErr(e)); }).then(function () { $("si-go").disabled = false; });
+  });
+  $("signout").addEventListener("click", function () { api.signOut().then(function () { location.reload(); }); });
+
+  // ------------------------------------------------------------------ demo (this browser only, nothing saved)
+  function demoApi(role) {
+    $("demo-note").hidden = false;
+    var delay = function (v) { return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(v))); }, 120); }); };
+    var today = new Date().toISOString().slice(0, 10);
+    var P = [
+      { id: "m1", ch: "medical_offices", name: "Maple Grove Family Dental", contact_name: null, phone: "(763) 555-0142", address: "7900 Main St N", zip: "55369", stage: "new", verified: true, qr_batch: "ckmd26", route_id: "r1", touches: 0 },
+      { id: "m2", ch: "medical_offices", name: "North Metro Home Health", contact_name: "Office manager", phone: "(763) 555-0177", address: "1200 Elm Creek Blvd", zip: "55369", stage: "talking", verified: true, qr_batch: "ckmd26", touches: 2, next_touch_on: today },
+      { id: "m3", ch: "medical_offices", name: "Eden Prairie Pediatrics", phone: "(952) 555-0190", address: "8600 Eden Rd", zip: "55344", stage: "contacted", verified: true, qr_batch: "ckmd26", touches: 1, next_touch_on: today, days_overdue: 2 },
+      { id: "c1", ch: "churches", name: "Grace Lutheran Church", address: "4400 Lakeview Ave", zip: "55416", stage: "new", verified: false, qr_batch: "ckch26", touches: 0 },
+      { id: "c2", ch: "churches", name: "St. Mark's Parish", address: "2100 Oak St", zip: "55405", stage: "new", verified: false, qr_batch: "ckch26", touches: 0 },
+      { id: "s1", ch: "school_fundraisers", name: "Wayzata Central Middle School", contact_name: "PTO", address: "305 Vicksburg Ln", zip: "55447", stage: "new", verified: true, qr_batch: "cksf26", touches: 0 },
+      { id: "t1", ch: "new_tenants", name: "The Edge Apartments", address: "400 1st Ave N", zip: "55401", stage: "new", verified: true, qr_batch: "fkpm26", route_id: "r3", touches: 0 }
+    ];
+    var R = [
+      { id: "r1", ch: "medical_offices", name: "Medical, dental + home health packet drop: ZIP 55369 #1", area_description: "ZIP 55369 · leave: ckmd26 packet at the front desk", status: "open", hidden: true, claimed: false, stops: 10, stops_done: 0 },
+      { id: "r3", ch: "new_tenants", name: "New tenants (move-in permits) packet drop: ZIP 55401 #1", area_description: "ZIP 55401 · leave: fkpm26 packet at the front desk", status: "open", hidden: true, claimed: false, stops: 3, stops_done: 0 }
+    ];
+    var T = 0;
+    function of(ch) { return P.filter(function (p) { return p.ch === ch; }); }
+    return {
+      session: function () { return delay({ user: { id: "demo" } }); },
+      signIn: function () { return delay(); }, signOut: function () { return delay(); },
+      me: function () { return delay({ id: "demo", full_name: role === "va" ? "Demo VA" : role === "manager" ? "Demo Manager" : "Demo Owner", role: role }); },
+      worklist: function (ch) { return delay(of(ch).filter(function (p) { return ["new", "contacted", "talking", "partner"].indexOf(p.stage) >= 0 && (!p.next_touch_on || p.next_touch_on <= today); })); },
+      funnel: function (ch) { var st = {}; of(ch).forEach(function (p) { st[p.stage] = (st[p.stage] || 0) + 1; }); return delay({ stages: st, touches: T, won: (st.won || 0) + (st.partner || 0), overdue: ch === "medical_offices" ? 1 : 0 }); },
+      week: function () { return delay({ touches: T, talked: Math.min(T, 1), wins: 0 }); },
+      log: function (id, kind, outcome) {
+        var p = P.filter(function (x) { return x.id === id; })[0]; T++; p.touches++;
+        p.stage = { do_not_contact: "do_not_contact", not_interested: "lost", bad_info: "lost", won: "won", interested: "talking", referred: "talking" }[outcome] || (p.stage === "new" ? "contacted" : p.stage);
+        p.next_touch_on = "2099-01-01"; return delay({ stage: p.stage });
+      },
+      convert: function (id, partner) { P.filter(function (x) { return x.id === id; })[0].stage = partner ? "partner" : "won"; return delay(); },
+      verify: function (ids) { P.forEach(function (p) { if (ids.indexOf(p.id) >= 0 && !p.route_id) p.verified = true; }); return delay(ids.length); },
+      routeWork: function (ch) { return delay(ch === "school_fundraisers" ? { runner: "va", routes: 0 } : { runner: "mac", routes: 0, stops: 0, hidden: true }); },
+      routes: function (ch) { return delay(R.filter(function (r) { return r.ch === ch; })); }
+    };
+  }
+
+  start();
+})();
+</script>
+</body>
+</html>

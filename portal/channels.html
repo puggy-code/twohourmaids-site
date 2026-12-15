@@ -65,6 +65,7 @@
   .live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; background: rgba(255,255,255,.1); border-radius: 999px; padding: 4px 10px; margin-left: 6px; }
   .live i { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 0 3px rgba(74,222,128,.25); }
   .who { margin-left: auto; text-align: right; font-size: 13px; opacity: .85; display: flex; align-items: center; gap: 10px; }
+  .who .pl-link { color: #fff; font-weight: 600; text-decoration: underline; }
   .who button { border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); color: #fff; border-radius: 10px; padding: 6px 12px; font-size: 13px; }
   .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 22px; }
   .tile { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.11); border-radius: 14px; padding: 14px 14px 12px; backdrop-filter: blur(6px); min-width: 0; }
@@ -270,7 +271,7 @@
       <div class="top">
         <div class="logo">2HM</div>
         <div class="brand">TWO HOUR MAIDS<h1>Channel Control <span class="live" id="live"><i></i>Loading</span></h1></div>
-        <div class="who"><span class="nm" id="who"></span><button id="signout" type="button">Sign out</button></div>
+        <div class="who"><a class="pl-link" href="prospects.html" title="Today's prospects per channel, log a touch, build hidden field routes">Prospect list</a><span class="nm" id="who"></span><button id="signout" type="button">Sign out</button></div>
       </div>
       <div id="demo-note" class="demo" hidden>Demo: sample numbers, nothing is saved.</div>
       <div class="stats" id="stats"></div>
