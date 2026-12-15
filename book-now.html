@@ -1701,6 +1701,15 @@
 #tw2 .t:disabled { cursor: default; color: #b7c2d3; background: #fafbfd; text-decoration: line-through; }
 #tw2 .t:disabled small { color: #c4cddb; }
 #tw2 .tnote { margin: 10px 0 0; font: 500 13.5px var(--body); color: var(--muted); }
+/* Four Hour "Request a call" (Jack 2026-12-14) */
+#tw2 .dcall { margin-top: 14px; display: grid; gap: 8px; }
+#tw2 .dc-open { justify-self: start; border: 2px solid #0047AB; background: #fff; color: #0047AB; border-radius: 999px; padding: 10px 16px; font: 600 14.5px var(--body); cursor: pointer; }
+#tw2 .dc-form { display: grid; gap: 8px; }
+#tw2 .dc-form[hidden] { display: none; }
+#tw2 .dc-form input { border: 1px solid #d5dbe6; border-radius: 10px; padding: 11px 12px; font: 500 16px var(--body); }
+#tw2 .dc-send { justify-self: start; border: 0; background: #FFE600; color: #0a2f51; border-radius: 999px; padding: 11px 18px; font: 700 15px var(--body); cursor: pointer; }
+#tw2 .dc-fine, #tw2 .dc-msg { margin: 0; font: 500 12.5px var(--body); color: var(--muted); }
+#tw2 .dc-done { margin: 0; font: 600 14px var(--body); color: #0a2f51; }
 #tw2 .opts fieldset { border: 0; padding: 0; margin: 0 0 18px; }
 #tw2 .opts legend { font: 700 15px var(--head); color: var(--navy); margin-bottom: 8px; padding: 0; }
 #tw2 .r { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 6px; font: 600 15px var(--body); cursor: pointer; transition: border-color .15s ease, background .15s ease; }
@@ -2326,15 +2335,44 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     if (!c.day) {
       var rg = rangeNow(), any = false;
       for (var d = parseD(rg[0]); fmt(d) <= rg[1]; d.setDate(d.getDate() + 1)) if (openStarts(fmt(d)).length) { any = true; break; }
-      box.innerHTML = '<p class="tnote">' + (any ? 'Pick a day with green dots to see its times.' : (NO_WEEK_BOX ? 'Nothing open in the next six weeks for a ' + esc(SVC[s.svc].name.replace(/^The /, '')) + '. Try another clean.' : 'Nothing open in ' + (c.week === 'custom' ? 'that range' : 'that week') + ' for a ' + esc(SVC[s.svc].name.replace(/^The /, '')) + '. Try the next week.')) + '</p>';
+      box.innerHTML = '<p class="tnote">' + (any ? 'Pick a day with green dots to see its times.' : (NO_WEEK_BOX ? 'Nothing open in the next six weeks for a ' + esc(SVC[s.svc].name.replace(/^The /, '')) + '. Try another clean.' : 'Nothing open in ' + (c.week === 'custom' ? 'that range' : 'that week') + ' for a ' + esc(SVC[s.svc].name.replace(/^The /, '')) + '. Try the next week.')) + '</p>' + detailCallHtml();
+      wireDetailCall(box);
       return;
     }
     box.innerHTML = '<h4>' + parseD(c.day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + '</h4><div class="tlist">' +
       SLOTS.map(function (sl) {
         var t = startTier(c.day, sl.key);
         return '<button class="t' + (c.slot === sl.key && t ? ' on' : '') + '" type="button" data-s="' + sl.key + '"' + (t ? '' : ' disabled') + '><span class="tt">' + sl.label.split(' ')[0] + '<span class="ap">' + sl.label.split(' ')[1] + '</span></span><small>' + (t ? 'arrive<b>' + sl.window.replace(/ ?[AP]M/g, '') + '</b>' : whyNot(sl.key)) + '</small>' + (t === 'best' ? '<span class="near">team nearby</span>' : '') + '</button>';
-      }).join('') + '</div><p class="tnote">' + noteFor() + '</p>';
+      }).join('') + '</div><p class="tnote">' + noteFor() + '</p>' + detailCallHtml();
     box.querySelectorAll('.t:not(:disabled)').forEach(function (b) { b.onclick = function () { c.slot = b.getAttribute('data-s'); picked(); }; });
+    wireDetailCall(box);
+  }
+  // Four Hour Home Detailing: "Can't find a time? Request a call" (Jack 2026-12-14: "if they can't find a time slot for the four hour home
+  // detailing they could press a button and have it sent to my phone to request a call"). Shown only for the Four Hour clean. Sends
+  // booking-availability action detail_call, which texts the owner (never the visitor).
+  var dcSent = false;
+  function detailCallHtml() {
+    if (s.svc !== 'four_hour') return '';
+    if (dcSent) return '<div class="dcall"><p class="dc-done">Thanks! We’ll call you to set up your Four Hour Home Detailing.</p></div>';
+    return '<div class="dcall"><button type="button" class="dc-open">Can’t find a time? Request a call</button>' +
+      '<div class="dc-form" hidden><input type="text" class="dc-name" autocomplete="given-name" placeholder="First name" aria-label="First name" maxlength="60">' +
+      '<input type="tel" class="dc-phone" autocomplete="tel" inputmode="tel" placeholder="Phone number" aria-label="Phone number" maxlength="20">' +
+      '<p class="dc-fine">By tapping Request a call, you agree Two Hour Maids may call you at this number about a Four Hour Home Detailing.</p>' +
+      '<button type="button" class="dc-send">Request a call</button><p class="dc-msg" aria-live="polite"></p></div></div>';
+  }
+  function wireDetailCall(box) {
+    var open = box.querySelector('.dc-open'); if (!open) return;
+    var form = box.querySelector('.dc-form'), send = box.querySelector('.dc-send'), msg = box.querySelector('.dc-msg');
+    open.onclick = function () { form.hidden = false; open.hidden = true; var n = box.querySelector('.dc-name'); if (n) n.focus(); };
+    send.onclick = function () {
+      var phone = (box.querySelector('.dc-phone').value || '').replace(/\D/g, '');
+      if (phone.length !== 10 && !(phone.length === 11 && phone[0] === '1')) { msg.textContent = 'Please type a 10-digit phone number.'; return; }
+      send.disabled = true; msg.textContent = 'Sending…';
+      post({ action: 'detail_call', org_slug: ORG, phone: phone, name: box.querySelector('.dc-name').value || '', home: homeTxt(s), zip: c.zip || '' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.ok) { dcSent = true; renderTimes(); } else { send.disabled = false; msg.textContent = d && d.error === 'bad_phone' ? 'Please type a 10-digit phone number.' : 'That did not go through. Please call (763) 230-6795.'; } })
+        .catch(function () { send.disabled = false; msg.textContent = 'That did not go through. Please call (763) 230-6795.'; });
+    };
   }
   function whyNot(k) {
     var only = ONLY[wkey()];
