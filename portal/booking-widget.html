@@ -4097,7 +4097,7 @@
       ? "<br><b>Service fee " + formatPrice(tf.fee) + "</b><br><span>Credit cards only: covers card processing. None on debit cards" + (recurring && bankOffered() ? " or bank payments" : "") + ".</span>"
       : (noCardFee() ? "<br><span>No service fee on debit cards.</span>" : "");
     var taxInfo = taxPart + feePart;
-    if (tax > 0) rows.push([(tf.fee > 0 ? "Taxes and fees" : "Sales tax") + infoBtn("About taxes and fees", taxInfo), formatPrice(tax)]);
+    if (tax > 0) rows.push([(tf.fee > 0 ? "Taxes, regulatory, and fees" /* Jack 2026-12-14 */ : "Sales tax") + infoBtn("About taxes and fees", taxInfo), formatPrice(tax)]);
     if (tip > 0) rows.push(["Tip for your team", formatPrice(tip)]);
     var total = price == null ? null : price - nOff - cOff - sOff - rOff + tax + tip;
     orderTotalNow = total == null ? 0 : total; // the wallet shows this (the credit-card total until a card is known)
