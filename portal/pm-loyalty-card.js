@@ -145,21 +145,27 @@
     host.appendChild(root);
 
     // Points earn and redeem only on a 12-month agreement (Jack, 2026-11-04); until then the card says why, and offers a way to ask.
+    var realtor = st.data.audience === 'realtor'; // 3582: a realtor's card (no bill, no buildings, earns by sending clients)
     function notEarning() { var e = st.data.eligibility; return !!(e && e.required && !e.eligible); }
     function drawAgreement() {
       var box = el('div', 'loy-agree');
       box.setAttribute('role', 'note');
       box.appendChild(el('b', null, 'Your points are not earning yet'));
-      box.appendChild(el('div', null, st.data.agreement_notice || 'Rewards start with a 12-month agreement, after your Property Elevation Plan.'));
-      box.appendChild(el('div', 'loy-sub', 'Your points start the day your 12-month agreement does.'));
+      if (realtor) {
+        // 3582: a realtor earns once they join (accept the program terms), not on a 12-month cleaning agreement.
+        box.appendChild(el('div', null, 'Points start once you join the program. We send you the terms, and your clients count from the day you accept them.'));
+      } else {
+        box.appendChild(el('div', null, st.data.agreement_notice || 'Rewards start with a 12-month agreement, after your Property Elevation Plan.'));
+        box.appendChild(el('div', 'loy-sub', 'Your points start the day your 12-month agreement does.'));
+      }
       if (typeof st.opts.ask === 'function') {
         var a = st.ask;
         if (a.sent) {
-          var ok = el('div', 'loy-msg', 'Thank you. We will be in touch about your agreement.');
+          var ok = el('div', 'loy-msg', realtor ? 'Thank you. We will send you the program terms.' : 'Thank you. We will be in touch about your agreement.');
           ok.setAttribute('role', 'status');
           box.appendChild(ok);
         } else if (!a.open) {
-          var open = el('button', 'loy-go', 'Ask about it');
+          var open = el('button', 'loy-go', realtor ? 'Ask to join' : 'Ask about it');
           open.type = 'button';
           open.addEventListener('click', function () { a.open = true; draw(); });
           box.appendChild(open);
@@ -176,7 +182,7 @@
           send.addEventListener('click', function () {
             if (a.busy) return;
             a.busy = true; a.error = ''; draw();
-            Promise.resolve(st.opts.ask(a.text.trim())).then(function () { a.busy = false; a.sent = true; draw(); })
+            Promise.resolve(st.opts.ask(realtor ? ('Realtor asks to join Rewards' + (a.text.trim() ? ': ' + a.text.trim() : '')).slice(0, 500) : a.text.trim())).then(function () { a.busy = false; a.sent = true; draw(); })
               .catch(function (e) { a.busy = false; a.error = 'That did not go through' + (e && e.message ? ': ' + e.message : '.'); draw(); });
           });
           box.appendChild(send);
@@ -227,7 +233,7 @@
       root.appendChild(top);
       if (notEarning()) drawAgreement();
       if (data.expiring && data.expiring.points) {
-        root.appendChild(el('div', 'loy-note', num(data.expiring.points) + ' points expire on ' + day(data.expiring.on) + ' unless a statement is paid or you redeem them.'));
+        root.appendChild(el('div', 'loy-note', num(data.expiring.points) + ' points expire on ' + day(data.expiring.on) + (realtor ? ' unless you redeem them.' : ' unless a statement is paid or you redeem them.')));
       }
 
       // Folded (Jack, 2026-11-12): fewer words on the card; tap to read how points are earned.
@@ -332,7 +338,7 @@
       var blocked = notEarning();
       var ck = cartKind(), clash = ck && ck !== (it.kind === 'credit' ? 'credit' : 'item');
       if (clash) { var cl = el('button', 'loy-go', ck === 'credit' ? 'Check out your bill credit first' : 'Bill credits check out on their own'); cl.type = 'button'; cl.disabled = true; card.appendChild(cl); return card; }
-      var add = el('button', 'loy-go', blocked ? 'Starts with your 12-month agreement' : !minOk ? 'Below the ' + num(st.data.min_redeem_points) + ' point minimum' : enough ? 'Add to cart' : 'Need ' + num(Number(it.points_cost) - t.remaining) + ' more points');
+      var add = el('button', 'loy-go', blocked ? (realtor ? 'Starts when you join' : 'Starts with your 12-month agreement') : !minOk ? 'Below the ' + num(st.data.min_redeem_points) + ' point minimum' : enough ? 'Add to cart' : 'Need ' + num(Number(it.points_cost) - t.remaining) + ' more points');
       add.type = 'button';
       add.disabled = blocked || !(enough && minOk) || t.units >= MAX_UNITS || typeof st.opts.checkout !== 'function';
       add.addEventListener('click', function () { st.cart[it.id] = 1; draw(); });
@@ -468,7 +474,7 @@
         var radio = el('div', 'loy-radio');
         radio.setAttribute('role', 'radiogroup');
         radio.setAttribute('aria-label', 'Delivery');
-        [['ship', 'Ship to an address'], ['building', 'Deliver to the building']].forEach(function (m) {
+        (realtor ? [['ship', 'Ship to an address']] : [['ship', 'Ship to an address'], ['building', 'Deliver to the building']]).forEach(function (m) {
           var lab = el('label');
           var r = el('input');
           r.type = 'radio'; r.name = 'loy-mode'; r.value = m[0]; r.checked = f.mode === m[0];
