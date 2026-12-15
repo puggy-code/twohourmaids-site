@@ -1877,6 +1877,7 @@
   //                   own selects, then does exactly what this sentence's "Book this time" does (the card's Book, then chooseTime + pickSlot,
   //                   which holds the time and goes on to details and checkout; other cleans keep the time for after "Your visit").
   //                   An unserved ZIP goes to the usual notify-me screen (setSentZip -> showOutOfArea). Prices are this widget's, unchanged.
+  var bigHomeNote = "";
   window.THM_BOOKING = {
     catchUp: function (then) { showCatchUp(then); }, // the Catch-Up explainer once, then `then` (Jack 2026-12-01)
     help: function () { openChooser(); }, // "Want help finding the right option?" from the sentence's blue box (Jack 2026-12-02)
@@ -1897,6 +1898,8 @@
         sel.value = String(v); sel.dispatchEvent(new Event("change"));
       };
       sentSvc = p.svc;
+      // Jack 2026-12-14: a big home that kept the Two Hour Clean after the warning; the crew and office see it on the visit (a crew note).
+      bigHomeNote = p.svc === "two_hour" && p.bigOk ? "Big home warning OK: " + p.beds + " bed, " + p.baths + " bath. The customer saw our two-hour warning and chose the Two Hour Clean." : "";
       setSel(svcsBed, p.beds); setSel(svcsBath, p.baths);
       if (p.freq && p.svc !== "four_hour") setSel(freqSelect, p.freq);
       var root = document.getElementById("bw-root");
@@ -4818,7 +4821,7 @@
       // Detailing: the ranked list goes first, so the team works it in the customer's order.
       special_requests: (selectedService === "four_hour" && detailPicks.length
         ? ["Detailing, most important first: " + detailPicks.map(function (p, i) { return (i + 1) + ") " + p.label + (p.unit === "each" ? " x" + p.qty : ""); }).join(", ")].map(function (x) { return x.slice(0, 300); })
-        : []).concat(selectedService === "two_hour" && document.getElementById("bw-2h-prio-text").value.trim()
+        : []).concat(selectedService === "two_hour" && bigHomeNote ? [bigHomeNote] : []).concat(selectedService === "two_hour" && document.getElementById("bw-2h-prio-text").value.trim()
           ? ["Priority areas: " + document.getElementById("bw-2h-prio-text").value.trim().slice(0, 240)] : []).concat(selectedService === "two_hour" && document.getElementById("bw-went-well").value.trim()
           ? ["Went well looks like: " + document.getElementById("bw-went-well").value.trim().slice(0, 240)] : []).concat(wxRequests()).concat(document.getElementById("bw-yard-sign").checked ? ["Yard sign OK: customer said a small sign may be placed at the end of the clean."] : []).concat(freshLinensOn() ? [FRESH_LINENS_LINE] : []).concat((document.getElementById("bw-special-requests").value || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean)).slice(0, 10),
       // plain lines + detail from "Tell us what you need" (0559); a Two Hour Clean takes no extra / if-time / bounty lines

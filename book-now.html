@@ -1629,6 +1629,21 @@
 #tw2 .per { font-size: 14px; opacity: .8; }
 #tw2 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px); background: var(--navy); color: #fff; padding: 14px 20px; border-radius: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.3); transition: transform .3s ease; z-index: 50; max-width: calc(100% - 32px); }
 #tw2 .toast.on { transform: translateX(-50%) translateY(0); }
+/* Jack 2026-12-14: the note popped up behind the price bar where it could not be read. Phones: above the bar, on top of everything. */
+#tw2 .toast { z-index: 10050; text-align: center; line-height: 1.35; }
+@media (max-width: 760px) { #tw2 .toast { bottom: calc(150px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(calc(100% + 190px)); } }
+/* The big-home Two Hour Clean warning (Jack 2026-12-14) */
+#tw2 .bh-veil { position: fixed; inset: 0; background: rgba(10,47,81,.55); z-index: 10060; display: flex; align-items: center; justify-content: center; padding: 20px; }
+#tw2 .bh-card { background: #fff; border: 3px solid #0047AB; border-radius: 22px; max-width: 420px; width: 100%; padding: 24px 22px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+#tw2 .bh-card h3 { margin: 0 0 10px; font: 700 21px 'Poppins', var(--body); color: #0a2f51; }
+#tw2 .bh-card p { margin: 0 0 10px; font: 500 15.5px/1.5 var(--body); color: #26354d; }
+#tw2 .bh-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+#tw2 .bh-list li { position: relative; padding-left: 20px; font: 500 15.5px/1.45 var(--body); color: #26354d; }
+#tw2 .bh-list li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 8px; height: 8px; border-radius: 50%; background: #0047AB; }
+#tw2 .bh-btns { display: grid; gap: 10px; margin-top: 14px; }
+#tw2 .bh-btns button { border-radius: 999px; padding: 13px 16px; font: 700 15.5px var(--body); cursor: pointer; }
+#tw2 .bh-switch { border: 0; background: #FFE600; color: #0a2f51; }
+#tw2 .bh-keep { border: 2px solid #0047AB; background: #fff; color: #0047AB; }
 /* 2. Sentence builder */
 #tw2 .w2 { max-width: 980px; margin: 0 auto; background: #fff; border-radius: 28px; padding: clamp(24px, 5vw, 48px); box-shadow: 0 20px 60px rgba(10,47,81,.12); }
 #tw2 .w2 p.s { font: 600 clamp(22px, 3.6vw, 36px)/1.6 var(--head); color: var(--navy); margin: 0 0 24px; }
@@ -1943,9 +1958,31 @@ function Widget(root) {
   var s = { beds: 2, baths: 1, svc: 'two_hour', freq: 'biweekly', day: 0, time: 0, zip: '' };
   var all = function (sel) { return root.querySelectorAll(sel); };
   root.tw = { s: s, render: function () { render(); } }; // the ZIP calendar below reads and sets this state
-  // The Two Hour Clean covers up to 2.5 baths (Jack 2026-12-11, same rule as _shared/intake.ts fitsTwoHour): a bigger home moves to the Checklist Clean.
+  // The Two Hour Clean is sized for up to 4 bedrooms and 2.5 baths (_shared/intake.ts fitsTwoHour). Jack 2026-12-14: a bigger home may
+  // still book it, after a friendly warning ("they should be able to book that two hour clean but it should come with a warning ... make it
+  // professional and good hearted"). Was: moved to the Checklist Clean with a note the phone bar hid.
+  function bigForTwoHour() { return s.baths > 2.5 || s.beds > 4; }
+  var bigWarned = '';
   function sizeFit() {
-    if (s.svc === 'two_hour' && s.baths > 2.5) { s.svc = 'checklist'; toast('The Two Hour Clean covers up to 2.5 baths, so your home gets the Checklist Clean.'); }
+    if (s.svc !== 'two_hour' || !bigForTwoHour()) { s.bigOk = false; return; }
+    var key = s.beds + '|' + s.baths;
+    if (s.bigOk || bigWarned === key) return;
+    bigWarned = key; setTimeout(bigHomeWarning, 0);
+  }
+  function bigHomeWarning() {
+    if (document.querySelector('#tw2 .bh-veil')) return;
+    var v = el('div', { class: 'bh-veil', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'bh-h' },
+      '<div class="bh-card"><h3 id="bh-h">A quick heads-up</h3>' +
+      '<ul class="bh-list"><li>Homes with ' + homeTxt(s) + ' often need more than two hours.</li>' +
+      '<li>We start with the rooms that matter most to you.</li>' +
+      '<li>If time runs out, some rooms may not get cleaned.</li></ul>' +
+      '<div class="bh-btns"><button type="button" class="bh-switch">Switch to the Checklist Clean</button>' +
+      '<button type="button" class="bh-keep">Keep the Two Hour Clean</button></div></div>');
+    var host = document.getElementById('tw2') || document.body; host.appendChild(v);
+    var close = function () { v.parentNode && v.parentNode.removeChild(v); };
+    v.querySelector('.bh-switch').onclick = function () { close(); s.svc = 'checklist'; s.bigOk = false; render(); };
+    v.querySelector('.bh-keep').onclick = function () { close(); s.bigOk = true; render(); };
+    v.querySelector('.bh-switch').focus();
   }
   function render() {
     sizeFit();
@@ -2470,7 +2507,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
       var b = B();
       if (!b) { toast('The booking form is still loading. Try again in a moment.'); return; }
       if (!c.day || !c.slot) { toast('Pick a day with green dots first.'); $('tw2-days').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-      var p = { svc: wkey(), beds: s.beds, baths: s.baths, freq: FREQ_KEY[s.freq], zip: c.zip, day: c.day, slot: c.slot };
+      var p = { svc: wkey(), beds: s.beds, baths: s.baths, freq: FREQ_KEY[s.freq], zip: c.zip, day: c.day, slot: c.slot, bigOk: s.svc === 'two_hour' && !!s.bigOk };
       // The Catch-Up Cleans explainer shows here, after "Book this clean"; "Got it" carries on to booking (Jack 2026-12-01).
       if (b.catchUp) b.catchUp(function () { b.book(p); }); else b.book(p);
     }
@@ -4788,6 +4825,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   //                   own selects, then does exactly what this sentence's "Book this time" does (the card's Book, then chooseTime + pickSlot,
   //                   which holds the time and goes on to details and checkout; other cleans keep the time for after "Your visit").
   //                   An unserved ZIP goes to the usual notify-me screen (setSentZip -> showOutOfArea). Prices are this widget's, unchanged.
+  var bigHomeNote = "";
   window.THM_BOOKING = {
     catchUp: function (then) { showCatchUp(then); }, // the Catch-Up explainer once, then `then` (Jack 2026-12-01)
     help: function () { openChooser(); }, // "Want help finding the right option?" from the sentence's blue box (Jack 2026-12-02)
@@ -4808,6 +4846,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
         sel.value = String(v); sel.dispatchEvent(new Event("change"));
       };
       sentSvc = p.svc;
+      // Jack 2026-12-14: a big home that kept the Two Hour Clean after the warning; the crew and office see it on the visit (a crew note).
+      bigHomeNote = p.svc === "two_hour" && p.bigOk ? "Big home warning OK: " + p.beds + " bed, " + p.baths + " bath. The customer saw our two-hour warning and chose the Two Hour Clean." : "";
       setSel(svcsBed, p.beds); setSel(svcsBath, p.baths);
       if (p.freq && p.svc !== "four_hour") setSel(freqSelect, p.freq);
       var root = document.getElementById("bw-root");
@@ -7729,7 +7769,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       // Detailing: the ranked list goes first, so the team works it in the customer's order.
       special_requests: (selectedService === "four_hour" && detailPicks.length
         ? ["Detailing, most important first: " + detailPicks.map(function (p, i) { return (i + 1) + ") " + p.label + (p.unit === "each" ? " x" + p.qty : ""); }).join(", ")].map(function (x) { return x.slice(0, 300); })
-        : []).concat(selectedService === "two_hour" && document.getElementById("bw-2h-prio-text").value.trim()
+        : []).concat(selectedService === "two_hour" && bigHomeNote ? [bigHomeNote] : []).concat(selectedService === "two_hour" && document.getElementById("bw-2h-prio-text").value.trim()
           ? ["Priority areas: " + document.getElementById("bw-2h-prio-text").value.trim().slice(0, 240)] : []).concat(selectedService === "two_hour" && document.getElementById("bw-went-well").value.trim()
           ? ["Went well looks like: " + document.getElementById("bw-went-well").value.trim().slice(0, 240)] : []).concat(wxRequests()).concat(document.getElementById("bw-yard-sign").checked ? ["Yard sign OK: customer said a small sign may be placed at the end of the clean."] : []).concat(freshLinensOn() ? [FRESH_LINENS_LINE] : []).concat((document.getElementById("bw-special-requests").value || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean)).slice(0, 10),
       // plain lines + detail from "Tell us what you need" (0559); a Two Hour Clean takes no extra / if-time / bounty lines
