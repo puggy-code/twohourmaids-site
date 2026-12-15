@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Go-live runner · Two Hour Maids</title>
+<!--
+  VA GO-LIVE RUNNER (Jack 2026-12-14, module vaGoliveRunner). Owner: Claude for Jack.
+  The VA's daily page for launching marketing channels in the order of the vault map gtm-map-2026-12, A to Z: today's channel, its
+  checklist (runbook steps, task cards, tracked QR codes, what to print or order, the switch, proof) and a Done check on each step.
+  Steps that spend, use customer-facing words, sign up for an account or flip a switch show "Waiting on Jack"; each one is a card in
+  his owner portal (owner.html) and opens only when he approves it there. The switch step can be ticked only after Jack has switched
+  the channel on in Channel Control. This page never flips a switch, spends, signs up or sends anything.
+  Reads/writes only through golive_list / golive_item_done / golive_item_undo / golive_ask_jack / golive_pause (migration 3856).
+  Sign in on manager.html first (same session). ?demo=1 shows sample data. Link to a channel with #<channel_key>.
+  App twin: app/(app)/va-golive.tsx.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
+<style>
+  :root { --blue:#0047AB; --yellow:#FFE600; --navy:#0A2F51; --sky:#38B6FF; --ink:#1F3347; --muted:#4A5B6C; --line:#E3EAF4; --soft:#EEF4FD; --green:#178A43; --orange:#C2410C; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 Inter, system-ui, sans-serif; color:var(--ink); background:#F4F6FA; }
+  header { background:var(--blue); color:#fff; padding:28px 20px 22px; }
+  header .kicker { font:700 12px Poppins, sans-serif; letter-spacing:3px; text-transform:uppercase; color:var(--yellow); }
+  header h1 { font:800 32px/1.1 Poppins, sans-serif; margin:6px 0 10px; }
+  header .bar { width:56px; height:5px; background:var(--yellow); border-radius:3px; }
+  header p { margin:12px 0 0; max-width:760px; opacity:.95; }
+  main { max-width:900px; margin:0 auto; padding:18px 16px 60px; }
+  .band { background:var(--yellow); color:var(--blue); border-radius:18px; padding:16px 20px; margin:0 0 16px; }
+  .band .k { font:700 12px Poppins, sans-serif; letter-spacing:3px; text-transform:uppercase; }
+  .band .t { font:800 24px/1.15 Poppins, sans-serif; margin:4px 0; }
+  .band .s { color:var(--navy); font-weight:600; }
+  .card { background:#fff; border-radius:18px; box-shadow:0 10px 30px rgba(0,71,171,.14); margin:0 0 14px; overflow:hidden; }
+  .card.today { outline:2px solid var(--blue); }
+  .head { display:block; width:100%; text-align:left; border:0; background:none; padding:16px 18px; cursor:pointer; font:inherit; color:inherit; }
+  .head .meta { color:var(--muted); font-size:13px; font-weight:600; }
+  .head .title { font:700 20px/1.2 Poppins, sans-serif; color:var(--blue); margin:2px 0; }
+  .stage { display:inline-block; border-radius:999px; padding:2px 10px; font-size:12px; font-weight:700; background:#DCE8FA; color:var(--blue); }
+  .stage.ready_for_jack { background:#FDE7DA; color:var(--orange); }
+  .stage.launched, .stage.measuring { background:#DDF3E4; color:var(--green); }
+  .stage.paused { background:var(--line); color:var(--muted); }
+  .body { padding:0 18px 16px; }
+  .why { margin:0 0 8px; }
+  a { color:var(--blue); font-weight:600; }
+  .item { border-top:1px solid var(--line); padding:12px 0; display:grid; grid-template-columns:30px 1fr; gap:4px 10px; }
+  .item.done, .item.locked { opacity:.6; }
+  .dot { width:24px; height:24px; border-radius:50%; background:var(--line); color:var(--blue); font:700 12px Poppins, sans-serif; display:flex; align-items:center; justify-content:center; }
+  .item.done .dot { background:var(--yellow); }
+  .item.waiting .dot { background:#FDE7DA; color:var(--orange); }
+  .who { color:var(--muted); font-size:13px; font-weight:600; }
+  .who b { color:var(--orange); }
+  .st { color:var(--muted); font-size:13px; }
+  .st.wait { color:var(--orange); font-weight:600; }
+  .act { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  input[type=text] { flex:1 1 240px; min-height:44px; border:1.5px solid #B9C6D4; border-radius:12px; padding:8px 12px; font-size:16px; }
+  input[type=text]:focus { outline:none; border-color:var(--sky); box-shadow:0 0 0 3px rgba(56,182,255,.3); }
+  .btn { border-radius:999px; min-height:44px; padding:0 20px; font:700 14px Poppins, sans-serif; border:2px solid var(--blue); background:#fff; color:var(--blue); cursor:pointer; }
+  .btn.main { background:var(--yellow); border-color:var(--yellow); }
+  .btn:disabled { opacity:.5; }
+  .linkbtn { border:0; background:none; color:var(--blue); font-weight:600; cursor:pointer; padding:0; font-size:13px; }
+  .msg { color:var(--orange); font-size:13px; font-weight:600; }
+  .note { color:var(--muted); }
+  .rules { font-size:13px; color:var(--muted); margin-top:24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Marketing · VA</div>
+  <h1>Go-live runner</h1>
+  <div class="bar"></div>
+  <p>One channel at a time, in the order of the go-to-market map. Tick each step when it is done. Steps that spend money, use words customers will see, sign up for an account or turn a switch on wait for Jack.</p>
+</header>
+<main>
+  <div id="app"><p class="note">Loading…</p></div>
+  <p class="rules">You never turn a channel on, spend, sign up for an account or send anything to customers from here. A step marked "needs Jack" opens only after he approves it in his approvals. Steps after the switch open once Jack has switched the channel on.</p>
+</main>
+<script>
+(function () {
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var STAGE = { prep: "Getting ready", ready_for_jack: "Waiting on Jack", approved: "Approved, switch next", launched: "Live, launch week", measuring: "Live, measuring", paused: "Paused by Jack" };
+  var GATE = { spend: "spends money", wording: "customer-facing words", account: "account sign-up", "switch": "switch" };
+  var WHO = { va: "You", field: "Field", jack: "Jack", mac: "Automatic" };
+  var q = new URLSearchParams(location.search), demo = q.get("demo") === "1", sb = null;
+  var S = { board: null, open: (location.hash || "").slice(1) || null, msg: {}, notes: {} };
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function fail(h) { $("app").innerHTML = '<p class="msg">' + h + "</p>"; }
+  function counts(l) { var c = { open: 0, waiting: 0, locked: 0, done: 0 }; l.items.forEach(function (i) { c[i.state]++; }); return c; }
+  function status(i) {
+    if (i.state === "done") return "Done" + (i.done_by ? " by " + i.done_by : "") + (i.done_at ? ", " + i.done_at.slice(0, 10) : "");
+    if (i.state === "locked") return "Opens after Jack switches the channel on";
+    if (i.state === "waiting") return i.jack_said ? "Waiting on Jack (he said: " + i.jack_said + ")" : (i.asked_at ? "Waiting on Jack (in his approvals)" : "Waiting on Jack");
+    if (i.gate && i.approved_at) return i.owner === "jack" ? "Jack approved: tick when it is done" : "Jack approved: go ahead";
+    if (i.kind === "switch") return "Tick once Channel Control shows it ON";
+    if (i.kind === "qr") return i.qr_code ? "Code " + i.qr_code : "Tap Done to issue the code";
+    if (i.kind === "proof") return "Paste the photo or screenshot link";
+    return i.owner === "mac" ? "Automatic: tick when you see it working" : "Ready for you";
+  }
+  function item(l, i) {
+    var key = l.id + ":" + i.n, h = '<div class="item ' + i.state + '"><div class="dot">' + (i.state === "done" ? "✓" : i.n) + "</div><div>" +
+      '<div class="who">' + WHO[i.owner] + (i.gate ? " · <b>needs Jack: " + GATE[i.gate] + "</b>" : "") + "</div>" +
+      "<div>" + esc(i.text) + "</div>" +
+      '<div class="st' + (i.state === "waiting" ? " wait" : "") + '">' + esc(status(i)) + "</div>" +
+      (i.note ? '<div class="st">Note: ' + esc(i.note) + "</div>" : "") +
+      (/^https?:\/\//.test(i.proof_url || "") ? '<a href="' + esc(i.proof_url) + '" target="_blank" rel="noopener">Proof</a>' : "");
+    if (i.state === "open") h += '<div class="act"><input type="text" data-note="' + key + '" value="' + esc(S.notes[key] || "") + '" placeholder="' +
+      (i.kind === "proof" ? "https://... photo or screenshot link" : "Note (optional)") + '"><button class="btn main" data-done="' + key + '">Done</button></div>';
+    if (i.state === "waiting" && !i.asked_at) h += '<div class="act"><button class="btn" data-ask="' + key + '">Send to Jack\'s approvals</button></div>';
+    if (i.state === "done" && i.kind !== "qr") h += '<button class="linkbtn" data-undo="' + key + '">Undo</button>';
+    if (S.msg[key]) h += '<div class="msg">' + esc(S.msg[key]) + "</div>";
+    return h + "</div></div>";
+  }
+  function render() {
+    var b = S.board; if (!b) return;
+    var today = b.launches.filter(function (l) { return l.channel_key === b.today; })[0];
+    if (!S.open && today) S.open = today.channel_key;
+    var h = today ? '<div class="band"><div class="k">Today</div><div class="t">' + esc(today.title) + '</div><div class="s">' +
+      counts(today).open + " steps for you · " + counts(today).waiting + " waiting on Jack</div></div>" : '<p class="note">Every channel in the runner is live or paused.</p>';
+    b.launches.forEach(function (l) {
+      var c = counts(l), open = S.open === l.channel_key;
+      h += '<div class="card' + (l.channel_key === b.today ? " today" : "") + '" id="' + esc(l.channel_key) + '"><button class="head" data-open="' + esc(l.channel_key) + '">' +
+        '<div class="meta">' + (l.sort / 10) + '. <span class="stage ' + l.stage + '">' + STAGE[l.stage] + "</span> · switch " + (l.switch_on ? "ON" : "OFF") + "</div>" +
+        '<div class="title">' + esc(l.title) + '</div><div class="meta">' + c.done + " of " + l.items.length + " done · " + c.open + " for you · " + c.waiting + " waiting on Jack" +
+        (c.locked ? " · " + c.locked + " after the switch" : "") + "</div></button>";
+      if (open) {
+        h += '<div class="body"><p class="why">' + esc(l.why) + "</p>" + (l.package_url ? '<a href="' + esc(l.package_url) + '" target="_blank" rel="noopener">Open the channel package</a>' : "") +
+          l.items.map(function (i) { return item(l, i); }).join("") +
+          (b.is_owner ? '<div class="act"><button class="btn" data-pause="' + esc(l.channel_key) + '">' + (l.stage === "paused" ? "Restart this channel" : "Pause this channel") + "</button></div>" : "") + "</div>";
+      }
+      h += "</div>";
+    });
+    $("app").innerHTML = h;
+    wire();
+  }
+  function find(key) { var p = key.split(":"), l = S.board.launches.filter(function (x) { return x.id === p[0]; })[0]; return { l: l, i: l.items.filter(function (x) { return x.n === +p[1]; })[0] }; }
+  function call(fn, args, key) {
+    if (demo) { S.msg[key] = "Demo: nothing saved."; return render(); }
+    sb.rpc(fn, args).then(function (r) {
+      var d = r.data || {};
+      S.msg[key] = r.error ? r.error.message : (d.ok ? (d.qr_code ? "Code " + d.qr_code + " issued." : "") : (d.reason || "Not saved."));
+      if (d.ok) delete S.notes[key];
+      load();
+    });
+  }
+  function wire() {
+    document.querySelectorAll("[data-note]").forEach(function (el) { el.oninput = function () { S.notes[el.getAttribute("data-note")] = el.value; }; });
+    document.querySelectorAll("[data-open]").forEach(function (el) { el.onclick = function () { var k = el.getAttribute("data-open"); S.open = S.open === k ? "-" : k; render(); }; });
+    document.querySelectorAll("[data-done]").forEach(function (el) { el.onclick = function () {
+      var key = el.getAttribute("data-done"), f = find(key), v = (S.notes[key] || "").trim();
+      if (f.i.kind === "proof" && !/^https?:\/\/\S+$/i.test(v)) { S.msg[key] = "Paste a link that starts with https://"; return render(); }
+      el.disabled = true;
+      call("golive_item_done", { p_launch: f.l.id, p_n: f.i.n, p_note: f.i.kind === "proof" ? null : (v || null), p_proof_url: f.i.kind === "proof" ? v : null }, key);
+    }; });
+    document.querySelectorAll("[data-ask]").forEach(function (el) { el.onclick = function () { var key = el.getAttribute("data-ask"), f = find(key); el.disabled = true; call("golive_ask_jack", { p_launch: f.l.id, p_n: f.i.n }, key); }; });
+    document.querySelectorAll("[data-undo]").forEach(function (el) { el.onclick = function () { var key = el.getAttribute("data-undo"), f = find(key); call("golive_item_undo", { p_launch: f.l.id, p_n: f.i.n }, key); }; });
+    document.querySelectorAll("[data-pause]").forEach(function (el) { el.onclick = function () {
+      var k = el.getAttribute("data-pause"), l = S.board.launches.filter(function (x) { return x.channel_key === k; })[0];
+      call("golive_pause", { p_channel_key: k, p_pause: l.stage !== "paused" }, k);
+    }; });
+  }
+  function load() {
+    sb.rpc("golive_list").then(function (r) {
+      if (r.error) return fail(esc(r.error.message));
+      S.board = r.data; render();
+    }).catch(function () { fail("Could not load. Check your connection and reload."); });
+  }
+  if (demo) {
+    var it = function (n, owner, kind, text, gate, state, extra) { var o = { n: n, owner: owner, kind: kind, text: text, gate: gate, state: state, done_at: state === "done" ? "2026-12-15T15:00:00Z" : null, done_by: state === "done" ? "Vera" : null }; for (var k in (extra || {})) o[k] = extra[k]; return o; };
+    S.board = { today: "reserve_with_google", is_owner: false, launches: [
+      { id: "d1", channel_key: "reserve_with_google", sort: 10, title: "Reserve with Google (Book button)", stage: "ready_for_jack", switch_on: false,
+        why: "Free, built and tested; only Jack's 6 clicks on the Google profile stand between it and live (target Dec 19).", package_url: "rwg-golive-steps.html", items: [
+        it(1, "va", "step", "Open the steps page and the checklist. Check the tagged link opens Pick a time on your phone (do not book).", null, "done", { note: "Opens Pick a time" }),
+        it(2, "jack", "step", "On the Google Business Profile: Bookings, pencil next to www.twohourmaids.com, paste the tagged link, Save.", "wording", "waiting", { asked_at: "2026-12-15T15:01:00Z" }),
+        it(3, "va", "step", "Two days later, on a phone: Google Maps, Two Hour Maids, tap Book. Do not book. Write pass or fail in the note.", null, "open"),
+        it(4, "jack", "switch", "Say \"Book button works\", then switch reserve_with_google on in Channel Control.", "switch", "waiting"),
+        it(5, "va", "step", "Draft the month of weekly Google profile updates, one a week with a Book button.", null, "locked"),
+        it(8, "va", "proof", "Proof it is live: paste a link to a photo or screenshot.", null, "locked")] },
+      { id: "d2", channel_key: "facility_postcards", sort: 30, title: "Facility postcards (7-touch)", stage: "prep", switch_on: false, why: "7-touch facilities campaign.", items: [it(1, "jack", "step", "Pick the card set.", "wording", "waiting"), it(4, "va", "step", "Ask for the six redirects.", null, "open")] },
+      { id: "d3", channel_key: "geofence_ads", sort: 40, title: "Geofence ads (GroundTruth, facilities)", stage: "prep", switch_on: false, why: "Pairs with the postcards.", items: [it(1, "jack", "step", "Approve the test budget.", "spend", "waiting")] }] };
+    render();
+  } else if (!window.supabase) { fail("Could not load. Check your connection and reload."); }
+  else {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (s) {
+      if (!s.data || !s.data.session) return fail('Sign in on the <a href="manager.html">manager page</a> first, then come back.');
+      load();
+    }).catch(function () { fail("Could not load. Check your connection and reload."); });
+  }
+})();
+</script>
+</body>
+</html>
