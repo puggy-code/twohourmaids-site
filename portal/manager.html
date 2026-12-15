@@ -396,7 +396,7 @@
     { key: "1200", time: "12:00", label: "12:00", ampm: "PM" }, // 2026-11-23 (2010): was 11:40
     { key: "1430", time: "14:40", label: "2:40", ampm: "PM" } // was 2:40
   ];
-  var SLOT_TOLERANCE_MIN = 15, TWO_TIME_OVER_MIN = 130;
+  var SLOT_TOLERANCE_MIN = 15, TWO_TIME_OVER_MIN = 230; // Jack 2026-12-14: only a Four Hour clean takes two times
 
   // Prices: _shared/housePrice.ts. Keep in step with it, the booking page CONFIG and the text agent.
   var PRICE = {
@@ -451,9 +451,9 @@
   function slotByKey(k) { return SLOTS.filter(function (s) { return s.key === k; })[0]; }
   function nextSlot(k) { var i = SLOTS.map(function (s) { return s.key; }).indexOf(k); return i >= 0 && i < SLOTS.length - 1 ? SLOTS[i + 1].key : null; }
   function onSlot(t) { return Math.abs(toMin(slotFor(t).time) - toMin(t)) <= SLOT_TOLERANCE_MIN; }
-  function slotsHeld(start, end) { // same rule as slot_board
-    var s = toMin(start), e = end ? toMin(end) : s + 120, own = slotFor(start).key;
-    return SLOTS.filter(function (x) { return x.key === own || (s < toMin(x.time) + SLOT_TOLERANCE_MIN && e > toMin(x.time)); }).map(function (x) { return x.key; });
+  function slotsHeld(start, end) { // same rule as slot_board (Jack 2026-12-14: a visit holds only its own time; a Four Hour clean also the next)
+    var own = slotFor(start).key, mins = end ? toMin(end) - toMin(start) : 120, i = SLOTS.map(function (x) { return x.key; }).indexOf(own);
+    return mins > TWO_TIME_OVER_MIN && i < SLOTS.length - 1 ? [own, SLOTS[i + 1].key] : [own];
   }
   function jobMinutes(j) { return j.end_time ? toMin(j.end_time) - toMin(j.start_time) : 120; }
   function spanFor(minutes) { return minutes > TWO_TIME_OVER_MIN ? 2 : 1; }
