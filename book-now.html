@@ -6945,15 +6945,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var recurring = selectedFrequency !== "one_time";
     var tip = tipCents();
     var rows = [];
-    // Jack 2026-12-14: the quarter of the visit that is not taxed (dusting knick-knacks and organizing) is its own line.
-    var untaxedShare = 1 - (Number(SALES_TAX.taxable_share) || 1);
-    if (price != null && untaxedShare > 0 && salesTaxRate() > 0) {
-      var untaxedPart = Math.round(price * untaxedShare);
-      rows.push(["Cleaning" + (recurring ? " (each visit)" : ""), formatPrice(price - untaxedPart)]);
-      rows.push(["Dusting knick-knacks and organizing (not taxed)", formatPrice(untaxedPart)]);
-    } else {
-      rows.push(["Cleaning" + (recurring ? " (each visit)" : ""), price == null ? "—" : formatPrice(price)]);
-    }
+    rows.push(["Cleaning" + (recurring ? " (each visit)" : ""), price == null ? "—" : formatPrice(price)]);
     // Name three (0303): shown here, worked out again by create-booking (which is what is charged). One-time: the price goes down
     // (and is taxed after the discount). Recurring: a one-time discount on the first visit; the per-visit price is unchanged.
     // One discount per booking, as create-booking decides it: a promo price (SPONGE, senior, the name code) already is the discount, and the
@@ -6972,7 +6964,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var tf = price == null ? { tax: 0, fee: 0 } : taxesAndFees(recurring ? price : price - nOff - cOff - sOff - rOff, taxRate, noCardFee());
     var tax = tf.tax + tf.fee; // one line for the customer; the emailed receipt shows the two apart
     var sharePct = Math.round((Number(SALES_TAX.taxable_share) || 1) * 100);
-    var taxPart = "<b>Sales tax " + formatPrice(tf.tax) + "</b><br><span>" + salesTaxPct(taxRate) + (sharePct < 100 ? " on " + sharePct + "% of your clean. Dusting and organizing personal items isn't taxed." : " for your address.") +
+    var taxPart = "<b>Sales tax " + formatPrice(tf.tax) + "</b><br><span>" + salesTaxPct(taxRate) + (sharePct < 100 ? " on " + sharePct + "% of your clean. Sales tax is discounted to reflect non-taxable services: dusting, tidying, picking up and room straightening (Minnesota Statute &sect; 297A.61, Subdivision 3(g)(3))." : " for your address.") +
       " <a href='" + TAX_RULE_URL + "' target='_blank' rel='noopener'>Minnesota rule</a></span>";
     var feePart = tf.fee > 0
       ? "<br><b>Service fee " + formatPrice(tf.fee) + "</b><br><span>Credit cards only: covers card processing. None on debit cards" + (recurring && bankOffered() ? " or bank payments" : "") + ".</span>"
@@ -6989,6 +6981,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var totalInfo = (ownerCardNote ? (recurring ? ownerCardNotePlan : ownerCardNote) : recurring ? "Nothing is charged today. Your card is saved and charged after each completed visit. Cancel your plan anytime." : "Nothing is charged today. Your card is saved and charged after your visit is completed. Our cancellation policy applies.") +
       (SALES_TAX.enabled && !(tax > 0) ? "<br><span>Enter your ZIP to see taxes and fees.</span>" : "") + (tip > 0 ? "<br><span>Tips are not taxed.</span>" : "");
     html += "<div class='bw-order-row bw-order-total'><span>Total" /* Jack 2026-12-14: no (i) here */ + "</span><span>" + (total == null ? "—" : formatPrice(total)) + "</span></div>";
+    // Jack 2026-12-14: the untaxed part is explained in the fine print (BookingKoala's wording), not as its own line.
+    if (tax > 0 && sharePct < 100) html += "<p class='bw-order-fine' style='font-size:12px;color:#6B7790;margin:8px 0 0;line-height:1.4'>Sales tax is discounted to reflect non-taxable services: dusting, tidying, picking up and room straightening (Minnesota Statute &sect; 297A.61, Subdivision 3(g)(3)).</p>";
     renderPayMethod();
     // Nothing charged at booking (3053): the card note and, for a plan, the agreement to the charges after each completed visit.
     var saveNote = document.getElementById("bw-card-save-note");
