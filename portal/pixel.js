@@ -33,6 +33,7 @@
   var GADS_ID = '';             // 'AW-XXXXXXXXXX'; empty = off
   var GADS_PURCHASE_LABEL = ''; // the label of the "Booking" conversion in Google Ads; empty = no conversion sent
   var CLARITY_ID = '';          // Clarity project ID; empty = off
+  var UET_ID = '';              // Microsoft Advertising UET tag ID (digits); empty = off. Booking -> custom event book_complete (2026-12-14, channel bundle B)
   var MODE = 'policy'; // 'policy' = load with no notice; the privacy policy says so and has the off button (Jack, 2026-11-21: "No banner,
   // policy line"). 'notice' = load and show the notice with "No thanks" (2026-10-21 to 11-21); 'ask' = load only after "OK"
   var OPT_KEY = 'thm_ads_optout', SEEN_KEY = 'thm_ads_notice', OK_KEY = 'thm_ads_ok', ATTR_KEY = 'thm_attribution';
@@ -54,8 +55,9 @@
     ads: id('GADS_ID', GADS_ID, /[^A-Za-z0-9-]/g),
     adsLabel: id('GADS_PURCHASE_LABEL', GADS_PURCHASE_LABEL, /[^A-Za-z0-9_-]/g),
     clarity: id('CLARITY_ID', CLARITY_ID, /[^A-Za-z0-9]/g),
+    uet: id('UET_ID', UET_ID, /[^0-9]/g),
   };
-  function anyTool() { return !!(ids.meta || ids.ga4 || ids.ads || ids.clarity); }
+  function anyTool() { return !!(ids.meta || ids.ga4 || ids.ads || ids.clarity || ids.uet); }
   function safeAddress() {
     var ok = true;
     try { new URLSearchParams(location.search).forEach(function (_v, k) { if (!ALLOWED.test(k)) ok = false; }); } catch (e) { ok = false; }
@@ -118,6 +120,16 @@
     window.fbq('init', ids.meta);
     window.fbq('track', 'PageView');
   }
+  function loadUet() {
+    if (!ids.uet || window.UET) return;
+    window.uetq = window.uetq || [];
+    // Consent first, the same way as Google: granted under MODE 'policy'/'notice', denied until OK under 'ask'; "No thanks" updates it.
+    window.uetq.push('consent', 'default', { ad_storage: MODE === 'ask' && get(OK_KEY) !== '1' ? 'denied' : 'granted' });
+    /* Microsoft's UET base code (enhanced conversions off: nothing personal is sent) */
+    (function (w, d, t, r, u) { var f, n, i; w[u] = w[u] || []; f = function () { var o = { ti: ids.uet, enableAutoSpaTracking: true }; o.q = w[u]; w[u] = new UET(o); w[u].push('pageLoad'); };
+      n = d.createElement(t); n.src = r; n.async = 1; n.onload = n.onreadystatechange = function () { var s = this.readyState; if (!s || s === 'loaded' || s === 'complete') { f(); n.onload = n.onreadystatechange = null; } };
+      i = d.getElementsByTagName(t)[0]; i.parentNode.insertBefore(n, i); })(window, document, 'script', 'https://bat.bing.com/bat.js', 'uetq');
+  }
   function loadClarity() {
     if (!ids.clarity) return;
     // Mask before Clarity starts: every form field, and on the booking page everything (strict).
@@ -150,6 +162,11 @@
       if (window.gtag && ids.ads && ids.adsLabel && name === 'purchase') {
         window.gtag('event', 'conversion', compact({ send_to: ids.ads + '/' + ids.adsLabel, value: value, currency: currency, transaction_id: txn }));
       }
+      // Microsoft: a completed booking is the custom event book_complete (the 'Booking completed' goal: Action equals book_complete),
+      // with the booking total as revenue. Nothing else is sent.
+      if (window.uetq && ids.uet && name === 'purchase') {
+        window.uetq.push('event', 'book_complete', compact({ event_category: 'booking', revenue_value: value, currency: currency }));
+      }
       if (window.fbq) {
         // Lead = a booking started (Jack, 2026-11-19): the booking sentence got a served ZIP (sentence_zip; an unserved ZIP fires
         // sentence_zip_out instead). Once per page, so going back and forth does not count twice. PageView everywhere, ViewContent on
@@ -170,6 +187,7 @@
       set(OPT_KEY, '1'); set(SEEN_KEY, '1'); del(ATTR_KEY);
       try { if (window.gtag) window.gtag('consent', 'update', { ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' }); } catch (e) { /* ignore */ }
       try { if (window.fbq) window.fbq('consent', 'revoke'); } catch (e) { /* ignore */ }
+      try { if (window.uetq) window.uetq.push('consent', 'update', { ad_storage: 'denied' }); } catch (e) { /* ignore */ }
     },
   };
   function tapTracking() {
@@ -230,7 +248,7 @@
     no.onclick = function () { window.thmPixel.optOut(); done(); };
     ok.onclick = function () {
       set(SEEN_KEY, '1'); set(OK_KEY, '1'); done();
-      if (MODE === 'ask') { load(); try { if (window.gtag) window.gtag('consent', 'update', { ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' }); } catch (e) { /* ignore */ } }
+      if (MODE === 'ask') { load(); try { if (window.uetq) window.uetq.push('consent', 'update', { ad_storage: 'granted' }); } catch (e) { /* ignore */ } try { if (window.gtag) window.gtag('consent', 'update', { ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' }); } catch (e) { /* ignore */ } }
     };
     bar.appendChild(text); bar.appendChild(no); bar.appendChild(ok);
     (document.body || document.documentElement).appendChild(bar);
@@ -239,7 +257,7 @@
   function load() {
     if (started) return;
     started = true;
-    loadGoogle(); loadMeta(); loadClarity(); webVitals();
+    loadGoogle(); loadMeta(); loadUet(); loadClarity(); webVitals();
     var v = document.body && document.body.getAttribute('data-view-item');
     if (v) window.thmTrack('view_item', { item: v });
   }
