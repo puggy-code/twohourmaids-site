@@ -5,9 +5,12 @@
    Below it, the call-tracking plan (call_tracking_board): which channels get a number first and what it costs. The switch
    (organizations.call_tracking_on) stays OFF and no number is bought here.
    3830 (spend-scorecard, 2026-12-14): cost per lead (cpl_cents); spend includes the imported ledger (Meta / Google Ads / card / print lines).
-   Print: the Print button prints this tab on one Letter page; the Mac's Print center has the same scorecard (bridge-os bos_channel_scorecard). */
+   Print: the Print button prints this tab on one Letter page; the Mac's Print center has the same scorecard (bridge-os bos_channel_scorecard).
+   Credit side by side (attribution-fix, 2026-12-14; module attributionShadow, migration 3796): every first booking in the last 8 weeks with the
+   channel the old rule gives and the channel the new rule gives. READ-ONLY here. The switch (organizations.attribution_last_touch_on) went ON
+   2026-12-15 with Jack's OK, so the new rule now fills customers whose source is still empty; nothing here changes a customer's credit. */
 (function () {
-  var S = { rows: null, ct: null, weeks: 4, err: "", ctErr: "", show: "spend" };
+  var S = { rows: null, ct: null, weeks: 4, err: "", ctErr: "", show: "spend", attr: null, attrErr: "" };
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function money(c) { return c == null ? "-" : "$" + Math.round(c / 100).toLocaleString("en-US"); }
@@ -49,6 +52,7 @@
       h.push("</tbody></table></div>");
     }
 
+    attrSection(h);
     // Other costs (3811 channel_spend_entries): spend that is not on a tagged bank/card line or an ad platform, added to the weekly numbers.
     h.push('<section class="sc-sec" id="sc-costs"><h3>Other costs</h3>' +
       '<p class="sc-sub">Spend comes in three ways: tagged bank and card lines (automatic), ad platforms once they are connected, and costs typed here. ' +
@@ -112,6 +116,49 @@
     if (p) p.onclick = function () { document.body.classList.add("sc-printing"); window.print(); setTimeout(function () { document.body.classList.remove("sc-printing"); }, 500); };
   }
 
+  // Who gets the credit: today's rule next to the new rule (3796 attribution_compare). Shadow only: nothing switches here.
+  function attrSection(h) {
+    h.push('<section class="sc-sec" id="sc-attr"><h3>Who gets the credit: today\'s rule and the new rule <span class="sc-pill sc-mute">New rule: on since Dec 15</span></h3>' +
+      '<p class="sc-sub">Every first booking in the last 8 weeks. <b>Today</b>: the first website visit (kept 90 days), then the QR code, the ' +
+      '"How did you hear about us?" answer, then the earliest lead. <b>New rule</b>: a friend code or a how-heard answer first (a Google Book-button ' +
+      "or Meta-ad visit beats a plain \"Google\" or \"Facebook\" answer), otherwise the last tagged touch in the 30 days before booking. " +
+      "Customers already credited keep their credit. Since Dec 15 the new rule fills customers who have no credit yet.</p>");
+    if (S.attrErr) { h.push('<p class="sc-meta">Not live yet: ' + esc(S.attrErr) + "</p></section>"); return; }
+    if (!S.attr) { h.push('<p class="sc-meta">Comparing the two rules…</p></section>'); return; }
+    var a = attrSum(S.attr);
+    h.push('<div class="sc-tiles"><div><span>First bookings</span><b>' + num(a.n) + "</b></div><div><span>Credited now</span><b>" + num(a.stored) +
+      "</b></div><div><span>Today's rule names one</span><b>" + num(a.cur) + "</b></div><div><span>New rule names one</span><b>" + num(a.shadow) +
+      "</b></div><div><span>Unknown now, known under new rule</span><b>" + num(a.resolved) + "</b></div><div><span>No touch on record</span><b>" + num(a.none) + "</b></div></div>");
+    h.push('<div class="sc-scroll"><table class="sc-t"><thead><tr><th>Channel</th><th class="r">Credited now</th><th class="r">Today\'s rule</th><th class="r">New rule</th><th class="r">Difference</th></tr></thead><tbody>');
+    a.keys.forEach(function (k) {
+      var c = a.by[k], d = c.shadow - c.cur;
+      h.push("<tr><td><b>" + esc(k === "~" ? "Unknown" : k) + '</b></td><td class="r">' + num(c.stored) + '</td><td class="r">' + num(c.cur) + '</td><td class="r">' + num(c.shadow) +
+        '</td><td class="r">' + (d > 0 ? "+" + d : d < 0 ? String(d) : "-") + "</td></tr>");
+    });
+    h.push("</tbody></table></div>");
+    h.push('<details class="sc-meta"><summary>Each booking (' + num(a.n) + ')</summary><div class="sc-scroll"><table class="sc-t"><thead><tr><th>Customer</th><th>Booked</th>' +
+      "<th>Credited now</th><th>Today's rule</th><th>New rule</th><th>Why</th><th>Touches on record</th></tr></thead><tbody>");
+    S.attr.forEach(function (r) {
+      h.push("<tr><td>" + esc(r.customer) + "</td><td>" + esc(String(r.booked_at || "").slice(0, 10)) + "</td><td>" + esc(r.stored_channel || "-") + "</td><td>" + esc(r.current_channel || "-") +
+        "</td><td><b>" + esc(r.shadow_channel || "-") + "</b></td><td>" + esc(r.shadow_step ? r.shadow_step + ": " + (r.shadow_how || "") : "") + "</td><td>" + esc(r.touch_kinds || "none") + "</td></tr>");
+    });
+    h.push("</tbody></table></div></details></section>");
+  }
+  function attrSum(rows) {
+    var a = { n: rows.length, stored: 0, cur: 0, shadow: 0, resolved: 0, none: 0, by: {}, keys: [] };
+    function b(k) { k = k || "~"; return a.by[k] || (a.by[k] = { stored: 0, cur: 0, shadow: 0 }); }
+    rows.forEach(function (r) {
+      if (r.stored_channel) a.stored++;
+      if (r.current_channel) a.cur++;
+      if (r.shadow_channel) a.shadow++;
+      if (!r.stored_channel && !r.current_channel && r.shadow_channel) a.resolved++;
+      if (!r.touches) a.none++;
+      b(r.stored_channel).stored++; b(r.current_channel).cur++; b(r.shadow_channel).shadow++;
+    });
+    a.keys = Object.keys(a.by).sort(function (x, y) { return x === "~" ? 1 : y === "~" ? -1 : (a.by[y].shadow + a.by[y].stored) - (a.by[x].shadow + a.by[x].stored) || (x < y ? -1 : 1); });
+    return a;
+  }
+
   // QR scans per channel over the chosen weeks (3784 qr_channel_weeks: every printed code has its own short link, logged on scan).
   function qrCell(key) {
     var q = S.qr && S.qr[key];
@@ -146,7 +193,7 @@
   }
 
   function load(pane, opts) {
-    if (opts.demo) { S.rows = DEMO.rows.slice(); S.ct = DEMO.ct; S.qr = qrSum(DEMO.qr); S.sp = S.sp || DEMO.sp; return setTimeout(function () { render(pane, opts); }, 0); }
+    if (opts.demo) { S.rows = DEMO.rows.slice(); S.ct = DEMO.ct; S.qr = qrSum(DEMO.qr); S.attr = DEMO.attr; S.sp = S.sp || DEMO.sp; return setTimeout(function () { render(pane, opts); }, 0); }
     S.rows = undefined; // loading
     opts.sb.rpc("channel_scorecard", { p_weeks: S.weeks }).then(function (res) {
       if (res.error) { S.err = res.error.message; S.rows = null; } else { S.err = ""; S.rows = res.data || []; }
@@ -154,6 +201,10 @@
     });
     opts.sb.rpc("qr_channel_weeks", { p_weeks: S.weeks }).then(function (res) {
       S.qr = res.error ? null : qrSum(res.data);
+      render(pane, opts);
+    });
+    if (!S.attr) opts.sb.rpc("attribution_compare", { p_days: 56 }).then(function (res) {
+      if (res.error) S.attrErr = res.error.message; else { S.attrErr = ""; S.attr = res.data || []; }
       render(pane, opts);
     });
     if (!S.sp) opts.sb.rpc("channel_spend_list", { p_include_ended: false }).then(function (res) {
@@ -204,6 +255,12 @@
     ],
     qr: [
       { channel_key: "flyer_tubes", scans: 41, bookings: 3 }, { channel_key: "gas_pump", scans: 9, bookings: 1 }, { channel_key: "community_boards", scans: 12, bookings: 2 }
+    ],
+    attr: [
+      { customer: "Chloe C.", booked_at: "2026-12-09", stored_channel: null, current_channel: null, shadow_channel: "google_business", shadow_step: "last touch in 30 days", shadow_how: "visit google organic gbp-main", touches: 1, touch_kinds: "visit" },
+      { customer: "Dana R.", booked_at: "2026-12-08", stored_channel: null, current_channel: "google_business", shadow_channel: "reserve_with_google", shadow_step: "last touch in 30 days", shadow_how: "visit google gbp_booking reserve_with_google", touches: 2, touch_kinds: "visit" },
+      { customer: "Karen J.", booked_at: "2026-12-07", stored_channel: "customer_referral", current_channel: "customer_referral", shadow_channel: "customer_referral", shadow_step: "how heard", shadow_how: "how heard: friend", touches: 1, touch_kinds: "how_heard" },
+      { customer: "Becky L.", booked_at: "2026-11-13", stored_channel: null, current_channel: null, shadow_channel: null, shadow_step: null, shadow_how: null, touches: 0, touch_kinds: null }
     ],
     sp: [
       { id: "d1", channel_key: "flyer_tubes", channel_name: "Flyer tubes (newspaper boxes)", cadence: "weekly", cents: 31732, starts_on: "2026-11-24", ends_on: null, paid_by: "zelle", note: "Field marketer route pay + flyers", voided: false, active: true },
