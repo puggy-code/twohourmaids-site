@@ -1,0 +1,340 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meta Ad Studio</title>
+<meta name="robots" content="noindex">
+<!-- Meta Ad Studio (module meta-studio, 2026-12-14; owner: Claude for Jack). Every rendered Meta ad in one place: browse, preview,
+     tap Yes or No, export the yes list. Catalog and thumbnails: web/meta-studio/ (built by scripts/meta-studio-build.py on the Mac).
+     Saving: web/meta-studio-store.js -> RPCs meta_studio_state / meta_studio_set (3895), with a copy on this device first.
+     This page never uploads to Meta, never creates or launches ads and never spends money. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
+<script src="meta-studio-store.js"></script>
+<style>
+:root{--blue:#0047AB;--yel:#FFE600;--navy:#0A2F51;--sky:#38B6FF;--ink:#1F3347;--mut:#4A5B6C;--line:#E3EAF4;--soft:#F4F6FA;--green:#178A43;--red:#B42318}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--soft);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,.pop{font-family:Poppins,system-ui,sans-serif}
+.wrap{max-width:1320px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header{background:var(--blue);color:#fff;padding:calc(env(safe-area-inset-top) + 18px) 0 16px}
+.kick{font:700 12px Poppins,sans-serif;letter-spacing:3px;text-transform:uppercase;color:var(--yel)}
+h1{margin:4px 0 0;font-size:32px;line-height:1.08;font-weight:800}
+.bar5{width:56px;height:5px;background:var(--yel);border-radius:3px;margin:10px 0 12px}
+.sub{margin:0;color:#dce7f8;max-width:70ch;font-size:14px}
+.tally{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;margin-top:14px}
+.tally span{color:#dce7f8;font-size:14px}.tally b{font:800 26px/1 Poppins,sans-serif;color:#fff;margin-right:4px}
+.tally .y b{color:var(--yel)}
+.prog{height:8px;border-radius:4px;background:rgba(255,255,255,.18);margin:12px 0 0;overflow:hidden;display:flex}
+.prog i{display:block;height:100%}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.pill{font:700 15px Poppins,sans-serif;border-radius:999px;min-height:48px;padding:0 22px;border:2px solid transparent;cursor:pointer}
+.pill.main{background:var(--yel);color:var(--blue)}
+.pill.sec{background:#fff;color:var(--blue);border-color:var(--blue)}
+.pill.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+#status{font-size:13px;color:#dce7f8;flex:1 1 220px}
+.filters{position:sticky;top:0;z-index:5;background:var(--soft);border-bottom:1px solid var(--line);padding:10px 0}
+.frow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.frow+.frow{margin-top:8px}
+.chips{display:inline-flex;flex-wrap:wrap;gap:6px}
+.chip{font:600 14px Poppins,sans-serif;border:0;border-radius:999px;min-height:40px;padding:0 14px;background:#e4ecf9;color:var(--blue);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--blue);color:var(--yel)}
+select,input[type=search]{font:500 15px Inter,sans-serif;border:1.5px solid #B9C6D4;border-radius:12px;min-height:40px;padding:0 10px;background:#fff;color:var(--ink);max-width:100%}
+input[type=search]{flex:1 1 180px}
+.count{font-size:13px;color:var(--mut);margin-left:auto}
+main{padding-top:16px;padding-bottom:80px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.card{background:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,71,171,.10);border:3px solid transparent}
+.card.yes{border-color:var(--green)}.card.no .shot{opacity:.45}
+.shot{position:relative;display:block;width:100%;padding:0;border:0;background:var(--navy);cursor:zoom-in;aspect-ratio:4/5}
+.shot img{width:100%;height:100%;object-fit:contain;display:block}
+.shot .tag{position:absolute;top:8px;left:8px;font:700 12px Poppins,sans-serif;padding:3px 9px;border-radius:999px;background:var(--yel);color:var(--blue)}
+.shot .play{position:absolute;inset:auto auto 10px 10px;width:44px;height:44px;border-radius:50%;background:rgba(10,47,81,.85);display:flex;align-items:center;justify-content:center}
+.shot .play:after{content:"";border-left:15px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-left:4px}
+.info{padding:10px 12px 0;font-size:13px;color:var(--mut)}
+.info strong{display:block;color:var(--ink);font:700 15px/1.25 Poppins,sans-serif;margin-bottom:3px}
+.info .ln{display:block;overflow-wrap:anywhere}
+.flag{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;color:#C2410C}
+.seed{display:block;margin-top:4px;font-size:12px;color:var(--mut);font-style:italic}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px 12px;margin-top:auto}
+.acts button{font:700 17px Poppins,sans-serif;min-height:52px;border-radius:999px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.acts .y[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.acts .n[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.more{display:flex;justify-content:center;margin-top:24px}
+.empty{padding:48px 0;text-align:center;color:var(--mut)}
+dialog{border:0;padding:0;border-radius:20px;background:#fff;color:var(--ink);width:min(96vw,560px);max-height:96vh}
+dialog::backdrop{background:rgba(10,47,81,.86)}
+.vw{display:flex;flex-direction:column;max-height:96vh}
+.vmedia{background:var(--navy);display:flex;align-items:center;justify-content:center;min-height:200px;flex:1 1 auto;overflow:hidden}
+.vmedia img,.vmedia video{max-width:100%;max-height:68vh;display:block}
+.vtext{padding:12px 14px 0;font-size:14px;overflow:auto}
+.vtext strong{font:700 17px/1.25 Poppins,sans-serif;display:block}
+.vacts{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+.vacts button{font:700 17px Poppins,sans-serif;min-height:52px;border-radius:999px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;padding:0 16px}
+.vacts .y[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.vacts .n[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.vclose{position:absolute;top:10px;right:10px;z-index:2;font:700 14px Poppins,sans-serif;border:0;border-radius:999px;min-height:40px;padding:0 14px;background:#fff;color:var(--blue);cursor:pointer}
+.keys{font-size:12px;color:var(--mut);padding:0 14px 10px}
+@media(max-width:600px){
+  h1{font-size:26px}.tally b{font-size:22px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .info{padding:8px 8px 0;font-size:12px}.info strong{font-size:13.5px}
+  .acts{padding:8px;gap:6px}.acts button{min-height:48px;font-size:15px}
+  .count{margin-left:0;width:100%}
+  .filters{position:static}
+  .frow{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+  .frow>*,.frow .chips>*{flex:0 0 auto;min-width:max-content}.frow .chips{flex-wrap:nowrap}
+  .frow input[type=search]{flex:0 0 200px}
+  .frow .count{flex:0 0 auto;width:auto;align-self:center;white-space:nowrap}
+  .info .minor{display:none}
+  .keys{display:none}
+}
+</style>
+</head><body>
+<header><div class="wrap">
+  <div class="kick">Studio <a class="studio-nav" href="studio.html" style="color:#fff;font-weight:600;letter-spacing:0;text-transform:none;margin-left:8px">Back to Studio</a></div>
+  <h1>Meta Ad Studio</h1>
+  <div class="bar5"></div>
+  <p class="sub">Every Meta ad made on the Mac, in one place. Tap a picture to see it big or play it. Tap Yes or No under each one; it saves as you tap. Nothing goes to Meta from here.</p>
+  <div class="tally" id="tally"></div>
+  <div class="prog"><i id="pY" style="background:var(--yel)"></i><i id="pN" style="background:#ff8a80"></i></div>
+  <div class="tools">
+    <button class="pill main" id="export" type="button">Export yes list</button>
+    <div id="status">Loading the ads...</div>
+  </div>
+</div></header>
+
+<div class="filters"><div class="wrap">
+  <div class="frow">
+    <select id="fSet" aria-label="Set"><option value="">All sets</option></select>
+    <span class="chips" id="fKind"><button class="chip" data-v="" aria-pressed="true">All</button><button class="chip" data-v="static" aria-pressed="false">Statics</button><button class="chip" data-v="animation" aria-pressed="false">Animations</button></span>
+    <span class="chips" id="fFmt"><button class="chip" data-v="" aria-pressed="true">Any size</button><button class="chip" data-v="1:1" aria-pressed="false">1:1</button><button class="chip" data-v="4:5" aria-pressed="false">4:5</button><button class="chip" data-v="9:16" aria-pressed="false">9:16</button></span>
+  </div>
+  <div class="frow">
+    <span class="chips" id="fStatus"><button class="chip" data-v="" aria-pressed="true">Everything</button><button class="chip" data-v="unpicked" aria-pressed="false">Unpicked</button><button class="chip" data-v="yes" aria-pressed="false">Yes</button><button class="chip" data-v="no" aria-pressed="false">No</button></span>
+    <select id="fTown" aria-label="Town"><option value="">All towns</option></select>
+    <button class="chip" id="fLaunch" aria-pressed="false">In town launch</button>
+    <button class="chip" id="fOk" aria-pressed="false">Needs your OK</button>
+    <input type="search" id="fQ" placeholder="Search words, photo, review" aria-label="Search">
+    <span class="count" id="count"></span>
+  </div>
+</div></div>
+
+<main class="wrap">
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>No ads match these filters.</p>
+  <div class="more"><button class="pill sec" id="more" type="button" hidden>Show more</button></div>
+</main>
+
+<dialog id="dlg"><div class="vw">
+  <button class="vclose" id="vclose" type="button">Close</button>
+  <div class="vmedia" id="vmedia"></div>
+  <div class="vtext" id="vtext"></div>
+  <div class="vacts"><button id="vprev" type="button" aria-label="Previous ad">&lsaquo;</button><button class="y" id="vy" type="button">Yes</button><button class="n" id="vn" type="button">No</button><button id="vnext" type="button" aria-label="Next ad">&rsaquo;</button></div>
+  <div class="keys">Keys: Y yes, N no, arrows move, Esc closes.</div>
+</div></dialog>
+
+<script>
+(function () {
+  "use strict";
+  var S = window.MetaStudioStore;
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var PER = 60;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var cat = null, items = [], byId = {}, saved = {}, shown = [], limit = PER, viewIdx = -1;
+  var f = { set: "", kind: "", fmt: "", status: "", town: "", launch: false, needsOk: false, q: "" };
+  var demo = new URLSearchParams(location.search).get("demo") === "1";
+  var local = demo ? S.memoryStore() : S.localStore(window.localStorage);
+  var office = null;
+
+  function status(t) { $("status").textContent = t; }
+  function setLabel(k) { var s = (cat.sets || []).find(function (x) { return x.key === k; }); return s ? s.label : k; }
+  function verdict(it) { return S.verdictOf(it, saved); }
+
+  function drawTally() {
+    var t = S.tally(items, saved);
+    $("tally").innerHTML = '<span class="y"><b>' + t.yes + "</b>yes</span><span><b>" + t.no + "</b>no</span><span><b>" + t.unpicked + "</b>to pick</span><span><b>" + t.all + "</b>ads</span>";
+    $("pY").style.width = (t.all ? t.yes / t.all * 100 : 0) + "%"; $("pN").style.width = (t.all ? t.no / t.all * 100 : 0) + "%";
+  }
+
+  function lines(it) {
+    var a = [];
+    a.push([it.series, it.town, it.fmt, it.kind === "animation" ? "animation" : "static"].filter(Boolean).join(" · "));
+    if (it.review) a.push("Review: " + it.review);
+    if (it.scenes) a.push("Scenes: " + it.scenes);
+    if (it.launch) a.push("Town launch: " + it.launch.join(", "));
+    if (it.photo) a.push({ minor: "Photo: " + it.photo });
+    a.push({ minor: setLabel(it.set) + " · " + it.id });
+    return a;
+  }
+  function seedNote(it) {
+    var s = it.seed; if (!s || saved[it.id]) return "";
+    return '<span class="seed">From the ' + esc(s.from) + ": " + (s.v === "yes" ? "Yes" : "No") + (s.why ? " (" + esc(s.why) + ")" : "") + "</span>";
+  }
+  function ratio(fmt) { var m = /^(\d+):(\d+)$/.exec(fmt) || /^(\d+)x(\d+)$/.exec(fmt); return m ? m[1] + "/" + m[2] : "4/5"; }
+
+  function card(it) {
+    var v = verdict(it);
+    return '<article class="card ' + (v || "") + '" data-id="' + esc(it.id) + '">' +
+      '<button class="shot" type="button" data-open="' + esc(it.id) + '" style="aspect-ratio:' + ratio(it.fmt) + '" aria-label="See ' + esc(it.headline || it.id) + ' big">' +
+      '<img src="meta-studio/t/' + encodeURIComponent(it.id) + '.jpg" alt="" loading="lazy" decoding="async">' +
+      (it.fmt === "4:5" ? "" : '<span class="tag">' + esc(it.fmt) + "</span>") + (it.kind === "animation" ? '<span class="play"></span>' : "") + "</button>" +
+      '<div class="info"><strong>' + esc(it.headline || "(no headline)") + "</strong>" + lines(it).map(function (l) { return l.minor ? '<span class="ln minor">' + esc(l.minor) + "</span>" : '<span class="ln">' + esc(l) + "</span>"; }).join("") +
+      (it.needs_ok ? '<span class="flag">Needs your OK</span>' : "") + seedNote(it) + "</div>" +
+      '<div class="acts"><button class="y" type="button" data-v="yes" aria-pressed="' + (v === "yes") + '">Yes</button><button class="n" type="button" data-v="no" aria-pressed="' + (v === "no") + '">No</button></div></article>';
+  }
+
+  function render() {
+    shown = items.filter(function (it) { return S.matches(it, f, verdict(it)); });
+    $("grid").innerHTML = shown.slice(0, limit).map(card).join("");
+    $("empty").hidden = shown.length > 0;
+    $("more").hidden = shown.length <= limit;
+    $("more").textContent = "Show more (" + (shown.length - limit) + " left)";
+    $("count").textContent = shown.length + " of " + items.length + " ads";
+    drawTally();
+  }
+  function patch(id) {
+    var it = byId[id], v = verdict(it);
+    var el = document.querySelector('.card[data-id="' + CSS.escape(id) + '"]');
+    if (el) el.outerHTML = card(it);
+    if (viewIdx >= 0 && shown[viewIdx] && shown[viewIdx].id === id) viewButtons();
+    drawTally();
+    return v;
+  }
+
+  function decide(id, tapped) {
+    var it = byId[id]; if (!it) return;
+    var next = S.nextVerdict(verdict(it), tapped);
+    var meta = { set: it.set, fmt: it.fmt, town: it.town, file: it.file };
+    local.set(id, next, meta).then(function () {
+      return local.load();
+    }).then(function (l) {
+      saved[id] = { v: next, at: (l[id] || {}).at || new Date().toISOString() };
+      patch(id);
+      if (!office) { status(demo ? "Demo: taps stay in this tab only." : "Saved on this device. " + whyLocal); return; }
+      var at = (l[id] || {}).at;
+      return office.set(id, next, meta).then(function () { local.markSent && local.markSent(id, at); status("Saved."); },
+        function () { status("Saved on this device; it goes to the office copy next time the page connects."); });
+    }, function (e) { status("That tap did not save: " + e.message); });
+  }
+
+  // Viewer
+  function viewButtons() {
+    var v = verdict(shown[viewIdx]);
+    $("vy").setAttribute("aria-pressed", v === "yes"); $("vn").setAttribute("aria-pressed", v === "no");
+  }
+  function openView(i) {
+    if (i < 0 || i >= shown.length) return;
+    viewIdx = i;
+    var it = shown[i], m = $("vmedia");
+    if (it.kind === "animation") {
+      m.innerHTML = '<video src="meta-studio/v/' + encodeURIComponent(it.id) + '.mp4" poster="meta-studio/t/' + encodeURIComponent(it.id) + '.jpg" autoplay muted loop playsinline controls></video>';
+    } else {
+      m.innerHTML = '<img src="meta-studio/t/' + encodeURIComponent(it.id) + '.jpg" alt="">';
+    }
+    $("vtext").innerHTML = "<strong>" + esc(it.headline || "(no headline)") + "</strong>" + lines(it).map(function (l) { return "<div>" + esc(l.minor || l) + "</div>"; }).join("") +
+      (it.needs_ok ? '<div class="flag">Needs your OK</div>' : "") + seedNote(it) + '<div class="ln" style="font-size:12px;color:var(--mut);margin-top:4px">' + esc(it.file) + "</div>";
+    $("vprev").disabled = i === 0; $("vnext").disabled = i >= shown.length - 1;
+    viewButtons();
+    if (!$("dlg").open) $("dlg").showModal();
+  }
+  function closeView() { $("vmedia").innerHTML = ""; viewIdx = -1; if ($("dlg").open) $("dlg").close(); }
+
+  // Events
+  $("grid").addEventListener("click", function (e) {
+    var o = e.target.closest("[data-open]");
+    if (o) { openView(shown.findIndex(function (x) { return x.id === o.dataset.open; })); return; }
+    var b = e.target.closest("button[data-v]"); if (!b) return;
+    decide(b.closest(".card").dataset.id, b.dataset.v);
+  });
+  $("vy").onclick = function () { decide(shown[viewIdx].id, "yes"); };
+  $("vn").onclick = function () { decide(shown[viewIdx].id, "no"); };
+  $("vprev").onclick = function () { openView(viewIdx - 1); };
+  $("vnext").onclick = function () { openView(viewIdx + 1); };
+  $("vclose").onclick = closeView;
+  $("dlg").addEventListener("close", function () { $("vmedia").innerHTML = ""; viewIdx = -1; });
+  $("dlg").addEventListener("click", function (e) { if (e.target === $("dlg")) closeView(); });
+  document.addEventListener("keydown", function (e) {
+    if (!$("dlg").open || viewIdx < 0) return;
+    var k = e.key.toLowerCase();
+    if (k === "y") decide(shown[viewIdx].id, "yes");
+    else if (k === "n") decide(shown[viewIdx].id, "no");
+    else if (k === "arrowright") openView(viewIdx + 1);
+    else if (k === "arrowleft") openView(viewIdx - 1);
+  });
+  (function swipe() {
+    var x0 = null;
+    $("vmedia").addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    $("vmedia").addEventListener("touchend", function (e) {
+      if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 50) openView(viewIdx + (dx < 0 ? 1 : -1));
+    });
+  })();
+  function chipGroup(id, key) {
+    $(id).addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-v]"); if (!b) return;
+      f[key] = b.dataset.v; $(id).querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+      limit = PER; render();
+    });
+  }
+  chipGroup("fKind", "kind"); chipGroup("fFmt", "fmt"); chipGroup("fStatus", "status");
+  $("fSet").onchange = function (e) { f.set = e.target.value; limit = PER; render(); };
+  $("fTown").onchange = function (e) { f.town = e.target.value; limit = PER; render(); };
+  $("fLaunch").onclick = function (e) { f.launch = !f.launch; e.target.setAttribute("aria-pressed", f.launch); limit = PER; render(); };
+  $("fOk").onclick = function (e) { f.needsOk = !f.needsOk; e.target.setAttribute("aria-pressed", f.needsOk); limit = PER; render(); };
+  var qt; $("fQ").oninput = function (e) { clearTimeout(qt); qt = setTimeout(function () { f.q = e.target.value; limit = PER; render(); }, 200); };
+  $("more").onclick = function () { limit += PER; render(); };
+  $("export").onclick = function () {
+    var csv = S.yesCsv(items, saved, cat.roots), n = csv.split("\n").length - 2;
+    if (n < 1) { status("No ads are on Yes yet, so there is nothing to export."); return; }
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = "meta-yes-list-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    status("Exported " + n + " yes ads (file paths for the upload step later). Nothing was sent to Meta.");
+  };
+
+  // Connect: this device's copy first, then the office copy when signed in.
+  var whyLocal = "";
+  function connect() {
+    if (demo) return Promise.resolve(null);
+    if (!window.supabase) { whyLocal = "The office copy could not be reached."; return Promise.resolve(null); }
+    var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    return sb.auth.getSession().then(function (s) {
+      if (!s.data || !s.data.session) { whyLocal = "To save to the office copy too, sign in on the Studio page (studio.html) and come back."; return null; }
+      var st = S.supabaseStore(sb);
+      return st.load().then(function (rows) { return { store: st, rows: rows }; }, function (e) {
+        whyLocal = /only/.test(e.message) ? "This page is for the owner and managers." :
+          /meta_studio_state|does not exist|schema cache/.test(e.message) ? "The office copy is not switched on yet (database step 3895)." : "The office copy did not load: " + e.message;
+        return null;
+      });
+    }, function () { whyLocal = "The office copy could not be reached."; return null; });
+  }
+
+  fetch("meta-studio/catalog.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (c) {
+    cat = c; items = c.items; items.forEach(function (it) { byId[it.id] = it; });
+    var towns = Array.from(new Set(items.map(function (i) { return i.town; }).filter(Boolean))).sort();
+    $("fSet").insertAdjacentHTML("beforeend", c.sets.filter(function (s) { return items.some(function (i) { return i.set === s.key; }); })
+      .map(function (s) { return '<option value="' + esc(s.key) + '">' + esc(s.label) + " (" + items.filter(function (i) { return i.set === s.key; }).length + ")</option>"; }).join(""));
+    $("fTown").insertAdjacentHTML("beforeend", towns.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + "</option>"; }).join(""));
+    return local.load();
+  }).then(function (l) {
+    saved = l; render(); status("Connecting so your taps also save to the office copy...");
+    return connect().then(function (o) {
+      if (!o) { status(demo ? "Demo: taps stay in this tab only." : "Taps save on this device. " + whyLocal); return; }
+      office = o.store;
+      return S.syncUp(local, office, o.rows).then(function (sent) {
+        return office.load();
+      }).then(function (rows) {
+        return local.load().then(function (l2) {
+          var merged = Object.assign({}, rows);
+          Object.keys(l2).forEach(function (k) { if (l2[k].pending) merged[k] = l2[k]; });
+          saved = merged; render(); status("Taps save as you go.");
+        });
+      });
+    });
+  }).catch(function (e) { status("The ad list did not load (" + e.message + "). Reload the page."); });
+})();
+</script>
+</body></html>

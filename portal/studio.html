@@ -2,7 +2,7 @@
 <!-- Studio (module studio; owner: Claude for Jack, 2026-12-13). www.twohourmaids.com/portal/studio.html
      Jack 2026-12-13: "One Studio hub" with separate tabs: Design (our own tool that replaces Canva), the Meta Ad Factory, the Video
      Studio, the Postcard Studio, a Library of every company photo, static and video in dated folders, and the Pipeline (2026-12-14) of designs waiting on Jack. Each tab is its own page
-     (studio-design.html, ad-factory.html, video-studio.html, postcard-studio.html, studio-library.html) kept open in a frame, so
+     (studio-design.html, ad-factory.html, meta-studio.html, video-studio.html, postcard-studio.html, studio-library.html) kept open in a frame, so
      switching tabs never loses work. Sign in here with the app phone + PIN (Jack 2026-12-13: "for our admin and our staff"): owner and
      managers get every tab; active staff get Design, Ad Factory and Library (no Video or Postcards tabs). Sends, posts, charges and mails nothing. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -56,7 +56,7 @@ header .sp{flex:1}header .back{color:#cfe0f5;font-size:13px;text-decoration:none
 <header>
  <h1>Studio</h1>
  <nav class="tabs" aria-label="Studio tabs">
-  <a href="#home" data-tab="home">Home</a><a href="#design" data-tab="design">Design</a><a href="#ads" data-tab="ads">Ad Factory</a><a href="#video" data-tab="video">Video</a><a href="#postcards" data-tab="postcards">Postcards</a><a href="#library" data-tab="library">Library</a><a href="#pipeline" data-tab="pipeline">Pipeline</a>
+  <a href="#home" data-tab="home">Home</a><a href="#design" data-tab="design">Design</a><a href="#ads" data-tab="ads">Ad Factory</a><a href="#metaads" data-tab="metaads">Meta Ads</a><a href="#video" data-tab="video">Video</a><a href="#postcards" data-tab="postcards">Postcards</a><a href="#library" data-tab="library">Library</a><a href="#pipeline" data-tab="pipeline">Pipeline</a>
  </nav>
  <span class="sp"></span><span class="who" id="who"></span><a class="back" id="mgrLink" href="manager.html">Manager page</a>
 </header>
@@ -76,6 +76,7 @@ header .sp{flex:1}header .back{color:#cfe0f5;font-size:13px;text-decoration:none
   <div class="tiles">
    <a class="tile" href="#design"><img src="ad-factory/p/p02.jpg" alt="Two cleaners smiling in a park"><div class="body"><h3>Design</h3><p>Our own design tool: Meta ads, posts, stories, flyers, door hangers, yard signs, business cards and slides. Templates, text styles, brand colors, photos from the Library, resize to any size, download PNG or PDF.</p><span class="go">Start a design</span></div></a>
    <a class="tile" href="#ads"><img src="ad-factory/p/p01.jpg" alt="The team smiling on the street"><div class="body"><h3>Meta Ad Factory</h3><p>Pick photos, videos and finished ads, place your words, prices, Google reviews and Book now buttons, and lock the ones you like.</p><span class="go">Open the Ad Factory</span></div></a>
+   <a class="tile" href="#metaads"><img src="meta-studio/t/lib-st-002.jpg" alt="A finished Meta ad"><div class="body"><h3>Meta Ads</h3><p>Every Meta ad made on the Mac in one place: statics and animations by set, size and town. Tap Yes or No on each and export the yes list.</p><span class="go">Open Meta Ads</span></div></a>
    <a class="tile" href="#video"><img src="ad-factory/p/p24.jpg" alt="A cleaner from the video shoots"><div class="body"><h3>Video</h3><p>Glue talking clips together, try openings, lay cleaning footage over the talking, add stickers and captions, then render on the Mac.</p><span class="go">Open Video</span></div></a>
    <a class="tile" href="#postcards"><img src="postcard-studio-duo.jpg" alt="The facilities postcard"><div class="body"><h3>Postcards</h3><p>Type on the postcard, try looks, circle an area for variations, and save both sides for printing (mailing zones built in).</p><span class="go">Open Postcards</span></div></a>
    <a class="tile" href="#pipeline"><img src="studio-pipeline/img/e01-church-packet-office-insert-8.5x11.jpg" alt="The church office packet"><div class="body"><h3>Pipeline</h3><p>Designs waiting on you, grouped by the place they are for, with the exact words on each. OK one as is, or type what it should say.</p><span class="go">Open the Pipeline</span></div></a>
@@ -87,9 +88,9 @@ header .sp{flex:1}header .back{color:#cfe0f5;font-size:13px;text-decoration:none
 <script src="studio-core.js"></script>
 <script>
 "use strict";
-const MANAGER_TABS = ["video", "postcards", "pipeline"];   // staff see Home, Design, Ad Factory and Library
+const MANAGER_TABS = ["video", "postcards", "pipeline", "metaads"];   // staff see Home, Design, Ad Factory and Library
 let staffOnly = false;
-const PAGES = { design: "studio-design.html", ads: "ad-factory.html", video: "video-studio.html", postcards: "postcard-studio.html", library: "studio-library.html", pipeline: "studio-pipeline.html" };
+const PAGES = { design: "studio-design.html", ads: "ad-factory.html", metaads: "meta-studio.html", video: "video-studio.html", postcards: "postcard-studio.html", library: "studio-library.html", pipeline: "studio-pipeline.html" };
 const passOn = new URLSearchParams(location.search); passOn.delete("embed");   // ?local= and ?demo= go to every tab
 const frames = {}, wrap = document.getElementById("frames");
 let barHidden = sessionStorage.getItem("studio-adbar") === "0";
@@ -114,7 +115,7 @@ function show() {
     f.classList.add("on");
   }
   const bar = t === "ads" && !barHidden; document.getElementById("adbar").classList.toggle("on", bar); wrap.classList.toggle("withbar", bar);
-  document.title = (t === "home" ? "" : { design: "Design", ads: "Ad Factory", video: "Video", postcards: "Postcards", library: "Library", pipeline: "Pipeline" }[t] + " - ") + "Studio - Two Hour Maids";
+  document.title = (t === "home" ? "" : { design: "Design", ads: "Ad Factory", metaads: "Meta Ads", video: "Video", postcards: "Postcards", library: "Library", pipeline: "Pipeline" }[t] + " - ") + "Studio - Two Hour Maids";
 }
 document.getElementById("adbarX").onclick = () => { barHidden = true; sessionStorage.setItem("studio-adbar", "0"); show(); };
 window.addEventListener("hashchange", show);
