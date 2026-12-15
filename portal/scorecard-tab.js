@@ -4,6 +4,7 @@
    switches, pauses or spends. Pausing stays Jack's tap (the 2095 proposals in Agent drafts, or the channel's own switch).
    Below it, the call-tracking plan (call_tracking_board): which channels get a number first and what it costs. The switch
    (organizations.call_tracking_on) stays OFF and no number is bought here.
+   3830 (spend-scorecard, 2026-12-14): cost per lead (cpl_cents); spend includes the imported ledger (Meta / Google Ads / card / print lines).
    Print: the Print button prints this tab on one Letter page; the Mac's Print center has the same scorecard (bridge-os bos_channel_scorecard). */
 (function () {
   var S = { rows: null, ct: null, weeks: 4, err: "", ctErr: "", show: "spend" };
@@ -29,16 +30,18 @@
       var flagged = rows.filter(function (r) { return r.suggest_pause; }).length;
       var tot = rows.reduce(function (a, r) { a.s += +r.spend_cents; a.l += +r.leads; a.b += +r.bookings; a.r += +r.first_visit_revenue_cents; return a; }, { s: 0, l: 0, b: 0, r: 0 });
       h.push('<div class="sc-tiles"><div><span>Spend</span><b>' + money(tot.s) + "</b></div><div><span>Leads</span><b>" + num(tot.l) + "</b></div>" +
+        "<div><span>Cost per lead</span><b>" + (tot.l && tot.s ? money(tot.s / tot.l) : "-") + "</b></div>" +
         "<div><span>Bookings</span><b>" + num(tot.b) + "</b></div><div><span>Cost per booking</span><b>" + (tot.b ? money(tot.s / tot.b) : "-") + "</b></div>" +
         "<div><span>First-visit revenue</span><b>" + money(tot.r) + "</b></div><div><span>Suggest pause</span><b>" + flagged + "</b></div></div>");
-      h.push('<div class="sc-scroll"><table class="sc-t"><thead><tr><th class="r">#</th><th>Channel</th><th class="r">Spend</th><th class="r">Leads</th>' +
+      h.push('<div class="sc-scroll"><table class="sc-t"><thead><tr><th class="r">#</th><th>Channel</th><th class="r">Spend</th><th class="r">Leads</th><th class="r">Cost / lead</th>' +
         '<th class="r">Bookings</th><th class="r" title="Scans of this channel&#39;s QR codes, and bookings that came in through one">QR scans</th><th class="r">Cost / booking</th><th class="r">Target</th><th class="r">First-visit revenue</th><th>Flag</th></tr></thead><tbody>');
-      if (!rows.length) h.push('<tr><td colspan="10" class="sc-meta">No channel had spend, leads or bookings in these weeks.</td></tr>');
+      if (!rows.length) h.push('<tr><td colspan="11" class="sc-meta">No channel had spend, leads or bookings in these weeks.</td></tr>');
       rows.forEach(function (r) {
         var over = r.cpb_cents != null && r.cpb_cents > r.target_cents;
         h.push("<tr" + (r.suggest_pause ? ' class="sc-flag"' : "") + '><td class="r">' + r.rank + "</td><td><b>" + esc(r.name) + '</b><div class="sc-meta">' +
           esc(r.category || "") + (r.enabled ? "" : " · off") + "</div></td>" +
-          '<td class="r">' + money(r.spend_cents) + '</td><td class="r">' + num(r.leads) + '</td><td class="r">' + num(r.bookings) + "</td>" + '<td class="r">' + qrCell(r.key) + "</td>" +
+          '<td class="r">' + money(r.spend_cents) + '</td><td class="r">' + num(r.leads) + '</td><td class="r">' + (r.cpl_cents != null ? money(r.cpl_cents) : "-") +
+          '</td><td class="r">' + num(r.bookings) + "</td>" + '<td class="r">' + qrCell(r.key) + "</td>" +
           '<td class="r' + (over ? " sc-over" : "") + '">' + (r.bookings > 0 && r.spend_cents > 0 ? money(r.cpb_cents) : r.spend_cents > 0 ? "none booked" : "-") + "</td>" +
           '<td class="r">' + money(r.target_cents) + '</td><td class="r">' + money(r.first_visit_revenue_cents) + "</td>" +
           "<td>" + (r.suggest_pause ? '<span class="sc-pill sc-warn">Suggest pause</span>' : "") + '<div class="sc-meta">' + esc(r.suggest_pause ? "" : r.why || "") + "</div></td></tr>");
@@ -126,8 +129,8 @@
 
   var DEMO = {
     rows: [
-      { rank: 1, key: "flyer_tubes", name: "Flyer tubes (newspaper boxes)", category: "Direct mail & print", enabled: true, spend_cents: 126900, leads: 14, bookings: 5, cpb_cents: 25380, target_cents: 6000, first_visit_revenue_cents: 104500, weeks_over_streak: 3, suggest_pause: true, why: "" },
-      { rank: 2, key: "meta_ads", name: "Meta ads (Facebook + Instagram)", category: "Paid social", enabled: true, spend_cents: 60000, leads: 31, bookings: 12, cpb_cents: 5000, target_cents: 6000, first_visit_revenue_cents: 253800, weeks_over_streak: 0, suggest_pause: false, why: "" },
+      { rank: 1, key: "flyer_tubes", name: "Flyer tubes (newspaper boxes)", category: "Direct mail & print", enabled: true, spend_cents: 126900, leads: 14, cpl_cents: 9064, bookings: 5, cpb_cents: 25380, target_cents: 6000, first_visit_revenue_cents: 104500, weeks_over_streak: 3, suggest_pause: true, why: "" },
+      { rank: 2, key: "meta_ads", name: "Meta ads (Facebook + Instagram)", category: "Paid social", enabled: true, spend_cents: 60000, leads: 31, cpl_cents: 1935, bookings: 12, cpb_cents: 5000, target_cents: 6000, first_visit_revenue_cents: 253800, weeks_over_streak: 0, suggest_pause: false, why: "" },
       { rank: 3, key: "angi", name: "Angi", category: "Lead platforms", enabled: true, spend_cents: 13262, leads: 6, bookings: 1, cpb_cents: 13262, target_cents: 6000, first_visit_revenue_cents: 21900, weeks_over_streak: 1, suggest_pause: false, why: "Over target 1 week in a row" },
       { rank: 4, key: "community_boards", name: "Community boards", category: "Guerrilla & street", enabled: true, spend_cents: 12000, leads: 4, bookings: 3, cpb_cents: 4000, target_cents: 6000, first_visit_revenue_cents: 58700, weeks_over_streak: 0, suggest_pause: false, why: "" },
       { rank: 5, key: "gas_pump", name: "Gas pump stickers", category: "Guerrilla & street", enabled: true, spend_cents: 11000, leads: 3, bookings: 2, cpb_cents: 5500, target_cents: 6000, first_visit_revenue_cents: 37800, weeks_over_streak: 0, suggest_pause: false, why: "" },
