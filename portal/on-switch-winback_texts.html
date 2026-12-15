@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Win-back texts: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Win-back texts: On switch</h1><p>On-switch checklist &middot; key winback_texts &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>winback_texts</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Reads Trust Hub &gt; A2P 10DLC: brand status, campaign use case, sample messages, opt-in description. Answers in the item.</li><li><b><span class="tag jack">Jack</span></b> If marketing is not covered: registers a Marketing/Mixed campaign (fees in README; pays). Waits for vetting.</li><li><b><span class="tag jack">Jack</span></b> Confirms Advanced Opt-Out is on (STOP, HELP, START replies) and approves S1/H1 wording on <code>designs/sms-sheet.png</code>.</li><li><b><span class="tag jack">Jack</span></b> Approves the texting-consent checkbox wording for booking; Claude/Franchise OS builds it (consent saved per customer with date, source, wording version).</li><li><b><span class="tag jack">Jack</span></b> Approves the text itself: T1s (with link) or U1-style (reply only). New lines, his wording call.</li><li><b><span class="tag jack">Jack</span></b> Adds the <code>/r/winback-texts-t1-sms</code> redirect if a link is used.</li><li><b><span class="tag jack">Jack</span></b> ON-SWITCH.md; switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Taps Send or Hold. Only Jack's tap starts a send.</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>winback_texts</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Switches "Win-back texts" OFF; for anything sent wrongly (no consent, after STOP, after 9 PM) also <code>~/.bridgeos/ALL_MESSAGING_OFF</code> until it is understood.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><ul>
+<li><b>$10 a month</b> ceiling in Channel Control. Message cost at this size is cents; the ceiling covers a possible monthly 10DLC campaign fee if a new marketing campaign is needed (fees unverified; Jack reads them in the console).</li>
+<li>VA time: 15 minutes a week (count, draft list, ask Jack, log).</li>
+</ul>
+<h3>Success rule</h3><ul>
+<li><b>At least 10% of texted people reply</b> and <b>at least 1 in 15 books</b> (no cleaning-specific benchmark exists; these are working targets for a warm, consented list).</li>
+<li>STOP replies <b>under 5%</b>; carrier complaints / 10DLC flags <b>0</b>.</li>
+</ul>
+<h3>Stop rule</h3><ul>
+<li><b>Any</b> carrier filtering notice, 10DLC campaign suspension warning, or Twilio error 30007 (filtered) on a send.</li>
+<li><b>Any</b> text sent to someone without consent on file, after a STOP, or outside 9 AM-9 PM: switch OFF first, then report.</li>
+<li>STOP replies <b>over 10%</b> on a batch, or <b>2 angry replies</b> in a batch.</li>
+<li>0 bookings after 30 texts: park the channel.</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<ul>
+<li><b>None.</b> The text asks if they want their usual spot back. Any offer is a <b>PLACEHOLDER: needs Jack's OK</b>, and it would have to match the win-back email W3 offer.</li>
+<li>Wording: T1s or U1 on <code>designs/sms-sheet.png</code> (<b>new lines, need Jack's OK</b>).</li>
+</ul>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Win-back texts (<code>winback_texts</code>)</h2>
+<p>Tags: <b><span class="tag va">VA</span></b>, <b><span class="tag field">Field</span></b>, <b><span class="tag jack">Jack</span></b> (pay, sign, approve, accounts, customer wording), <b><span class="tag mac">Mac</span></b> (automated job on Jack's Mac). Hard rules for the VA: never text a customer from a personal phone or any app other than the approved send path; never text anyone without consent on file; never change wording; every send needs Jack's approval for that send.</p>
+<h3>A. One-time Account setup</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Channels dashboard, "Win-back texts" row: confirm OFF, level 0. Screenshot.</li>
+<li><b><span class="tag va">VA</span></b> Add a Jack Queue mac-lane item: "Twilio console: read A2P 10DLC brand status and the campaign use case for Messaging Service MG336d... (763-230-6795)". Clicks only. Key <code>winback-texts-10dlc</code>.</li>
+<li><b><span class="tag jack">Jack</span></b> Reads Trust Hub &gt; A2P 10DLC: brand status, campaign use case, sample messages, opt-in description. Answers in the item.</li>
+<li><b><span class="tag jack">Jack</span></b> If marketing is not covered: registers a Marketing/Mixed campaign (fees in README; pays). Waits for vetting.</li>
+<li><b><span class="tag jack">Jack</span></b> Confirms Advanced Opt-Out is on (STOP, HELP, START replies) and approves S1/H1 wording on <code>designs/sms-sheet.png</code>.</li>
+<li><b><span class="tag jack">Jack</span></b> Approves the texting-consent checkbox wording for booking; Claude/Franchise OS builds it (consent saved per customer with date, source, wording version).</li>
+<li><b><span class="tag jack">Jack</span></b> Approves the text itself: T1s (with link) or U1-style (reply only). New lines, his wording call.</li>
+<li><b><span class="tag jack">Jack</span></b> Adds the <code>/r/winback-texts-t1-sms</code> redirect if a link is used.</li>
+<li><b><span class="tag jack">Jack</span></b> ON-SWITCH.md; switch ON in Channel Control.</li>
+</ol>
+<h3>B. Each send (every other Tuesday at most, only if 5+ people qualify)</h3>
+<ol>
+<li><b><span class="tag mac">Mac</span></b> <code>bos_crm_lists</code> builds the lapsed list (M6); the consent filter keeps only customers with texting consent.</li>
+<li><b><span class="tag va">VA</span></b> Remove anyone who: booked since, opened/clicked a win-back email in the last 7 days, got any marketing text in the last 30 days, or is on STOP/never-contact/skip lists (the gate also checks; the VA checks first).</li>
+<li><b><span class="tag va">VA</span></b> Add a Jack Queue yes item per batch: "Win-back texts: send to N people?" with first names + last visit month only, <code>--options "Send|Hold" --recommended Hold</code> when anything looks off, else <code>Send</code>, <code>--project winback_texts --key winback-texts-&lt;date&gt;</code>.</li>
+<li><b><span class="tag jack">Jack</span></b> Taps Send or Hold. Only Jack's tap starts a send.</li>
+<li><b><span class="tag mac">Mac</span></b> Sends through the Twilio Messaging Service via <code>bos_contact.gated()</code> (purpose marketing, group customer), Tue-Thu 10 AM-6 PM Central; the gate holds anything outside 9 AM-9 PM or in quiet hours.</li>
+<li><b><span class="tag mac">Mac</span></b> Replies go to Emily. A STOP (or any plain-language stop) goes on the append-only STOP list at once; Twilio sends one confirmation (S1) and nothing more.</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>winback_texts</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>C. Weekly routine (Monday, about 15 minutes)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Count consented lapsed customers; note it.</li>
+<li><b><span class="tag va">VA</span></b> Read last week's sends, replies, STOPs, filtered errors from the ledger; count bookings (TRACKING.md).</li>
+<li><b><span class="tag va">VA</span></b> Enter <code>sent</code>, <code>bookings</code> and the note in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Check every STOP is on the STOP list and that no one got a second text after it. If not: stop procedure now.</li>
+<li><b><span class="tag va">VA</span></b> Check the stop rules in PLAN.md.</li>
+</ol>
+<h3>D. Stop procedure</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Jack Queue yes item "Pause win-back texts?" with reason and numbers, <code>--priority 1</code>.</li>
+<li><b><span class="tag jack">Jack</span></b> Switches "Win-back texts" OFF; for anything sent wrongly (no consent, after STOP, after 9 PM) also <code>~/.bridgeos/ALL_MESSAGING_OFF</code> until it is understood.</li>
+<li><b><span class="tag va">VA</span></b> Logs "stopped: &lt;reason&gt;". Pending Jack Queue send items are marked done with "cancelled, channel stopped".</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Win-back texts (<code>winback_texts</code>)</h2>
+<p>Campaign <code>winback_texts-2027q1</code>. Short links <code>https://twohourmaids.com/r/winback-texts-&lt;piece&gt;-&lt;placement&gt;</code>. <b>The /r/ redirects do not exist yet</b> (Jack's web step). Piece = the text (t1), placement = sms. If Jack picks a text with no link (U1 style "reply with a day"), bookings are counted from replies instead.</p>
+<h3>UTM links</h3>
+<table><tr><th>Short link</th><th>Redirects to</th></tr><tr><td><a href="https://twohourmaids.com/r/winback-texts-t1-sms">https://twohourmaids.com/r/winback-texts-t1-sms</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=winback_texts&amp;utm_medium=sms&amp;utm_campaign=winback_texts-2027q1&amp;utm_content=t1-sms">https://twohourmaids.com/book-now?utm_source=winback_texts&amp;utm_medium=sms&amp;utm_campaign=winback_texts-2027q1&amp;utm_content=t1-sms</a></td></tr></table>
+<h3>QR list</h3>
+<p>None. Texts only.</p>
+<p>Tracking phone: ____ (not bought yet). Texts go out from 763-230-6795 through the Twilio Messaging Service, so replies land with Emily.</p>
+<h3>KPIs (from the catalog row)</h3>
+<ul>
+<li><code>sent</code>: texts delivered (Twilio status <code>delivered</code>) in the week, from the <code>bos_contact</code> ledger rows for channel sms, source <code>winback_texts</code>.</li>
+<li><code>bookings</code>: bookings in 14 days after the text from texted people (reply that booked, or <code>utm_source=winback_texts</code>).</li>
+<li>Also watched: replies, STOPs, failed/filtered (Twilio 30007), segments per text (should be 1).</li>
+</ul>
+<h3>Weekly log in Channel Control</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('winback_texts', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<ul>
+<li><b>Who:</b> <b><span class="tag va">VA</span></b> every <b>Monday</b>, twohourmaids.com/portal/channels.html, Win-back texts row.</li>
+<li><b>What:</b> <code>sent</code>, <code>bookings</code>, note with: consented lapsed count, replies, STOPs, filtered, and "0 sent: no consented customers" when that is the case (expected for the first weeks).</li>
+<li><b><span class="tag mac">Mac</span></b> the <code>bos_contact</code> ledger holds every send and STOP; the VA copies counts only, never phone numbers.</li>
+</ul>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795).</p>
+<h2>5. Designs</h2><h2>Designs: Win-back texts (<code>winback_texts</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/sms-sheet.pdf</td><td>sms sheet (print PDF)</td><td>8.5 x 11 in</td></tr><tr><td>designs/sms-sheet.png</td><td>sms sheet (image)</td><td>1224 x 1584 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: Win-back texts (<code>winback_texts</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Is A2P 10DLC approved for 763-230-6795, and for marketing? (Yes-marketing / Yes-care only / No / Don't know)</li>
+<li>Which text: T1s with link, or reply-only? (T1s / Reply-only)</li>
+<li>Add a texting-consent checkbox to booking? (Yes / Not now)</li>
+<li>Park this channel until 20+ customers have consented? (Park / Go when 5+)</li>
+<li>STOP and HELP replies as on the sheet? (Yes / Change)</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/winback_texts/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/winback_texts/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/winback_texts/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/winback_texts/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/winback_texts/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/winback_texts/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/winback_texts/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/winback_texts/questions.md">questions.md</a></p>
+</main></body></html>

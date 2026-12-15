@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Microsoft / Bing Ads: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Microsoft / Bing Ads: On switch</h1><p>On-switch checklist &middot; key bing_ads &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>bing_ads</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Create the Microsoft Advertising account at <a href="https://ads.microsoft.com">https://ads.microsoft.com</a> (business Microsoft account), USD, Central time, add a card.</li><li><b><span class="tag jack">Jack</span></b> Settings &gt; Account access &gt; invite the VA as Standard user.</li><li><b><span class="tag jack">Jack</span></b> Review the campaign summary and enable it (spend starts).</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>bing_ads</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> If ended for the quarter, remove the payment method or set the budget to $0.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><p><b>$5/day, about $152 a month (Microsoft monthly = 30.4 x daily), Q1 ceiling $450.</b> Reasoning: Microsoft search is roughly a quarter or less of Google's volume, so a quarter of Google's $20/day; matches the $5/day / $150 cap already proposed in <code>team/bos_bing_ads.py</code>.</p>
+<h3>Success rule</h3><p>Judged after the first 30 days (~$150):</p>
+<ul>
+<li><b>3+ conversions</b> at <b>$50 or less</b> each; <b>1+ booked first clean</b>.</li>
+<li>Non-brand CTR <b>4%+</b>; cost per booked clean at or under Google's in Channel Control.</li>
+</ul>
+<h3>Stop rule</h3><ul>
+<li>Pause the campaign at <b>$100 spent with 0 conversions</b> (check UET first).</li>
+<li>Pause a keyword at <b>$40 spent with 0 conversions</b>; an ad group at <b>$75 with 0 conversions</b>.</li>
+<li>Stop the channel for the quarter at <b>$300 spent with 0 booked cleans</b>, or if Google itself is stopped.</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<ul>
+<li>No price or discount. PLACEHOLDER (needs Jack's OK): any first-clean offer only if Jack also approves it on Google.</li>
+</ul>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Microsoft / Bing Ads (<code>bing_ads</code>)</h2>
+<p>Owners: <b><span class="tag va">VA</span></b>, <b><span class="tag field">Field</span></b>, <b><span class="tag jack">Jack</span></b> (money, signing, wording, account ownership), <b><span class="tag mac">Mac</span></b> (automated job). Start only after Google Ads has run 60 days and Jack switches <code>bing_ads</code> on in Channel Control.</p>
+<h3>A. Account and import</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Create the Microsoft Advertising account at <a href="https://ads.microsoft.com">https://ads.microsoft.com</a> (business Microsoft account), USD, Central time, add a card.</li>
+<li><b><span class="tag jack">Jack</span></b> Settings &gt; Account access &gt; invite the VA as Standard user.</li>
+<li><b><span class="tag va">VA</span></b> Ask the web owner for the 9 <code>/r/bing_ads-*</code> redirects (TRACKING.md); test each with <code>?msclkid=test123</code>.</li>
+<li><b><span class="tag va">VA</span></b> Tools &gt; UET tag &gt; create tag "twohourmaids.com"; send the snippet to the web owner; create conversion goal "Booking completed" (destination URL contains the booking thank-you page).</li>
+<li><b><span class="tag va">VA</span></b> Import &gt; Import from Google Ads &gt; Jack signs in to Google when asked &gt; select "THM Search - Residential" and "THM Search - Brand" &gt; one-time import.</li>
+<li><b><span class="tag va">VA</span></b> Open the import summary; screenshot any warnings (dropped ads, widened locations).</li>
+<li><b><span class="tag va">VA</span></b> Locations: Campaign &gt; Settings &gt; Locations: confirm all 35 ZIPs are listed as postal codes; remove any state/metro target the import added; set "People in your targeted locations".</li>
+<li><b><span class="tag va">VA</span></b> Networks: Bing, AOL and Yahoo search only; Audience Network off.</li>
+<li><b><span class="tag va">VA</span></b> Replace each ad's and sitelink's final URL with its <code>/r/bing_ads-*</code> link; set the Final URL suffix (TRACKING.md); turn on msclkid auto-tagging.</li>
+<li><b><span class="tag va">VA</span></b> Budget $5/day (Residential $4, Brand $1); bidding Max clicks with $7 max CPC (or Manual CPC $7). Status: Paused.</li>
+<li><b><span class="tag va">VA</span></b> Upload the 4 image assets from <code>designs/</code> to the Residential campaign.</li>
+<li><b><span class="tag jack">Jack</span></b> Review the campaign summary and enable it (spend starts).</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>bing_ads</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>B. Weekly routine (Monday)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Reports &gt; Search terms (last 7 days): add irrelevant terms as negatives (use the Google negatives list in google_ads/KEYWORDS.md as the guide).</li>
+<li><b><span class="tag va">VA</span></b> Pull spend, clicks, conversions; count bookings with <code>utm_source=bing_ads</code>.</li>
+<li><b><span class="tag va">VA</span></b> Enter the week in Channel Control; check stop rules (PLAN.md); flag any hit to Jack.</li>
+<li><b><span class="tag va">VA</span></b> When Google ad copy changes, copy the same change into Microsoft by hand (no scheduled import yet).</li>
+<li><b><span class="tag mac">Mac</span></b> <code>bos_bing_ads.py import</code> reads any Microsoft report CSV Jack drops in the inbox (Facilities rows) and feeds the outbound funnel.</li>
+</ol>
+<h3>C. Stop procedure</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Pause both campaigns the same day a stop rule is hit or the switch goes off; log "paused" with final numbers.</li>
+<li><b><span class="tag jack">Jack</span></b> If ended for the quarter, remove the payment method or set the budget to $0.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Microsoft / Bing Ads (<code>bing_ads</code>)</h2>
+<p>The import brings Google's final URLs (<code>/r/google_ads-...</code>). Replace each with the link below so bookings are credited to Bing. Redirects must pass the query string (msclkid). Test: <code>https://twohourmaids.com/r/bing_ads-rsa-near-me?msclkid=test123</code> keeps <code>msclkid=test123</code>. Campaign "Final URL suffix": <code>utm_term={keyword}&amp;matchtype={MatchType}</code>.</p>
+<h3>UTM links (one per ad group and sitelink; never reused)</h3>
+<table><tr><th>Short link (Final URL)</th><th>Piece</th><th>Placement</th><th>Redirects to</th></tr><tr><td><code>https://twohourmaids.com/r/bing_ads-rsa-near-me</code></td><td>RSA, Residential &gt; near me</td><td>Ad final URL</td><td><code>https://twohourmaids.com/book-now?utm_source=bing_ads&amp;utm_medium=cpc&amp;utm_campaign=bing_ads-2027q1&amp;utm_content=rsa-near-me</code></td></tr><tr><td><code>https://twohourmaids.com/r/bing_ads-rsa-minneapolis</code></td><td>RSA, Residential &gt; Minneapolis</td><td>Ad final URL</td><td><code>https://twohourmaids.com/book-now?utm_source=bing_ads&amp;utm_medium=cpc&amp;utm_campaign=bing_ads-2027q1&amp;utm_content=rsa-minneapolis</code></td></tr><tr><td><code>https://twohourmaids.com/r/bing_ads-rsa-west-metro</code></td><td>RSA, Residential &gt; west metro</td><td>Ad final URL</td><td><code>https://twohourmaids.com/book-now?utm_source=bing_ads&amp;utm_medium=cpc&amp;utm_campaign=bing_ads-2027q1&amp;utm_content=rsa-west-metro</code></td></tr><tr><td><code>https://twohourmaids.com/r/bing_ads-rsa-recurring</code></td><td>RSA, Residential &gt; recurring</td><td>Ad final URL</td><td><code>https://twohourmaids.com/book-now?utm_source=bing_ads&amp;utm_medium=cpc&amp;utm_campaign=bing_ads-2027q1&amp;utm_content=rsa-recurring</code></td></tr><tr><td><code>https://twohourmaids.com/r/bing_ads-rsa-brand</code></td><td>RSA, Brand</td><td>Ad final URL</td><td><code>https://twohourmaids.com/?utm_source=bing_ads&amp;utm_medium=cpc&amp;utm_campaign=bing_ads-2027q1&amp;utm_content=rsa-brand</code></td></tr><tr><td><code>https://twohourmaids.com/r/bing_ads-sitelink-booknow</code></td><td>Sitelink "Book a Clean"</td><td>Sitelink URL</td><td><code>https://twohourmaids.com/book-now?utm_source=bing_ads&amp;utm_medium=cpc&amp;utm_campaign=bing_ads-2027q1&amp;utm_content=sitelink-booknow</code></td></tr><tr><td><code>https://twohourmaids.com/r/bing_ads-sitelink-quickbook</code></td><td>Sitelink "Quick Book"</td><td>Sitelink URL</td><td><code>https://twohourmaids.com/quick-book?utm_source=bing_ads&amp;utm_medium=cpc&amp;utm_campaign=bing_ads-2027q1&amp;utm_content=sitelink-quickbook</code></td></tr><tr><td><code>https://twohourmaids.com/r/bing_ads-sitelink-facilities</code></td><td>Sitelink "Office + Church Cleaning"</td><td>Sitelink URL</td><td><code>https://twohourmaids.com/facilities?utm_source=bing_ads&amp;utm_medium=cpc&amp;utm_campaign=bing_ads-2027q1&amp;utm_content=sitelink-facilities</code></td></tr><tr><td><code>https://twohourmaids.com/r/bing_ads-sitelink-home</code></td><td>Sitelink "About Two Hour Maids"</td><td>Sitelink URL</td><td><code>https://twohourmaids.com/?utm_source=bing_ads&amp;utm_medium=cpc&amp;utm_campaign=bing_ads-2027q1&amp;utm_content=sitelink-home</code></td></tr></table>
+<p>Image assets use the ad group's final URL. Facilities campaign (only if Jack turns it on): <code>team/bos_bing_ads.py</code> uses <code>utm_source=bing&amp;utm_medium=cpc&amp;utm_campaign=facilities</code>; Jack picks one standard (ON-SWITCH Q4).</p>
+<h3>QR codes</h3>
+<p>None: search ads are digital only.</p>
+<p>Tracking phone: ____ (not bought yet). Call assets show 763-230-6795 until a Bing call-tracking number exists.</p>
+<h3>KPIs (catalog row <code>bing_ads</code>)</h3>
+<p>spend, leads, bookings, cost_per_lead, cost_per_booking, revenue (plus clicks, CTR, conversions from UET).</p>
+<h3>Weekly log into Channel Control</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('bing_ads', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<ul>
+<li><b>Who:</b> VA. <b>When:</b> Monday by noon (week Mon-Sun).</li>
+<li><b>Numbers:</b> spend, clicks, conversions (UET), leads, bookings with <code>utm_source=bing_ads</code>, cost_per_lead, cost_per_booking, revenue.</li>
+<li><b>Where:</b> twohourmaids.com/portal/channels.html &gt; bing_ads. Jack can also drop Microsoft report CSVs into the bing-ads inbox for <code>bos_bing_ads.py import</code> (Facilities rows only).</li>
+</ul>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795).</p>
+<h2>5. Designs</h2><h2>Designs: Microsoft / Bing Ads (<code>bing_ads</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/img-square-kitchen.png</td><td>img square kitchen (image)</td><td>1200 x 1200 px</td></tr><tr><td>designs/img-square-steps.png</td><td>img square steps (image)</td><td>1200 x 1200 px</td></tr><tr><td>designs/img-wide-duo.png</td><td>img wide duo (image)</td><td>1200 x 628 px</td></tr><tr><td>designs/img-wide-stove.png</td><td>img wide stove (image)</td><td>1200 x 628 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: Microsoft / Bing Ads (<code>bing_ads</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Import Residential + Brand only, or also the Facilities campaign at $5/day? (residential / both)</li>
+<li>Budget $5/day? (yes / other amount)</li>
+<li>Start right after Google's day 60, or now in parallel with Google? (after / parallel)</li>
+<li>UTM standard for Facilities: this package (<code>utm_source=bing_ads</code>) or the module's (<code>utm_source=bing</code>)? (bing_ads / bing)</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/bing_ads/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/bing_ads/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/bing_ads/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/bing_ads/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/bing_ads/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/bing_ads/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/bing_ads/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/bing_ads/questions.md">questions.md</a></p>
+</main></body></html>

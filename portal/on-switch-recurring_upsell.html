@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Recurring plan upsell: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Recurring plan upsell: On switch</h1><p>On-switch checklist &middot; key recurring_upsell &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>recurring_upsell</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Approve the card wording and photo (<code>designs/card-front.png</code>, <code>card-back-counter.png</code>). Customer wording.</li><li><b><span class="tag jack">Jack</span></b> Add the two <code>/r/recurring-upsell-card-...</code> redirects (TRACKING.md).</li><li><b><span class="tag jack">Jack</span></b> Pay for a 250-card shop run when the test shows scans (quote: ask a printer in <code>../postcards/README.md</code>).</li><li><b><span class="tag va">VA</span></b> Text only if the customer has texting consent on file: add a Jack Queue yes item "Rebook text to N customers?" <code>--options "Send|Hold" --project recurring_upsell --key recurring-upsell-&lt;date&gt;</code> with the wording (U1 from <code>../winback_texts/designs/sms-sheet.png</code> once Jack approves it). <b><span class="tag jack">Jack</span></b> taps; <b><span class="tag mac">Mac</span></b> sends through <code>bos_contact.gated()</code>.</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>recurring_upsell</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Lowers the level to 0 or switches "Recurring plan upsell" OFF in Channel Control (this also stops the daily drafts).</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><ul>
+<li><b>$75 for the first 90 days</b>: 50-card test on the office printer (paper/ink, a few dollars) plus one 250-card shop run (printer quote: ask; the repo's postcard assumptions put this well under $75). Channel Control weekly budget ceiling <b>$10</b>.</li>
+<li>Field time: about 1 minute a visit (fill two lines, hand it over). VA time: 10 minutes a weekday on the M5 list + 15 minutes Monday.</li>
+</ul>
+<h3>Success rule</h3><ul>
+<li><b>At least 20%</b> of one-time customers who got a card book a recurring plan within 30 days (vendor claims are much higher but unmeasured; 20% is the floor that makes the card worth printing).</li>
+<li><b>At least 5 scans</b> across both QR links per 100 cards handed out.</li>
+<li>0 complaints about being contacted.</li>
+</ul>
+<h3>Stop rule</h3><ul>
+<li><b>Any</b> complaint about a text or call from this list, or any text to someone without consent: stop texts at once (switch-level: Jack), keep the card.</li>
+<li>Under <b>2 scans per 100 cards</b> after 200 cards handed out: stop printing, keep the M5 call list.</li>
+<li>Conversion <b>under 10%</b> at day 90: ask Jack whether to change the approach (offer, timing) or park.</li>
+<li>A card found on a door, mailbox or car: retrain the crew that day.</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<ul>
+<li>The plan itself: "every 2 or 4 weeks, same day and time held". **No price, no discount. Any recurring offer is a PLACEHOLDER: needs Jack's OK.** The booking flow shows the recurring price.</li>
+</ul>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Recurring plan upsell (<code>recurring_upsell</code>)</h2>
+<p>Tags: <b><span class="tag va">VA</span></b>, <b><span class="tag field">Field</span></b> (crew), <b><span class="tag jack">Jack</span></b> (pay, sign, approve, accounts, customer wording), <b><span class="tag mac">Mac</span></b> (automated job on Jack's Mac). The switch is already ON at level 50; today it only makes drafts. Nothing in this runbook sends a text without Jack's tap.</p>
+<h3>A. One-time Account setup</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Channels dashboard, "Recurring plan upsell" row: note ON, level 50, and the last week's "offers" count. Screenshot.</li>
+<li><b><span class="tag va">VA</span></b> Open <code>run/phone-share/rounds/crm-lists.html</code> (M5 section). Note how many rebook drafts appear a day for a week.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the card wording and photo (<code>designs/card-front.png</code>, <code>card-back-counter.png</code>). Customer wording.</li>
+<li><b><span class="tag jack">Jack</span></b> Add the two <code>/r/recurring-upsell-card-...</code> redirects (TRACKING.md).</li>
+<li><b><span class="tag va">VA</span></b> Print a 50-card test batch on the office printer from the PDFs (4.25 x 6.25 in with bleed; trim to 4 x 6), 25 of each back. Only after step 3 and 4.</li>
+<li><b><span class="tag jack">Jack</span></b> Pay for a 250-card shop run when the test shows scans (quote: ask a printer in <code>../postcards/README.md</code>).</li>
+<li><b><span class="tag va">VA</span></b> Write a one-page crew note (internal, not customer-facing): when to hand the card, how to fill "Cleaned by" and "Date", where it goes (hand it over, or on the counter). Never on a door, mailbox or car. Jack approves it.</li>
+<li><b><span class="tag field">Field</span></b> Crew lead keeps 10 cards in the kit; restocks from the office on Fridays.</li>
+</ol>
+<h3>B. Every one-time clean</h3>
+<ol>
+<li><b><span class="tag field">Field</span></b> At the walk-through, fill "Cleaned by" (first names) and the date; hand the card (handed back) or leave it on the kitchen counter (counter back) if no one is home. Say only what the card says; questions about price go to the office.</li>
+<li><b><span class="tag field">Field</span></b> Tally cards handed out; give the number at the Friday check-in.</li>
+</ol>
+<h3>C. Each weekday (about 10 minutes)</h3>
+<ol>
+<li><b><span class="tag mac">Mac</span></b> 7 AM: <code>bos_crm_lists.tick</code> writes the M5 rebook list (10-14 days after a one-time clean).</li>
+<li><b><span class="tag va">VA</span></b> For each M5 name: check they have not booked since. Put them on the office call list for the day (Emily/office calls; calls only 9 AM-9 PM, not on STOP/never-contact).</li>
+<li><b><span class="tag va">VA</span></b> Text only if the customer has texting consent on file: add a Jack Queue yes item "Rebook text to N customers?" <code>--options "Send|Hold" --project recurring_upsell --key recurring-upsell-&lt;date&gt;</code> with the wording (U1 from <code>../winback_texts/designs/sms-sheet.png</code> once Jack approves it). <b><span class="tag jack">Jack</span></b> taps; <b><span class="tag mac">Mac</span></b> sends through <code>bos_contact.gated()</code>.</li>
+<li><b><span class="tag va">VA</span></b> Never copy an M5 draft into a personal phone or another app.</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>recurring_upsell</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>D. Weekly routine (Monday, about 15 minutes)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Count cards handed out (crew tally), QR scans per link, M5 calls made, texts sent, and recurring conversions by source.</li>
+<li><b><span class="tag va">VA</span></b> Enter <code>offers</code> and <code>conversions</code> with the note in Channel Control (TRACKING.md).</li>
+<li><b><span class="tag va">VA</span></b> Check the stop rules (PLAN.md).</li>
+<li><b><span class="tag va">VA</span></b> Monthly: ask Jack (Jack Queue fyi) whether the A10 lead follow-ups should stay inside this channel's daily room.</li>
+</ol>
+<h3>E. Stop procedure</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> For a text or call complaint: Jack Queue yes item "Stop rebook texts/calls?" <code>--priority 1</code>; mark the person STOP in the office tools the same day.</li>
+<li><b><span class="tag jack">Jack</span></b> Lowers the level to 0 or switches "Recurring plan upsell" OFF in Channel Control (this also stops the daily drafts).</li>
+<li><b><span class="tag va">VA</span></b> To stop the card only: tell crew leads at the next check-in to stop handing cards; collect the stack; log "card stopped".</li>
+<li><b><span class="tag va">VA</span></b> Log "stopped: &lt;reason&gt;" in Channel Control.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Recurring plan upsell (<code>recurring_upsell</code>)</h2>
+<p>Campaign <code>recurring_upsell-2027q1</code>. Short links <code>https://twohourmaids.com/r/recurring-upsell-&lt;piece&gt;-&lt;placement&gt;</code>. <b>The /r/ redirects do not exist yet</b> (Jack's web step, ON-SWITCH step 3). Landing page: <code>/book-now</code> (where the recurring choice and its price live).</p>
+<h3>UTM links</h3>
+<table><tr><th>Short link</th><th>Redirects to</th></tr><tr><td><a href="https://twohourmaids.com/r/recurring-upsell-card-counter">https://twohourmaids.com/r/recurring-upsell-card-counter</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=recurring_upsell&amp;utm_medium=print&amp;utm_campaign=recurring_upsell-2027q1&amp;utm_content=card-counter">https://twohourmaids.com/book-now?utm_source=recurring_upsell&amp;utm_medium=print&amp;utm_campaign=recurring_upsell-2027q1&amp;utm_content=card-counter</a></td></tr><tr><td><a href="https://twohourmaids.com/r/recurring-upsell-card-handed">https://twohourmaids.com/r/recurring-upsell-card-handed</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=recurring_upsell&amp;utm_medium=print&amp;utm_campaign=recurring_upsell-2027q1&amp;utm_content=card-handed">https://twohourmaids.com/book-now?utm_source=recurring_upsell&amp;utm_medium=print&amp;utm_campaign=recurring_upsell-2027q1&amp;utm_content=card-handed</a></td></tr><tr><td><a href="https://twohourmaids.com/r/recurring-upsell-m5-sms">https://twohourmaids.com/r/recurring-upsell-m5-sms</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=recurring_upsell&amp;utm_medium=sms&amp;utm_campaign=recurring_upsell-2027q1&amp;utm_content=m5-sms">https://twohourmaids.com/book-now?utm_source=recurring_upsell&amp;utm_medium=sms&amp;utm_campaign=recurring_upsell-2027q1&amp;utm_content=m5-sms</a> (only if Jack approves a link in the M5 text; the current draft has none)</td></tr></table>
+<h3>QR list (2)</h3>
+<table><tr><th>QR link</th><th>Piece</th><th>Placement</th><th>File</th></tr><tr><td><a href="https://twohourmaids.com/r/recurring-upsell-card-counter">https://twohourmaids.com/r/recurring-upsell-card-counter</a></td><td>4x6 leave-behind card, back</td><td>left on the kitchen counter after a one-time clean</td><td>designs/qr/recurring-upsell-card-counter.svg</td></tr><tr><td><a href="https://twohourmaids.com/r/recurring-upsell-card-handed">https://twohourmaids.com/r/recurring-upsell-card-handed</a></td><td>4x6 leave-behind card, back</td><td>handed over at the end-of-visit walk-through</td><td>designs/qr/recurring-upsell-card-handed.svg</td></tr></table>
+<p>Tracking phone: ____ (not bought yet). The card uses the main line 763-230-6795; a call or text that mentions the card counts as a card conversion (office tags it).</p>
+<h3>KPIs (from the catalog row)</h3>
+<ul>
+<li><code>offers</code>: cards handed out (crew count) + M5 contacts made (office calls, approved texts) in the week. <code>crm_lists</code> already logs its daily draft count to Channel Control as "offers" via <code>channel_gate.done</code> (drafts, not contacts: the VA's note separates them).</li>
+<li><code>conversions</code>: one-time customers who booked a recurring plan in the week (booking frequency changes from One-Time to every 2 or 4 weeks), with the source: card-counter, card-handed, M5 call, M5 text, other.</li>
+<li>Also watched: QR scans per link, calls mentioning the card, 30-day conversion rate.</li>
+</ul>
+<h3>Weekly log in Channel Control</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('recurring_upsell', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<ul>
+<li><b>Who:</b> <b><span class="tag va">VA</span></b> every <b>Monday</b>, twohourmaids.com/portal/channels.html, Recurring plan upsell row. <b><span class="tag field">Field</span></b> crew leads report cards handed out at the Friday team check-in (a number, no names).</li>
+<li><b>What:</b> <code>offers</code> (cards + contacts), <code>conversions</code>, note with scans per QR, M5 list size, calls made, texts approved/sent.</li>
+<li><b><span class="tag mac">Mac</span></b> <code>bos_crm_lists.tick</code> writes the daily draft count; the VA does not overwrite it.</li>
+</ul>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795).</p>
+<h2>5. Designs</h2><h2>Designs: Recurring plan upsell (<code>recurring_upsell</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/card-back-counter.pdf</td><td>card back counter (print PDF)</td><td>4.25 x 6.25 in</td></tr><tr><td>designs/card-back-counter.png</td><td>card back counter (image)</td><td>816 x 1200 px</td></tr><tr><td>designs/card-back-handed.pdf</td><td>card back handed (print PDF)</td><td>4.25 x 6.25 in</td></tr><tr><td>designs/card-back-handed.png</td><td>card back handed (image)</td><td>816 x 1200 px</td></tr><tr><td>designs/card-front.pdf</td><td>card front (print PDF)</td><td>4.25 x 6.25 in</td></tr><tr><td>designs/card-front.png</td><td>card front (image)</td><td>816 x 1200 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: Recurring plan upsell (<code>recurring_upsell</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Print the card? (Test 50 / Change wording / No card)</li>
+<li>M5 rebook contacts: office calls only, or calls plus consented texts? (Calls / Calls+texts)</li>
+<li>Any recurring offer on the card or in the call? (None / Yours)</li>
+<li>Keep A10 lead follow-ups inside this channel's daily room, or give them their own job? (Keep / Split)</li>
+<li>Card for move-out cleans too? (No / Yes)</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/recurring_upsell/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/recurring_upsell/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/recurring_upsell/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/recurring_upsell/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/recurring_upsell/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/recurring_upsell/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/recurring_upsell/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/recurring_upsell/questions.md">questions.md</a></p>
+</main></body></html>

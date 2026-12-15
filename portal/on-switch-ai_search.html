@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>AI search (ChatGPT, Gemini): On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>AI search (ChatGPT, Gemini): On switch</h1><p>On-switch checklist &middot; key ai_search &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>ai_search</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Bing Webmaster Tools: <a href="https://www.bing.com/webmasters">https://www.bing.com/webmasters</a>, sign in, Import from Google Search Console, allow. (Skip if done under <code>seo_city_pages</code>.)</li><li><b><span class="tag jack">Jack</span></b> Bing Webmaster Tools, Settings, User management: add the VA as Read only.</li><li><b><span class="tag jack">Jack</span></b> Approve the IndexNow key file and on-deploy IndexNow pings in the Franchise OS site build (generate the key at <a href="https://www.bing.com/indexnow/getstarted">https://www.bing.com/indexnow/getstarted</a>; Franchise OS adds <code>&lt;key&gt;.txt</code> at the site root).</li><li><b><span class="tag jack">Jack</span></b> GA4: Admin, Data display, Channel groups, copy the default group, add channel "AI assistants" above Referral with source matching <code>chatgpt\.com|chat\.openai\.com|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|claude\.ai</code>. Save. Give the VA Viewer access.</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>ai_search</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Approve the Lane B task in the app (customer-facing wording).</li><li><b><span class="tag jack">Jack</span></b> Read the preview on a phone and merge.</li><li><b><span class="tag jack">Jack</span></b> Set <code>ai_search</code> to Off in Channel Control. If the Mac probe lane exists, also set <code>seo_geo_api_on</code> = 0 and <code>seo_geo_phone_on</code> = 0 (both from <code>specs/seo-geo-autopilot.md</code>). <code>/llms.txt</code> and live pages stay as they are; nothing is deleted.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><p><b>$0 for the first 60 days</b> (manual probes, free tools). From day 61, if Jack says build the API probe lane: <b>up to $30 a month</b> (the $1/day cap in <code>specs/seo-geo-autopilot.md</code>), proposed, Jack approves. Reason: the manual grid is enough to see a trend; the API lane only pays off once we have answer pages to measure.</p>
+<h3>Success rule</h3><ul>
+<li>By day 30: 0 wrong facts about us in Q10 across the 4 assistants (or each one has a fix proposal).</li>
+<li>By day 90: named in 8 or more of the 40 weekly cells (4-week average), up from the week-1 baseline.</li>
+<li>By day 90: 2+ leads a month from AI assistants (GA4 "AI assistants" channel booking starts, plus Emily callers who say ChatGPT, Gemini, Copilot, Siri or "AI").</li>
+<li>Bing Webmaster Tools shows all live pages indexed by day 45.</li>
+</ul>
+<h3>Stop rule</h3><ul>
+<li>Probe spend above $30 in a month: the Mac lane stops for the rest of the month.</li>
+<li>Any probe step hits a sign-in wall or CAPTCHA: stop that assistant's probes and report; never solve it.</li>
+<li>Day 90 with 0 named cells and 0 AI-assistant leads: drop to a monthly grid (10 questions once a month) and no new answer pages under this channel (they continue only through <code>seo_city_pages</code> if useful there).</li>
+<li>A probe finds an assistant quoting a wrong price or a service we do not offer for 3 weeks running after the fix went live: tell Jack; do not add more pages until the facts source is fixed.</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<p>None. Assistants quote facts, not offers. Any offer line is a PLACEHOLDER: "{{offer}}, needs Jack's OK".</p>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: AI search (ChatGPT, Gemini) (<code>ai_search</code>)</h2>
+<p>Owners: <b><span class="tag va">VA</span></b> virtual assistant, <b><span class="tag field">Field</span></b> field staff, <b><span class="tag jack">Jack</span></b> pay, sign, approve, own accounts, <b><span class="tag mac">Mac</span></b> automated job on Jack's Mac. The VA never edits the website and never signs in to an assistant with Jack's account.</p>
+<h3>A. Account setup (once)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Bing Webmaster Tools: <a href="https://www.bing.com/webmasters">https://www.bing.com/webmasters</a>, sign in, Import from Google Search Console, allow. (Skip if done under <code>seo_city_pages</code>.)</li>
+<li><b><span class="tag jack">Jack</span></b> Bing Webmaster Tools, Settings, User management: add the VA as Read only.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the IndexNow key file and on-deploy IndexNow pings in the Franchise OS site build (generate the key at <a href="https://www.bing.com/indexnow/getstarted">https://www.bing.com/indexnow/getstarted</a>; Franchise OS adds <code>&lt;key&gt;.txt</code> at the site root).</li>
+<li><b><span class="tag va">VA</span></b> Open <code>https://twohourmaids.com/robots.txt</code>. Write down whether Googlebot, Bingbot, OAI-SearchBot or PerplexityBot are blocked anywhere public. Post the answer in the Channel Control note. (Franchise OS makes any change, with Jack's OK.)</li>
+<li><b><span class="tag jack">Jack</span></b> GA4: Admin, Data display, Channel groups, copy the default group, add channel "AI assistants" above Referral with source matching <code>chatgpt\.com|chat\.openai\.com|perplexity\.ai|gemini\.google\.com|copilot\.microsoft\.com|claude\.ai</code>. Save. Give the VA Viewer access.</li>
+<li><b><span class="tag va">VA</span></b> Make the probe sheet (Google Sheets): one tab per week; rows Q01-Q10 (PLAN.md); columns ChatGPT, Google AI Overview, Copilot, Perplexity; each cell: named Y/N, position, wrong fact, cited links.</li>
+<li><b><span class="tag va">VA</span></b> Open <code>https://twohourmaids.com/llms.txt</code>. Compare it line by line with <code>designs/llms.txt.template</code>. List missing lines and any fact that differs from <code>knowledge/seo/business-profile.md</code>. Post the list in the Channel Control note for Jack.</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>ai_search</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>B. Weekly probes (Thursday or Friday morning, about 45 minutes)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Use a private browser window, signed out (or the research account Jack made; never Jack's own).</li>
+<li><b><span class="tag va">VA</span></b> ChatGPT (chatgpt.com, search on): type each question Q01-Q10 exactly. Fill the row. Screenshot only the answer area.</li>
+<li><b><span class="tag va">VA</span></b> Google (private window, google.com): same 10 questions. Note the AI Overview if one shows; note our organic position.</li>
+<li><b><span class="tag va">VA</span></b> Copilot (copilot.microsoft.com) and Perplexity (perplexity.ai): same 10 questions.</li>
+<li><b><span class="tag va">VA</span></b> If a sign-in wall or CAPTCHA appears: stop that assistant for this week, write "blocked" in the cells. Never solve it.</li>
+<li><b><span class="tag va">VA</span></b> Count named cells (mentions) and wrong facts. Any wrong fact: write the exact wrong text and the right fact (from business-profile.md) in the Channel Control note. The SEO planner turns it into a fix proposal for Jack.</li>
+</ol>
+<h3>C. Each answer page (from day 31, about 1 every 2 weeks)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Take the next intent row from the landing queue. Fill <code>designs/answer-page-outline-letter.pdf</code>: the question from a real source (Search Console query, Emily log, or a probe question), the answer-first draft, the quotable facts with their source line.</li>
+<li><b><span class="tag va">VA</span></b> Save as <code>{slug}-outline.pdf</code> in the shared Marketing folder; post the link in the Channel Control note.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the Lane B task in the app (customer-facing wording).</li>
+<li><b><span class="tag mac">Mac</span></b> The drafting agent drafts; the 9 AM run builds, checks and opens the PR.</li>
+<li><b><span class="tag jack">Jack</span></b> Read the preview on a phone and merge.</li>
+<li><b><span class="tag va">VA</span></b> After it is live: Search Console URL Inspection, Request indexing. Bing Webmaster Tools, URL Inspection (or URL Submission), submit the URL if IndexNow is not live yet. Add the page's question to the probe sheet.</li>
+</ol>
+<h3>D. Weekly log (Friday by 3 PM)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> GA4, Reports, Acquisition, Traffic acquisition, Session channel group = AI assistants, last 7 days: sessions and booking starts. Also filter Session source = <code>ai_search</code>.</li>
+<li><b><span class="tag va">VA</span></b> Ask Emily's log (Front Desk) for callers who named an assistant this week (count only).</li>
+<li><b><span class="tag va">VA</span></b> Channel Control, row "AI search (ChatGPT, Gemini)", Log the week: mentions, leads; note wrong facts and the sheet link.</li>
+<li><b><span class="tag va">VA</span></b> First Friday of the month: Bing Webmaster Tools, AI Performance (if shown): copy the citation count into the note.</li>
+</ol>
+<h3>E. Stop procedure</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> If Jack says stop, or a stop rule in PLAN.md is hit: post "STOPPED" with the reason and date in the Channel Control note, and stop probes and new outlines.</li>
+<li><b><span class="tag jack">Jack</span></b> Set <code>ai_search</code> to Off in Channel Control. If the Mac probe lane exists, also set <code>seo_geo_api_on</code> = 0 and <code>seo_geo_phone_on</code> = 0 (both from <code>specs/seo-geo-autopilot.md</code>). <code>/llms.txt</code> and live pages stay as they are; nothing is deleted.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: AI search (ChatGPT, Gemini) (<code>ai_search</code>)</h2>
+<p>Campaign: <code>ai_search-2027q1</code>. utm_medium: <code>ai</code>. Most AI visits arrive without our UTMs: ChatGPT adds its own <code>utm_source=chatgpt.com</code> to many cited links, and others send a referrer (perplexity.ai, gemini.google.com, copilot.microsoft.com) or nothing at all (apps, copy-paste land in Direct). So counts here are a floor, not a total.</p>
+<ul>
+<li><b>Our links in <code>/llms.txt</code></b> use tracked short links (below), so a click that came from a model reading llms.txt shows as <code>ai_search</code>.</li>
+<li><b>Answer pages and <code>/for-ai-assistants</code></b>: Book buttons are plain internal links (a UTM on an internal link would overwrite the real source, for example <code>chatgpt.com</code>).</li>
+<li>The <code>/r/</code> redirects are <b>not live yet</b>; Franchise OS adds them (ON-SWITCH step 4). They should be 302 redirects so the target page keeps its own canonical URL.</li>
+</ul>
+<h3>UTM links</h3>
+<table><tr><th>Short link</th><th>Redirects to</th><th>Used for</th></tr><tr><td><a href="https://twohourmaids.com/r/ai_search-llmstxt-book">https://twohourmaids.com/r/ai_search-llmstxt-book</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=ai_search&amp;utm_medium=ai&amp;utm_campaign=ai_search-2027q1&amp;utm_content=llmstxt-book">https://twohourmaids.com/book-now?utm_source=ai_search&amp;utm_medium=ai&amp;utm_campaign=ai_search-2027q1&amp;utm_content=llmstxt-book</a></td><td>"Book a cleaning" line in /llms.txt</td></tr><tr><td><a href="https://twohourmaids.com/r/ai_search-llmstxt-quickbook">https://twohourmaids.com/r/ai_search-llmstxt-quickbook</a></td><td><a href="https://twohourmaids.com/quick-book?utm_source=ai_search&amp;utm_medium=ai&amp;utm_campaign=ai_search-2027q1&amp;utm_content=llmstxt-quickbook">https://twohourmaids.com/quick-book?utm_source=ai_search&amp;utm_medium=ai&amp;utm_campaign=ai_search-2027q1&amp;utm_content=llmstxt-quickbook</a></td><td>"Quick book" line in /llms.txt</td></tr><tr><td><a href="https://twohourmaids.com/r/ai_search-llmsfull-book">https://twohourmaids.com/r/ai_search-llmsfull-book</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=ai_search&amp;utm_medium=ai&amp;utm_campaign=ai_search-2027q1&amp;utm_content=llmsfull-book">https://twohourmaids.com/book-now?utm_source=ai_search&amp;utm_medium=ai&amp;utm_campaign=ai_search-2027q1&amp;utm_content=llmsfull-book</a></td><td>Book line in /llms-full.txt, only if Franchise OS publishes one</td></tr></table>
+<h3>QR list</h3>
+<table><tr><th>QR link</th><th>Piece</th><th>Placement</th><th>File</th></tr><tr><td>none</td><td></td><td></td><td>No printed piece in this channel.</td></tr></table>
+<h3>Tracking number (phone)</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795).</p>
+<p>Tracking phone: ____ (not bought yet). <code>/llms.txt</code> and <code>/for-ai-assistants</code> show 763-230-6795 until then (ON-SWITCH Q4 asks which number, since business-profile.md lists the 9124 line on Google).</p>
+<h3>KPIs (catalog row: mentions, leads)</h3>
+<table><tr><th>KPI</th><th>Definition</th><th>Source</th></tr><tr><td>mentions</td><td>Probe cells (of 40 a week: 10 questions x 4 assistants) where Two Hour Maids is named</td><td>VA probe sheet; later <code>seo_geo_checks</code></td></tr><tr><td>wrong facts</td><td>Cells that state a wrong price, phone, area or service about us</td><td>VA probe sheet</td></tr><tr><td>leads</td><td>Booking starts from GA4 "AI assistants" channel group + <code>utm_source=ai_search</code>, plus Emily callers who name an assistant</td><td>GA4, Franchise OS, Emily log</td></tr><tr><td>Copilot citations</td><td>Citations count in Bing Webmaster Tools AI Performance (if the preview shows it for our site)</td><td>Bing Webmaster Tools</td></tr></table>
+<h3>Weekly log into Channel Control</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('ai_search', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<ul>
+<li><b>Who:</b> the VA. <b>When:</b> Friday by 3 PM (probes run Thursday or Friday morning), for the week just ending.</li>
+<li><b>Where:</b> Channel Control (twohourmaids.com/portal/channels.html), row "AI search (ChatGPT, Gemini)", "Log the week".</li>
+<li><b>Numbers:</b> mentions (out of 40), leads; in the note: wrong facts found, which assistant named us for which question, the link to the probe sheet.</li>
+<li>Once the Mac API probe lane runs, <b><span class="tag mac">Mac</span></b> fills mentions daily and the VA keeps only the weekly phone check and the log.</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: AI search (ChatGPT, Gemini) (<code>ai_search</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/answer-page-outline-letter.pdf</td><td>answer page outline letter (print PDF)</td><td>8.5 x 11 in</td></tr><tr><td>designs/answer-page-outline-letter.png</td><td>answer page outline letter (image)</td><td>1020 x 1320 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: AI search (ChatGPT, Gemini) (<code>ai_search</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Keep <code>/llms.txt</code> as is (it is unproven but free) and focus effort on answer pages and Bing? (yes / no)</li>
+<li>Probes: signed out only, or a research account you create? (signed out / research account)</li>
+<li>At day 61, build the Mac API probe lane at up to $30 a month? (yes / no / decide at day 60)</li>
+<li>Which phone in <code>/llms.txt</code> and <code>/for-ai-assistants</code>: 763-230-6795 or the 9124 line? (230-6795 / the 9124 line)</li>
+<li>Is the approved price line allowed in <code>/llms.txt</code>, or leave price out for assistants? (price line / no price)</li>
+<li>Block AI training bots (GPTBot, Google-Extended) in robots.txt, while keeping search bots allowed? (block / allow)</li>
+<li>Approve "Who cleans" fact for quotes: "W-2 employees, teams of two"? (yes / change)</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/ai_search/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/ai_search/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/ai_search/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/ai_search/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/ai_search/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/ai_search/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/ai_search/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/ai_search/questions.md">questions.md</a></p>
+</main></body></html>

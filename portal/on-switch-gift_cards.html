@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Gift cards: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Gift cards: On switch</h1><p>On-switch checklist &middot; key gift_cards &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>gift_cards</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Deploy <code>gift-card</code>, <code>stripe-webhook</code>, <code>create-booking</code>, <code>confirm-booking</code>; publish the three web pages (FOS GIFT-CARDS.md).</li><li><b><span class="tag jack">Jack</span></b> Buy one $25 card on his own card on /gift-cards, check the code email arrives, redeem part of it on a test booking, refund it in Stripe.</li><li><b><span class="tag jack">Jack</span></b> Turn on <code>gift_cards_live</code>.</li><li><b><span class="tag jack">Jack</span></b> Approve a quote and pay. <b><span class="tag jack">Jack</span></b> Uploads the PDFs from <code>designs/</code> (card-front.pdf + the back variant, sympathy-insert.pdf).</li><li><b><span class="tag jack">Jack</span></b> Adds the /r/ redirects in TRACKING.md to the website (or approves the dev change).</li><li><b><span class="tag jack">Jack</span></b> Takes payment (Stripe payment link or card on the app). The VA never handles card numbers.</li><li><b><span class="tag jack">Jack</span></b> App &gt; Referrals &gt; Gift cards &gt; "Make a card" for the amount paid. Notes the code.</li><li><b><span class="tag jack">Jack</span></b> Writes amount and code on a printed card (or the sympathy insert) and hands it over.</li><li><b><span class="tag jack">Jack</span></b> Approves or declines. Approved: makes the code with "Make a card" (complimentary) and prints with <code>bos_gift_cards.py</code> or the CR80 auction back.</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>gift_cards</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Approves the caption (customer-facing wording).</li><li><b><span class="tag jack">Jack</span></b> Switches "Gift cards" off on the Channels dashboard. The website hides the gift-card links (public flag).</li><li><b><span class="tag jack">Jack</span></b> If sales must stop at once, turns <code>gift_cards_live</code> off (new checkouts refuse; existing cards still work).</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><p><b>$150 for 90 days.</b> Reasoning: 250 paper CR80 cards and 100 sympathy inserts from a local or online print shop should land around $80 to $120 (estimate, no quote yet), plus a margin for a reprint. Social posts are organic ($0). Stripe fees come out of each sale and are not part of this budget. Donated auction cards cost a clean each when redeemed: count each one as a Jack OK, not budget.</p>
+<h3>Success rule</h3><ul>
+<li>10 or more cards sold in the first 90 days, or $1,000 or more gift-card revenue.</li>
+<li>50% or more of cards sold before Feb 28 redeemed by May 31.</li>
+<li>At least 1 redeemer books a second, paid clean within 60 days of the gift clean.</li>
+</ul>
+<h3>Stop rule</h3><ul>
+<li>0 cards sold in the first 45 days live: pause social posts and printing, keep the page up, ask Jack.</li>
+<li>Any chargeback or 2 or more payment/delivery complaints in a month: switch the channel off in Channel Control and tell Jack.</li>
+<li>Unredeemed balance over $3,000, or 10 or more redemption bookings asking for the same full week: pause sales until the crew has room (crew is near full).</li>
+<li>A redemption fails at booking (code not accepted) twice: stop selling until fixed.</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<ul>
+<li>The product is the gift card at the amounts the buy page already lists ($25/$50/$100/$200 buttons, $25 to $500 limit, FOS <code>web/gift-card.html</code> and <code>gift-card/index.ts</code>). No discount, no bonus value.</li>
+<li><b>PLACEHOLDER, needs Jack's OK:</b> any holiday or Valentine's bonus (for example extra value on larger cards). Not on any design.</li>
+</ul>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Gift cards (<code>gift_cards</code>)</h2>
+<p>Owners: <b><span class="tag va">VA</span></b> desk work, <b><span class="tag field">Field</span></b> field staff, <b><span class="tag jack">Jack</span></b> pay/sign/approve/customer wording, <b><span class="tag mac">Mac</span></b> automated job on Jack's Mac. Never buy, post, email, text or print without the step's owner doing it. The VA never makes a paid card's code (that is money).</p>
+<h3>A. Account setup: Before anything sells (once)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Open twohourmaids.com/portal/channels.html, find "Gift cards", write down the switch (On/Off) and level. Catalog seed is On, level 40.</li>
+<li><b><span class="tag va">VA</span></b> Open twohourmaids.com/gift-cards and /sympathy-gift on a phone and a laptop. Screenshot what a visitor sees. Do not submit the form.</li>
+<li><b><span class="tag va">VA</span></b> Put one Jack Queue item: <code>bos_jackq.py add --lane yes --title "Gift cards: go live?" --options "Go live this week|Wait until January|Hide the pages for now" --recommended "Go live this week" --priority 1 --project gift_cards --key gift-cards-live</code>, detail: the $25 test buy (M096), the "open soon" form problem (fos-customer-cleanup row 12), Q15.</li>
+<li><b><span class="tag jack">Jack</span></b> Deploy <code>gift-card</code>, <code>stripe-webhook</code>, <code>create-booking</code>, <code>confirm-booking</code>; publish the three web pages (FOS GIFT-CARDS.md).</li>
+<li><b><span class="tag jack">Jack</span></b> Buy one $25 card on his own card on /gift-cards, check the code email arrives, redeem part of it on a test booking, refund it in Stripe.</li>
+<li><b><span class="tag jack">Jack</span></b> Turn on <code>gift_cards_live</code>.</li>
+<li><b><span class="tag va">VA</span></b> Repeat step 2. Confirm the "Gift cards open soon" message is gone and the Stripe page opens (then close it; do not pay).</li>
+<li><b><span class="tag va">VA</span></b> Put Q15 ("Never expires. No fees." on print) and the design set on the Jack Queue (yes lane, project gift_cards, key gift-cards-designs).</li>
+<li><b><span class="tag va">VA</span></b> Get two print quotes: 250 CR80 cards (3.375 x 2.125 in, 2-sided, 16 pt matte, rounded corners) and 100 5x7 single-sided inserts. Use the shops' online price calculators only; no account, no order. Write totals into README section 5.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve a quote and pay. <b><span class="tag jack">Jack</span></b> Uploads the PDFs from <code>designs/</code> (card-front.pdf + the back variant, sympathy-insert.pdf).</li>
+<li><b><span class="tag jack">Jack</span></b> Adds the /r/ redirects in TRACKING.md to the website (or approves the dev change).</li>
+</ol>
+<h3>B. Selling a printed card in person (each sale)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Takes payment (Stripe payment link or card on the app). The VA never handles card numbers.</li>
+<li><b><span class="tag jack">Jack</span></b> App &gt; Referrals &gt; Gift cards &gt; "Make a card" for the amount paid. Notes the code.</li>
+<li><b><span class="tag jack">Jack</span></b> Writes amount and code on a printed card (or the sympathy insert) and hands it over.</li>
+<li><b><span class="tag va">VA</span></b> Logs the sale in the weekly note (amount, kind, in-person). Never the buyer's card details.</li>
+</ol>
+<h3>C. Donated auction cards (each request)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> When a school or nonprofit asks, write the request (organization, event, date, amount asked) on the Jack Queue (yes lane).</li>
+<li><b><span class="tag jack">Jack</span></b> Approves or declines. Approved: makes the code with "Make a card" (complimentary) and prints with <code>bos_gift_cards.py</code> or the CR80 auction back.</li>
+<li><b><span class="tag field">Field</span></b> Drops the card at the organization's office during a nearby clean, if Jack asks.</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>gift_cards</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>D. Weekly routine (every Monday, about 20 minutes)</h3>
+<ol>
+<li><b><span class="tag mac">Mac</span></b> <code>channel_kpis</code> already counts gift cards sold and revenue; the mirror updates <code>run/channel_control.json</code> every 30 minutes.</li>
+<li><b><span class="tag va">VA</span></b> App &gt; Referrals &gt; Gift cards: count cards activated last week, redemptions last week, and the unredeemed balance.</li>
+<li><b><span class="tag va">VA</span></b> Compare with the Gift cards row on the Channels dashboard. Write a weekly log note: sold, revenue, redemptions, unredeemed balance, /r/ clicks per link, posts, cards handed out, complaints.</li>
+<li><b><span class="tag va">VA</span></b> Check every card still <code>pending</code> for more than 24 hours (paid on Stripe but not active, or abandoned). List them for Jack; do not change them.</li>
+<li><b><span class="tag va">VA</span></b> Open both pages once on a phone; confirm the form works up to the Stripe page.</li>
+<li><b><span class="tag va">VA</span></b> Check the stop rules in PLAN.md. If one is hit, do section F and tell Jack.</li>
+</ol>
+<h3>E. Seasonal posts</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Two weeks before a season (Feb 1 Valentine's, Apr 25 Mother's Day, Nov 15 holidays) draft the post: image from <code>designs/</code>, caption from the approved website line, tracked link for that post and platform.</li>
+<li><b><span class="tag jack">Jack</span></b> Approves the caption (customer-facing wording).</li>
+<li><b><span class="tag va">VA</span></b> Posts on Facebook with the facebook link; puts the instagram link in the Instagram bio for that week, then posts the image.</li>
+<li><b><span class="tag va">VA</span></b> Restores the bio link after the week.</li>
+</ol>
+<h3>F. Stop procedure</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Switches "Gift cards" off on the Channels dashboard. The website hides the gift-card links (public flag).</li>
+<li><b><span class="tag jack">Jack</span></b> If sales must stop at once, turns <code>gift_cards_live</code> off (new checkouts refuse; existing cards still work).</li>
+<li><b><span class="tag va">VA</span></b> Stops posting, removes the bio link, holds printed stock. Existing cards stay valid forever (Minnesota law); never void a paid card.</li>
+<li><b><span class="tag va">VA</span></b> Marks the Jack Queue item done with a note: why it stopped, date, last week's numbers.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Gift cards (<code>gift_cards</code>)</h2>
+<p>Campaign <code>gift_cards-2027q1</code>. Short links <code>https://twohourmaids.com/r/gift-cards-&lt;piece&gt;-&lt;placement&gt;</code>. <b>The /r/ redirects do not exist yet</b> (Jack's web step, ON-SWITCH step 6). Printed pieces send the <b>recipient</b> to the booking page, where the "Have a gift card?" box is; social posts send <b>buyers</b> to <code>/gift-cards</code>.</p>
+<h3>UTM links</h3>
+<table><tr><th>Short link</th><th>Redirects to</th></tr><tr><td><a href="https://twohourmaids.com/r/gift-cards-card-auction">https://twohourmaids.com/r/gift-cards-card-auction</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=gift_cards&amp;utm_medium=print&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=card-auction">https://twohourmaids.com/book-now?utm_source=gift_cards&amp;utm_medium=print&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=card-auction</a></td></tr><tr><td><a href="https://twohourmaids.com/r/gift-cards-card-inperson">https://twohourmaids.com/r/gift-cards-card-inperson</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=gift_cards&amp;utm_medium=print&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=card-inperson">https://twohourmaids.com/book-now?utm_source=gift_cards&amp;utm_medium=print&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=card-inperson</a></td></tr><tr><td><a href="https://twohourmaids.com/r/gift-cards-sympathy-insert">https://twohourmaids.com/r/gift-cards-sympathy-insert</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=gift_cards&amp;utm_medium=print&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=sympathy-insert">https://twohourmaids.com/book-now?utm_source=gift_cards&amp;utm_medium=print&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=sympathy-insert</a></td></tr><tr><td><a href="https://twohourmaids.com/r/gift-cards-holiday-instagram">https://twohourmaids.com/r/gift-cards-holiday-instagram</a></td><td><a href="https://twohourmaids.com/gift-cards?utm_source=gift_cards&amp;utm_medium=social&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=holiday-instagram">https://twohourmaids.com/gift-cards?utm_source=gift_cards&amp;utm_medium=social&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=holiday-instagram</a></td></tr><tr><td><a href="https://twohourmaids.com/r/gift-cards-holiday-facebook">https://twohourmaids.com/r/gift-cards-holiday-facebook</a></td><td><a href="https://twohourmaids.com/gift-cards?utm_source=gift_cards&amp;utm_medium=social&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=holiday-facebook">https://twohourmaids.com/gift-cards?utm_source=gift_cards&amp;utm_medium=social&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=holiday-facebook</a></td></tr><tr><td><a href="https://twohourmaids.com/r/gift-cards-valentines-instagram">https://twohourmaids.com/r/gift-cards-valentines-instagram</a></td><td><a href="https://twohourmaids.com/gift-cards?utm_source=gift_cards&amp;utm_medium=social&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=valentines-instagram">https://twohourmaids.com/gift-cards?utm_source=gift_cards&amp;utm_medium=social&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=valentines-instagram</a></td></tr><tr><td><a href="https://twohourmaids.com/r/gift-cards-valentines-facebook">https://twohourmaids.com/r/gift-cards-valentines-facebook</a></td><td><a href="https://twohourmaids.com/gift-cards?utm_source=gift_cards&amp;utm_medium=social&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=valentines-facebook">https://twohourmaids.com/gift-cards?utm_source=gift_cards&amp;utm_medium=social&amp;utm_campaign=gift_cards-2027q1&amp;utm_content=valentines-facebook</a></td></tr></table>
+<p>Instagram feed posts have no clickable link: the Instagram link goes in the bio link (or a link sticker in a Story) for the post's week.</p>
+<h3>QR list (3)</h3>
+<table><tr><th>QR link</th><th>Piece</th><th>Placement</th><th>File</th></tr><tr><td><a href="https://twohourmaids.com/r/gift-cards-card-auction">https://twohourmaids.com/r/gift-cards-card-auction</a></td><td>CR80 card back</td><td>silent auction / fundraiser</td><td>designs/qr/gift-cards-card-auction.svg</td></tr><tr><td><a href="https://twohourmaids.com/r/gift-cards-card-inperson">https://twohourmaids.com/r/gift-cards-card-inperson</a></td><td>CR80 card back</td><td>bought to give in person</td><td>designs/qr/gift-cards-card-inperson.svg</td></tr><tr><td><a href="https://twohourmaids.com/r/gift-cards-sympathy-insert">https://twohourmaids.com/r/gift-cards-sympathy-insert</a></td><td>5x7 sympathy insert</td><td>inside the buyer's sympathy card</td><td>designs/qr/gift-cards-sympathy-insert.svg</td></tr></table>
+<p>Tracking phone: ____ (not bought yet). Designs use the main line 763-230-6795.</p>
+<h3>Attribution gaps (honest)</h3>
+<ul>
+<li>The gift-card function keeps only the page path in <code>return_url</code>; UTMs are dropped, and <code>gift_cards</code> has no <code>source</code> column. So a sale cannot be tied to a post today. Proposed fix (Jack, it is a migration): store <code>utm_source</code>/<code>utm_content</code> on the pending card. Until then: compare sales in the 7 days after each post with the 7 days before.</li>
+<li>A printed card's QR scan shows up as a booking-page visit with <code>utm_content</code>; the redemption itself is in <code>gift_card_events</code> (kind <code>redeem</code>).</li>
+</ul>
+<h3>KPIs (from the catalog row)</h3>
+<ul>
+<li><code>sold</code>: count of <code>gift_cards</code> with status <code>active</code> and <code>is_test = false</code>, by <code>activated_at</code> (already counted in <code>channel_kpis</code>).</li>
+<li><code>revenue</code>: sum of <code>initial_cents</code> of those cards.</li>
+<li>Also watched (not catalog KPIs): redemptions, unredeemed balance, sympathy share (<code>kind = 'sympathy'</code>), /r/ clicks per link.</li>
+</ul>
+<h3>Weekly log in Channel Control</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('gift_cards', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<ul>
+<li><b>Who:</b> <span class="tag mac">Mac</span> the <code>channel_kpis</code> view fills <code>sold</code> and <code>revenue</code> on its own. <b><span class="tag va">VA</span></b> checks them every <b>Monday</b> on twohourmaids.com/portal/channels.html (Gift cards row) against the app's Referrals &gt; Gift cards list, and adds a note with: redemptions last week, unredeemed balance, /r/ clicks per link, posts made, cards printed or handed out, any complaint.</li>
+<li>If the dashboard number and the app list disagree, the VA writes both in the note and flags it for Jack.</li>
+</ul>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795).</p>
+<h2>5. Designs</h2><h2>Designs: Gift cards (<code>gift_cards</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/card-back-auction.pdf</td><td>card back auction (print PDF)</td><td>3.627 x 2.377 in</td></tr><tr><td>designs/card-back-auction.png</td><td>card back auction (image)</td><td>1044 x 684 px</td></tr><tr><td>designs/card-back-inperson.pdf</td><td>card back inperson (print PDF)</td><td>3.627 x 2.377 in</td></tr><tr><td>designs/card-back-inperson.png</td><td>card back inperson (image)</td><td>1044 x 684 px</td></tr><tr><td>designs/card-front.pdf</td><td>card front (print PDF)</td><td>3.627 x 2.377 in</td></tr><tr><td>designs/card-front.png</td><td>card front (image)</td><td>1044 x 684 px</td></tr><tr><td>designs/social-holiday.png</td><td>social holiday (image)</td><td>1080 x 1350 px</td></tr><tr><td>designs/social-valentines.png</td><td>social valentines (image)</td><td>1080 x 1350 px</td></tr><tr><td>designs/sympathy-insert.pdf</td><td>sympathy insert (print PDF)</td><td>5.25 x 7.25 in</td></tr><tr><td>designs/sympathy-insert.png</td><td>sympathy insert (image)</td><td>1008 x 1392 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: Gift cards (<code>gift_cards</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Go live with real gift card sales this week? (yes / January / hide pages)</li>
+<li>Keep "Never expires. No fees." on cards and pages? (keep / reword)</li>
+<li>Printed cards: write-in amount, or fixed amounts? (write-in / fixed)</li>
+<li>Should the buy page say "for homes in our service area"? (yes / no)</li>
+<li>Sympathy recipient email: required or optional, as the copy says? (required / optional) (Q15, rows 240/338)</li>
+<li>While sales are off, show one "Gift cards are coming" line instead of the form? (yes / no) (fos-customer-cleanup row 12)</li>
+<li>Donate cards to school auctions on request? (yes, ask me each time / no)</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/gift_cards/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/gift_cards/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/gift_cards/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/gift_cards/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/gift_cards/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/gift_cards/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/gift_cards/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/gift_cards/questions.md">questions.md</a></p>
+</main></body></html>

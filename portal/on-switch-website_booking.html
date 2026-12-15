@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Website booking + quote: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Website booking + quote: On switch</h1><p>On-switch checklist &middot; key website_booking &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>website_booking</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> In GA4 (analytics.google.com), Admin &gt; Property access management &gt; + &gt; Add users: the VA's work email, role <b>Viewer</b>. Send the property name to the VA.</li><li><b><span class="tag jack">Jack</span></b> Tell the VA which phone number to use for the monthly /facilities form test, or answer "no form tests" (ON-SWITCH Q4).</li><li><b><span class="tag jack">Jack</span></b> Confirm the test rule: tests stop at the card field (default) or a test mode exists (ON-SWITCH Q3).</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>website_booking</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Day 30, 60, 90: read the log, pick which problems FOS fixes (each ships with a live diff first).</li><li><b><span class="tag jack">Jack</span></b> To stop the channel's weekly work: set <code>website_booking</code> level to 0 in Channel Control. The site stays up; only the testing and logging stop. Nothing is deleted.</li><li><b><span class="tag jack">Jack</span></b> If a booking page is broken: pause the paid channels that land on it (Meta, Google Ads, LSA) in Channel Control and the ad accounts until the VA's test passes again.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><p><b>$0 a month media. About 45 VA minutes a week (3 hours a month).</b> Reason: the pages already exist and GA4 and Search Console are free. Money spent here would be site work by FOS sessions, which Jack approves one change at a time.</p>
+<h3>Success rule</h3><ul>
+<li>Weekly test: <b>8 of 8 paths pass</b> every week by day 30, and any failure is reported to Jack the same day.</li>
+<li>/book-now visitor-to-booking conversion at or above the 4-week baseline + 10% (relative) by day 90.</li>
+<li>/quick-book: at least 1 booking per 25 unique visitors from paid social (4%) by day 90. This target is a guess with no local benchmark; replace it with baseline + 10% if the baseline is already higher.</li>
+<li>/facilities: every walk-through request answered within 1 business hour (Emily or Jack), 100% of weeks.</li>
+<li>Zero real cards charged and zero customer texts sent by any test.</li>
+</ul>
+<h3>Stop rule</h3><ul>
+<li><b>Path broken:</b> if any booking path fails 2 tests in a row (or 1 test and Jack is told and nothing changes in 48 hours), the VA asks Jack in the Jack Queue to pause every paid channel that lands on that page until it passes again.</li>
+<li><b>Conversion drop:</b> /book-now conversion below 70% of its 4-week average for 2 weeks in a row: Jack review, and no new paid traffic is pointed at the page until he answers.</li>
+<li><b>Test side effects:</b> if a test ever creates a real job, sends a customer message or charges a card, stop all testing that day and tell Jack.</li>
+<li>The weekly test itself never stops while any traffic channel is ON.</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set None of our own. This channel shows whatever the price book and the current approved offer say. PLACEHOLDER: "OFFER NEEDS JACK'S OK" if a first-visit line is ever added to the booking pages (see <code>promo_banner</code>). Needs Jack's OK.</p>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Website booking + quote (<code>website_booking</code>)</h2>
+<p>Owners: <b><span class="tag va">VA</span></b> desk work, <b><span class="tag field">Field</span></b> field staff, <b><span class="tag jack">Jack</span></b> money, signing, customer wording, account ownership, <b><span class="tag mac">Mac</span></b> automated job. This channel changes nothing on the site. The VA tests and reports; FOS sessions fix what Jack approves.</p>
+<h3>A. Account setup (once)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> In GA4 (analytics.google.com), Admin &gt; Property access management &gt; + &gt; Add users: the VA's work email, role <b>Viewer</b>. Send the property name to the VA.</li>
+<li><b><span class="tag jack">Jack</span></b> Tell the VA which phone number to use for the monthly /facilities form test, or answer "no form tests" (ON-SWITCH Q4).</li>
+<li><b><span class="tag jack">Jack</span></b> Confirm the test rule: tests stop at the card field (default) or a test mode exists (ON-SWITCH Q3).</li>
+<li><b><span class="tag va">VA</span></b> Print <code>designs/weekly-test-sheet.pdf</code> (4 copies a month) and keep the three mockup PNGs open on the desk screen.</li>
+<li><b><span class="tag va">VA</span></b> In GA4, open Reports &gt; Engagement &gt; Pages and screens. Add a filter: Page path contains <code>book-now</code>, <code>quick-book</code> or <code>facilities</code>. Save as "Booking pages" (Library or a saved comparison).</li>
+<li><b><span class="tag va">VA</span></b> Run the first test (section B) and record the 4-week baseline from GA4: sessions, users, and booking counts from Channel Control for the last 4 weeks. Write it in the Channel Control note.</li>
+<li><b><span class="tag va">VA</span></b> Send one Jack Queue fyi item: "Booking path baseline", with the baseline numbers and every failure found (<code>bos_jackq.py add --lane fyi --key website-booking-baseline</code>). Jack Queue commands are run by the session, not the VA's Terminal.</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>website_booking</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>B. Weekly path test (every Monday, about 30 minutes)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Open a private browser window on desktop. Open the long URL for <code>/r/website-booking-test-booknow</code> from TRACKING.md.</li>
+<li><b><span class="tag va">VA</span></b> Path 1: tap every blue word in the sentence and change it once. Enter ZIP 55427. Check an open day appears in the next 14 days. Write the price shown and the choices on the sheet.</li>
+<li><b><span class="tag va">VA</span></b> Path 2: repeat on a phone. Screenshot the floating price bar if it covers the calendar.</li>
+<li><b><span class="tag va">VA</span></b> Path 3: enter a ZIP outside the service area (example 56301). Check the "not in our area" message and that no payment step appears.</li>
+<li><b><span class="tag va">VA</span></b> Path 4: on the phone open the <code>/quick-book</code> test URL. ZIP, "See every open time", Book now. Tap Call and Text: check the dialer and text app show 763-230-6795, then cancel. Do not call or send.</li>
+<li><b><span class="tag va">VA</span></b> Path 5: continue to the details step. Check "How did you hear" is there and required. <b>Stop at the card field. Close the tab.</b></li>
+<li><b><span class="tag va">VA</span></b> Path 6: open the <code>/facilities</code> test URL on desktop and phone. Check the form, the guarantee link and the Call / Text / Email buttons. Do not press Send (except step 19).</li>
+<li><b><span class="tag va">VA</span></b> Path 7: open the photo bid page link Jack gives (or note "no link"). Write what it shows. Do not submit.</li>
+<li><b><span class="tag va">VA</span></b> Path 8: scan the QR on the sheet with the phone camera. Pass if the page opens and the address bar shows <code>utm_source</code>. Until the /r/ redirect exists, write "no redirect yet".</li>
+<li><b><span class="tag va">VA</span></b> Compare the price you wrote in step 9 with the price book screen in Franchise OS (read only). A mismatch is a failure.</li>
+<li><b><span class="tag va">VA</span></b> Any failure: screenshot, time, phone model, and one Jack Queue item the same day. Lane <b>yes</b> with options "Pause paid traffic to this page|Keep running" if a paid channel lands there; otherwise lane <b>fyi</b>.</li>
+</ol>
+<h3>C. Monthly (first Monday)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Only if Jack said yes in step 2: submit the /facilities form once with name "TEST VA", the agreed phone, "Monthly form test, please ignore" in the message. Check it reached the lead list within 15 minutes. Tell Emily's log it was a test (note only).</li>
+<li><b><span class="tag va">VA</span></b> In GA4 compare last month to the 4-week baseline for the three pages. Write the change in the note.</li>
+<li><b><span class="tag va">VA</span></b> Read the house-style review and MASTER-BUILT-UNBUILT rows listed in README "Known problems". Mark which are fixed.</li>
+</ol>
+<h3>D. Weekly log (Monday by noon)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> twohourmaids.com/portal/channels.html, row "Website booking + quote", Log the week: spend 0, leads, bookings, revenue, visits, conversion. Note: "Test x/8", failures, "(not set)" share in GA4.</li>
+<li><b><span class="tag mac">Mac</span></b> Website bookings and revenue reach <code>channel_kpis</code> from the booking tables on their own; the VA copies those numbers and does not re-count.</li>
+<li><b><span class="tag jack">Jack</span></b> Day 30, 60, 90: read the log, pick which problems FOS fixes (each ships with a live diff first).</li>
+</ol>
+<h3>E. Stop procedure</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> If any test creates a real job, sends a customer message or charges a card: stop testing at once and send a Jack Queue yes item that hour.</li>
+<li><b><span class="tag jack">Jack</span></b> To stop the channel's weekly work: set <code>website_booking</code> level to 0 in Channel Control. The site stays up; only the testing and logging stop. Nothing is deleted.</li>
+<li><b><span class="tag jack">Jack</span></b> If a booking page is broken: pause the paid channels that land on it (Meta, Google Ads, LSA) in Channel Control and the ad accounts until the VA's test passes again.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Website booking + quote (<code>website_booking</code>)</h2>
+<p>Campaign: <code>website_booking-2027q1</code>. This channel does not place links in the world. Its own links are <b>test links</b> the VA uses in the weekly path test, so tests are easy to filter out of real numbers. Short links follow the register (<code>specs/channels/qr_codes/</code>): <b>the /r/ redirect does not exist yet</b>; until it does, the VA opens the long "Redirects to" URL.</p>
+<h3>UTM links (weekly test only)</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('website_booking', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<table><tr><th>Short link</th><th>Piece</th><th>Placement</th><th>Redirects to</th></tr><tr><td><a href="https://twohourmaids.com/r/website-booking-test-booknow">https://twohourmaids.com/r/website-booking-test-booknow</a></td><td>Weekly test, path 1-3</td><td>desktop + phone</td><td><a href="https://twohourmaids.com/book-now?utm_source=website_booking&amp;utm_medium=test&amp;utm_campaign=website_booking-2027q1&amp;utm_content=test-booknow">https://twohourmaids.com/book-now?utm_source=website_booking&amp;utm_medium=test&amp;utm_campaign=website_booking-2027q1&amp;utm_content=test-booknow</a></td></tr><tr><td><a href="https://twohourmaids.com/r/website-booking-test-quickbook">https://twohourmaids.com/r/website-booking-test-quickbook</a></td><td>Weekly test, path 4</td><td>phone</td><td><a href="https://twohourmaids.com/quick-book?utm_source=website_booking&amp;utm_medium=test&amp;utm_campaign=website_booking-2027q1&amp;utm_content=test-quickbook">https://twohourmaids.com/quick-book?utm_source=website_booking&amp;utm_medium=test&amp;utm_campaign=website_booking-2027q1&amp;utm_content=test-quickbook</a></td></tr><tr><td><a href="https://twohourmaids.com/r/website-booking-test-facilities">https://twohourmaids.com/r/website-booking-test-facilities</a></td><td>Weekly test, path 6-7</td><td>desktop + phone</td><td><a href="https://twohourmaids.com/facilities?utm_source=website_booking&amp;utm_medium=test&amp;utm_campaign=website_booking-2027q1&amp;utm_content=test-facilities">https://twohourmaids.com/facilities?utm_source=website_booking&amp;utm_medium=test&amp;utm_campaign=website_booking-2027q1&amp;utm_content=test-facilities</a></td></tr><tr><td><a href="https://twohourmaids.com/r/website-booking-test-redirect">https://twohourmaids.com/r/website-booking-test-redirect</a></td><td>Weekly test, path 8 (QR on the test sheet)</td><td>phone camera</td><td><a href="https://twohourmaids.com/book-now?utm_source=website_booking&amp;utm_medium=test&amp;utm_campaign=website_booking-2027q1&amp;utm_content=test-redirect">https://twohourmaids.com/book-now?utm_source=website_booking&amp;utm_medium=test&amp;utm_campaign=website_booking-2027q1&amp;utm_content=test-redirect</a></td></tr></table>
+<p>In GA4 reports, exclude <code>utm_medium=test</code> (a comparison or filter on Session medium does not equal "test").</p>
+<h3>QR list</h3>
+<table><tr><th>Link</th><th>Piece</th><th>Placement</th><th>File</th></tr><tr><td><a href="https://twohourmaids.com/r/website-booking-test-redirect">https://twohourmaids.com/r/website-booking-test-redirect</a></td><td>QR scan test card (internal, never printed for customers)</td><td>VA's desk</td><td>designs/qr/website-booking-test-redirect.svg</td></tr></table>
+<h3>Tracking number (phone)</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795). Tracking phone: ____ (not bought yet). The pages show (763) 230-6795. Calls from the pages are counted only through Emily's "how did you hear" answer.</p>
+<h3>KPIs (catalog row: MK + visits, conversion)</h3>
+<table><tr><th>KPI</th><th>Definition for this channel</th><th>Where it comes from</th></tr><tr><td>spend</td><td>$0 media. Site work is not logged here</td><td>n/a</td></tr><tr><td>leads</td><td>Booking starts that left a phone/email but did not book + /facilities walk-through requests + photo bids (if live)</td><td>booking engine abandoned list; /facilities form inbox</td></tr><tr><td>bookings</td><td>New bookings made on /book-now, /quick-book, the widget</td><td>Channel Control <code>channel_kpis</code> "website bookings" (already counted)</td></tr><tr><td>cost_per_lead</td><td>spend / leads ($0)</td><td>computed</td></tr><tr><td>cost_per_booking</td><td>spend / bookings ($0)</td><td>computed</td></tr><tr><td>revenue</td><td>Revenue of website bookings in the week</td><td>Channel Control <code>channel_kpis</code></td></tr><tr><td>visits</td><td>GA4 sessions on /book-now + /quick-book + /facilities, test traffic excluded</td><td>GA4 Pages and screens report</td></tr><tr><td>conversion</td><td>bookings / unique visitors of /book-now + /quick-book, and walk-through requests / visitors of /facilities, as two numbers</td><td>GA4 + booking engine</td></tr></table>
+<p>Helper numbers (in the note): weekly test pass count (x of 8), price shown on test vs price book, slowest page load seen, top 3 utm_source by bookings (once /r/ exists), "(not set)" share of sessions.</p>
+<h3>Weekly log into Channel Control</h3>
+<ul>
+<li><b>Who:</b> the VA. <b>When:</b> every Monday by noon, after the path test, for the Monday-Sunday week just ended.</li>
+<li><b>Where:</b> twohourmaids.com/portal/channels.html, row "Website booking + quote", "Log the week".</li>
+<li><b>Numbers:</b> spend 0, leads, bookings, revenue, visits, conversion. Note: "Test 8/8 pass" (or which failed), GA4 "(not set)" share, anything Jack must decide.</li>
+<li><b><span class="tag mac">Mac</span>:</b> bookings and revenue already reach <code>channel_kpis</code> from the booking tables; the VA copies, never re-counts.</li>
+<li>Jack reviews at day 30, 60 and 90 against PLAN.md.</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: Website booking + quote (<code>website_booking</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/booking-path-desktop.png</td><td>booking path desktop (image)</td><td>1600 x 1000 px</td></tr><tr><td>designs/booking-path-phone.png</td><td>booking path phone (image)</td><td>1600 x 1000 px</td></tr><tr><td>designs/facilities-path.png</td><td>facilities path (image)</td><td>1600 x 1000 px</td></tr><tr><td>designs/weekly-test-sheet.pdf</td><td>weekly test sheet (print PDF)</td><td>8.5 x 11 in</td></tr><tr><td>designs/weekly-test-sheet.png</td><td>weekly test sheet (image)</td><td>816 x 1056 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: Website booking + quote (<code>website_booking</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Photo bid page: publish it, or show a "closed" note while the switch is OFF? Publish / Closed note.</li>
+<li>Which GA4 property holds twohourmaids.com, and may the VA have Viewer access? Yes / No (and the property name).</li>
+<li>Weekly test stops at the card field (no payment test at all)? Yes / Test mode exists.</li>
+<li>May the VA submit the /facilities form once a month as "TEST VA"? Yes / No.</li>
+<li>Walk-through self-booking page (on a branch) to replace the optional time field on /facilities? Yes / No / Later.</li>
+<li>If a booking page fails twice in a row, may the VA pause paid traffic to it right away (you told the same hour)? Yes / Ask me first.</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/website_booking/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/website_booking/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/website_booking/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/website_booking/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/website_booking/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/website_booking/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/website_booking/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/website_booking/questions.md">questions.md</a></p>
+</main></body></html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Website promo strip: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Website promo strip: On switch</h1><p>On-switch checklist &middot; key promo_banner &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>promo_banner</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Pick the line type (ON-SWITCH Q1): offer (A), capacity (B) or none. If none, stop here; the channel stays OFF.</li><li><b><span class="tag jack">Jack</span></b> Write or approve the exact words (under 60 characters), the link label, the end date, and the <code>line_id</code>.</li><li><b><span class="tag jack">Jack</span></b> Ask the FOS session to confirm or add the hidden <code>data-channel="promo_banner"</code> strip on residential pages only, to this package's spec (sizes, no motion, x hides for 7 days, not on /facilities or portal pages), with the deploy guard that refuses text containing "NEEDS JACK" or "{{". site.js is locked: any change to it needs Jack's OK.</li><li><b><span class="tag jack">Jack</span></b> Approve the FOS change after its live diff (CLAUDE.md: deploys diff live against main first).</li><li><b><span class="tag jack">Jack</span></b> Switch ON in Channel Control. Every change is logged in <code>channel_control_changes</code>.</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>promo_banner</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Switch <code>promo_banner</code> OFF in Channel Control (one tap). The strip hides on the next page load. Nothing is deleted.</li><li><b><span class="tag jack">Jack</span></b> Any new wording is a new FOS change with your OK and a new <code>line_id</code>; never edit live text in place.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><p><b>$0.</b> No media and no tool. FOS dev time about 1-2 hours to confirm or add the element and the guard; VA about 15 minutes a week while ON.</p>
+<h3>Success rule</h3><ul>
+<li>ON/OFF test: the strip appears and disappears within 10 minutes of the switch (or the measured cache time, written down).</li>
+<li>During a run: website bookings per 100 residential visitors at least 10% (relative) above the 4-week baseline, with at least 20 bookings in the run so the number means something.</li>
+<li>Strip click-through at least 1% of residential page views (GA4 event <code>promo_strip_click</code> / page views). Guess, no benchmark found.</li>
+<li>0 visits where the strip showed text containing "NEEDS JACK", "{{" or a past date.</li>
+</ul>
+<h3>Stop rule</h3><ul>
+<li>Turn OFF the same day if the strip shows placeholder text, a past date, a wrong offer, or shows on /facilities.</li>
+<li>Turn OFF if the crew's next 4 weeks are 95% or more booked and the line is an offer (guerrilla year plan capacity rule).</li>
+<li>Turn OFF after 4 weeks if conversion is not above baseline, or after 2 weeks if conversion falls more than 15% below baseline.</li>
+<li>Turn OFF if more than 1 customer in a run asks for the offer after it ended (unclear end date).</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set PLACEHOLDER: <b>"OFFER NEEDS JACK'S OK"</b>. Two kinds of line, Jack picks one or neither:</p>
+<ul>
+<li><b>A. Offer line:</b> an approved offer (Jack writes or approves the exact words, the end date and who qualifies). Needs Jack's OK.</li>
+<li><b>B. Capacity line (recommended while the crew is near full):</b> "Next open start: {{NEXT_OPEN_DATE}}", true on the day it shows, ideally read from the booking engine. It sells pre-booked time without a discount. Needs Jack's OK on the wording.</li>
+</ul>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Website promo strip (<code>promo_banner</code>)</h2>
+<p>Owners: <b><span class="tag va">VA</span></b> desk work, <b><span class="tag field">Field</span></b> field staff, <b><span class="tag jack">Jack</span></b> money, signing, customer wording, account ownership, <b><span class="tag mac">Mac</span></b> automated job. The switch is Jack's alone. The VA never edits the site, the strip text or the switch.</p>
+<h3>A. Account setup (once)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Pick the line type (ON-SWITCH Q1): offer (A), capacity (B) or none. If none, stop here; the channel stays OFF.</li>
+<li><b><span class="tag jack">Jack</span></b> Write or approve the exact words (under 60 characters), the link label, the end date, and the <code>line_id</code>.</li>
+<li><b><span class="tag jack">Jack</span></b> Ask the FOS session to confirm or add the hidden <code>data-channel="promo_banner"</code> strip on residential pages only, to this package's spec (sizes, no motion, x hides for 7 days, not on /facilities or portal pages), with the deploy guard that refuses text containing "NEEDS JACK" or "{{". site.js is locked: any change to it needs Jack's OK.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the FOS change after its live diff (CLAUDE.md: deploys diff live against main first).</li>
+<li><b><span class="tag va">VA</span></b> With Jack on a quiet evening: Jack switches <code>promo_banner</code> ON in twohourmaids.com/portal/channels.html. The VA reloads the home page on a phone and a desktop every minute and writes the minutes until the strip shows. Then Jack switches it OFF; the VA writes the minutes until it is gone. Check /facilities never shows it.</li>
+<li><b><span class="tag va">VA</span></b> In GA4, check <code>promo_strip_view</code> and <code>promo_strip_click</code> arrive (Realtime &gt; Events). Ask Jack (Editor) to mark <code>promo_strip_click</code> as a key event only if he wants it in Google Ads; otherwise leave it as a normal event.</li>
+<li><b><span class="tag va">VA</span></b> Write the 4-week baseline (home + /book-now visitors, website bookings) in the Channel Control note.</li>
+</ol>
+<h3>B. Each run (only after Jack switches it ON)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Switch ON in Channel Control. Every change is logged in <code>channel_control_changes</code>.</li>
+<li><b><span class="tag va">VA</span></b> Same day: open home, /book-now, /quick-book, one city page and /gift-cards on a phone and a desktop. The strip shows the approved line, the link opens /book-now, the x hides it. Open /facilities: no strip. Screenshot each.</li>
+<li><b><span class="tag va">VA</span></b> Capacity line: check the date shown against the booking calendar's real next open start. If it is wrong or past, step 15 at once.</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>promo_banner</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>C. Weekly (Monday, about 15 minutes while ON)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Repeat step 9 on a phone (5 minutes).</li>
+<li><b><span class="tag va">VA</span></b> GA4: <code>promo_strip_view</code>, <code>promo_strip_click</code>, <code>promo_strip_close</code> for last week, by variant and device.</li>
+<li><b><span class="tag va">VA</span></b> Log the week in Channel Control (TRACKING.md). Compare conversion with the baseline.</li>
+<li><b><span class="tag va">VA</span></b> If any stop rule in PLAN.md is met, send a Jack Queue yes item: "Turn the promo strip OFF?" with options "Off now|Keep".</li>
+</ol>
+<h3>D. Stop procedure</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Wrong text, past date, placeholder text, or strip on /facilities: send a Jack Queue yes item marked priority 1 the same hour with screenshots: "Promo strip shows wrong text: turn OFF?".</li>
+<li><b><span class="tag jack">Jack</span></b> Switch <code>promo_banner</code> OFF in Channel Control (one tap). The strip hides on the next page load. Nothing is deleted.</li>
+<li><b><span class="tag va">VA</span></b> Reload on a phone and desktop until it is gone; write the time in the note.</li>
+<li><b><span class="tag jack">Jack</span></b> Any new wording is a new FOS change with your OK and a new <code>line_id</code>; never edit live text in place.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Website promo strip (<code>promo_banner</code>)</h2>
+<p>Campaign: <code>promo_banner-2027q1</code>.</p>
+<h3>UTM links</h3>
+<p>Campaign tag on every link: <code>utm_source=promo_banner&amp;utm_campaign=promo_banner-yyyymm</code> (standard naming). <b>None, on purpose.</b> The strip links from our own site to our own booking page. UTM tags on an internal link would start a new GA4 session and overwrite the real source (the ad, post or QR that brought the visitor), which would break attribution for every other channel (Google: UTMs identify the campaign that referred traffic; source 3 of qr_codes README). Instead the click is counted with a GA4 event.</p>
+<table><tr><th>Element</th><th>Link target (no UTMs)</th><th>GA4 event</th><th>Event parameters</th></tr><tr><td>Strip link, desktop, offer line</td><td><a href="https://twohourmaids.com/book-now">https://twohourmaids.com/book-now</a></td><td><code>promo_strip_click</code></td><td><code>variant=offer</code>, <code>device=desktop</code>, <code>line_id=&lt;approved line id&gt;</code></td></tr><tr><td>Strip link, phone, offer line</td><td><a href="https://twohourmaids.com/book-now">https://twohourmaids.com/book-now</a></td><td><code>promo_strip_click</code></td><td><code>variant=offer</code>, <code>device=phone</code>, <code>line_id</code></td></tr><tr><td>Strip link, desktop, capacity line</td><td><a href="https://twohourmaids.com/book-now">https://twohourmaids.com/book-now</a></td><td><code>promo_strip_click</code></td><td><code>variant=capacity</code>, <code>device=desktop</code>, <code>line_id</code></td></tr><tr><td>Strip link, phone, capacity line</td><td><a href="https://twohourmaids.com/book-now">https://twohourmaids.com/book-now</a></td><td><code>promo_strip_click</code></td><td><code>variant=capacity</code>, <code>device=phone</code>, <code>line_id</code></td></tr><tr><td>Close (x)</td><td>none</td><td><code>promo_strip_close</code></td><td><code>variant</code>, <code>device</code></td></tr><tr><td>Strip shown</td><td>none</td><td><code>promo_strip_view</code></td><td><code>variant</code>, <code>device</code>, <code>line_id</code> (once per page view)</td></tr></table>
+<p><code>line_id</code> is a short code Jack's approved line gets (for example <code>cap-2027-01</code>), so a later wording change is a new id. Optional booking-side marker: the strip link may add <code>#promo</code> (a fragment, not a query) so the booking page can tag the booking "saw promo strip" without touching the session source. Dev decides; ask Jack.</p>
+<h3>QR list</h3>
+<table><tr><th>Link</th><th>Piece</th><th>Placement</th><th>File</th></tr><tr><td>none</td><td>none</td><td>none</td><td>none</td></tr></table>
+<p>No QR: the strip is on the website itself.</p>
+<h3>Tracking number (phone)</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795). Tracking phone: ____ (not bought yet). The site shows (763) 230-6795.</p>
+<h3>KPIs (catalog row: visits, bookings)</h3>
+<table><tr><th>KPI</th><th>Definition for this channel</th><th>Where it comes from</th></tr><tr><td>visits</td><td>Residential page views where the strip showed (<code>promo_strip_view</code>), Monday-Sunday</td><td>GA4 events</td></tr><tr><td>bookings</td><td>Website bookings in the week while the strip was ON, and the subset whose session had a <code>promo_strip_click</code></td><td>Channel Control website bookings + GA4 (key event on booking, if marked)</td></tr></table>
+<p>Helper numbers (note): strip clicks, closes, click rate, conversion vs the 4-week baseline, days ON this week, line_id shown.</p>
+<h3>Weekly log into Channel Control</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('promo_banner', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<ul>
+<li><b>Who:</b> the VA. <b>When:</b> Monday by noon, only for weeks the strip was ON (OFF weeks: log "off, 0").</li>
+<li><b>Where:</b> twohourmaids.com/portal/channels.html, row "Website promo strip", Log the week.</li>
+<li><b>Numbers:</b> visits, bookings. Note: clicks, closes, line_id, days ON, conversion vs baseline, any wrong display seen.</li>
+<li><b><span class="tag mac">Mac</span>:</b> none yet. The <code>channel_control_changes</code> log already records every ON/OFF with time; the VA reads it for "days ON".</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: Website promo strip (<code>promo_banner</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/in-context-desktop.png</td><td>in context desktop (image)</td><td>1440 x 900 px</td></tr><tr><td>designs/in-context-phone.png</td><td>in context phone (image)</td><td>390 x 844 px</td></tr><tr><td>designs/strip-desktop-capacity.png</td><td>strip desktop capacity (image)</td><td>1440 x 44 px</td></tr><tr><td>designs/strip-desktop-offer.png</td><td>strip desktop offer (image)</td><td>1440 x 44 px</td></tr><tr><td>designs/strip-phone-capacity.png</td><td>strip phone capacity (image)</td><td>390 x 56 px</td></tr><tr><td>designs/strip-phone-offer.png</td><td>strip phone offer (image)</td><td>390 x 56 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: Website promo strip (<code>promo_banner</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Strip line type: offer, capacity (next open start date), or none? Offer / Capacity / None.</li>
+<li>Capacity date: read from the booking engine (needs a small FOS change) or typed by you each week? Engine / Typed.</li>
+<li>May the FOS session add the strip markup and the placeholder guard, which touches locked site.js? Yes / No.</li>
+<li>Show the strip on /gift-cards too? Yes / No.</li>
+<li>Run length when ON: 4 weeks then review? Yes / Other.</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/promo_banner/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/promo_banner/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/promo_banner/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/promo_banner/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/promo_banner/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/promo_banner/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/promo_banner/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/promo_banner/questions.md">questions.md</a></p>
+</main></body></html>

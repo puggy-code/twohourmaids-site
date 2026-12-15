@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Clover mailing: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Clover mailing: On switch</h1><p>On-switch checklist &middot; key clover_mail &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>clover_mail</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Pick the program: <code>clover_mail</code> on, <code>neighbor_cards</code> off (ON-SWITCH question 1).</li><li><b><span class="tag jack">Jack</span></b> Approve the card wording: the 4 x 6 front and back in <code>specs/channels/clover_mail/designs/</code>, and the offer line (or the no-offer default "Mention code {code} when you book so we know a neighbor sent you.").</li><li><b><span class="tag jack">Jack</span></b> Puggy OS &gt; Outbound mail &gt; settings: confirm return name, return street, return city and phone are filled (the batch builder refuses without them).</li><li><b><span class="tag jack">Jack</span></b> Puggy OS &gt; Clover &gt; Neighbors &gt; "Card offer line": paste the approved line, keep <code>{code}</code> in it, Save.</li><li><b><span class="tag jack">Jack</span></b> Buy postcard stamps (USPS $0.65 each): two coils of 100 to start. Keep receipts for the weekly spend line.</li><li><b><span class="tag jack">Jack</span></b> Channel Control (twohourmaids.com/portal/channels.html) &gt; Clover mailing: set the weekly budget ($105 proposed) and the level, then turn it on.</li><li><b><span class="tag jack">Jack</span></b> Check the clean date in the booking system. Build only when the clean is 2-6 days out; skip a booked address that already had a ring in the last 12 months (recurring customer).</li><li><b><span class="tag jack">Jack</span></b> Tap Build (30 cards). The Mac makes fronts and backs PDFs with a new code. Read both PDFs: no name, no street name, no price.</li><li><b><span class="tag jack">Jack</span></b> Approve the batch, load cardstock, tap "paper loaded"; print; trim; stamp; mail at the Golden Valley Post Office or a blue box the same or next day. Mark the batch mailed.</li><li><b><span class="tag jack">Jack</span></b> When Emily forwards a <code>clover_optout</code> request: add the address to a stop list kept on the Mac outside the repo, and check it before approving any batch at step 13. Within 7 days. Do not delete rows from <code>o94_nbr</code>. A stop list inside <code>do_clover_build</code> is a code change (ON-SWITCH question 4).</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>clover_mail</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Channel Control &gt; Clover mailing &gt; off. The tick stops lookups and Build refuses new batches.</li><li><b><span class="tag jack">Jack</span></b> Do not print any batch still waiting for approval; turn it down so the budget hold is released.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><p><b>$105 a week, capped in Channel Control</b> (about 150 cards = 5 batches of 30 at about $0.70 each with stamps and in-house print). <b>First 30 days: about $420.</b> 90 days at that pace: about $1,260.</p>
+<p>Reasoning: one batch costs about $21. Five batches a week covers most weeks' new bookings in the pilot without mailing every booking, and gives about 600 cards in 30 days: enough for a first read at typical neighbor-mailer response (vendor claims 1-2%; plan on 0.5-1%).</p>
+<h3>Success rule</h3><p>Attribution: a booking counts when the customer gives a clover code, scans a <code>/r/clover-mail-*</code> QR and books, or says "postcard" and lives inside a mailed ring (Mac checks; the VA sees only yes/no).</p>
+<ul>
+<li><b>Success (scale up):</b> at least <b>3 new bookings per 1,000 cards</b> mailed, i.e. cost per booking at or under about <b>$235</b>.</li>
+<li><b>Keep testing:</b> 1-2 bookings per 1,000 cards.</li>
+<li><b>Stop:</b> under <b>1 booking per 1,000 cards</b> after 1,000 cards; or opt-out requests over <b>2%</b> of cards mailed in any 30 days; or <b>any</b> complaint that a card identified a customer (stop at once, Jack reviews the card before any restart).</li>
+<li><b>Pause a batch:</b> returned-mail rate over 5% in a batch means the address source for that street is bad: skip that street.</li>
+</ul>
+<h3>Stop rule</h3><p>Attribution: a booking counts when the customer gives a clover code, scans a <code>/r/clover-mail-*</code> QR and books, or says "postcard" and lives inside a mailed ring (Mac checks; the VA sees only yes/no).</p>
+<ul>
+<li><b>Success (scale up):</b> at least <b>3 new bookings per 1,000 cards</b> mailed, i.e. cost per booking at or under about <b>$235</b>.</li>
+<li><b>Keep testing:</b> 1-2 bookings per 1,000 cards.</li>
+<li><b>Stop:</b> under <b>1 booking per 1,000 cards</b> after 1,000 cards; or opt-out requests over <b>2%</b> of cards mailed in any 30 days; or <b>any</b> complaint that a card identified a customer (stop at once, Jack reviews the card before any restart).</li>
+<li><b>Pause a batch:</b> returned-mail rate over 5% in a batch means the address source for that street is bad: skip that street.</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<p><b>[OFFER PLACEHOLDER: needs Jack's OK.]</b> The card has one offer line and a batch code ("Use code HELLO123 when you book"). No price, no discount is printed until Jack writes or approves the line (<code>DO clover_set {offer}</code>). Without an offer the line reads "Mention code {code} when you book so we know a neighbor sent you." (the code default), which is safe to print.</p>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Clover mailing (<code>clover_mail</code>)</h2>
+<p>Owners: <b><span class="tag va">VA</span></b> virtual assistant, <b><span class="tag field">Field</span></b> field staff, <b><span class="tag jack">Jack</span></b> pays, signs, approves, owns accounts and customer wording, <b><span class="tag mac">Mac</span></b> an automated job on Jack's Mac.</p>
+<p>Privacy, read first: the VA never sees, copies or types an address, a customer name or a street. The Clover screen in Puggy OS shows the booking's street ("Near ..."), so that screen is <b>Jack's only</b>. The VA works from counts and batch codes (<code>HELLO123</code>).</p>
+<h3>A. One-time Account setup</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Pick the program: <code>clover_mail</code> on, <code>neighbor_cards</code> off (ON-SWITCH question 1).</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the card wording: the 4 x 6 front and back in <code>specs/channels/clover_mail/designs/</code>, and the offer line (or the no-offer default "Mention code {code} when you book so we know a neighbor sent you.").</li>
+<li><b><span class="tag jack">Jack</span></b> Puggy OS &gt; Outbound mail &gt; settings: confirm return name, return street, return city and phone are filled (the batch builder refuses without them).</li>
+<li><b><span class="tag jack">Jack</span></b> Puggy OS &gt; Clover &gt; Neighbors &gt; "Card offer line": paste the approved line, keep <code>{code}</code> in it, Save.</li>
+<li><b><span class="tag va">VA</span></b> Ask the Franchise OS web side (through Jack's queue, lane fyi) to make the two <code>/r/clover-mail-*</code> redirects from TRACKING.md, passing <code>?c=</code> through. Test each on a phone: it must open /book-now with <code>utm_source=clover_mail</code>.</li>
+<li><b><span class="tag va">VA</span></b> Scan both QR files in <code>designs/qr/</code> from a printed proof: each must open its own <code>/r/</code> link.</li>
+<li><b><span class="tag jack">Jack</span></b> Buy postcard stamps (USPS $0.65 each): two coils of 100 to start. Keep receipts for the weekly spend line.</li>
+<li><b><span class="tag jack">Jack</span></b> Channel Control (twohourmaids.com/portal/channels.html) &gt; Clover mailing: set the weekly budget ($105 proposed) and the level, then turn it on.</li>
+<li><b><span class="tag mac">Mac</span></b> Every 10 minutes <code>bos_pos_o94.tick</code> records new bookings and starts up to 3 map lookups (30 a day), only while the channel is on.</li>
+<li><b><span class="tag va">VA</span></b> Ask Emily's owner (Jack) to add two tags: <code>clover_mail</code> (mentions a postcard, "your street" or a HELLO code) and <code>clover_optout</code> ("stop mail" texts or calls).</li>
+</ol>
+<h3>B. Each batch (Jack, about 5 minutes)</h3>
+<ol>
+<li><b><span class="tag mac">Mac</span></b> A new booking shows on the Clover screen with "N homes ready to mail".</li>
+<li><b><span class="tag jack">Jack</span></b> Check the clean date in the booking system. Build only when the clean is 2-6 days out; skip a booked address that already had a ring in the last 12 months (recurring customer).</li>
+<li><b><span class="tag jack">Jack</span></b> Tap Build (30 cards). The Mac makes fronts and backs PDFs with a new code. Read both PDFs: no name, no street name, no price.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the batch, load cardstock, tap "paper loaded"; print; trim; stamp; mail at the Golden Valley Post Office or a blue box the same or next day. Mark the batch mailed.</li>
+<li><b><span class="tag field">Field</span></b> If a neighbor asks the crew about the card on site: say "we mail a few homes near where we're working" and give the main number. Never say which house is the customer.</li>
+</ol>
+<h3>C. Opt-outs and returns</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> When Emily forwards a <code>clover_optout</code> request: add the address to a stop list kept on the Mac outside the repo, and check it before approving any batch at step 13. Within 7 days. Do not delete rows from <code>o94_nbr</code>. A stop list inside <code>do_clover_build</code> is a code change (ON-SWITCH question 4).</li>
+<li><b><span class="tag va">VA</span></b> Count opt-outs and returned cards from Emily's tags and the returned-mail tray photo (count only) for the weekly note.</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>clover_mail</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>D. Weekly routine (Monday by noon)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Open Channel Control &gt; Clover mailing &gt; weekly log. From the Mac's batch list (codes + counts, shared by Jack as a count summary), enter mailed, spend, leads, bookings, revenue, cost per lead, cost per booking (TRACKING.md "Weekly log").</li>
+<li><b><span class="tag va">VA</span></b> Open Puggy OS kw_report numbers (or Jack's weekly summary): code mentions per batch. Add QR scans with <code>utm_source=clover_mail</code> from the site analytics.</li>
+<li><b><span class="tag va">VA</span></b> Check the stop rules in PLAN.md. If one is hit, put it on JACK-QUEUE (<code>bos_jackq.py add --lane yes --title "Clover mailing: stop rule hit"</code>).</li>
+<li><b><span class="tag va">VA</span></b> Check stamp stock (ask Jack for the count). Under 60 left: add a fyi item to JACK-QUEUE.</li>
+</ol>
+<h3>E. Stop procedure</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Channel Control &gt; Clover mailing &gt; off. The tick stops lookups and Build refuses new batches.</li>
+<li><b><span class="tag jack">Jack</span></b> Do not print any batch still waiting for approval; turn it down so the budget hold is released.</li>
+<li><b><span class="tag va">VA</span></b> Write the reason and final numbers in the weekly log note.</li>
+<li><b><span class="tag mac">Mac</span></b> Nothing else runs; the address tables stay on the Mac (no deletes). Restart only after Jack reviews the card and the reason.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Clover mailing (<code>clover_mail</code>)</h2>
+<h3>UTM links</h3>
+<p>Every QR has its own link: <code>https://twohourmaids.com/r/clover-mail-&lt;size&gt;-mail</code>. Each redirects to <code>https://twohourmaids.com/book-now</code> with the UTMs below. <b>The <code>/r/</code> redirects are not live yet</b> (Franchise OS web side builds them).</p>
+<p>Batch code: each batch prints a code (<code>HELLO</code> + digits, <code>bos_pos_o94.new_code</code>). When the links go live, the Mac should print the QR as the piece link plus the code, e.g. <code>.../r/clover-mail-4x6-mail?c=HELLO123</code>, and the redirect must pass <code>c</code> through. That keeps both the size and the batch. The code never contains an address.</p>
+<table><tr><th>Link</th><th>Redirects to</th></tr><tr><td><a href="https://twohourmaids.com/r/clover-mail-4x6-mail">https://twohourmaids.com/r/clover-mail-4x6-mail</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=clover_mail&amp;utm_medium=direct_mail&amp;utm_campaign=clover_mail-2027q1&amp;utm_content=4x6-mail">https://twohourmaids.com/book-now?utm_source=clover_mail&amp;utm_medium=direct_mail&amp;utm_campaign=clover_mail-2027q1&amp;utm_content=4x6-mail</a></td></tr><tr><td><a href="https://twohourmaids.com/r/clover-mail-6x9-mail">https://twohourmaids.com/r/clover-mail-6x9-mail</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=clover_mail&amp;utm_medium=direct_mail&amp;utm_campaign=clover_mail-2027q1&amp;utm_content=6x9-mail">https://twohourmaids.com/book-now?utm_source=clover_mail&amp;utm_medium=direct_mail&amp;utm_campaign=clover_mail-2027q1&amp;utm_content=6x9-mail</a></td></tr></table>
+<h3>QR list (one row per QR)</h3>
+<table><tr><th>Link</th><th>Piece</th><th>Placement</th><th>File</th></tr><tr><td>/r/clover-mail-4x6-mail</td><td>Neighbor card 4 x 6</td><td>back (mailed)</td><td>designs/qr/clover-mail-4x6-mail.svg</td></tr><tr><td>/r/clover-mail-6x9-mail</td><td>Neighbor card 6 x 9</td><td>back (mailed)</td><td>designs/qr/clover-mail-6x9-mail.svg</td></tr></table>
+<h3>Tracking number (phone)</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795).</p>
+<p>Tracking phone: ____ (not bought yet). Until then the cards print the main line 763-230-6795; Emily answers. Emily should tag calls and texts that mention a postcard, "your street", or a HELLO code as source <code>clover_mail</code>, and tag "stop mail" texts as <code>clover_optout</code> (forwarded to Jack's Mac, never into a shared page).</p>
+<h3>KPIs (catalog row)</h3>
+<p>spend, leads, bookings, cost_per_lead, cost_per_booking, revenue, <b>mailed</b>. Here: lead = a call, text, form or QR booking start that gives a clover code, scans a clover QR or says "postcard"; booking = a first clean booked from one; revenue = that first clean's ticket.</p>
+<p>Automatic daily rows already in code (<code>team/channel_control.py</code>): <code>bookings_seen</code> (bookings found in the life log), <code>homes_found</code> (neighbor homes on file). Code mentions per batch: <code>GET kw_report</code> (bos_pos_o94).</p>
+<h3>Weekly log in Channel Control</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('clover_mail', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<ul>
+<li><b>Who</b>: the VA. <b>When</b>: every Monday by noon, for the week Monday-Sunday before.</li>
+<li><b>Where</b>: twohourmaids.com/portal/channels.html &gt; Clover mailing &gt; weekly log.</li>
+<li><b>Numbers</b> (counts only, never an address or a name):</li>
+</ul>
+<ol>
+<li>mailed = cards in batches Jack marked mailed that week (batch list on the Clover screen: code + count)</li>
+<li>spend = mailed x $0.70 (4 x 6) or x $0.87 (6 x 9), until real costs come from the print budget</li>
+<li>leads = code mentions (kw_report) + QR scans with <code>utm_source=clover_mail</code> + Emily calls tagged <code>clover_mail</code></li>
+<li>bookings = first cleans booked from those leads (Jack or Emily confirms yes/no per lead)</li>
+<li>revenue = first-clean tickets of those bookings</li>
+<li>cost_per_lead, cost_per_booking = spend / leads, spend / bookings (blank when 0)</li>
+<li>note: opt-out count, returned-card count, any complaint (no addresses)</li>
+</ol>
+<ul>
+<li>Cross-check: if mailed is more than the Channel Control weekly cap, write it in the note.</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: Clover mailing (<code>clover_mail</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/card-4x6-back.pdf</td><td>card 4x6 back (print PDF)</td><td>6.25 x 4.25 in</td></tr><tr><td>designs/card-4x6-back.png</td><td>card 4x6 back (image)</td><td>1200 x 816 px</td></tr><tr><td>designs/card-4x6-front.pdf</td><td>card 4x6 front (print PDF)</td><td>6.25 x 4.25 in</td></tr><tr><td>designs/card-4x6-front.png</td><td>card 4x6 front (image)</td><td>1200 x 816 px</td></tr><tr><td>designs/card-6x9-back.pdf</td><td>card 6x9 back (print PDF)</td><td>9.25 x 6.25 in</td></tr><tr><td>designs/card-6x9-back.png</td><td>card 6x9 back (image)</td><td>888 x 600 px</td></tr><tr><td>designs/card-6x9-front.pdf</td><td>card 6x9 front (print PDF)</td><td>9.25 x 6.25 in</td></tr><tr><td>designs/card-6x9-front.png</td><td>card 6x9 front (image)</td><td>1776 x 1200 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: Clover mailing (<code>clover_mail</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Which neighbor program stays on: clover_mail, neighbor_cards, or both? (pick one)</li>
+<li>Offer line on the card: none (code only), or a placeholder you write? (none / write one)</li>
+<li>Headline: "We're cleaning on your street this week." or "We're cleaning near you this week." (some ring homes are on the next street) (street / near)</li>
+<li>Build a stop list into the batch builder (small code change, its own tests)? (yes / no)</li>
+<li>Card size for the pilot: in-house 5.5 x 4.25 (today), 4 x 6, or test 4 x 6 vs 6 x 9 from day 31? (5.5 / 4x6 / test)</li>
+<li>Weekly budget: $105? (yes / other number)</li>
+<li>Recurring customers: one ring per address per 12 months? (yes / 6 months)</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/clover_mail/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/clover_mail/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/clover_mail/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/clover_mail/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/clover_mail/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/clover_mail/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/clover_mail/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/clover_mail/questions.md">questions.md</a></p>
+</main></body></html>

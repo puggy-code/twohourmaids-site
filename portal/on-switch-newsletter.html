@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Customer newsletter: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Customer newsletter: On switch</h1><p>On-switch checklist &middot; key newsletter &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>newsletter</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Merge or approve PR 568 (it adds <code>team/bos_newsletter.py</code>, <code>team/bos_cust_mail.py</code>). Not the VA's call.</li><li><b><span class="tag jack">Jack</span></b> In Resend, confirm <code>twohourmaids.com</code> is verified and add DMARC (<code>p=none</code>) if missing (README, Sign-up steps).</li><li><b><span class="tag jack">Jack</span></b> Add the four <code>/r/newsletter-...</code> redirects from TRACKING.md on the website (or tell Claude to add them).</li><li><b><span class="tag jack">Jack</span></b> Approve the January issue wording (and his optional note in <code>run/ch-f/newsletter-notes.json</code>).</li><li><b><span class="tag jack">Jack</span></b> Follow ON-SWITCH.md: set <code>ch_f_cutover_ok</code>, wire the sender, switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Taps Send or Hold (or edits the note) by the Monday before the first Tuesday.</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>newsletter</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Switches "Customer newsletter" OFF in Channel Control (or the VA does it if Jack has given the VA that right in writing).</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><ul>
+<li><b>$0 a month in software</b> if Resend stays within its free tier at this volume (unverified, check the account). Budget a ceiling of <b>$20 a month</b> in Channel Control so a tier change cannot surprise anyone.</li>
+<li>VA time: about 45 minutes a month (preview check, approval ask, weekly log lines). No print, no ads.</li>
+</ul>
+<h3>Success rule</h3><ul>
+<li>Click rate (unique clicks / delivered) <b>at least 2%</b> on average (research doc band 1-2.3% for home services).</li>
+<li><b>At least 1 booking or added visit</b> traced to a newsletter link or a reply in the quarter.</li>
+<li>Unsubscribes <b>under 0.5%</b> per issue; spam complaints <b>0</b>.</li>
+</ul>
+<h3>Stop rule</h3><ul>
+<li><b>Any spam complaint</b> on a send of under 200 (0.3% would be under one complaint; one is already a warning sign).</li>
+<li>Unsubscribes <b>over 2%</b> on one issue, or <b>over 1%</b> on two issues in a row.</li>
+<li>Hard bounces <b>over 3%</b> on one issue (list quality problem).</li>
+<li>Click rate <b>under 0.5%</b> for 3 issues in a row: stop and ask Jack whether to keep it.</li>
+<li>Anyone gets an email after opting out, or a price/offer goes out that Jack did not approve: stop the channel (switch OFF) first, then report.</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<ul>
+<li><b>PLACEHOLDER: none. Any offer needs Jack's OK.</b> The catalog row says "tips + offers", but no offer is approved. The calendar news lines already point to things that exist (adding a visit, holiday dates, the Four Hour Home Detailing service, careers).</li>
+<li>If Jack wants an offer slot later: one line, his wording, in <code>run/ch-f/newsletter-notes.json</code> for that month.</li>
+</ul>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Customer newsletter (<code>newsletter</code>)</h2>
+<p>Owner tags: <b><span class="tag va">VA</span></b> desk work, <b><span class="tag field">Field</span></b> field staff, <b><span class="tag jack">Jack</span></b> pay/sign/approve/own accounts/customer wording, <b><span class="tag mac">Mac</span></b> automated job on Jack's Mac. The VA never sends an email by hand, never edits email wording, never exports customer lists to another tool.</p>
+<h3>A. One-time Account setup (before Jack turns it on)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Open twohourmaids.com/portal/channels.html, find "Customer newsletter". Confirm it reads OFF, level 0. Screenshot.</li>
+<li><b><span class="tag va">VA</span></b> Read <code>specs/channel-f-customers.md</code> and this package. Note the PR 568 merge state (GitHub PR 568) in the weekly note.</li>
+<li><b><span class="tag jack">Jack</span></b> Merge or approve PR 568 (it adds <code>team/bos_newsletter.py</code>, <code>team/bos_cust_mail.py</code>). Not the VA's call.</li>
+<li><b><span class="tag jack">Jack</span></b> In Resend, confirm <code>twohourmaids.com</code> is verified and add DMARC (<code>p=none</code>) if missing (README, Sign-up steps).</li>
+<li><b><span class="tag jack">Jack</span></b> Add the four <code>/r/newsletter-...</code> redirects from TRACKING.md on the website (or tell Claude to add them).</li>
+<li><b><span class="tag mac">Mac</span></b> <code>bos_newsletter.tick</code> runs daily; on the 1st it writes the month's preview and the would-send list (shadow).</li>
+<li><b><span class="tag va">VA</span></b> On the 1st, open the preview (bos GET <code>newsletter</code> / the PR 568 preview page) and check: subject under 45 characters, no price, no review ask, no "two maids", no emoji, address and Unsubscribe in the footer, photos are crew photos. Write problems in the weekly note. Do not fix wording yourself.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the January issue wording (and his optional note in <code>run/ch-f/newsletter-notes.json</code>).</li>
+<li><b><span class="tag jack">Jack</span></b> Follow ON-SWITCH.md: set <code>ch_f_cutover_ok</code>, wire the sender, switch ON in Channel Control.</li>
+</ol>
+<h3>B. Monthly cycle</h3>
+<ol>
+<li><b><span class="tag mac">Mac</span></b> 1st of the month: preview + shadow list written (<code>run/ch-f/newsletter.json</code> counts).</li>
+<li><b><span class="tag va">VA</span></b> 1st-2nd: check the preview (step 7 list) and the count ("would send N"). If N jumped by more than 20% from last month, flag it.</li>
+<li><b><span class="tag va">VA</span></b> Add a Jack Queue yes-lane item: `bos_jackq.py add --lane yes --title "Newsletter &lt;Month&gt;: send?" --options "Send|Hold" --recommended Send --priority 3 --project newsletter --key newsletter-&lt;yyyy-mm&gt;`.</li>
+<li><b><span class="tag jack">Jack</span></b> Taps Send or Hold (or edits the note) by the Monday before the first Tuesday.</li>
+<li><b><span class="tag mac">Mac</span></b> First Tuesday 10 AM: sends through <code>bos_cust_mail.send()</code> only if every gate is down; each email passes <code>bos_contact.gated()</code> (STOP list, never-contact, 2-per-30-days limit).</li>
+<li><b><span class="tag va">VA</span></b> Mark the Jack Queue item done with the sent count.</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>newsletter</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>C. Weekly routine (every Monday, about 10 minutes)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Open the sender's report for the last issue: delivered, unique clicks, unsubscribes, complaints, bounces.</li>
+<li><b><span class="tag va">VA</span></b> Check bookings with <code>utm_source=newsletter</code> and replies in owner@ that booked (ask Emily's inbox log; do not reply to customers yourself unless Jack has given you that job).</li>
+<li><b><span class="tag va">VA</span></b> Enter <code>sent</code>, <code>opens</code>, <code>bookings</code> and the note in Channel Control (TRACKING.md).</li>
+<li><b><span class="tag va">VA</span></b> Check the stop rules in PLAN.md. If one is hit, go to section D.</li>
+<li><b><span class="tag va">VA</span></b> Every unsubscribe or "stop" reply: confirm it shows on the STOP list (bos_contact). If not, add a Jack Queue fyi item at once.</li>
+</ol>
+<h3>D. Stop procedure</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Add a Jack Queue yes item "Pause newsletter?" with the reason and numbers (<code>--options "Pause|Keep" --recommended Pause --priority 1</code>).</li>
+<li><b><span class="tag jack">Jack</span></b> Switches "Customer newsletter" OFF in Channel Control (or the VA does it if Jack has given the VA that right in writing).</li>
+<li><b><span class="tag mac">Mac</span></b> With the switch off, <code>bos_cust_mail.send()</code> refuses; shadow previews keep running so nothing is lost.</li>
+<li><b><span class="tag va">VA</span></b> Log "stopped: &lt;reason&gt;" in the weekly note. For an emergency (wrong offer, a mail to an opted-out person) Jack can also create <code>~/.bridgeos/ALL_MESSAGING_OFF</code>, which stops all messaging.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Customer newsletter (<code>newsletter</code>)</h2>
+<p>Campaign <code>newsletter-2027q1</code>. Short links <code>https://twohourmaids.com/r/newsletter-&lt;piece&gt;-&lt;placement&gt;</code>. <b>The /r/ redirects do not exist yet</b> (Jack's web step, ON-SWITCH step 5). The live email today links to <code>https://www.twohourmaids.com</code> (<code>bos_cust_mail.SITE</code>); swapping in the tracked links below is part of wiring the sender. Piece = the issue (<code>2027-01</code>), placement = where in the email.</p>
+<h3>UTM links</h3>
+<table><tr><th>Short link</th><th>Redirects to</th></tr><tr><td><a href="https://twohourmaids.com/r/newsletter-2027-01-button">https://twohourmaids.com/r/newsletter-2027-01-button</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=newsletter-2027q1&amp;utm_content=2027-01-button">https://twohourmaids.com/book-now?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=newsletter-2027q1&amp;utm_content=2027-01-button</a></td></tr><tr><td><a href="https://twohourmaids.com/r/newsletter-2027-01-careers">https://twohourmaids.com/r/newsletter-2027-01-careers</a></td><td><a href="https://twohourmaids.com/careers?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=newsletter-2027q1&amp;utm_content=2027-01-careers">https://twohourmaids.com/careers?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=newsletter-2027q1&amp;utm_content=2027-01-careers</a></td></tr><tr><td><a href="https://twohourmaids.com/r/newsletter-2027-02-button">https://twohourmaids.com/r/newsletter-2027-02-button</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=newsletter-2027q1&amp;utm_content=2027-02-button">https://twohourmaids.com/book-now?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=newsletter-2027q1&amp;utm_content=2027-02-button</a></td></tr><tr><td><a href="https://twohourmaids.com/r/newsletter-2027-03-button">https://twohourmaids.com/r/newsletter-2027-03-button</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=newsletter-2027q1&amp;utm_content=2027-03-button">https://twohourmaids.com/book-now?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=newsletter-2027q1&amp;utm_content=2027-03-button</a></td></tr></table>
+<p>Pattern for later months: <code>newsletter-YYYY-MM-button</code> (and <code>-careers</code> or <code>-note</code> if that issue links elsewhere). New quarter = new campaign (<code>newsletter-2027q2</code>).</p>
+<h3>QR list</h3>
+<p>None. Email only; no printed piece, so no QR codes.</p>
+<p>Tracking phone: ____ (not bought yet). The email footer uses the main line (763) 230-6795. Replies go to owner@twohourmaids.com (<code>bos_cust_mail.REPLY_TO</code>); a reply that books counts as a newsletter booking (VA tags it).</p>
+<h3>KPIs (from the catalog row)</h3>
+<ul>
+<li><code>sent</code>: delivered count for the issue (sender report, or the PR 568 shadow/send log <code>run/ch-f/newsletter.json</code> counts).</li>
+<li><code>opens</code>: logged but <b>not used to judge</b> (Apple MPP inflates opens; research doc).</li>
+<li><code>bookings</code>: bookings in the 14 days after the send where the booking source carries <code>utm_source=newsletter</code>, plus replies that turned into a booking (VA tags by hand).</li>
+<li>Also watched: unique clicks, unsubscribes, spam complaints, hard bounces.</li>
+</ul>
+<h3>Weekly log in Channel Control</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('newsletter', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<ul>
+<li><b>Who:</b> <b><span class="tag va">VA</span></b> every <b>Monday</b> on twohourmaids.com/portal/channels.html (Customer newsletter row).</li>
+<li><b>What:</b> in a send week: <code>sent</code>, <code>opens</code>, <code>bookings</code>, and a note with unique clicks, unsubscribes, complaints, bounces, and the <code>/r/</code> clicks per link. In a no-send week: "no issue this week" and any reply that booked.</li>
+<li><b><span class="tag mac">Mac</span></b> writes the shadow/send counts to <code>run/ch-f/newsletter.json</code> (PR 568); the VA copies them, never names (names stay in the git-ignored <code>leads/ch-f/</code>).</li>
+</ul>
+<h3>Tracking number</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795).</p>
+<h2>5. Designs</h2><h2>Designs: Customer newsletter (<code>newsletter</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/newsletter-email.png</td><td>newsletter email (image)</td><td>600 x 1134 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: Customer newsletter (<code>newsletter</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Sender for customer email: Resend (recommended) or something else? (Resend / other)</li>
+<li>Offer slot in the newsletter: none for now (recommended) or one line you write each month? (None / Mine)</li>
+<li>First issue: January 2027 (Tue Jan 5) or wait for the cutover month? (Jan / After cutover)</li>
+<li>Who checks the preview each month: the VA (recommended) or you only? (VA / Me)</li>
+<li>OK to show the two crew photos used in the mock (crew duo with duster, hallway sweep)? (Yes / No)</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/newsletter/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/newsletter/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/newsletter/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/newsletter/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/newsletter/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/newsletter/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/newsletter/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/newsletter/questions.md">questions.md</a></p>
+</main></body></html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>YouTube Shorts: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>YouTube Shorts: On switch</h1><p>On-switch checklist &middot; key youtube_shorts &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>youtube_shorts</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> youtube.com signed in as owner@twohourmaids.com: Create a channel "Two Hour Maids" (skip if it exists).</li><li><b><span class="tag jack">Jack</span></b> Verify the channel at <a href="https://www.youtube.com/verify">https://www.youtube.com/verify</a> (phone).</li><li><b><span class="tag jack">Jack</span></b> YouTube Studio, Settings, Permissions, Invite: the VA's email, role Editor. Confirm the VA can open Upload.</li><li><b><span class="tag jack">Jack</span></b> Approve the channel description and the two channel link labels (TRACKING.md).</li><li><b><span class="tag jack">Jack</span></b> Set <code>shorts_on = 1</code> once the channel is on in Channel Control (both are needed for <code>bos_search_video</code> to prepare files).</li><li><b><span class="tag jack">Jack</span></b> Approve the compilation before it is scheduled (new edit = new customer-facing piece).</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>youtube_shorts</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Delete a problem Short if needed (Jack's tap). Set <code>youtube_shorts</code> to Off in Channel Control and <code>shorts_on = 0</code>.</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><p><b>$0 cash.</b> Files are prepared by the Mac; uploading in Studio is free. VA time about 1 hour a week.</p>
+<h3>Success rule</h3><ul>
+<li>12 Shorts posted in each 4-week block (at level 50).</li>
+<li>By day 60: median views 200+ at 28 days.</li>
+<li>By day 90: 1+ lead a month from YouTube (channel-link booking starts + Emily callers who say YouTube and no ad).</li>
+</ul>
+<h3>Stop rule</h3><ul>
+<li>Any privacy complaint or a customer face or house number found: stop the same day; Jack deletes the Short.</li>
+<li>A YouTube Community Guidelines strike or copyright claim on a Short: stop uploads and tell Jack the same day.</li>
+<li>Day 90 with median views under 100 and 0 leads: stop new uploads, keep the channel, log the decision.</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<p>None by default. Any offer: "{{offer}}", PLACEHOLDER, needs Jack's OK.</p>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: YouTube Shorts (<code>youtube_shorts</code>)</h2>
+<p>Owners: <b><span class="tag va">VA</span></b> virtual assistant, <b><span class="tag field">Field</span></b> field staff, <b><span class="tag jack">Jack</span></b> pay, sign, approve, own accounts, <b><span class="tag mac">Mac</span></b> automated job on Jack's Mac. The VA uploads only files from <code>media-library/out/shorts-ready</code> (already frame-checked), never anything else.</p>
+<h3>A. Account setup (once)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> youtube.com signed in as owner@twohourmaids.com: Create a channel "Two Hour Maids" (skip if it exists).</li>
+<li><b><span class="tag jack">Jack</span></b> Verify the channel at <a href="https://www.youtube.com/verify">https://www.youtube.com/verify</a> (phone).</li>
+<li><b><span class="tag jack">Jack</span></b> YouTube Studio, Settings, Permissions, Invite: the VA's email, role Editor. Confirm the VA can open Upload.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the channel description and the two channel link labels (TRACKING.md).</li>
+<li><b><span class="tag va">VA</span></b> Studio, Customization: profile picture <code>../../_shared/logo-square.png</code>; banner (ask Jack, or use the thumbnail template's look); approved description; Links: <code>/r/youtube_shorts-channel-link</code> ("Book a cleaning") and <code>/r/youtube_shorts-channel-quickbook</code> ("Quick book"); contact: 763-230-6795 in the description.</li>
+<li><b><span class="tag va">VA</span></b> Studio, Settings, Upload defaults: category Howto &amp; Style; audience "No, it's not made for kids"; tags from <code>bos_reels.TAGS</code>.</li>
+<li><b><span class="tag jack">Jack</span></b> Set <code>shorts_on = 1</code> once the channel is on in Channel Control (both are needed for <code>bos_search_video</code> to prepare files).</li>
+</ol>
+<h3>B. Each Short (Tue/Thu/Sat)</h3>
+<ol>
+<li><b><span class="tag mac">Mac</span></b> <code>bos_search_video</code> writes <code>&lt;day&gt;-&lt;id&gt;.mp4</code> + <code>.json</code> into <code>media-library/out/shorts-ready</code> (only from Reels that passed the frame check; at most 6 waiting).</li>
+<li><b><span class="tag va">VA</span></b> Make the cover: copy <code>designs/shorts-cover-1080x1920.html</code>, swap the photo for a frame of the Short and the title from the PLAN.md calendar, render; check against <code>shorts-cover-safezone-check.png</code>.</li>
+<li><b><span class="tag va">VA</span></b> Studio, Create, Upload videos: the <code>.mp4</code>. Title, description and tags from the <code>.json</code> (title ends "#Shorts"; edit nothing but whitespace). Audience: not made for kids.</li>
+<li><b><span class="tag va">VA</span></b> Thumbnail: pick the frame that matches the cover (or upload the cover PNG if Studio offers a Shorts thumbnail upload).</li>
+<li><b><span class="tag va">VA</span></b> Visibility: Schedule for the slot (11:00 AM Central). If a "Related video" field is shown and a compilation exists, link it.</li>
+<li><b><span class="tag va">VA</span></b> If the file shows a face of a customer, a house number, mail or a screen: do not upload; write the file name in the Channel Control note for Jack.</li>
+</ol>
+<h3>C. Monthly compilation (level 100 only)</h3>
+<ol>
+<li><b><span class="tag mac">Mac</span></b> (future, not built) or <b><span class="tag va">VA</span></b>: a 16:9 long-form video of the month's best Shorts.</li>
+<li><b><span class="tag va">VA</span></b> Thumbnail from <code>designs/thumbnail-1280x720.html</code>; description with <code>/r/youtube_shorts-compilation-desc</code> (clickable in long-form). Upload scheduled for the last Saturday of the month.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the compilation before it is scheduled (new edit = new customer-facing piece).</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>youtube_shorts</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>D. Weekly routine (Monday by noon)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Studio, Analytics, Content, Shorts: views at 7 days for last week's Shorts; 28-day median; best Short.</li>
+<li><b><span class="tag va">VA</span></b> Studio, Comments: hide spam; booking questions get the approved reply line (no links; they are not clickable in Shorts): "You can book at twohourmaids.com or call 763-230-6795." Anything else goes to Jack.</li>
+<li><b><span class="tag va">VA</span></b> GA4 / Franchise OS: booking starts with <code>utm_source=youtube_shorts</code>; Emily log: callers who said YouTube (no ad).</li>
+<li><b><span class="tag va">VA</span></b> Channel Control, row "YouTube Shorts", Log the week: posts, views, leads; note median views, best Short, files waiting.</li>
+</ol>
+<h3>E. Stop procedure</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> If a privacy problem, strike or copyright claim appears, or Jack says stop: post "STOPPED" with the reason in the Channel Control note; in Studio, Content, change every Scheduled Short to Private (this cancels the schedule; nothing is deleted).</li>
+<li><b><span class="tag jack">Jack</span></b> Delete a problem Short if needed (Jack's tap). Set <code>youtube_shorts</code> to Off in Channel Control and <code>shorts_on = 0</code>.</li>
+<li><b><span class="tag va">VA</span></b> Keep the Monday log (numbers only) until Jack says the channel is fully off.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: YouTube Shorts (<code>youtube_shorts</code>)</h2>
+<p>Landing page: <code>https://twohourmaids.com/book-now</code>. Campaign: <code>youtube_shorts-2027q1</code>. utm_medium: <code>social</code>. Links in Shorts descriptions and comments are not clickable, so tracking runs through the channel profile links and (at level 100) the long-form compilation's description. The <code>/r/</code> redirects are <b>not live yet</b>; Franchise OS adds them (ON-SWITCH step 4).</p>
+<p>Code note: <code>bos_search_video.shorts_draft</code> writes a description into each <code>.json</code>. If it contains a booking URL, the VA leaves it as plain text (it cannot be clicked in a Short); the tracked links below go only where YouTube makes links clickable.</p>
+<h3>UTM links</h3>
+<table><tr><th>Short link</th><th>Redirects to</th><th>Used for</th></tr><tr><td><a href="https://twohourmaids.com/r/youtube_shorts-channel-link">https://twohourmaids.com/r/youtube_shorts-channel-link</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=youtube_shorts&amp;utm_medium=social&amp;utm_campaign=youtube_shorts-2027q1&amp;utm_content=channel-link">https://twohourmaids.com/book-now?utm_source=youtube_shorts&amp;utm_medium=social&amp;utm_campaign=youtube_shorts-2027q1&amp;utm_content=channel-link</a></td><td>Channel profile link 1, label "Book a cleaning"</td></tr><tr><td><a href="https://twohourmaids.com/r/youtube_shorts-channel-quickbook">https://twohourmaids.com/r/youtube_shorts-channel-quickbook</a></td><td><a href="https://twohourmaids.com/quick-book?utm_source=youtube_shorts&amp;utm_medium=social&amp;utm_campaign=youtube_shorts-2027q1&amp;utm_content=channel-quickbook">https://twohourmaids.com/quick-book?utm_source=youtube_shorts&amp;utm_medium=social&amp;utm_campaign=youtube_shorts-2027q1&amp;utm_content=channel-quickbook</a></td><td>Channel profile link 2, label "Quick book"</td></tr><tr><td><a href="https://twohourmaids.com/r/youtube_shorts-compilation-desc">https://twohourmaids.com/r/youtube_shorts-compilation-desc</a></td><td><a href="https://twohourmaids.com/book-now?utm_source=youtube_shorts&amp;utm_medium=social&amp;utm_campaign=youtube_shorts-2027q1&amp;utm_content=compilation-desc">https://twohourmaids.com/book-now?utm_source=youtube_shorts&amp;utm_medium=social&amp;utm_campaign=youtube_shorts-2027q1&amp;utm_content=compilation-desc</a></td><td>Description of the monthly long-form compilation (level 100 only; clickable there)</td></tr></table>
+<h3>QR list</h3>
+<table><tr><th>QR link</th><th>Piece</th><th>Placement</th><th>File</th></tr><tr><td>none</td><td></td><td></td><td>Covers and thumbnails are digital only; no QR.</td></tr></table>
+<h3>Tracking number (phone)</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795).</p>
+<p>Tracking phone: ____ (not bought yet). The channel's About section shows 763-230-6795 until then. Emily logs <code>youtube_shorts</code> when a caller says YouTube and did not see an ad (an ad = <code>youtube_ads</code>).</p>
+<h3>KPIs (catalog row: posts, views, leads)</h3>
+<table><tr><th>KPI</th><th>Definition</th><th>Source</th></tr><tr><td>posts</td><td>Shorts published this week</td><td>YouTube Studio, Content, Shorts</td></tr><tr><td>views</td><td>Views of this week's Shorts at 7 days (28-day median in the note)</td><td>YouTube Studio Analytics</td></tr><tr><td>leads</td><td>Booking starts with <code>utm_source=youtube_shorts</code> + Emily callers who say YouTube (no ad)</td><td>GA4 / Franchise OS, Emily log</td></tr><tr><td>ready (note)</td><td>Files waiting in <code>shorts-ready</code></td><td><code>bos_search_video</code> KPI rows (<code>kpis()</code> already sends youtube_shorts ready/posted)</td></tr></table>
+<h3>Weekly log into Channel Control</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('youtube_shorts', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<ul>
+<li><b>Who:</b> the VA. <b>When:</b> Monday by noon, for the week Monday-Sunday just ended.</li>
+<li><b>Where:</b> Channel Control (twohourmaids.com/portal/channels.html), row "YouTube Shorts", "Log the week".</li>
+<li><b>Numbers:</b> posts, views, leads. In the note: 28-day median views, best Short, files waiting.</li>
+<li><b><span class="tag mac">Mac</span></b> <code>bos_search_video.kpis()</code> already adds <code>youtube_shorts</code> ready/posted counts to <code>channel_control.mac_kpis</code>; the VA checks they match Studio and adds views and leads.</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: YouTube Shorts (<code>youtube_shorts</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/shorts-cover-1080x1920.png</td><td>shorts cover 1080x1920 (image)</td><td>1080 x 1920 px</td></tr><tr><td>designs/shorts-cover-safezone-check.png</td><td>shorts cover safezone check (image)</td><td>1080 x 1920 px</td></tr><tr><td>designs/thumbnail-1280x720.png</td><td>thumbnail 1280x720 (image)</td><td>1280 x 720 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: YouTube Shorts (<code>youtube_shorts</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Does a Two Hour Maids YouTube channel exist already (the <code>youtube_ads</code> package also needs one)? (yes / no)</li>
+<li>May the VA schedule Shorts made from Reels you already approved, without a second tap? (yes / tap each)</li>
+<li>Level 50 (3 Shorts a week) or level 100 (plus a monthly compilation with a clickable link)? (50 / 100)</li>
+<li>Later: verify a Google Cloud project so the Mac can upload Shorts itself? (yes / not now)</li>
+<li>Stop at day 90 if views stay under 100 and there are 0 leads? (yes / keep going)</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/youtube_shorts/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/youtube_shorts/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/youtube_shorts/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/youtube_shorts/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/youtube_shorts/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/youtube_shorts/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/youtube_shorts/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/youtube_shorts/questions.md">questions.md</a></p>
+</main></body></html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Facility postcards (B2B): On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Facility postcards (B2B): On switch</h1><p>On-switch checklist &middot; key facility_postcards &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>facility_postcards</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Pick the card set: Card 1, 2, 3 in <code>specs/channels/facility_postcards/designs/</code> (or keep the current fac-v5 front). Tap Approve on the design card in POS.</li><li><b><span class="tag jack">Jack</span></b> OK the wording on the three backs (customer-facing words).</li><li><b><span class="tag jack">Jack</span></b> Say the weekly number: 10 new facilities a week. Claude then sets <code>cadence_fac_new_per_week = 10</code> and checks <code>fac_cadence_start</code> is after Jan 2.</li><li><b><span class="tag jack">Jack</span></b> Watch the first test sheet print (4 cards). Check the trim (5.5 x 4.2 in), the stamp corner and the empty bottom strip. Say go or fix.</li><li><b><span class="tag jack">Jack</span></b> Buy postcard stamps: usps.com &gt; Shop &gt; Stamps &gt; postcard stamps, enough for 4 weeks (about 100). Pay.</li><li><b><span class="tag jack">Jack</span></b> Turn on: <code>cadence_on = 1</code>, <code>postcard_run_on = 1</code>, <code>outreach_machine</code> channel on, <code>facility_postcards</code> stays on. Print test mode off only on his word.</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>facility_postcards</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Monday: tap Approve on the week's cadence card (or Not this week).</li><li><b><span class="tag jack">Jack</span></b> Any reply or walk-through request: Jack (or Front Desk) calls within one business day and books the walk-through.</li><li><b><span class="tag jack">Jack</span></b> Check the pause rule (PLAN.md): 2 accounts signed this month or 3 walk-throughs waiting = pause new first cards.</li><li><b><span class="tag jack">Jack</span></b> gateway.usps.com: register or sign in, apply for a Permit Imprint (online PS Form 3615) at that office, pay the fees.</li><li><b><span class="tag jack">Jack</span></b> Request a Mailer ID. Send the permit number and Mailer ID to Claude.</li><li><b><span class="tag jack">Jack</span></b> Says stop (or a stop rule in PLAN.md fires).</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><p><b>$40 a week</b> for postage and print, capped at <b>$500 for the quarter</b>.</p>
+<ul>
+<li>Postage: about 280 cards in Q1 x $0.65 stamps = about $182.</li>
+<li>Paper and toner: about 280 x $0.04 = about $11.</li>
+<li>Headroom for misprints, test sheets and a raise to 20 a week in March: about $300.</li>
+<li>No permit fee in Q1 (see README: it does not pay back below about 2,200 cards a year, and Q1 mailings never reach 200 pieces).</li>
+<li>Labor: VA about 1 hour a week (run sheet, stamping, drop, log).</li>
+</ul>
+<h3>Success rule</h3><p>Measured per 100 cards mailed, from week 6 on:</p>
+<ul>
+<li>QR scans + calls + forms (responses) <b>at least 1 per 100 cards</b> (1%). Planning response for commercial mail is low single digits.</li>
+<li><b>At least 1 walk-through booked per 150 cards</b> by day 90.</li>
+<li><b>Cost per walk-through under $150</b> in postage and print.</li>
+<li>One signed account in Q1 = the channel is working; keep it at 10 a week.</li>
+</ul>
+<h3>Stop rule</h3><ul>
+<li><b>Stop new first cards</b> if 300 cards have mailed with <b>0 walk-throughs</b>, or 200 cards with <b>0 responses</b>. Jack decides on a redesign.</li>
+<li><b>Pause new first cards</b> when the crew is full: <b>2 accounts signed in one month</b>, or <b>3 walk-throughs waiting to be scheduled</b>. Nurture cards keep going; first cards restart when Jack says the crew has room.</li>
+<li><b>Stop at once</b> on: any complaint about the card, a returned-mail rate over 5% on a week's cards (bad list), any card found with a price, or a QR that does not open the facilities page.</li>
+<li><b>Hard cap</b>: no more than $100 of postage in any week without Jack's OK.</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<ul>
+<li>Card call to action: <b>"Book a free walk-through"</b> (an approved claim, no price).</li>
+<li>PLACEHOLDER, needs Jack's OK: "Deep clean your property in 90 days, or what we miss is free*" with the terms line, only once twohourmaids.com/facilities/guarantee is live. Not on the designs in this package.</li>
+<li>PLACEHOLDER, needs Jack's OK: a book-by date on card 3 ("Book by &lt;date + 45 days&gt;"), Jack's own idea from the Review Hub.</li>
+</ul>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: Facility postcards (B2B) (<code>facility_postcards</code>)</h2>
+<p>Owner tags: <b><span class="tag va">VA</span></b> Jack's VA, <b><span class="tag field">Field</span></b> field staff, <b><span class="tag jack">Jack</span></b> pay, sign, approve, <b><span class="tag mac">Mac</span></b> automated job on Jack's Mac. Nothing prints or mails before Jack's go. Claude and the VA never buy postage or a permit.</p>
+<h3>A. One-time Account setup</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Pick the card set: Card 1, 2, 3 in <code>specs/channels/facility_postcards/designs/</code> (or keep the current fac-v5 front). Tap Approve on the design card in POS.</li>
+<li><b><span class="tag jack">Jack</span></b> OK the wording on the three backs (customer-facing words).</li>
+<li><b><span class="tag jack">Jack</span></b> Say the weekly number: 10 new facilities a week. Claude then sets <code>cadence_fac_new_per_week = 10</code> and checks <code>fac_cadence_start</code> is after Jan 2.</li>
+<li><b><span class="tag va">VA</span></b> Ask the Franchise OS session (through Jack's queue) to create the six <code>/r/facility-postcards-...</code> redirects in TRACKING.md, passing <code>c=</code> through.</li>
+<li><b><span class="tag va">VA</span></b> Test each of the six links on a phone: it opens twohourmaids.com/facilities and the address bar shows the utm_content. Write pass/fail in the weekly log note.</li>
+<li><b><span class="tag field">Field</span></b> At the copier: tray = 11x17, paper type Heavy 3, 80 lb cover loaded. Run Auto Correct Color Mismatch if it has been a month.</li>
+<li><b><span class="tag jack">Jack</span></b> Watch the first test sheet print (4 cards). Check the trim (5.5 x 4.2 in), the stamp corner and the empty bottom strip. Say go or fix.</li>
+<li><b><span class="tag jack">Jack</span></b> Buy postcard stamps: usps.com &gt; Shop &gt; Stamps &gt; postcard stamps, enough for 4 weeks (about 100). Pay.</li>
+<li><b><span class="tag jack">Jack</span></b> Turn on: <code>cadence_on = 1</code>, <code>postcard_run_on = 1</code>, <code>outreach_machine</code> channel on, <code>facility_postcards</code> stays on. Print test mode off only on his word.</li>
+<li><b><span class="tag va">VA</span></b> Put a "Postcards" folder at the desk: stamps, rubber bands, the ZIP band labels, a pen for the mail-run sheet.</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>facility_postcards</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>B. Weekly routine</h3>
+<ol>
+<li><b><span class="tag mac">Mac</span></b> Monday 07:00: the cadence plans the week (10 new facilities + any due card 2 / card 3) and posts one Approve card.</li>
+<li><b><span class="tag jack">Jack</span></b> Monday: tap Approve on the week's cadence card (or Not this week).</li>
+<li><b><span class="tag mac">Mac</span></b> Weekdays 07:25: due postcards go to the print run; the run sheet appears at rounds/postcard-run.html.</li>
+<li><b><span class="tag va">VA</span></b> Tuesday and Thursday: open the run sheet. Load the 11x17 cards in the bypass tray as the sheet says. Print.</li>
+<li><b><span class="tag va">VA</span></b> Cut: middle first, then across; trim 0.05 in off the two outer long edges. Keep the stack in print order.</li>
+<li><b><span class="tag va">VA</span></b> Check 3 random cards: address readable, QR scans on a phone, nothing in the bottom 5/8 in strip, no price anywhere. A bad card goes in the shred box and on the note.</li>
+<li><b><span class="tag va">VA</span></b> Stamp the top-right box on every card. Band by ZIP group as the mail-run sheet shows.</li>
+<li><b><span class="tag va">VA</span></b> Drop at the Golden Valley Post Office (7701 Golden Valley Rd) or a blue box before pickup. Tap Mailed on the run sheet.</li>
+<li><b><span class="tag mac">Mac</span></b> Daily after 6 AM: mailed_total, scans, forms, walk-throughs go to Channel Control (<code>bos_channel_feed</code>).</li>
+<li><b><span class="tag va">VA</span></b> Monday by noon: enter the weekly log (TRACKING.md: spend, mailed, leads, bookings, revenue, note).</li>
+<li><b><span class="tag va">VA</span></b> Monday: count stamps left. Under 40, add "postcard stamps" to Jack's buy list (Jack queue, mac lane). Do not buy.</li>
+<li><b><span class="tag va">VA</span></b> Returned cards ("undeliverable"): mark the lead "bad address" in POS so the sequence stops; count them in the note.</li>
+<li><b><span class="tag jack">Jack</span></b> Any reply or walk-through request: Jack (or Front Desk) calls within one business day and books the walk-through.</li>
+</ol>
+<h3>C. Monthly</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> First Monday: one-line summary in the log: cards mailed, responses per 100, walk-throughs, accounts.</li>
+<li><b><span class="tag jack">Jack</span></b> Check the pause rule (PLAN.md): 2 accounts signed this month or 3 walk-throughs waiting = pause new first cards.</li>
+<li><b><span class="tag va">VA</span></b> If a weekly mailing will pass 200 cards, write that in the log; Jack decides on the permit (ON-SWITCH.md).</li>
+</ol>
+<h3>D. Permit (only if Jack decides to)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Call 1-800-ASK-USPS: which office accepts bulk mail for a Golden Valley mailer, and its hours. Write it down.</li>
+<li><b><span class="tag jack">Jack</span></b> gateway.usps.com: register or sign in, apply for a Permit Imprint (online PS Form 3615) at that office, pay the fees.</li>
+<li><b><span class="tag jack">Jack</span></b> Request a Mailer ID. Send the permit number and Mailer ID to Claude.</li>
+<li><b><span class="tag mac">Mac</span></b> Claude saves <code>bulk_permit_no</code>, <code>bulk_mailer_id</code>; permit backs (the <code>-permit</code> designs) print with the indicia and IMb.</li>
+<li><b><span class="tag va">VA</span></b> Each permit mailing: export, presort, postage statement, drop at the acceptance office (SOP section 6).</li>
+</ol>
+<h3>E. Stop procedure</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Says stop (or a stop rule in PLAN.md fires).</li>
+<li><b><span class="tag va">VA</span></b> Channel Control: turn <code>facility_postcards</code> off and set level 0. Note the reason in the weekly log.</li>
+<li><b><span class="tag mac">Mac</span></b> Claude sets <code>cadence_on = 0</code> (or <code>fac_cadence_on = 0</code> to stop only facilities) and <code>postcard_run_on = 0</code>.</li>
+<li><b><span class="tag va">VA</span></b> Printed but unmailed cards: keep them banded and labeled with the date; do not mail. Count them in the note.</li>
+<li><b><span class="tag va">VA</span></b> Unused stamps stay in the folder (postcard stamps keep their value).</li>
+<li><b><span class="tag va">VA</span></b> Any open walk-throughs still get booked: stopping mail never stops replies.</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: Facility postcards (B2B) (<code>facility_postcards</code>)</h2>
+<h3>UTM links</h3>
+<p>Every QR has its own link: <code>https://twohourmaids.com/r/facility-postcards-&lt;piece&gt;-&lt;placement&gt;</code>. Each redirects to <code>https://twohourmaids.com/facilities</code> with the UTMs below. <b>The <code>/r/</code> redirects are not live yet</b> (Franchise OS web side builds them).</p>
+<p>Per-lead codes: today's cards print <code>twohourmaids.com/facilities?c=&lt;code&gt;</code> (<code>bos_postcard_print.code_for(lead, step)</code>). When the piece links go live, the printed QR should be the piece link plus the lead code, e.g. <code>.../r/facility-postcards-card1-back?c=&lt;code&gt;</code>, and the redirect must pass <code>c</code> through. That keeps both piece and building attribution.</p>
+<table><tr><th>Link</th><th>Redirects to</th></tr><tr><td><a href="https://twohourmaids.com/r/facility-postcards-card1-back">https://twohourmaids.com/r/facility-postcards-card1-back</a></td><td><a href="https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card1-back">https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card1-back</a></td></tr><tr><td><a href="https://twohourmaids.com/r/facility-postcards-card2-back">https://twohourmaids.com/r/facility-postcards-card2-back</a></td><td><a href="https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card2-back">https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card2-back</a></td></tr><tr><td><a href="https://twohourmaids.com/r/facility-postcards-card3-back">https://twohourmaids.com/r/facility-postcards-card3-back</a></td><td><a href="https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card3-back">https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card3-back</a></td></tr><tr><td><a href="https://twohourmaids.com/r/facility-postcards-card1-permit">https://twohourmaids.com/r/facility-postcards-card1-permit</a></td><td><a href="https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card1-permit">https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card1-permit</a></td></tr><tr><td><a href="https://twohourmaids.com/r/facility-postcards-card2-permit">https://twohourmaids.com/r/facility-postcards-card2-permit</a></td><td><a href="https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card2-permit">https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card2-permit</a></td></tr><tr><td><a href="https://twohourmaids.com/r/facility-postcards-card3-permit">https://twohourmaids.com/r/facility-postcards-card3-permit</a></td><td><a href="https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card3-permit">https://twohourmaids.com/facilities?utm_source=facility_postcards&amp;utm_medium=direct_mail&amp;utm_campaign=facility_postcards-2027q1&amp;utm_content=card3-permit</a></td></tr></table>
+<h3>QR list (one row per QR)</h3>
+<table><tr><th>Link</th><th>Piece</th><th>Placement</th><th>File</th></tr><tr><td>/r/facility-postcards-card1-back</td><td>Card 1 (day 0)</td><td>back, stamp version</td><td>designs/qr/facility-postcards-card1-back.svg</td></tr><tr><td>/r/facility-postcards-card2-back</td><td>Card 2 (day 21)</td><td>back, stamp version</td><td>designs/qr/facility-postcards-card2-back.svg</td></tr><tr><td>/r/facility-postcards-card3-back</td><td>Card 3 (monthly)</td><td>back, stamp version</td><td>designs/qr/facility-postcards-card3-back.svg</td></tr><tr><td>/r/facility-postcards-card1-permit</td><td>Card 1</td><td>back, permit version</td><td>designs/qr/facility-postcards-card1-permit.svg</td></tr><tr><td>/r/facility-postcards-card2-permit</td><td>Card 2</td><td>back, permit version</td><td>designs/qr/facility-postcards-card2-permit.svg</td></tr><tr><td>/r/facility-postcards-card3-permit</td><td>Card 3</td><td>back, permit version</td><td>designs/qr/facility-postcards-card3-permit.svg</td></tr></table>
+<h3>Tracking number (phone)</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795).</p>
+<p>Tracking phone: ____ (not bought yet). Until then the cards print the main line 763-230-6795; Emily answers. Emily should tag calls that mention a postcard as source <code>facility_postcards</code>.</p>
+<h3>KPIs (catalog row)</h3>
+<p>spend, leads, bookings, cost_per_lead, cost_per_booking, revenue, <b>mailed</b>. Here: lead = a scan that fills the form, a call or a reply; booking = a walk-through booked; revenue = first month of a signed account.</p>
+<p>Automatic daily rows (<code>team/bos_channel_feed.py</code>, Mac, after 6 AM): cards_planned, cards_due_7d, held_proof_check, mailed_total, scans, forms, walkthroughs, won, new_this_week.</p>
+<h3>Weekly log in Channel Control</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('facility_postcards', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<ul>
+<li><b>Who</b>: the VA. <b>When</b>: every Monday by noon, for the week Monday-Sunday before.</li>
+<li><b>Where</b>: twohourmaids.com/portal/channels.html &gt; Facility postcards &gt; weekly log.</li>
+<li><b>Numbers</b>:</li>
+</ul>
+<ol>
+<li>spend = stamps used x $0.65 + print (cards x $0.04)</li>
+<li>mailed = cards dropped that week (from the mail-run sheets)</li>
+<li>leads = scans with a form + postcard calls (Emily log) + replies</li>
+<li>bookings = walk-throughs booked from those leads</li>
+<li>revenue = first monthly invoice of any account signed that week</li>
+<li>cost_per_lead and cost_per_booking = spend / leads, spend / bookings (blank when 0)</li>
+<li>note: returned cards, complaints, anything odd</li>
+</ol>
+<ul>
+<li>Cross-check mailed against the Mac's mailed_total; if they differ by more than 5 cards, write it in the note.</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: Facility postcards (B2B) (<code>facility_postcards</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/card1-back-permit.pdf</td><td>card1 back permit (print PDF)</td><td>5.75 x 4.46 in</td></tr><tr><td>designs/card1-back-permit.png</td><td>card1 back permit (image)</td><td>1104 x 854 px</td></tr><tr><td>designs/card1-back.pdf</td><td>card1 back (print PDF)</td><td>5.75 x 4.46 in</td></tr><tr><td>designs/card1-back.png</td><td>card1 back (image)</td><td>1104 x 854 px</td></tr><tr><td>designs/card1-front.pdf</td><td>card1 front (print PDF)</td><td>5.75 x 4.46 in</td></tr><tr><td>designs/card1-front.png</td><td>card1 front (image)</td><td>1104 x 854 px</td></tr><tr><td>designs/card2-back-permit.pdf</td><td>card2 back permit (print PDF)</td><td>5.75 x 4.46 in</td></tr><tr><td>designs/card2-back-permit.png</td><td>card2 back permit (image)</td><td>1104 x 854 px</td></tr><tr><td>designs/card2-back.pdf</td><td>card2 back (print PDF)</td><td>5.75 x 4.46 in</td></tr><tr><td>designs/card2-back.png</td><td>card2 back (image)</td><td>1104 x 854 px</td></tr><tr><td>designs/card2-front.pdf</td><td>card2 front (print PDF)</td><td>5.75 x 4.46 in</td></tr><tr><td>designs/card2-front.png</td><td>card2 front (image)</td><td>1104 x 854 px</td></tr><tr><td>designs/card3-back-permit.pdf</td><td>card3 back permit (print PDF)</td><td>5.75 x 4.46 in</td></tr><tr><td>designs/card3-back-permit.png</td><td>card3 back permit (image)</td><td>1104 x 854 px</td></tr><tr><td>designs/card3-back.pdf</td><td>card3 back (print PDF)</td><td>5.75 x 4.46 in</td></tr><tr><td>designs/card3-back.png</td><td>card3 back (image)</td><td>1104 x 854 px</td></tr><tr><td>designs/card3-front.pdf</td><td>card3 front (print PDF)</td><td>5.75 x 4.46 in</td></tr><tr><td>designs/card3-front.png</td><td>card3 front (image)</td><td>1104 x 854 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: Facility postcards (B2B) (<code>facility_postcards</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Card set: new Cards 1-3 from this package, or keep fac-v5? (new / keep)</li>
+<li>Volume: 10 new facilities a week from Jan 5? (yes / other number)</li>
+<li>Permit: keep stamps until a weekly mailing passes 200 cards, instead of "permit in January"? (yes / buy in January)</li>
+<li>If a permit later: Marketing Mail or presorted First-Class? (Marketing Mail / First-Class)</li>
+<li>Budget: $40 a week, $500 cap for Q1? (yes / other)</li>
+<li>90-day "deep clean or it's free" on the cards once the guarantee page is live? (yes / no)</li>
+<li>Book-by date (45 days) on Card 3? (yes / no)</li>
+<li>Return address: keep the one on current cards? (yes / new address)</li>
+<li>Buy a tracking phone number for this channel? (yes / no)</li>
+<li>Day 3 / 10 / 17 calls on (<code>cadence_calls_on</code>)? (on / off)</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/facility_postcards/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/facility_postcards/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/facility_postcards/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/facility_postcards/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/facility_postcards/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/facility_postcards/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/facility_postcards/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/facility_postcards/questions.md">questions.md</a></p>
+</main></body></html>

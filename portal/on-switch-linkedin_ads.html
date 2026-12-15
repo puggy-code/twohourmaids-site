@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>LinkedIn ads: On switch</title><style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#1e201e;margin:0;background:#fff;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px}header{background:#004AAD;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}h2{color:#004AAD;font-size:17px;margin:26px 0 6px;
+border-bottom:2px solid #FFED00;padding-bottom:3px}h3,h4,h5{font-size:15px;margin:16px 0 4px}table{border-collapse:collapse;width:100%;
+font-size:13px;margin:8px 0}th,td{border:1px solid #c9ced6;padding:4px 6px;text-align:left;vertical-align:top}th{background:#eef2f8}
+li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{background:#f3f4f6;padding:8px;overflow-x:auto;font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;margin-right:4px;border:1px solid #888}
+.tag.jack{background:#FFED00;border-color:#c9b800}.tag.va{background:#e3ecfa;border-color:#004AAD}.tag.field{background:#e8f4e8}
+.tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
+.note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
+.barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
+box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>LinkedIn ads: On switch</h1><p>On-switch checklist &middot; key linkedin_ads &middot; Two Hour Maids marketing</p></header><main>
+<p class="note">Channel Control switch <code>linkedin_ads</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
+<h2>1. Jack, the day you flip the switch</h2>
+<ol><li><b><span class="tag jack">Jack</span></b> Check his LinkedIn profile is over a day old, has 2+ connections, and lists Two Hour Maids as current job; verify the workplace with a @twohourmaids.com email if LinkedIn asks.</li><li><b><span class="tag jack">Jack</span></b> LinkedIn home &gt; For Business &gt; Create a Company Page &gt; Company. Enter the name Jack picked (ON-SWITCH Q1), URL slug, website <code>https://twohourmaids.com/r/linkedin_ads-page-about</code>, industry, size, type Privately held. Tick the confirmation box, Create page.</li><li><b><span class="tag jack">Jack</span></b> Approve the About text (customer-facing wording). Upload logo and cover, paste About, add location Golden Valley MN and phone 763-230-6795.</li><li><b><span class="tag jack">Jack</span></b> Page admin tools &gt; Manage admins &gt; add the VA as <b>Content admin</b> (or Sponsored Content poster).</li><li><b><span class="tag va">VA</span></b> Draft 4 posts from cleared job photos (no prices, no customer names or addresses visible). <b><span class="tag jack">Jack</span></b> approves each; <b><span class="tag va">VA</span></b> posts them over two weeks.</li><li><b><span class="tag jack">Jack</span></b> Go to <a href="https://www.linkedin.com/campaignmanager">https://www.linkedin.com/campaignmanager</a> &gt; Create account. Name "Two Hour Maids - Facilities", currency USD, associate the Company Page (cannot be changed later). Save.</li><li><b><span class="tag jack">Jack</span></b> Account menu &gt; Billing center &gt; add the business card. (Money step.)</li><li><b><span class="tag jack">Jack</span></b> Account &gt; Manage access &gt; add the VA as <b>Campaign manager</b>. Turn on review notifications for himself and the VA.</li><li><b><span class="tag jack">Jack</span></b> Paste the Insight Tag in the website (Duda site-wide footer or GTM "LinkedIn Insight Tag 2.0", trigger All Pages). (Website change.)</li><li><b><span class="tag jack">Jack</span></b> Confirm every <code>/r/linkedin_ads-...</code> short link in TRACKING.md redirects to the right UTM URL (open each once).</li><li><b><span class="tag jack">Jack</span></b> Confirm <a href="https://twohourmaids.com/privacy">https://twohourmaids.com/privacy</a> is live and is only the privacy policy (LinkedIn rejects forms otherwise).</li><li><b><span class="tag jack">Jack</span></b> Approve the form wording in <code>designs/leadgen-form-sheet.pdf</code> (customer-facing).</li><li><b><span class="tag jack">Jack</span></b> Approve the ads' wording and budget, then click <b>Launch campaign</b>. (Spend starts here.)</li><li><b><span class="tag va">VA</span></b> New campaign "FAC-LI-B Carousel" in the same group, objective <b>Website visits</b>, same audience, Audience Network off, $10/day, Mon-Fri, manual CPC. Carousel ad <b>FAC-LI-CAR</b> with <code>designs/carousel-card1..3-1080.png</code>, card headlines from PLAN.md, each card's URL its own <code>/r/linkedin_ads-carousel&lt;n&gt;-feed</code>. Draft, then <b><span class="tag jack">Jack</span></b> launches.</li><li><b><span class="tag mac">Mac</span></b> <code>team/bos_linkedin_ads.py build</code> writes the company lists. <b><span class="tag va">VA</span></b> uploads one with 300+ rows under Plan &gt; Audiences &gt; Upload a list &gt; Company list (LinkedIn template), only if <b><span class="tag jack">Jack</span></b> approves the upload.</li><li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>linkedin_ads</code> switch ON in Channel Control.</li><li><b><span class="tag jack">Jack</span></b> Flip <code>linkedin_ads</code> OFF in Channel Control. Remove the card from Billing center only if he wants (his choice).</li></ol>
+<h2>2. The plan in short</h2>
+<h3>Budget</h3><ul>
+<li><b>$12/day on Campaign A for 30 days = up to $360</b> (weekday-only schedule, LinkedIn may spend up to 7x daily in a week, so the month cap is set as a campaign total budget of <b>$360</b>). Reason: $10/day is LinkedIn's floor; $12 gives the bid room to win a few clicks a day at B2B CPCs without breaking the existing wave cap idea in <code>bos_linkedin_ads</code> (<code>li_ads_cap</code> $300 a wave).</li>
+<li>Days 31-60, only if the success rule is met: Campaign A $12/day + Campaign B $10/day = <b>up to $660 for the month</b>.</li>
+<li>Hard ceiling for Q1: <b>$1,200</b> total (proposed). Settings to match: <code>li_ads_daily</code> 12, <code>li_ads_cap</code> 360.</li>
+</ul>
+<h3>Success rule</h3><ul>
+<li>After <b>$360</b> (first 30 days): <b>3+ qualified leads</b> (in our cities, a real building we clean, a decision maker), i.e. cost per qualified lead <b>$120 or less</b>.</li>
+<li><b>1 walkthrough booked</b> per <b>$600</b> spent.</li>
+<li>CTR on the single image ads <b>0.45% or higher</b> after 3,000 impressions (LinkedIn feed averages are commonly quoted around 0.4-0.6%, unverified).</li>
+<li>Lead form completion rate (opens to submits) <b>10% or higher</b>.</li>
+</ul>
+<h3>Stop rule</h3><ul>
+<li><b>Pause the campaign</b> if $200 is spent with <b>0 leads</b>.</li>
+<li><b>Pause an ad</b> if CTR is under <b>0.30%</b> after 3,000 impressions; replace it with the other photo.</li>
+<li><b>Stop the channel</b> for the quarter if $600 is spent and <b>no walkthrough is booked</b>, or cost per qualified lead is over <b>$250</b> after $500.</li>
+<li><b>Stop at once</b> if any ad is rejected twice, a lead complains, or the crew is full (Jack says so): pause everything, see VA-RUNBOOK "Stop".</li>
+</ul>
+<h3>Offer</h3><p>OFFER: Jack to set</p>
+<ul>
+<li>Call to action: <b>Book a walkthrough of your building</b> (lead form).</li>
+<li>PLACEHOLDER: "Book a <b>free</b> walkthrough" (the line other Facilities ads use). <b>Needs Jack's OK</b> before "free" appears on LinkedIn.</li>
+<li>No price, discount or first-visit deal. Any offer is a placeholder until Jack approves it.</li>
+</ul>
+<h2 id="runbook">3. VA runbook, A to Z</h2><h2>VA runbook: LinkedIn ads (<code>linkedin_ads</code>)</h2>
+<p>Nothing here runs until Jack flips <code>linkedin_ads</code> ON in Channel Control. Owner tags: <b><span class="tag va">VA</span></b>, <b><span class="tag field">Field</span></b>, <b><span class="tag jack">Jack</span></b> (pay, sign, approve, account owner), <b><span class="tag mac">Mac</span></b> (automated job on Jack's Mac). Never log in as Jack; the VA works under her own LinkedIn login with roles Jack grants. Menu names drift; if a click below is not there, search the LinkedIn Help Center for the step name.</p>
+<h3>A. Company Page (week 1)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Check his LinkedIn profile is over a day old, has 2+ connections, and lists Two Hour Maids as current job; verify the workplace with a @twohourmaids.com email if LinkedIn asks.</li>
+<li><b><span class="tag jack">Jack</span></b> LinkedIn home &gt; For Business &gt; Create a Company Page &gt; Company. Enter the name Jack picked (ON-SWITCH Q1), URL slug, website <code>https://twohourmaids.com/r/linkedin_ads-page-about</code>, industry, size, type Privately held. Tick the confirmation box, Create page.</li>
+<li><b><span class="tag va">VA</span></b> Prepare the logo (<code>specs/channels/_shared/logo-square.png</code>, export at 400 x 400) and a cover photo at 4200 x 700 from a cleared crew photo, text centered. Send both and the About draft (README "Organic Company Page") to Jack.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the About text (customer-facing wording). Upload logo and cover, paste About, add location Golden Valley MN and phone 763-230-6795.</li>
+<li><b><span class="tag jack">Jack</span></b> Page admin tools &gt; Manage admins &gt; add the VA as <b>Content admin</b> (or Sponsored Content poster).</li>
+<li><b><span class="tag va">VA</span></b> Draft 4 posts from cleared job photos (no prices, no customer names or addresses visible). <b><span class="tag jack">Jack</span></b> approves each; <b><span class="tag va">VA</span></b> posts them over two weeks.</li>
+</ol>
+<h3>B. Ad account, billing, users (week 1)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Go to <a href="https://www.linkedin.com/campaignmanager">https://www.linkedin.com/campaignmanager</a> &gt; Create account. Name "Two Hour Maids - Facilities", currency USD, associate the Company Page (cannot be changed later). Save.</li>
+<li><b><span class="tag jack">Jack</span></b> Account menu &gt; Billing center &gt; add the business card. (Money step.)</li>
+<li><b><span class="tag jack">Jack</span></b> Account &gt; Manage access &gt; add the VA as <b>Campaign manager</b>. Turn on review notifications for himself and the VA.</li>
+</ol>
+<h3>C. Tracking (week 1-2)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Campaign Manager &gt; Analyze &gt; Insight Tag &gt; Create Insight Tag &gt; "I will use a tag manager". Copy the partner ID.</li>
+<li><b><span class="tag jack">Jack</span></b> Paste the Insight Tag in the website (Duda site-wide footer or GTM "LinkedIn Insight Tag 2.0", trigger All Pages). (Website change.)</li>
+<li><b><span class="tag mac">Mac</span></b> <code>team/bos_ad_tracking.py set li_partner_id &lt;id&gt;</code> then <code>team/bos_ad_tracking.py check</code> confirms the tag on /facilities.</li>
+<li><b><span class="tag va">VA</span></b> Analyze &gt; Conversion tracking &gt; Create conversion &gt; Insight Tag conversion: name "Facilities lead", type Lead, value 0, page-load on the walkthrough thank-you URL (ask Jack which URL). Save; send the conversion id to Jack for <code>li_conv_id</code>.</li>
+<li><b><span class="tag jack">Jack</span></b> Confirm every <code>/r/linkedin_ads-...</code> short link in TRACKING.md redirects to the right UTM URL (open each once).</li>
+</ol>
+<h3>D. Lead Gen Form (week 2)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Confirm <a href="https://twohourmaids.com/privacy">https://twohourmaids.com/privacy</a> is live and is only the privacy policy (LinkedIn rejects forms otherwise).</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the form wording in <code>designs/leadgen-form-sheet.pdf</code> (customer-facing).</li>
+<li><b><span class="tag va">VA</span></b> Campaign Manager &gt; Assets (Plan) &gt; Lead Gen Forms &gt; Create form. Enter every line from the sheet: name, offer headline, details, privacy URL and text, profile fields (First name, Last name, Work email, Company name, Job title, Phone, Company ZIP), custom questions Q1 and Q2 (Q3 only if Jack ticks it), hidden fields, thank-you message, CTA "Visit website", thank-you link <code>https://twohourmaids.com/r/linkedin_ads-leadform-thankyou</code>. Save as draft.</li>
+</ol>
+<h3>E. Campaign A (week 2)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Create &gt; Campaign group "FAC LinkedIn - Twin Cities". Status draft.</li>
+<li><b><span class="tag va">VA</span></b> Create campaign "FAC-LI-A Lead gen". Objective <b>Lead generation</b>.</li>
+<li><b><span class="tag va">VA</span></b> Audience: locations per PLAN.md (each city; if a suburb is missing, Hennepin County), "recent or permanent location". Narrow by job titles from PLAN.md; AND company size 2-10, 11-50, 51-200; AND seniority Manager, Director, Owner, Partner. Exclude industries Facilities Services, Janitorial Services. <b>Untick Audience expansion.</b> Screenshot the audience estimate for Jack.</li>
+<li><b><span class="tag va">VA</span></b> Placement: <b>untick LinkedIn Audience Network</b>. Ad format: Single image.</li>
+<li><b><span class="tag va">VA</span></b> Budget and schedule: daily budget from ON-SWITCH (proposed $12), total budget (proposed $360), start date 2 business days out, end date 30 days later, run on a schedule Mon-Fri. Bidding: <b>Manual bidding</b>, CPC, at the low end of LinkedIn's suggested range. Conversion: attach "Facilities lead".</li>
+<li><b><span class="tag va">VA</span></b> Ads: Create new ad &gt; upload <code>designs/single-1200x627.png</code>, ad name <b>FAC-LI-WIDE</b>, intro and headline from PLAN.md, destination URL <code>https://twohourmaids.com/r/linkedin_ads-img-wide-feed</code>, CTA "Learn more", lead form "FAC walkthrough - LinkedIn - 2027Q1". Repeat with <code>designs/single-1200x1200.png</code>, <b>FAC-LI-SQ</b>, <code>.../r/linkedin_ads-img-square-feed</code>. Ad rotation: evenly.</li>
+<li><b><span class="tag va">VA</span></b> Leave everything in <b>Draft</b>. Send Jack the review link + audience screenshot + budget.</li>
+<li><b><span class="tag jack">Jack</span></b> Approve the ads' wording and budget, then click <b>Launch campaign</b>. (Spend starts here.)</li>
+<li><b><span class="tag va">VA</span></b> Next morning: check both ads say "Active" (not "Rejected"). If rejected, read the email reason, fix, resave, tell Jack.</li>
+</ol>
+<h3>F. Campaign B (day 31+, only if PLAN success rule met and Jack says go)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> New campaign "FAC-LI-B Carousel" in the same group, objective <b>Website visits</b>, same audience, Audience Network off, $10/day, Mon-Fri, manual CPC. Carousel ad <b>FAC-LI-CAR</b> with <code>designs/carousel-card1..3-1080.png</code>, card headlines from PLAN.md, each card's URL its own <code>/r/linkedin_ads-carousel&lt;n&gt;-feed</code>. Draft, then <b><span class="tag jack">Jack</span></b> launches.</li>
+<li><b><span class="tag mac">Mac</span></b> <code>team/bos_linkedin_ads.py build</code> writes the company lists. <b><span class="tag va">VA</span></b> uploads one with 300+ rows under Plan &gt; Audiences &gt; Upload a list &gt; Company list (LinkedIn template), only if <b><span class="tag jack">Jack</span></b> approves the upload.</li>
+</ol>
+<h3>Launch (the day the switch flips)</h3>
+<ol>
+<li><b><span class="tag jack">Jack</span></b> Finish the On-switch checklist (on-switch.html), approve the words, then turn the <code>linkedin_ads</code> switch ON in Channel Control.</li>
+<li><b><span class="tag va">VA</span></b> Run the first week from the weekly routine below and log it on the channel's FOS card.</li>
+</ol>
+<h3>G. Weekly routine (every Monday)</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Lead Gen Forms &gt; the form &gt; Download leads (CSV) for last week. Same day: hand each new lead to Emily/Jack for a call (lead must be reached the same business day; Monday catches the weekend).</li>
+<li><b><span class="tag va">VA</span></b> Daily on weekdays, 5 minutes: check new leads and pass them on the same day.</li>
+<li><b><span class="tag va">VA</span></b> Analyze &gt; Campaign performance &gt; last week &gt; Export (CSV, by ad). Drop it and the lead CSV in <code>~/Puggy OS Data Store/marketing/linkedin-ads/inbox</code>.</li>
+<li><b><span class="tag mac">Mac</span></b> <code>team/bos_linkedin_ads.py import</code> loads both; leads join the lead list as 'interested', source 'linkedin-ads'.</li>
+<li><b><span class="tag va">VA</span></b> Enter spend, leads, bookings, cost_per_lead, cost_per_booking, revenue in Channel Control row <code>linkedin_ads</code> (TRACKING.md).</li>
+<li><b><span class="tag va">VA</span></b> Check PLAN.md stop rules. If one is hit, do "Stop" below and add a note on Jack's queue (<code>bos_jackq.py add --lane fyi</code>).</li>
+<li><b><span class="tag field">Field</span></b> When a LinkedIn lead books a walkthrough, the crew lead notes "LinkedIn" on the job so the booking is counted.</li>
+</ol>
+<h3>H. Stop</h3>
+<ol>
+<li><b><span class="tag va">VA</span></b> Campaign Manager &gt; Campaign group "FAC LinkedIn - Twin Cities" &gt; toggle <b>Off</b> (pauses every campaign in it). Do not delete campaigns, ads, forms or audiences.</li>
+<li><b><span class="tag va">VA</span></b> Download the last leads and performance CSVs; drop them in the inbox for the <span class="tag mac">Mac</span> import.</li>
+<li><b><span class="tag va">VA</span></b> Write the stop reason and date in the Channel Control weekly log.</li>
+<li><b><span class="tag jack">Jack</span></b> Flip <code>linkedin_ads</code> OFF in Channel Control. Remove the card from Billing center only if he wants (his choice).</li>
+</ol>
+<h2>4. Tracking</h2><h2>Tracking: LinkedIn ads (<code>linkedin_ads</code>)</h2>
+<h3>UTM links (one per ad, card and placement; never reused)</h3>
+<p>Each short link must exist as a redirect on twohourmaids.com before launch (the <code>/r/</code> redirects could not be checked from this session). Paste the <b>short link</b> into Campaign Manager. LinkedIn can also append its own click id; leave that on.</p>
+<table><tr><th>Short link</th><th>Piece</th><th>Placement</th><th>Redirects to</th></tr><tr><td><code>https://twohourmaids.com/r/linkedin_ads-img-wide-feed</code></td><td>Single image 1200x627 (FAC-LI-WIDE)</td><td>Ad destination URL</td><td><code>https://twohourmaids.com/facilities?utm_source=linkedin_ads&amp;utm_medium=paid_social&amp;utm_campaign=linkedin_ads-2027q1&amp;utm_content=img-wide-feed</code></td></tr><tr><td><code>https://twohourmaids.com/r/linkedin_ads-img-square-feed</code></td><td>Single image 1200x1200 (FAC-LI-SQ)</td><td>Ad destination URL</td><td><code>https://twohourmaids.com/facilities?utm_source=linkedin_ads&amp;utm_medium=paid_social&amp;utm_campaign=linkedin_ads-2027q1&amp;utm_content=img-square-feed</code></td></tr><tr><td><code>https://twohourmaids.com/r/linkedin_ads-carousel1-feed</code></td><td>Carousel card 1 (FAC-LI-CAR)</td><td>Card 1 destination URL</td><td><code>https://twohourmaids.com/facilities?utm_source=linkedin_ads&amp;utm_medium=paid_social&amp;utm_campaign=linkedin_ads-2027q1&amp;utm_content=carousel1-feed</code></td></tr><tr><td><code>https://twohourmaids.com/r/linkedin_ads-carousel2-feed</code></td><td>Carousel card 2 (FAC-LI-CAR)</td><td>Card 2 destination URL</td><td><code>https://twohourmaids.com/facilities?utm_source=linkedin_ads&amp;utm_medium=paid_social&amp;utm_campaign=linkedin_ads-2027q1&amp;utm_content=carousel2-feed</code></td></tr><tr><td><code>https://twohourmaids.com/r/linkedin_ads-carousel3-feed</code></td><td>Carousel card 3 (FAC-LI-CAR)</td><td>Card 3 destination URL</td><td><code>https://twohourmaids.com/facilities?utm_source=linkedin_ads&amp;utm_medium=paid_social&amp;utm_campaign=linkedin_ads-2027q1&amp;utm_content=carousel3-feed</code></td></tr><tr><td><code>https://twohourmaids.com/r/linkedin_ads-leadform-thankyou</code></td><td>Lead Gen Form</td><td>Thank-you screen link</td><td><code>https://twohourmaids.com/facilities?utm_source=linkedin_ads&amp;utm_medium=paid_social&amp;utm_campaign=linkedin_ads-2027q1&amp;utm_content=leadform-thankyou</code></td></tr><tr><td><code>https://twohourmaids.com/r/linkedin_ads-page-about</code></td><td>Company Page</td><td>Page 'Visit website' button</td><td><code>https://twohourmaids.com/facilities?utm_source=linkedin_ads&amp;utm_medium=organic_social&amp;utm_campaign=linkedin_ads-2027q1&amp;utm_content=page-about</code></td></tr></table>
+<p>How a lead is tied to an ad:</p>
+<ul>
+<li>Lead Gen Form leads never touch the website, so the UTM does not apply. The lead export from Campaign Manager has the campaign and ad (creative) name on every row; name ads FAC-LI-WIDE, FAC-LI-SQ, FAC-LI-CAR so the import (<code>bos_linkedin_ads.py import</code>) can split them. The form's hidden fields carry <code>utm_source=linkedin_ads</code>, <code>utm_campaign=linkedin_ads-2027q1</code>.</li>
+<li>Website clicks are tied by UTM (<code>utm_content</code>) and by the Insight Tag conversion "Facilities lead" (<code>li_conv_id</code>).</li>
+<li>Calls: callers who say "LinkedIn" are tagged by Emily as source linkedin_ads until a tracking number exists.</li>
+</ul>
+<h3>QR codes</h3>
+<p>None. LinkedIn ads are digital only; no QR is printed. (If a LinkedIn piece is ever printed, make a new link per BRIEF, e.g. <code>/r/linkedin_ads-&lt;piece&gt;-&lt;placement&gt;</code>, and a QR with chtool.)</p>
+<table><tr><th>QR link</th><th>Piece</th><th>Placement</th><th>File</th></tr><tr><td>(none)</td><td></td><td></td><td></td></tr></table>
+<h3>Tracking number (phone)</h3>
+<p>TRACKING NUMBER: pending (per-channel number from <code>team/bos_call_tracking.py</code>; until it is live, print the main line (763) 230-6795).</p>
+<p>Tracking phone: ____ (not bought yet). Until then designs show the main line 763-230-6795.</p>
+<h3>Ids to save (Jack/VA, after setup)</h3>
+<table><tr><th>Setting</th><th>Where it comes from</th><th>Command</th></tr><tr><td><code>li_partner_id</code></td><td>Campaign Manager &gt; Analyze &gt; Insight Tag</td><td><code>team/bos_ad_tracking.py set li_partner_id &lt;id&gt;</code></td></tr><tr><td><code>li_conv_id</code></td><td>Analyze &gt; Conversion tracking &gt; "Facilities lead"</td><td><code>team/bos_ad_tracking.py set li_conv_id &lt;id&gt;</code></td></tr><tr><td><code>li_ads_daily</code>, <code>li_ads_cap</code></td><td>Jack's budget decision</td><td>settings (see ON-SWITCH)</td></tr></table>
+<h3>KPIs (catalog row <code>linkedin_ads</code>)</h3>
+<p>From <code>team/channel_control.py</code>: <b>spend, leads, bookings, cost_per_lead, cost_per_booking, revenue</b>. LinkedIn-side numbers we also watch (not logged to Channel Control): impressions, clicks, CTR, average CPC, lead form opens, form completion rate.</p>
+<p>Definitions:</p>
+<ul>
+<li>leads = Lead Gen Form submits + website leads with utm_source=linkedin_ads + calls tagged LinkedIn, minus duplicates and spam.</li>
+<li>bookings = walkthroughs booked from those leads (a won account is reported as revenue once its first visit is paid).</li>
+<li>cost_per_lead = spend / leads; cost_per_booking = spend / bookings.</li>
+<li>revenue = first-month invoiced revenue from accounts won through this channel (from the books, entered by Jack; never put on a design).</li>
+</ul>
+<h3>Weekly log into Channel Control</h3>
+<p>Every Monday the week's spend, units, leads and bookings go into Channel Control through <code>log_channel_week('linkedin_ads', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). The VA writes the numbers on the channel's FOS card and a manager logs them.</p>
+<ul>
+<li><b>Who:</b> the VA. <b>When:</b> every Monday by noon, for the week Monday-Sunday before.</li>
+<li><b>Where:</b> Channel Control (twohourmaids.com/portal/channels.html, <code>team/channel_control.py</code>), row <code>linkedin_ads</code>, weekly log.</li>
+<li><b>Numbers:</b> spend (Campaign Manager &gt; Campaign performance, last week, total spent), leads (form leads downloaded + tagged web/call leads), bookings (walkthroughs booked from those leads), cost_per_lead, cost_per_booking, revenue (Jack fills when known; else 0).</li>
+<li><b>Files:</b> the campaign performance CSV and lead CSV go in <code>~/Puggy OS Data Store/marketing/linkedin-ads/inbox</code> for the <span class="tag mac">Mac</span> import.</li>
+<li>If the switch is OFF, log nothing.</li>
+</ul>
+<h2>5. Designs</h2><h2>Designs: LinkedIn ads (<code>linkedin_ads</code>)</h2>
+<p>Rendered by the cloud build on 2026-12-14 from the HTML/SVG sources in <code>designs/</code>. How each piece is made and placed: designs/README.md. Sizes below are the files' real sizes (PDF pages in inches, images in pixels).</p>
+<p>Review Hub: not posted yet (ids pending). These are drafts until Jack marks them Love or Keep. Note: the cloud build used cobalt #0047ab and the shared crew photos in <code>specs/channels/_shared/</code>; the standard asks for brand blue #004AAD and yellow #FFED00 on marketing pieces, so recolor before printing if Jack keeps the standard.</p>
+<table><tr><th>file</th><th>piece</th><th>size</th></tr><tr><td>designs/carousel-card1-1080.png</td><td>carousel card1 1080 (image)</td><td>1080 x 1080 px</td></tr><tr><td>designs/carousel-card2-1080.png</td><td>carousel card2 1080 (image)</td><td>1080 x 1080 px</td></tr><tr><td>designs/carousel-card3-1080.png</td><td>carousel card3 1080 (image)</td><td>1080 x 1080 px</td></tr><tr><td>designs/leadgen-form-sheet.pdf</td><td>leadgen form sheet (print PDF)</td><td>8.5 x 11 in</td></tr><tr><td>designs/leadgen-form-sheet.png</td><td>leadgen form sheet (image)</td><td>816 x 1056 px</td></tr><tr><td>designs/single-1200x1200.png</td><td>single 1200x1200 (image)</td><td>1200 x 1200 px</td></tr><tr><td>designs/single-1200x627.png</td><td>single 1200x627 (image)</td><td>1200 x 627 px</td></tr></table>
+<h2>6. Open questions for Jack</h2><h2>Questions for Jack: LinkedIn ads (<code>linkedin_ads</code>)</h2>
+<p>From ON-SWITCH.md. Answers go on the Jack Queue.</p>
+<h3>Open questions</h3>
+<ol>
+<li>Page name: <b>"Facilities by Two Hour Maids"</b> (new Page) or <b>"Two Hour Maids"</b> (one Page for both)? Pick one.</li>
+<li>Budget: $12/day and $360 for the first 30 days? Yes / other number.</li>
+<li>Offer wording: may the ads and form say "<b>free</b> walkthrough"? Yes / no.</li>
+<li>Lead form: keep Q3 "Anything we should know about the space?" Yes / no.</li>
+<li>UTM standard: this package's <code>utm_source=linkedin_ads</code> / <code>linkedin_ads-2027q1</code>, or the module's <code>utm_source=linkedin</code> / <code>facilities</code>? Package / module.</li>
+<li>Who calls LinkedIn leads first: Emily or Jack?</li>
+<li>Phase 2 company-list upload to LinkedIn (company names and websites only, no people): Yes / no.</li>
+</ol>
+<h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/linkedin_ads/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/linkedin_ads/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/linkedin_ads/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/linkedin_ads/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/linkedin_ads/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/linkedin_ads/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/linkedin_ads/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/linkedin_ads/questions.md">questions.md</a></p>
+</main></body></html>
