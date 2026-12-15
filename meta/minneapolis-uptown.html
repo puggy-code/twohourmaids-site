@@ -175,8 +175,23 @@ html body #main>section.sec.mt-go{padding:8px 0 28px!important;background:#004aa
 .masthead:has(.mt-hero) .curve path{fill:#004aad}
 /* Jack 2026-12-14: "Two Hour Maids cleans any home for $200" on all advertising (ad wording only; the booking price book is unchanged). */
 .mt-hero .mt-pros{font-family:"League Spartan",Poppins,Inter,sans-serif;font-weight:700;font-size:22px;color:#fff;margin:-6px 0 14px}   /* the hero runs straight into the blue Book Now block, no white band */
+/* Jack 2026-12-14 (round 2): bigger Get a call / Get a text / Book Now, a floating "Tap one of these" pointer, and a calmer, normal-looking
+   headline and subline (the site's Poppins, normal spacing, instead of the tight League Spartan display face). */
+body .mt-hero h1{font-family:Poppins,Inter,sans-serif!important;font-weight:700;font-size:clamp(28px,7.8vw,36px);line-height:1.2;letter-spacing:-.01em;max-width:13em;margin:0 auto 10px}
+body .mt-hero .mt-pros{font-family:Poppins,Inter,sans-serif;font-weight:500;font-size:19px;line-height:1.4;margin:0 0 14px}
+.mt-point{display:table;position:relative;margin:2px auto 18px;padding:11px 20px;border-radius:99px;background:#ffed00;color:#004aad;
+  font:700 19px/1 Poppins,Inter,sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.25);animation:mtbob 1.4s ease-in-out infinite}
+.mt-point::after{content:"";position:absolute;left:50%;bottom:-10px;margin-left:-11px;border:11px solid transparent;border-bottom:0;border-top-color:#ffed00}
+@keyframes mtbob{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}
+@media (prefers-reduced-motion:reduce){.mt-point{animation:none}}
+.mt-two{gap:14px;margin:0 0 16px}
+.mt-opt{min-height:104px;font-size:clamp(26px,7.6vw,34px);border-width:4px;border-radius:18px;box-shadow:0 6px 0 #c9bb00}
+.mt-opt:active{transform:translateY(3px);box-shadow:0 3px 0 #c9bb00}
+.mt-giant{min-height:36vh;min-height:36svh;max-height:460px;font-size:clamp(64px,19vw,128px)}
+body .mt-hero{padding-bottom:4px}.masthead:has(.mt-hero) .curve{height:0}html body #main>section.sec.mt-go{padding-top:4px!important}
 </style>
 <section class="sec mt-go" id="mt-go"><div class="wrap narrow">
+  <div class="mt-point" aria-hidden="true">Tap one of these</div>
   <div class="mt-two">
     <button type="button" class="mt-opt" data-pref="call">Get a call</button>
     <button type="button" class="mt-opt" data-pref="text">Get a text</button>
