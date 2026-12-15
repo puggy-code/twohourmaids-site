@@ -49,6 +49,35 @@
       h.push("</tbody></table></div>");
     }
 
+    // Other costs (3811 channel_spend_entries): spend that is not on a tagged bank/card line or an ad platform, added to the weekly numbers.
+    h.push('<section class="sc-sec" id="sc-costs"><h3>Other costs</h3>' +
+      '<p class="sc-sub">Spend comes in three ways: tagged bank and card lines (automatic), ad platforms once they are connected, and costs typed here. ' +
+      "Type only what the bank does not show by itself: cash or Zelle to field marketers, flyer-tube runs, a regular fee. A regular cost counts every week " +
+      "or month until you end it. A QR batch with a cost counts too, unless the bank shows that channel's bill within two weeks.</p>");
+    if (S.spErr) h.push('<p class="sc-sub">Could not load: ' + esc(S.spErr) + "</p>");
+    var chans = (S.rows || []).slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+    h.push('<form id="sc-add" class="sc-form">' +
+      '<select id="sc-a-ch" aria-label="Channel" required><option value="">Channel</option>' + chans.map(function (r) { return '<option value="' + esc(r.key) + '">' + esc(r.name) + "</option>"; }).join("") + "</select>" +
+      '<input id="sc-a-amt" type="number" min="1" step="0.01" placeholder="$ amount" aria-label="Amount in dollars" required>' +
+      '<select id="sc-a-cad" aria-label="How often"><option value="once">Once</option><option value="weekly">Every week</option><option value="monthly">Every month</option></select>' +
+      '<input id="sc-a-day" type="date" aria-label="Date or first date" value="' + new Date().toISOString().slice(0, 10) + '">' +
+      '<select id="sc-a-paid" aria-label="Paid by"><option value="cash">Cash</option><option value="zelle">Zelle</option><option value="check">Check</option><option value="card">Card</option><option value="other" selected>Other</option></select>' +
+      '<input id="sc-a-note" maxlength="300" placeholder="Note (what it was)" aria-label="Note">' +
+      '<button class="sc-btn" type="submit">Add cost</button><span class="sc-meta" id="sc-a-msg">' + esc(S.spMsg || "") + "</span></form>");
+    if (S.sp && S.sp.length) {
+      h.push('<div class="sc-scroll"><table class="sc-t"><thead><tr><th>Channel</th><th class="r">Amount</th><th>How often</th><th>From</th><th>Until</th><th>Paid by</th><th>Note</th><th></th></tr></thead><tbody>');
+      S.sp.forEach(function (e) {
+        var how = { once: "Once", weekly: "Every week", monthly: "Every month" }[e.cadence] || e.cadence;
+        h.push("<tr" + (e.voided ? ' class="sc-void"' : "") + "><td><b>" + esc(e.channel_name) + '</b></td><td class="r">$' + (e.cents / 100).toFixed(2) + "</td><td>" + how +
+          "</td><td>" + esc(e.starts_on) + "</td><td>" + (e.cadence === "once" ? "" : esc(e.ends_on || "still going")) + "</td><td>" + esc({ cash: "Cash", zelle: "Zelle", check: "Check", card: "Card", other: "Other" }[e.paid_by] || e.paid_by) +
+          '</td><td class="sc-meta">' + esc(e.note) + (e.voided ? " (removed)" : "") + "</td><td>" +
+          (e.active ? '<button class="sc-link" data-end="' + esc(e.id) + '">End</button> ' : "") +
+          (e.voided ? "" : '<button class="sc-link" data-void="' + esc(e.id) + '">Remove</button>') + "</td></tr>");
+      });
+      h.push("</tbody></table></div>");
+    } else if (S.sp) h.push('<p class="sc-meta">No other costs typed yet.</p>');
+    h.push("</section>");
+
     h.push('<section class="sc-sec"><h3>Call-tracking numbers <span class="sc-pill sc-mute">' + (S.ct && S.ct[0] && S.ct[0].switch_on ? "On" : "Off") + "</span></h3>" +
       '<p class="sc-sub">One local number per channel so a call or text names where it came from. About $1.15 a month each. ' +
       "The main line (763) 230-6795 stays primary and keeps going to Emily. Nothing is bought until you say so.</p>");
@@ -69,6 +98,16 @@
     if (w) w.onchange = function () { S.weeks = +w.value; S.rows = null; S.err = ""; render(pane, opts); };
     var all = document.getElementById("sc-all");
     if (all) all.onchange = function () { S.show = all.checked ? "all" : "spend"; render(pane, opts); };
+    var f = document.getElementById("sc-add");
+    if (f) f.onsubmit = function (ev) { ev.preventDefault(); addCost(pane, opts); };
+    Array.prototype.forEach.call(pane.querySelectorAll("[data-end]"), function (b) { b.onclick = function () { costAct(pane, opts, "end_channel_spend", { p_id: b.getAttribute("data-end") }, "Ended."); }; });
+    Array.prototype.forEach.call(pane.querySelectorAll("[data-void]"), function (b) {
+      b.onclick = function () {
+        var why = window.prompt("Remove this cost from the numbers? It is kept, marked removed. Why (optional):", "");
+        if (why === null) return;
+        costAct(pane, opts, "void_channel_spend", { p_id: b.getAttribute("data-void"), p_why: why }, "Removed.");
+      };
+    });
     var p = document.getElementById("sc-print");
     if (p) p.onclick = function () { document.body.classList.add("sc-printing"); window.print(); setTimeout(function () { document.body.classList.remove("sc-printing"); }, 500); };
   }
@@ -85,8 +124,29 @@
     return m;
   }
 
+  function addCost(pane, opts) {
+    var v = function (id) { var el = document.getElementById(id); return el ? el.value : ""; };
+    var cents = Math.round(parseFloat(v("sc-a-amt")) * 100);
+    if (!v("sc-a-ch") || !(cents > 0)) { S.spMsg = "Pick a channel and an amount."; return render(pane, opts); }
+    var args = { p_channel_key: v("sc-a-ch"), p_cents: cents, p_cadence: v("sc-a-cad"), p_starts_on: v("sc-a-day") || null, p_paid_by: v("sc-a-paid"), p_note: v("sc-a-note") };
+    if (opts.demo) { S.sp = [{ id: "demo" + Date.now(), channel_key: args.p_channel_key, channel_name: ((S.rows || []).filter(function (r) { return r.key === args.p_channel_key; })[0] || {}).name || args.p_channel_key, cadence: args.p_cadence, cents: cents, starts_on: args.p_starts_on, ends_on: null, paid_by: args.p_paid_by, note: args.p_note, voided: false, active: args.p_cadence !== "once" }].concat(S.sp || []); S.spMsg = "Added (demo)."; return render(pane, opts); }
+    opts.sb.rpc("add_channel_spend", args).then(function (res) {
+      S.spMsg = res.error ? "Not added: " + res.error.message : "Added. The weekly numbers include it now.";
+      if (!res.error) { S.rows = null; S.err = ""; S.sp = null; }
+      render(pane, opts);
+    });
+  }
+  function costAct(pane, opts, fn, args, ok) {
+    if (opts.demo) { S.spMsg = ok + " (demo)"; return render(pane, opts); }
+    opts.sb.rpc(fn, args).then(function (res) {
+      S.spMsg = res.error ? res.error.message : ok;
+      if (!res.error) { S.rows = null; S.err = ""; S.sp = null; }
+      render(pane, opts);
+    });
+  }
+
   function load(pane, opts) {
-    if (opts.demo) { S.rows = DEMO.rows.slice(); S.ct = DEMO.ct; S.qr = qrSum(DEMO.qr); return setTimeout(function () { render(pane, opts); }, 0); }
+    if (opts.demo) { S.rows = DEMO.rows.slice(); S.ct = DEMO.ct; S.qr = qrSum(DEMO.qr); S.sp = S.sp || DEMO.sp; return setTimeout(function () { render(pane, opts); }, 0); }
     S.rows = undefined; // loading
     opts.sb.rpc("channel_scorecard", { p_weeks: S.weeks }).then(function (res) {
       if (res.error) { S.err = res.error.message; S.rows = null; } else { S.err = ""; S.rows = res.data || []; }
@@ -94,6 +154,10 @@
     });
     opts.sb.rpc("qr_channel_weeks", { p_weeks: S.weeks }).then(function (res) {
       S.qr = res.error ? null : qrSum(res.data);
+      render(pane, opts);
+    });
+    if (!S.sp) opts.sb.rpc("channel_spend_list", { p_include_ended: false }).then(function (res) {
+      if (res.error) S.spErr = res.error.message; else { S.spErr = ""; S.sp = res.data || []; }
       render(pane, opts);
     });
     if (!S.ct) opts.sb.rpc("call_tracking_board").then(function (res) {
@@ -116,11 +180,13 @@
       ".sc-t{width:100%;border-collapse:collapse;font-size:14px}.sc-t th{text-align:left;color:#5E6776;font-weight:600;font-size:12.5px;padding:6px 8px;border-bottom:1px solid #e3e7ee}" +
       ".sc-t td{padding:7px 8px;border-bottom:1px solid #f1f3f6;vertical-align:top}.sc-t .r{text-align:right;font-variant-numeric:tabular-nums}" +
       ".sc-flag td{background:#fff7f0}.sc-over{color:#a2470d;font-weight:700}" +
+      ".sc-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px}.sc-form input,.sc-form select{padding:6px 8px;border:1px solid #cfd5df;border-radius:8px;font-size:14px}" +
+      "#sc-a-amt{width:110px}#sc-a-note{flex:1;min-width:160px}.sc-link{background:none;border:0;color:#004AAD;cursor:pointer;font-size:13px;padding:0 4px}.sc-void td{color:#9aa1ad;text-decoration:line-through}" +
       ".sc-pill{border-radius:999px;padding:2px 8px;font-weight:700;font-size:12px;white-space:nowrap}.sc-warn{background:#fde9dc;color:#a2470d}.sc-mute{background:#eef0f3;color:#5E6776}" +
       "@media(max-width:700px){.sc-head{flex-direction:column}.sc-tiles{grid-template-columns:repeat(2,1fr)}}" +
       "@media print{body.sc-printing *{visibility:hidden}body.sc-printing .sc,body.sc-printing .sc *{visibility:visible}" +
       "body.sc-printing .sc{position:absolute;left:0;top:0;width:100%;font-family:'Times New Roman',serif;color:#000}" +
-      "body.sc-printing .sc-acts,body.sc-printing #sc-weeks{display:none}body.sc-printing .sc-t{font-size:10pt}" +
+      "body.sc-printing .sc-acts,body.sc-printing #sc-weeks,body.sc-printing .sc-form,body.sc-printing .sc-link{display:none}body.sc-printing .sc-t{font-size:10pt}" +
       "body.sc-printing .sc-t td,body.sc-printing .sc-t th{border:1px solid #000;color:#000;padding:2px 4px;background:none}" +
       "body.sc-printing .sc-tiles div,body.sc-printing .sc-sec,body.sc-printing .sc-scroll{border:1px solid #000;border-radius:0}" +
       "body.sc-printing .sc-meta,body.sc-printing .sc-sub,body.sc-printing .sc-over{color:#000}@page{size:letter;margin:0.3in}}";
@@ -138,6 +204,10 @@
     ],
     qr: [
       { channel_key: "flyer_tubes", scans: 41, bookings: 3 }, { channel_key: "gas_pump", scans: 9, bookings: 1 }, { channel_key: "community_boards", scans: 12, bookings: 2 }
+    ],
+    sp: [
+      { id: "d1", channel_key: "flyer_tubes", channel_name: "Flyer tubes (newspaper boxes)", cadence: "weekly", cents: 31732, starts_on: "2026-11-24", ends_on: null, paid_by: "zelle", note: "Field marketer route pay + flyers", voided: false, active: true },
+      { id: "d2", channel_key: "gas_pump", channel_name: "Gas pump stickers", cadence: "once", cents: 5000, starts_on: "2026-12-09", ends_on: null, paid_by: "cash", note: "Station owner, 10 pumps", voided: false, active: false }
     ],
     ct: [
       { channel_name: "Google Business Profile", e164: null, status: "planned", why: "ON. Most calls today come from the Google profile.", calls28: 0, texts28: 0, monthly_cost_cents: 115, switch_on: false },
