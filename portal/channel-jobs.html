@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Channel jobs · Two Hour Maids</title>
+<!--
+  Channel jobs (channel-launch module, migration 3841, live since 2026-12-15; Claude for Jack, 2026-12-15).
+  Jack 2026-12-13: marketing channels "routed to our sales lead, route it to me as a job that I could do, maybe even verifying".
+
+  Who signs in (app phone + PIN, the same sign-in as Channel Control):
+    - the sales lead (role sales_lead, built empty in 3840; nobody has it yet): sees ONLY sales-lead jobs and ticks them off
+    - Jack (hq_admin): sees every job, ticks off his own and the sales lead's, and Verifies done jobs
+    - managers: read only (jobs + proof)
+  Proof this week (channel_proof_week) shows to the owner and managers only.
+
+  RPCs only, never tables: my_channel_jobs(), done_channel_job(id, outcome, leads, proof_url), verify_channel_job(id),
+  channel_proof_week(), channel_is_sales_lead(). Every rule (who may tick, who may verify, outcome required, https proof link)
+  is enforced in the database; this page only mirrors it. Nothing here texts, emails, spends, assigns or deletes.
+  Jobs are made each Monday only while organizations.channel_launch_live is ON (it is OFF).
+  ?demo=1 runs on sample data in this browser (nothing is saved); add &role=sales_lead or &role=manager for those views.
+  Style: docs/DESIGN-STYLE.md. Preview: design-previews/channel-jobs.html.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@700;800&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2F51; --sky: #38B6FF; --ink: #1F3347; --muted: #4A5B6C; --line: #E3EAF4;
+          --soft: #EEF4FD; --soft2: #F4F6FA; --green: #178A43; --orange: #C2410C; --red: #B42318; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--soft2); color: var(--ink); font: 400 16px/1.45 Inter, system-ui, sans-serif; }
+  h1, h2, h3 { font-family: Poppins, Inter, sans-serif; }
+  a { color: var(--blue); }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 18px; }
+
+  /* blue hero band */
+  .band { background: var(--blue); color: #fff; padding: 22px 0 26px; }
+  .band .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .brand { font: 700 13px Poppins, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: var(--yellow); }
+  .who { font-size: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .band h1 { font-size: 32px; font-weight: 800; line-height: 1.1; margin: 14px 0 8px; }
+  .bar { display: block; width: 56px; height: 5px; border-radius: 3px; background: var(--yellow); margin-bottom: 10px; }
+  .band p { margin: 0; max-width: 680px; }
+  .demo { display: inline-block; margin-top: 12px; background: rgba(255,230,0,.18); color: #FFF6A6; border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+
+  /* yellow highlight band (one per screen) */
+  .hl { background: var(--yellow); color: var(--navy); }
+  .hl .wrap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding-top: 14px; padding-bottom: 14px; }
+  .hl b { display: block; font: 800 28px/1.1 Poppins, sans-serif; color: var(--blue); }
+  .hl span { font-size: 13px; font-weight: 600; }
+
+  main { padding: 22px 0 60px; display: grid; gap: 18px; }
+  .card { background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,71,171,.14); padding: 20px; }
+  .card h2 { font-size: 21px; color: var(--blue); margin: 0 0 4px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .meta { color: var(--muted); font-size: 14px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 4px; }
+  .chip { border: 0; border-radius: 999px; padding: 7px 14px; background: var(--soft); color: var(--blue); font: 600 14px Inter, sans-serif; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--blue); color: var(--yellow); }
+  .pill { font: 600 12px Inter, sans-serif; background: var(--soft); color: var(--blue); border-radius: 999px; padding: 3px 10px; }
+
+  .job { display: grid; grid-template-columns: 30px 1fr auto; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); align-items: start; }
+  .job:first-of-type { border-top: 0; }
+  .ck { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--blue); display: grid; place-items: center; color: var(--blue); font-weight: 800; font-size: 14px; margin-top: 2px; }
+  .job.is-done .ck { background: var(--yellow); border-color: var(--yellow); }
+  .job .t { font-weight: 700; }
+  .tag { display: inline-block; border-radius: 999px; padding: 2px 10px; font: 700 12px Poppins, sans-serif; }
+  .tag.open { background: var(--soft); color: var(--blue); }
+  .tag.done { background: #E5F5EE; color: var(--green); }
+  .tag.verified { background: var(--yellow); color: var(--blue); }
+  .outcome { margin-top: 6px; background: var(--soft2); border-radius: 14px; padding: 10px 12px; font-size: 14px; }
+  .acts { display: grid; gap: 8px; justify-items: end; }
+
+  .btn { border: 0; border-radius: 999px; min-height: 48px; padding: 0 22px; background: var(--yellow); color: var(--blue); font: 700 15px Poppins, sans-serif; cursor: pointer; }
+  .btn2 { border: 2px solid var(--blue); border-radius: 999px; min-height: 44px; padding: 0 18px; background: #fff; color: var(--blue); font: 700 14px Poppins, sans-serif; cursor: pointer; }
+  .btn:disabled, .btn2:disabled { opacity: .5; cursor: default; }
+  .linkbtn { background: none; border: 0; color: #fff; text-decoration: underline; font: inherit; cursor: pointer; padding: 0; }
+
+  .form { grid-column: 2 / 4; display: grid; gap: 10px; background: var(--soft); border-radius: 14px; padding: 14px; margin-top: 4px; }
+  .form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .form .row { display: grid; grid-template-columns: 140px 1fr; gap: 10px; }
+  input, textarea { border: 1.5px solid #B9C6D4; border-radius: 12px; padding: 10px 12px; font: 400 16px Inter, sans-serif; color: var(--ink); background: #fff; width: 100%; }
+  textarea { min-height: 76px; resize: vertical; }
+  input:focus, textarea:focus { outline: none; border-color: var(--sky); box-shadow: 0 0 0 3px rgba(56,182,255,.35); }
+  .err { color: var(--red); font-size: 14px; }
+  .okmsg { color: var(--green); font-size: 14px; font-weight: 600; }
+
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { font: 700 13px Poppins, sans-serif; color: var(--blue); border-top: 0; }
+  td.r, th.r { text-align: right; }
+  .empty { padding: 14px 0 4px; }
+
+  /* sign in */
+  .signin { min-height: 100vh; display: grid; place-items: center; background: var(--blue); padding: 20px; }
+  .signin form { background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 26px 24px; width: 100%; max-width: 420px; display: grid; gap: 12px; }
+  .signin .brand { color: var(--blue); }
+  .signin h1 { color: var(--blue); font-size: 30px; font-weight: 800; margin: 0; line-height: 1.1; }
+  .signin label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+  .signin .btn { width: 100%; }
+  .foot { text-align: center; font-size: 13px; color: var(--muted); padding: 0 0 30px; }
+
+  @media (max-width: 640px) {
+    .band h1 { font-size: 28px; }
+    .hl .wrap { grid-template-columns: repeat(2, 1fr); }
+    .job { grid-template-columns: 30px 1fr; }
+    .acts { grid-column: 2; justify-items: start; }
+    .form { grid-column: 1 / 3; }
+    .form .row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="signin" class="signin" hidden>
+  <form id="si" novalidate>
+    <div class="brand">Two Hour Maids</div>
+    <h1>Channel jobs</h1>
+    <p class="meta" style="margin:0">For the sales lead, Jack and managers. Sign in with your app phone number and PIN.</p>
+    <label>Phone<input id="si-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(612) 555-0100"></label>
+    <label>PIN<input id="si-pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" placeholder="••••"></label>
+    <div id="si-err" class="err" role="alert" hidden></div>
+    <button class="btn" id="si-go" type="submit">Sign in</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="band">
+    <div class="wrap">
+      <div class="top">
+        <div class="brand" id="kick">Channel jobs</div>
+        <div class="who"><span id="who"></span><button class="linkbtn" id="signout" type="button">Sign out</button></div>
+      </div>
+      <h1 id="title">Channel jobs</h1>
+      <i class="bar"></i>
+      <p id="lede"></p>
+      <div class="demo" id="demo-note" hidden>Demo: sample jobs, nothing is saved.</div>
+    </div>
+  </header>
+  <section class="hl" aria-label="This week at a glance"><div class="wrap" id="stats"></div></section>
+  <main class="wrap">
+    <section class="card" id="jobs-card"></section>
+    <section class="card" id="proof-card" hidden></section>
+  </main>
+  <p class="foot">Nothing on this page texts, emails, spends or assigns anyone. Need help? Call or text (763) 230-6795.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  // Publishable anon key (same as web/channels.html). Every read and write goes through RLS-checked RPCs. No service_role key, ever.
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var AUTH_EMAIL_DOMAIN = "staff.franchise-os.local"; // src/lib/auth.ts
+  var ROLES = { hq_admin: "owner", manager: "manager", sales_lead: "sales_lead" };
+  var params = new URLSearchParams(location.search);
+  var DEMO = params.get("demo") === "1";
+
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function digits(s) { return String(s || "").replace(/\D/g, ""); }
+  function normalizePhone(input) { var d = digits(input); if (d.length === 10) return "+1" + d; if (d.length === 11 && d[0] === "1") return "+" + d; return "+" + d; }
+  function num(n) { return Number(n || 0).toLocaleString("en-US"); }
+  function day(s) { if (!s) return ""; var d = new Date(String(s).slice(0, 10) + "T12:00:00"); return isNaN(d) ? String(s) : d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+  function when(iso) { if (!iso) return ""; var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
+  function safeUrl(u) { return /^https:\/\//.test(String(u || "")) ? String(u) : ""; }
+
+  // Mirrors the database rules (done_channel_job / verify_channel_job enforce them; this only decides which buttons to show).
+  function canTick(kind, j) { return j.status === "open" && (kind === "owner" || (kind === "sales_lead" && j.route === "sales_lead")); }
+  function canVerify(kind, j) { return kind === "owner" && j.status === "done"; }
+
+  // ------------------------------------------------------------------ data access (RPCs only)
+  function liveApi() {
+    // Same storage key as Channel Control, so Jack signed in there is signed in here.
+    var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } });
+    function ok(r) { if (r.error) throw r.error; return r.data; }
+    return {
+      session: function () { return sb.auth.getSession().then(function (r) { return r.data.session; }); },
+      signIn: function (phone, pin) {
+        return sb.auth.signInWithPassword({ email: normalizePhone(phone).replace("+", "") + "@" + AUTH_EMAIL_DOMAIN, password: "pin-" + pin })
+          .then(function (r) { if (r.error) throw new Error("Phone number or PIN is incorrect."); });
+      },
+      signOut: function () { return sb.auth.signOut(); },
+      me: function (uid) { return sb.from("profiles").select("id, full_name, role, is_active").eq("id", uid).maybeSingle().then(ok); },
+      isSalesLead: function () { return sb.rpc("channel_is_sales_lead").then(ok); },
+      jobs: function (weeks) { return sb.rpc("my_channel_jobs", { p_weeks: weeks }).then(ok); },
+      done: function (id, outcome, leads, proof) { return sb.rpc("done_channel_job", { p_id: id, p_outcome: outcome, p_leads: leads, p_proof_url: proof }).then(ok); },
+      verify: function (id) { return sb.rpc("verify_channel_job", { p_id: id }).then(ok); },
+      proof: function () { return sb.rpc("channel_proof_week").then(ok); }
+    };
+  }
+
+  function demoApi() {
+    var role = ROLES[params.get("role")] ? params.get("role") : "hq_admin";
+    var mon = new Date(); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    var wk = mon.toISOString().slice(0, 10), last = new Date(mon - 7 * 864e5).toISOString().slice(0, 10);
+    var jobs = [
+      { id: "d1", channel_key: "realtor_partners", channel_name: "Realtor partners", week_of: wk, route: "sales_lead", title: "Visit 5 realtor offices with the partner packet",
+        detail: "Offices in 55410, 55419, 55424. Done = tick it off with what happened and how many leads.", assigned_name: null, status: "open", outcome: "", leads: 0, proof_url: null },
+      { id: "d2", channel_key: "property_managers", channel_name: "Property managers", week_of: wk, route: "sales_lead", title: "Call 10 property managers from the prospect list",
+        detail: "Ask for the turnover contact. Done = tick it off with what happened and how many leads.", assigned_name: null, status: "open", outcome: "", leads: 0, proof_url: null },
+      { id: "d3", channel_key: "postcards", channel_name: "Postcards", week_of: wk, route: "jack", title: "Mail 150 postcards in 55408 and 55419",
+        detail: "Done = tick it off with what happened.", assigned_name: "Jack", status: "open", outcome: "", leads: 0, proof_url: null },
+      { id: "d4", channel_key: "realtor_partners", channel_name: "Realtor partners", week_of: last, route: "sales_lead", title: "Visit 5 realtor offices with the partner packet",
+        detail: "", assigned_name: null, status: "done", outcome: "Dropped 5 packets. Two offices asked for move-out pricing.", leads: 2, proof_url: "https://example.com/photo", done_at: new Date(mon - 3 * 864e5).toISOString() },
+      { id: "d5", channel_key: "chamber", channel_name: "Chamber of commerce", week_of: last, route: "jack", title: "Go to the Richfield chamber breakfast",
+        detail: "", assigned_name: "Jack", status: "verified", outcome: "Met 3 business owners, one wants an office quote.", leads: 0, proof_url: null,
+        done_at: new Date(mon - 4 * 864e5).toISOString(), verified_at: new Date(mon - 2 * 864e5).toISOString() }
+    ];
+    var proof = [
+      { key: "chamber", name: "Chamber of commerce", route: "jack", week_of: wk, done_rule: "This week's job ticked off with what happened. You can verify it.", done: false,
+        proof: { qr_scans_week: 0, leads_4w: 1, bookings_4w: 0, job: { status: "open" } } },
+      { key: "realtor_partners", name: "Realtor partners", route: "sales_lead", week_of: wk, done_rule: "This week's job ticked off with what happened and how many leads. You verify it.", done: false,
+        proof: { qr_scans_week: 2, leads_4w: 4, bookings_4w: 1, job: { status: "open" } } },
+      { key: "review_keycards", name: "Review key cards", route: "crew", week_of: wk, done_rule: "QR scans or results logged this week (review taps, sign scans).", done: true,
+        proof: { qr_scans_week: 6, leads_4w: 0, bookings_4w: 0 } },
+      { key: "yard_signs", name: "Yard signs", route: "field_agent", week_of: wk, done_rule: "Every offered unit done with a photo and GPS. A unit with no photo or GPS is held for a manager to look at.", done: false,
+        proof: { qr_scans_week: 3, leads_4w: 4, bookings_4w: 1, field: { target: 30, offered: 30, taken: 12, done: 9, held: 1 } } }
+    ];
+    var delay = function (v) { return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(v === undefined ? null : v))); }, 120); }); };
+    var who = { hq_admin: "Demo Owner", manager: "Demo Manager", sales_lead: "Demo Sales Lead" }[role];
+    return {
+      session: function () { return delay({ user: { id: "demo" } }); },
+      signIn: function () { return delay(); }, signOut: function () { return delay(); },
+      me: function () { return delay({ id: "demo", full_name: who, role: role, is_active: true }); },
+      isSalesLead: function () { return delay(role === "sales_lead"); },
+      jobs: function () { return delay(role === "sales_lead" ? jobs.filter(function (j) { return j.route === "sales_lead"; }) : jobs); },
+      done: function (id, outcome, leads, url) {
+        var j = jobs.filter(function (x) { return x.id === id; })[0];
+        Object.assign(j, { status: "done", outcome: outcome, leads: leads, proof_url: url, done_at: new Date().toISOString() });
+        proof.forEach(function (p) { if (p.key === j.channel_key && j.week_of === wk) { p.done = true; p.proof.job = { status: "done" }; } });
+        return delay({ done: true, id: id });
+      },
+      verify: function (id) { jobs.forEach(function (j) { if (j.id === id) { j.status = "verified"; j.verified_at = new Date().toISOString(); } }); return delay({ verified: true, id: id }); },
+      proof: function () { return role === "sales_lead" ? Promise.reject(new Error("Managers only")) : delay(proof); }
+    };
+  }
+
+  if (!DEMO && !window.supabase) { document.body.insertAdjacentHTML("afterbegin", '<p style="padding:20px">Could not load. Check your connection and reload.</p>'); return; }
+  var api = DEMO ? demoApi() : liveApi();
+  var S = { me: null, kind: "", jobs: [], proof: null, filter: "open", open: {}, msg: {}, flash: {}, busy: {}, err: "" };
+
+  // ------------------------------------------------------------------ boot + sign in
+  function fail(m) { $("si-err").textContent = m; $("si-err").hidden = !m; }
+  function showSignin(m) { $("signin").hidden = false; $("app").hidden = true; fail(m || ""); }
+
+  function start() {
+    return api.session().then(function (s) {
+      if (!s) return showSignin();
+      return api.me(s.user.id).then(function (me) {
+        var kind = me && me.is_active !== false ? ROLES[me.role] : "";
+        if (!kind) { showSignin("This page is for the sales lead, the owner and managers."); return api.signOut(); }
+        if (kind !== "sales_lead") return enter(me, kind);
+        // The sales lead passes the same check my_channel_jobs uses (active sales_lead + the second step when it is required).
+        return api.isSalesLead().then(function (yes) {
+          if (!yes) { showSignin("Finish signing in on the app first (the second step), then reload this page."); return; }
+          return enter(me, kind);
+        });
+      });
+    }).catch(function (e) { showSignin(e.message || String(e)); });
+  }
+
+  function enter(me, kind) {
+    S.me = me; S.kind = kind;
+    $("signin").hidden = true; $("app").hidden = false; $("demo-note").hidden = !DEMO;
+    $("who").textContent = (me.full_name || "") + (kind === "manager" ? " · view only" : "");
+    $("kick").textContent = kind === "sales_lead" ? "Sales lead" : "Channel jobs";
+    $("title").textContent = kind === "sales_lead" ? "My channel jobs" : kind === "owner" ? "Your channel jobs" : "Channel jobs";
+    $("lede").textContent = kind === "sales_lead"
+      ? "Each Monday a channel routed to you makes one job for the week. Do it, then tick it off with what happened and how many leads. Jack verifies it."
+      : kind === "owner"
+        ? "Jobs for channels launched to you and to the sales lead. Tick yours off with what happened, and Verify the sales lead's."
+        : "Jobs for channels launched to Jack and to the sales lead, and proof of work for every launched channel. Read only.";
+    $("proof-card").hidden = kind === "sales_lead";
+    return reload();
+  }
+
+  function reload() {
+    var jobs = api.jobs(8).then(function (r) { S.jobs = r || []; S.err = ""; })
+      .catch(function (e) { S.jobs = []; S.err = e.message || String(e); });
+    var proof = S.kind === "sales_lead" ? Promise.resolve() :
+      api.proof().then(function (r) { S.proof = r || []; }).catch(function (e) { S.proof = { error: e.message || String(e) }; });
+    return Promise.all([jobs, proof]).then(render);
+  }
+
+  $("si").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var phone = $("si-phone").value, pin = $("si-pin").value;
+    if (digits(phone).length < 10) return fail("Type the phone number you use for the app.");
+    if (!/^\d{4}$/.test(pin)) return fail("Your PIN is 4 digits.");
+    $("si-go").disabled = true; fail("");
+    api.signIn(phone, pin).then(start).catch(function (e) { fail(e.message || String(e)); }).then(function () { $("si-go").disabled = false; });
+  });
+  $("signout").addEventListener("click", function () { api.signOut().then(function () { location.reload(); }); });
+
+  // ------------------------------------------------------------------ render
+  function render() { renderStats(); renderJobs(); renderProof(); }
+
+  function renderStats() {
+    var open = 0, done = 0, verified = 0, leads = 0;
+    S.jobs.forEach(function (j) {
+      if (j.status === "open") open++; else if (j.status === "done") done++; else if (j.status === "verified") verified++;
+      leads += Number(j.leads || 0);
+    });
+    var tiles = [[open, "Open"], [done, S.kind === "owner" ? "Done, to verify" : "Done"], [verified, "Verified"], [leads, "Leads reported"]];
+    $("stats").innerHTML = tiles.map(function (t) { return "<div><b>" + num(t[0]) + "</b><span>" + esc(t[1]) + "</span></div>"; }).join("");
+  }
+
+  function renderJobs() {
+    var k = S.kind, list = S.jobs.filter(function (j) { return S.filter === "all" || (S.filter === "open" ? j.status === "open" : j.status !== "open"); });
+    var h = ['<h2>' + (k === "sales_lead" ? "Your jobs" : "Jack's jobs and the sales lead's") + ' <span class="pill">last 8 weeks</span></h2>'];
+    h.push('<div class="chips" role="group" aria-label="Show">' + [["open", "Open"], ["done", "Done"], ["all", "All"]].map(function (c) {
+      return '<button class="chip" data-filter="' + c[0] + '" aria-pressed="' + (S.filter === c[0]) + '">' + c[1] + "</button>"; }).join("") + "</div>");
+    if (S.err) h.push('<p class="err">Could not load the jobs: ' + esc(S.err) + "</p>");
+    else if (!list.length) h.push('<p class="meta empty">' + (S.filter === "open"
+      ? (k === "sales_lead" ? "Nothing open. When Jack launches a channel to the sales lead, its job shows here each Monday." : "Nothing open. A channel launched to you or the sales lead makes one job each Monday (only while Channel launch is on).")
+      : "No jobs here yet.") + "</p>");
+    list.forEach(function (j) { h.push(jobHtml(j)); });
+    $("jobs-card").innerHTML = h.join("");
+  }
+
+  function jobHtml(j) {
+    var k = S.kind, id = esc(j.id), isOpen = j.status === "open";
+    var who = j.route === "jack" ? "Jack" : "Sales lead" + (j.assigned_name ? " (" + j.assigned_name + ")" : k === "sales_lead" ? "" : " (nobody named yet)");
+    var tag = '<span class="tag ' + esc(j.status) + '">' + (j.status === "verified" ? "Verified" : j.status === "done" ? "Done" : "Open") + "</span>";
+    var proofUrl = safeUrl(j.proof_url);
+    var h = '<div class="job' + (isOpen ? "" : " is-done") + '"><span class="ck" aria-hidden="true">' + (isOpen ? "" : "✓") + "</span><div>" +
+      '<div class="t">' + esc(j.title) + "</div>" +
+      '<div class="meta">' + esc(j.channel_name) + (k === "sales_lead" ? "" : " · " + esc(who)) + " · week of " + esc(day(j.week_of)) + " · " + tag + "</div>" +
+      (j.detail && isOpen ? '<div class="meta" style="margin-top:4px">' + esc(j.detail) + "</div>" : "") +
+      (!isOpen ? '<div class="outcome"><b>What happened:</b> ' + esc(j.outcome) +
+        (j.route === "sales_lead" || j.leads ? " · <b>" + num(j.leads) + "</b> lead" + (j.leads === 1 ? "" : "s") : "") +
+        (proofUrl ? ' · <a href="' + esc(proofUrl) + '" target="_blank" rel="noopener noreferrer">proof</a>' : "") +
+        (j.done_at ? '<div class="meta">Ticked off ' + esc(when(j.done_at)) + (j.verified_at ? " · verified " + esc(when(j.verified_at)) : "") + "</div>" : "") + "</div>" : "") +
+      (S.flash[j.id] ? '<div class="okmsg">' + esc(S.flash[j.id]) + "</div>" : "") +
+      (S.msg[j.id] && !S.open[j.id] ? '<div class="err">' + esc(S.msg[j.id]) + "</div>" : "") +
+      '</div><div class="acts">' +
+      (canTick(k, j) && !S.open[j.id] ? '<button class="btn" data-tick="' + id + '">Tick it off</button>' : "") +
+      (canVerify(k, j) ? '<button class="btn2" data-verify="' + id + '"' + (S.busy[j.id] ? " disabled" : "") + ">Verify</button>" : "") +
+      "</div>";
+    if (S.open[j.id]) h += formHtml(j);
+    return h + "</div>";
+  }
+
+  function formHtml(j) {
+    var id = esc(j.id), sales = j.route === "sales_lead";
+    return '<div class="form"><label>What happened? (required: this is the proof it was done)<textarea data-out="' + id + '" maxlength="600" placeholder="' +
+      (sales ? "Visited 5 offices, left packets, 2 asked for pricing" : "Mailed 150 cards in 55408 and 55419") + '"></textarea></label>' +
+      '<div class="row"><label>' + (sales ? "Leads" : "Leads (if any)") + '<input data-leads="' + id + '" type="number" inputmode="numeric" min="0" max="10000" value="0"></label>' +
+      '<label>Proof link (optional, starts with https://)<input data-proof="' + id + '" type="url" inputmode="url" placeholder="https://… photo, sheet or post"></label></div>' +
+      (S.msg[j.id] ? '<div class="err">' + esc(S.msg[j.id]) + "</div>" : "") +
+      '<div><button class="btn" data-done="' + id + '"' + (S.busy[j.id] ? " disabled" : "") + '>Mark done</button> <button class="btn2" data-cancel="' + id + '">Cancel</button></div></div>';
+  }
+
+  function renderProof() {
+    if (S.kind === "sales_lead") return;
+    var h = ["<h2>Proof of work this week</h2>", '<p class="meta" style="margin:0 0 8px">What "done" means for each launched channel, and whether it is done this week.</p>'];
+    var rows = S.proof;
+    if (rows === null) h.push('<p class="meta">Loading…</p>');
+    else if (rows && rows.error) h.push('<p class="err">Could not load: ' + esc(rows.error) + "</p>");
+    else if (!rows.length) h.push('<p class="meta empty">No channel is launched yet. Launch one from Channel Control &gt; Launch (once Channel launch is on).</p>');
+    else {
+      h.push('<div class="scroll"><table><thead><tr><th>Channel</th><th>Done means</th><th>This week</th><th class="r">QR scans</th><th class="r">Leads 4 wk</th><th class="r">Booked 4 wk</th></tr></thead><tbody>');
+      rows.forEach(function (p) {
+        var pr = p.proof || {}, f = pr.field;
+        var extra = f ? num(f.done) + " of " + num(f.target) + " units done" + (f.held ? ", " + num(f.held) + " held (no photo or GPS)" : "")
+          : pr.mac ? num(pr.mac.units) + " of " + num(pr.mac.target) + " units" : pr.job ? "job " + pr.job.status : pr.task || "";
+        h.push("<tr><td><b>" + esc(p.name) + '</b><div class="meta">' + esc(routeLabel(p.route)) + '</div></td><td class="meta">' + esc(p.done_rule) + "</td><td>" +
+          (p.done === true ? '<span class="tag verified">Done</span>' : p.done === false ? '<span class="tag open">Not yet</span>' : '<span class="meta">No report</span>') +
+          (extra ? '<div class="meta">' + esc(extra) + "</div>" : "") + '</td><td class="r">' + num(pr.qr_scans_week) + '</td><td class="r">' + num(pr.leads_4w) +
+          '</td><td class="r">' + num(pr.bookings_4w) + "</td></tr>");
+      });
+      h.push("</tbody></table></div>");
+    }
+    $("proof-card").innerHTML = h.join("");
+  }
+
+  function routeLabel(r) {
+    return { field_agent: "Field agents (offered)", sales_lead: "Sales lead", jack: "Jack's jobs", mac: "The Mac", emily: "Emily", crew: "Crews", va: "The VA", manager: "A manager" }[r] || r;
+  }
+
+  // ------------------------------------------------------------------ actions
+  function val(sel) { var el = document.querySelector(sel); return el ? el.value : ""; }
+  $("jobs-card").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b) return;
+    var id;
+    if (b.hasAttribute("data-filter")) { S.filter = b.getAttribute("data-filter"); return renderJobs(); }
+    if ((id = b.getAttribute("data-tick"))) { S.open[id] = true; S.msg[id] = ""; renderJobs(); var t = document.querySelector('[data-out="' + id + '"]'); if (t) t.focus(); return; }
+    if ((id = b.getAttribute("data-cancel"))) { delete S.open[id]; S.msg[id] = ""; return renderJobs(); }
+    if ((id = b.getAttribute("data-done"))) {
+      var out = val('[data-out="' + id + '"]').trim(), leads = Number(val('[data-leads="' + id + '"]') || 0), url = val('[data-proof="' + id + '"]').trim();
+      if (out.length < 3) { S.msg[id] = "Say what happened: that is the proof it was done."; return renderJobs(); }
+      if (!(leads >= 0 && leads <= 10000) || Math.floor(leads) !== leads) { S.msg[id] = "Leads is a whole number, 0 or more."; return renderJobs(); }
+      if (url && !/^https:\/\//.test(url)) { S.msg[id] = "The proof link must start with https://"; return renderJobs(); }
+      return act(id, api.done(id, out, leads, url || null), "Ticked off.");
+    }
+    if ((id = b.getAttribute("data-verify"))) return act(id, api.verify(id), "Verified.");
+  });
+
+  function act(id, p, okText) {
+    S.busy[id] = true; S.msg[id] = ""; renderJobs();
+    return p.then(function (r) {
+      if (r && r.already) { S.flash[id] = "Already " + r.status + "."; } else { S.flash[id] = okText; }
+      delete S.open[id];
+      if (S.filter === "open") S.filter = "all"; // keep the job just ticked off in view
+      return reload();
+    }).catch(function (e) { S.msg[id] = e.message || String(e); }).then(function () { S.busy[id] = false; render(); });
+  }
+
+  window.ChannelJobs = { canTick: canTick, canVerify: canVerify };
+  start();
+})();
+</script>
+</body>
+</html>
