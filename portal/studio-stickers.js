@@ -268,15 +268,32 @@
 
   // Caption stickers for a talk timeline. segs: [{start, in, out, phrases:[[from,to,text]], words:[[from,to,w]]}] (seconds in the clip).
   // Long phrases are split into chunks of about `max` words; with word times each chunk gets its own exact time.
+  // Words the transcriber gets wrong in Jack's Dec 6 clips (2026-12-14). Whole phrases only, so normal words elsewhere are safe.
+  // opts.fixes adds more: [[wrong, right], ...]. Applied to captions only; the clip transcripts stay as they were.
+  var CAPTION_FIXES = [["2L Remains", "Two Hour Maids"], ["two-hour maids", "Two Hour Maids"], ["two hour maids", "Two Hour Maids"],
+    ["Twohourmaids", "Two Hour Maids"], ["for poking", "for booking"], ["being praised on", "being priced on"],
+    ["The two aren't clean", "The two-hour clean"], ["foul orders", "foul odors"], ["narrow lockways", "narrow walkways"],
+    ["personable longings", "personal belongings"], ["post at notes", "Post-it notes"], ["ensure, and background", "insure, and background"],
+    ["is the declutter", "is to declutter"], ["get to gift", "get one to gift"], ["get to cleaning to a friend", "gift a cleaning to a friend"],
+    ["buying cleanliness", "buying cleanings"], ["W2 employees", "W-2 employees"]];
+  function fixText(text, extra) {
+    var list = CAPTION_FIXES.concat(extra || []);
+    for (var i = 0; i < list.length; i++) {
+      var from = String(list[i][0] || ""); if (!from) continue;
+      var re = new RegExp("(^|[^A-Za-z0-9])" + from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=$|[^A-Za-z0-9])", "gi");
+      text = text.replace(re, function (m, pre) { return pre + list[i][1]; });
+    }
+    return text;
+  }
   function captions(segs, opts) {
     opts = opts || {};
-    var max = opts.words || 7, out = [];
+    var max = opts.words || 7, out = [], fx = opts.fixes || [];
     (segs || []).forEach(function (g) {
       var words = (g.words && g.words.length ? g.words : null);
       if (!words) {
         words = [];
         (g.phrases || []).forEach(function (p) {
-          var ws = String(p[2]).split(/\s+/).filter(Boolean), step = (p[1] - p[0]) / Math.max(1, ws.length);
+          var ws = fixText(String(p[2]), fx).split(/\s+/).filter(Boolean), step = (p[1] - p[0]) / Math.max(1, ws.length);
           ws.forEach(function (w, i) { words.push([p[0] + i * step, p[0] + (i + 1) * step, w]); });
         });
       }
@@ -284,7 +301,7 @@
       for (var i = 0; i < words.length; i += max) {
         var chunk = words.slice(i, i + max), from = Math.max(g.in, chunk[0][0]), to = Math.min(g.out, chunk[chunk.length - 1][1] + 0.15);
         if (to - from < 0.2) continue;
-        out.push({ id: "cap" + out.length, type: "caption", look: opts.look || "box", text: chunk.map(function (w) { return w[2]; }).join(" "),
+        out.push({ id: "cap" + out.length, type: "caption", look: opts.look || "box", text: fixText(chunk.map(function (w) { return w[2]; }).join(" "), fx),
           at: +(g.start + from - g.in).toFixed(2), len: +(to - from).toFixed(2), x: 50, y: opts.y || 88, size: opts.size || 3, anim: "none", auto: true });
       }
     });
@@ -304,7 +321,7 @@
   }
 
   var api = { css: css, groups: groups, looks: LOOKS, typeNames: TYPE_NAMES, valueDrivers: VALUE_DRIVERS, icons: Object.keys(ICONS),
-              html: html, place: place, frame: frame, show: show, captions: captions, install: install, esc: esc };
+              html: html, place: place, frame: frame, show: show, captions: captions, fixText: fixText, captionFixes: CAPTION_FIXES, install: install, esc: esc };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.StudioStickers = api;
 })(typeof window !== "undefined" ? window : globalThis);

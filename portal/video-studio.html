@@ -99,9 +99,13 @@ label.l{display:block;font-size:11px;font-weight:700;margin:9px 0 4px;color:var(
 .pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef1f7}.pill.done{background:#e3f4e8;color:var(--green)}.pill.failed{background:#fde8e8;color:var(--red)}.pill.running,.pill.queued{background:#fff7c2;color:#7a5b00}
 .prog{height:10px;background:#e4e9f3;border-radius:99px;overflow:hidden;margin:8px 0}.prog div{height:100%;background:var(--green);width:0}
 kbd{font:600 11px ui-monospace,monospace;background:#eef1f7;border-radius:4px;padding:1px 5px}
+.dressbox{display:inline-flex;gap:6px;align-items:center}
+.dressrep{margin:6px 0 0;padding:8px 12px;border-radius:8px;background:#eef3fb;font-size:13px;line-height:1.5}
+.dressrep .dl{max-height:180px;overflow:auto;margin-top:6px;font-size:12px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
 <script src="studio-stickers.js"></script>
+<script src="studio-autodress.js"></script>
 </head><body>
 <header>
  <div class="hrow"><h1>Video Studio</h1>
@@ -615,7 +619,11 @@ function drawEditor() {
     <select id="editsel" style="width:auto;max-width:280px">${mine.map(e => `<option value="${e.key}" ${e.key === cur.key ? "selected" : ""}>${esc(e.name)}</option>`).join("")}${mine.some(e => e.key === cur.key) ? "" : `<option selected>${esc(cur.name)}</option>`}</select>
     <input type="text" id="ename" value="${esc(cur.name)}" style="width:220px" aria-label="Edit name">
     <button class="btn sm" id="asnew">Save as a new version</button><button class="btn sm" id="blank">Start blank</button>
-    <span style="flex:1"></span><button class="btn go" id="render">Render this video</button></div>
+    <span style="flex:1"></span>
+    <span class="dressbox" title="Reads your words and lays B-roll, titles, key points, value drivers, name tag, logo, ending and captions over this cut. What you placed by hand stays.">
+     <button class="btn" id="dress">Auto-dress</button><select id="dressden" aria-label="How much B-roll" style="width:auto"><option value="light">Light</option><option value="normal" selected>Normal</option><option value="heavy">Heavy</option></select><button class="btn sm" id="shuf">Shuffle</button><button class="btn sm" id="undodress" ${dressUndo && dressUndo.key === cur.key ? "" : "hidden"}>Undo auto-dress</button></span>
+    <button class="btn go" id="render">Render this video</button></div>
+   <div id="dressrep" class="dressrep" ${dressRep && dressRep.key === cur.key ? "" : "hidden"}>${dressRep && dressRep.key === cur.key ? dressRep.html : ""}</div>
    <div class="ed"><div class="panel lib" id="lib"></div><div>${stageHtml()}</div><div class="panel insp" id="insp"></div></div>
    <div class="tlw"><div class="tlbar"><b>Timeline</b><span style="font-size:12px;color:var(--mut)">Purple = opening, blue = talking, green = B-roll over the talking, orange = stickers</span><span style="flex:1"></span>
     Zoom <button class="btn sm" data-z="0.67">-</button><button class="btn sm" data-z="1.5">+</button><button class="btn sm" data-z="fit">Fit</button></div>
@@ -627,7 +635,28 @@ function drawEditor() {
   $("asnew").onclick = () => { cur = { ...clone(cur), key: uid("e"), name: cur.name + " (new version)" }; EDITS.unshift(cur); scheduleSave(); drawEditor(); };
   $("blank").onclick = () => { cur = emptyEdit(cur.video, "Blank edit"); EDITS.unshift(cur); sel = null; scheduleSave(); drawEditor(); };
   $("render").onclick = askRender;
+  $("dress").onclick = () => autoDress(false);
+  $("shuf").onclick = () => autoDress(true);
+  $("undodress").onclick = () => {
+    if (!dressUndo || dressUndo.key !== cur.key) return;
+    // Take out only what auto-dress placed; anything added by hand since stays.
+    const d = cur.edit; d.broll = d.broll.filter(b => b.auto !== "dress"); d.stickers = d.stickers.filter(s => s.auto !== "dress");
+    d.captions.on = dressUndo.captionsOn; dressUndo = null; dressRep = null; sel = null; changed(true); drawEditor(); setStatus("Auto-dress taken out. Anything you placed by hand stayed.");
+  };
   document.querySelectorAll("[data-z]").forEach(b => b.onclick = () => { if (b.dataset.z === "fit") fitZoom(); else pps = Math.max(1, Math.min(120, pps * +b.dataset.z)); drawTimeline(); });
+}
+// Auto-dress (web/studio-autodress.js): one click turns the talk-only cut into a draft. Undo puts the edit back as it was.
+let dressUndo = null, dressRep = null, dressSeed = 1;
+function autoDress(shuffle) {
+  if (!cur || !cur.edit.talk.length) { setStatus("Add talking clips first: auto-dress reads your words."); return; }
+  if (shuffle) dressSeed += 1;
+  const { edit, report } = StudioAutoDress.dress(cur.edit, CL, { video: cur.video, seed: dressSeed, density: ($("dressden") || {}).value || "normal" });
+  if (!dressUndo || dressUndo.key !== cur.key) dressUndo = { key: cur.key, captionsOn: !!cur.edit.captions.on };
+  cur.edit = edit; sel = null;
+  dressRep = { key: cur.key, html: `<b>Auto-dress:</b> ${report.broll} B-roll shots (${report.coverPct}% of the video), ${report.stickers} graphics, captions on.
+    <details><summary>What went where</summary><div class="dl">${report.placed.map(esc).join("<br>")}${report.skipped.length ? "<br><i>Skipped: " + report.skipped.map(esc).join("; ") + "</i>" : ""}</div></details>` };
+  changed(true); drawEditor(); seek(0);
+  setStatus("Auto-dressed. Play it, then move, swap or delete anything. Shuffle picks other clips; Undo puts it back.");
 }
 function fitZoom() { const w = ($("tl") || {}).clientWidth || 1200; pps = Math.max(1.5, Math.min(60, (w - 120) / Math.max(10, TOTAL))); }
 function openVideo(v) {
