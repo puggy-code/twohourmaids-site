@@ -899,12 +899,40 @@
       S.timers[c.key] = null;
       api.setChannel(c.key, { enabled: c.enabled, level: c.level, weekly_budget_cents: c.weekly_budget_cents }).then(function (row) {
         if (row) { c.enabled = row.enabled; c.level = row.level; c.weekly_budget_cents = row.weekly_budget_cents; }
-        var turnedOff = c._serverOn && !c.enabled; c._serverOn = !!c.enabled;
+        var turnedOff = c._serverOn && !c.enabled, turnedOn = !c._serverOn && !!c.enabled; c._serverOn = !!c.enabled;
         msg.textContent = "Saved · every app sees this now"; S.changes = null; renderStats(); if (after) after();
         if (turnedOff) leversOff(c, msg);
+        if (turnedOn) leversOn(c, msg);
         setTimeout(function () { if (msg.textContent.indexOf("Saved") === 0) msg.textContent = msg.id === "mix-msg" ? "All saved" : ""; }, 2500);
       }).catch(function (e) { msg.style.color = "var(--ink-2)"; msg.textContent = "Not saved yet: " + (e.message || "try again"); });
     }, 600);
+  }
+
+  // One press to go live (Jack, 2026-12-12: "everything a button press to turn it on"). When the owner turns a channel ON, the board lists
+  // the levers behind it that it can move and that are still off, and turns them on in the same press after one confirm. Never test_mode,
+  // never a calling lever (no calling people, Jack 2026-11-19). Levers it cannot move (outside accounts, app screens, Mac-only switches) are
+  // named so the owner knows what is left. Test mode still routes every text to the owner's phone until it is turned off on the Control board.
+  var NEVER_ON = ["test_mode", "cadence_calls_on"];
+  function leversOn(c, msg) {
+    if (!S.canEdit || !api.levers) return;
+    api.levers().then(function (all) {
+      var mine = (all || []).filter(function (l) { return l.channel_key === c.key && NEVER_ON.indexOf(l.lever_key) < 0 && !/call/i.test(l.lever_key); });
+      var off = mine.filter(function (l) { return l.settable && l.state !== "on" && l.state !== "queued"; });
+      var elsewhere = mine.filter(function (l) { return !l.settable; });
+      var left = elsewhere.length ? "Still set elsewhere: " + elsewhere.map(function (l) { return l.label + " (" + (l.where_to || "its own screen") + ")"; }).join("; ") : "";
+      if (!off.length) { if (left) msg.textContent = "Channel on · " + left; return; }
+      var text = c.name + " is on. These switches behind it are still off:\n\n" + off.map(function (l) { return "\u2022 " + l.label + (l.kind === "mac_switch" ? " (Mac)" : " (app)"); }).join("\n") +
+        "\n\nTurn them on too, so the channel starts working? Texts and emails go to real customers only when test mode is off.";
+      if (!window.confirm(text)) { msg.textContent = "Channel on · " + off.length + " switch" + (off.length > 1 ? "es" : "") + " behind it still off (Control board > Levers)"; return; }
+      return Promise.all(off.map(function (l) { return api.setLever(l.channel_key, l.lever_key, true).then(function (st) { return st; }, function () { return "error"; }); }))
+        .then(function (res) {
+          var bad = res.filter(function (x) { return x === "error"; }).length;
+          msg.style.color = bad ? "var(--t-ink-2)" : "";
+          msg.textContent = (bad ? "Channel on; " + bad + " of " + off.length + " switches could not be turned on (Control board > Levers)"
+            : "Channel and " + off.length + " switch" + (off.length > 1 ? "es" : "") + " behind it on" + (res.indexOf("queued") >= 0 ? " (Mac ones at its next check-in)" : "")) + (left ? " · " + left : "");
+          S.changes = null;
+        });
+    }).catch(function () {});
   }
 
   // A channel switch stops only work that reads it. App switches (organizations) and Mac switches behind a channel keep running until they are
@@ -913,7 +941,10 @@
   function leversOff(c, msg) {
     if (!S.canEdit || !api.levers) return;
     api.levers().then(function (all) {
-      var on = (all || []).filter(function (l) { return l.channel_key === c.key && l.settable && l.state === "on" && l.lever_key !== "test_mode"; });
+      // Same rule as set_channel (2672): a lever shared with another channel that is still ON stays on (ad_spend_sync_on sits under every
+      // paid ads channel, 3319). Review cards are never taken back from the crews; the channel switch alone stops payouts (3319).
+      var sharedOn = function (l) { return (all || []).some(function (o) { var ch = chanBy(o.channel_key); return o.lever_key === l.lever_key && o.channel_key !== c.key && ch && ch.enabled; }); };
+      var on = (all || []).filter(function (l) { return l.channel_key === c.key && l.settable && l.state === "on" && l.lever_key !== "test_mode" && l.lever_key !== "review_cards" && !sharedOn(l); });
       if (!on.length) return;
       var text = c.name + " is off. These switches behind it are still on:\n\n" + on.map(function (l) { return "\u2022 " + l.label + (l.kind === "mac_switch" ? " (Mac)" : " (app)"); }).join("\n") +
         "\n\nTurn them off too? (Turning the channel back on later does not turn them back on.)";
