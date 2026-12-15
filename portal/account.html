@@ -67,6 +67,21 @@
   .co-btns { display: flex; gap: 8px; margin: 4px 0 8px; } .co-btns .btn { padding: 8px 14px; font-size: 14px; }
   .err { color: var(--err); } .ok { color: var(--ok); font-weight: 700; }
   ul, ol { margin: 0; padding-left: 18px; color: var(--muted); }
+  /* Book a clean (3917) */
+  #selfbook { border: 2px solid #0047AB; }
+  .sb-price { display: flex; justify-content: space-between; align-items: center; background: #FFE600; color: #0A2F51; border-radius: 16px; padding: 12px 16px; margin: 6px 0 14px; }
+  .sb-price small { color: #0A2F51; font-weight: 400; } .sb-num { font: 800 26px Poppins, Arial, sans-serif; color: #0047AB; }
+  .sb-days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+  body:not(.signin) .sb-day, .sb-day { flex: none; width: 62px; padding: 8px 0; border-radius: 14px; background: #EEF4FD; color: #4A5B6C; border: 0; font: 600 13px Inter, Arial, sans-serif; text-align: center; }
+  .sb-day b { display: block; font: 800 20px Poppins, Arial, sans-serif; color: #0A2F51; }
+  body:not(.signin) .sb-day.on, .sb-day.on { background: #0047AB; color: #fff; } .sb-day.on b { color: #FFE600; }
+  .sb-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  body:not(.signin) .sb-slot, .sb-slot { background: #fff; border: 2px solid #0047AB; color: #0047AB; border-radius: 14px; padding: 12px 4px; font: 800 18px Poppins, Arial, sans-serif; }
+  body:not(.signin) .sb-slot.on, .sb-slot.on { background: #0047AB; color: #fff; }
+  body:not(.signin) .sb-go, .sb-go { display: block; width: 100%; min-height: 56px; margin-top: 12px; border-radius: 999px; font-size: 18px; }
+  .sb-go[disabled] { opacity: .5; cursor: default; }
+  .sb-done { text-align: center; padding: 10px 0; } .sb-done h3 { font: 800 22px Poppins, Arial, sans-serif; color: #0047AB; margin: 8px 0 4px; }
+  .sb-check { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #FFE600; color: #0047AB; font-size: 28px; font-weight: 800; }
   /* Your next clean */
   .next .when { display: block; font-size: 20px; line-height: 1.3; }
   .nexttop { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
@@ -444,6 +459,7 @@
     // 1. Hero, on the gradient.
     var h = '<div class="card hero"><p class="brand">' + esc(d.org.name) + '</p><h1>Hi ' + esc(d.customer.first_name) + '</h1><p>Your cleans, your home, and one tap to reach us.</p></div>';
     h += '<div id="pin-slot"></div>';
+    h += '<div class="card next" id="selfbook"><h2>Book a clean</h2><div id="sb-body"><p class="sub">Finding open times...</p></div></div>';
     if (qs.get('card') === 'added') h += '<div class="card"><p class="ok" style="margin:0">Thank you, your card is saved.</p></div>';
     if (qs.get('tip') === 'thanks') h += '<div class="card"><p class="ok" style="margin:0">Thank you! Your tip goes to your team.</p></div>';
 
@@ -634,6 +650,7 @@
     h += fold('explore', 'Explore your home', '<div class="card" id="explore"><p>Tap the parts of your home and see what we can do in the time you have, and which level fits best.</p><a class="btn alt" href="explore.html">Open the home explorer</a></div>');
     root.innerHTML = h;
     groupMore();
+    selfBook();
     var rr = document.getElementById('rotreq');
     if (rr) rr.addEventListener('click', function () {
       rr.disabled = true;
@@ -1070,6 +1087,58 @@
 
   // Pick a 4-digit PIN (2790, Jack 2026-12-01): shown when the account has none (or after a texted code, ?pin=new), so next time the
   // booking page signs them in with their phone, email or address and the PIN. Never shown back. Nothing shows if PIN sign-in is not live.
+  // Book a clean (3917, Jack 2026-12-14): the customer's own price, open times more than 48 hours out, one tap to book.
+  function selfBook() {
+    var box = document.getElementById('sb-body'); if (!box) return;
+    var card = document.getElementById('selfbook');
+    function post(b) { b.t = token; return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); }); }
+    function money(c) { return '$' + (c / 100).toFixed(2); }
+    function dayName(ds) { return new Date(ds + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }); }
+    function dayNum(ds) { return new Date(ds + 'T12:00:00Z').getUTCDate(); }
+    function longDay(ds) { return new Date(ds + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }); }
+    post({ action: 'book_options' }).then(function (res) {
+      var j = res.j || {};
+      if (!res.ok) {
+        if (j.error === 'self_book_off') { card.style.display = 'none'; return; }
+        box.innerHTML = '<p class="sub">Call or text us at (763) 230-6795 and we will book your next clean.</p>'; return;
+      }
+      var opts = j.options || [];
+      if (!opts.length) { box.innerHTML = '<p class="sub">No open times in the next four weeks. Text us at (763) 230-6795 and we will find one.</p>'; return; }
+      var days = []; opts.forEach(function (o) { if (days.indexOf(o.date) < 0) days.push(o.date); });
+      var sel = { date: days[0], slot: null };
+      function draw() {
+        var h = '<div class="sb-price"><span><b>Your price</b><br><small>' + esc(j.service_label || 'Cleaning') + ', plus tax</small></span><b class="sb-num">' + money(j.price_cents) + '</b></div>';
+        h += '<div class="sb-days">' + days.map(function (d) { return '<button type="button" class="sb-day' + (d === sel.date ? ' on' : '') + '" data-d="' + d + '">' + dayName(d) + '<b>' + dayNum(d) + '</b></button>'; }).join('') + '</div>';
+        h += '<div class="sb-slots">' + opts.filter(function (o) { return o.date === sel.date; }).map(function (o) { return '<button type="button" class="sb-slot' + (o.slot === sel.slot ? ' on' : '') + '" data-s="' + o.slot + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
+        if (!j.has_card) h += '<p class="sub">Add a card first (it is charged after the clean, never before). <button type="button" class="alt" id="sb-card">Add a card</button></p>';
+        else {
+          h += '<label class="sub" for="sb-note" style="display:block;margin-top:10px">Anything we should know? (optional)</label><textarea id="sb-note" rows="2" maxlength="500" style="width:100%"></textarea>';
+          h += '<button type="button" id="sb-go" class="sb-go"' + (sel.slot ? '' : ' disabled') + '>' + (sel.slot ? 'Book ' + esc(dayName(sel.date)) + ' ' + dayNum(sel.date) + ' at ' + esc((opts.filter(function (o) { return o.date === sel.date && o.slot === sel.slot; })[0] || {}).label || '') : 'Pick a time') + '</button><p class="sub" id="sb-msg" aria-live="polite"></p>';
+        }
+        box.innerHTML = h;
+        box.querySelectorAll('.sb-day').forEach(function (b) { b.onclick = function () { sel.date = b.getAttribute('data-d'); sel.slot = null; draw(); }; });
+        box.querySelectorAll('.sb-slot').forEach(function (b) { b.onclick = function () { sel.slot = b.getAttribute('data-s'); var n = document.getElementById('sb-note'); var keep = n ? n.value : ''; draw(); var n2 = document.getElementById('sb-note'); if (n2) n2.value = keep; }; });
+        var cb = document.getElementById('sb-card'); if (cb) cb.onclick = function () { var c = document.getElementById('card'); if (c) c.scrollIntoView({ behavior: 'smooth' }); };
+        var go = document.getElementById('sb-go');
+        if (go) go.onclick = function () {
+          if (!sel.slot) return; go.disabled = true; go.textContent = 'Booking...';
+          post({ action: 'book_visit', date: sel.date, slot: sel.slot, note: (document.getElementById('sb-note') || {}).value || '' }).then(function (r) {
+            if (r.ok && r.j.ok) {
+              box.innerHTML = '<div class="sb-done"><span class="sb-check">&#10003;</span><h3>You are booked!</h3><p><b>' + esc(longDay(r.j.date)) + ' at ' + esc(r.j.label) + '</b></p><p class="sub">' + (r.j.amount_due_cents ? money(r.j.amount_due_cents) + ' with tax, charged after the clean. ' : '') + 'We will text you a confirmation.</p></div>';
+              setTimeout(function () { load && load(); }, 4000);
+              return;
+            }
+            var e = (r.j && r.j.error) || '';
+            var m = e === 'slot_taken' ? 'That time was just taken. Pick another.' : e === 'already_booked_that_day' ? 'You already have a clean that day.' : e === 'too_many' ? 'You have 4 cleans booked here already. Text us for more.' : e === 'no_card' ? 'Add a card first.' : 'Something went wrong. Text us at (763) 230-6795.';
+            document.getElementById('sb-msg').textContent = m; go.disabled = false; go.textContent = 'Try again';
+            if (e === 'slot_taken') post({ action: 'book_options' }).then(function (r2) { if (r2.ok) { opts = r2.j.options || []; sel.slot = null; draw(); document.getElementById('sb-msg').textContent = m; } });
+          });
+        };
+      }
+      draw();
+    });
+  }
+
   function pinCard() {
     var slot = document.getElementById('pin-slot'); if (!slot) return;
     fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'pin_has' }) })
