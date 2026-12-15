@@ -293,6 +293,7 @@
       <button class="tab" data-tab="fieldpay" role="tab" id="tab-fieldpay" hidden>Field pay</button>
       <button class="tab" data-tab="leads" role="tab" id="tab-leads" hidden>Lead sources</button>
       <button class="tab" data-tab="scorecard" role="tab" id="tab-scorecard" hidden>Scorecard</button>
+      <button class="tab" data-tab="money" role="tab" id="tab-money" hidden>Which pay</button>
       <button class="tab" data-tab="golive" role="tab" id="tab-golive" hidden>Go-live</button>
       <button class="tab" data-tab="launch" role="tab" id="tab-launch" hidden>Launch</button>
       <button class="tab" data-tab="controls" role="tab" id="tab-controls" hidden>Control board</button>
@@ -315,6 +316,7 @@
     <section data-pane="fieldpay" hidden></section>
     <section data-pane="leads" hidden></section>
     <section data-pane="scorecard" hidden></section>
+    <section data-pane="money" hidden></section>
     <section data-pane="golive" hidden></section>
     <section data-pane="launch" hidden></section>
     <section data-pane="controls" hidden></section>
@@ -345,6 +347,7 @@
 <script src="lead-sources-tab.js"></script>
 <script src="scorecard-tab.js"></script>
 <script src="launch-tab.js"></script>
+<script src="channel-money-tab.js"></script>
 <!-- Ad budgets on a Google / Meta channel card (2580/2581): live budget, approval card, spend read back, caps, owner setup. Shows only once ad-budgets-panel.js is published next to this page. -->
 <script src="ad-budgets-panel.js"></script>
 <script>
@@ -543,6 +546,7 @@
         $("tab-worklists").hidden = !window.WorklistTab; // owner + managers; the switch is owner only (set_channel_worklists checks)
         $("tab-week").hidden = !window.FieldWeekTab; // this week's field-marketing plan from the dials (2490); owner + managers, read-only
         $("tab-scorecard").hidden = !window.ScorecardTab; // weekly scorecard + call-tracking plan (3780/3781); read-only, owner + managers
+        $("tab-money").hidden = !window.ChannelMoneyTab; // which channels pay (3870 channel_money); read-only, owner + managers
         $("tab-leads").hidden = !window.LeadSourcesTab; // lead sources + untagged customers (2600/2601); owner edits, managers tag customers
         $("tab-backoffice").hidden = !window.BackOfficeTab; // owner + managers; hidden until back-office-tab.js is published next to this page (Jack 2026-11-26)
         $("tab-comms").hidden = !S.canEdit || !window.CommsTab; // owner only (2531): drafts for Jack, pause only, read-only inbox
@@ -552,6 +556,7 @@
         return loadData().then(function () {
           render();
           if (window.LaunchTab) window.LaunchTab.load({ sb: api.sb, demo: DEMO }).then(function () { if (S.tab === "marketing" || S.tab === "hiring") render(); });
+          if (window.ChannelMoneyTab) { window.ChannelMoneyTab.onChange(function () { if (S.tab === "marketing" && !S.mixing) render(); }); window.ChannelMoneyTab.load(api.sb, DEMO); }
           setInterval(function () { if (!document.hidden && !S.mixing && !Object.keys(S.timers).some(function (k) { return S.timers[k]; })) loadData().then(function () { if (S.tab === "overview") refreshOverviewCharts(); }); }, 300000);
           api.items().then(function (it) { S.items = it; renderCounts(); if (S.tab === "ideas" || S.tab === "hub") render(); })
             .catch(function () { S.items = []; renderCounts(); });
@@ -674,6 +679,7 @@
     else if (S.tab === "worklists" && window.WorklistTab) window.WorklistTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "week" && window.FieldWeekTab) window.FieldWeekTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "scorecard" && window.ScorecardTab) window.ScorecardTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    else if (S.tab === "money" && window.ChannelMoneyTab) window.ChannelMoneyTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "leads" && window.LeadSourcesTab) window.LeadSourcesTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "launch" && window.LaunchTab) window.LaunchTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit, onChange: function () { loadData(); } });
     else if (S.tab === "golive" && window.GoLiveTab) window.GoLiveTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
@@ -777,8 +783,11 @@
       '<div class="ch-ctl"><div class="lv"><label><span>Level</span><b class="lvw">' + lvlWord(c.enabled ? c.level : 0) + " · " + (c.enabled ? c.level : 0) + "</b></label>" +
       '<input type="range" min="0" max="100" step="5" value="' + (c.enabled ? c.level : 0) + '" style="--p:' + (c.enabled ? p : "0%") + '" aria-label="' + esc(c.name) + ' level"' + dis + ">" +
       '<div class="ticks"><span>Off</span><span>Low</span><span>Med</span><span>High</span></div></div>' +
-      dial(c) + "</div>" + profileRow(c) + kpiChips(c) + trendRow(c) + adsRow(c) + (window.LaunchTab ? window.LaunchTab.strip(c.key) : "") + '<div class="saved" aria-live="polite"></div></div>';
+      dial(c) + "</div>" + profileRow(c) + kpiChips(c) + trendRow(c) + adsRow(c) + (window.LaunchTab ? window.LaunchTab.strip(c.key) : "") + moneyRow(c) + '<div class="saved" aria-live="polite"></div></div>';
   }
+
+  // 3870: scans -> leads -> booked -> paid revenue, spend and return per dollar for this channel (web/channel-money-tab.js). Read-only.
+  function moneyRow(c) { return c.area === "marketing" && window.ChannelMoneyTab ? window.ChannelMoneyTab.cardLine(c) : ""; }
 
   // Ad budgets (2580/2581): a Google / Meta channel gets a fold-out with web/ad-budgets-panel.js, when that file is published next to this page.
   function adsRow(c) {
