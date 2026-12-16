@@ -10,6 +10,9 @@
      An email draft goes to the Approve inbox 45 days ahead only when the commercial_renewal_drafts switch is on (OFF now).
      Turnover price check: pm_turnover_price_check() (2350), property-manager visits priced under the floor (the account's turnover minimum,
      else price_book pm_turnover_min). Statements and printable invoices are in the PM portal. Access codes: owner-only page access-codes.html.
+     Sales (2026-12-14, Jack: "build the commercial desk screens after 3790"): scorecard commercial_sales_scorecard (3790), contact-again list
+     commercial_reengage_due (3790), follow-ups due commercial_followups_due + stages set_commercial_stage + funnel commercial_pipeline_summary (2099),
+     lead qualification set_commercial_lead_qualification (3790; only the boxes you fill change). Managers only, through the RPCs. Nothing is sent.
      Uses the manager page's sign-in (same saved session). ?demo=1 shows sample data. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <style>
@@ -104,11 +107,58 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
 }
 </style>
 <!-- fos-sky: end -->
+<style id="house">
+  /* House style (docs/DESIGN-STYLE.md) on top of the manager sky look: royal blue headings, one yellow band, pill buttons. */
+  @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&display=swap");
+  h1, h2 { font-family: Poppins, var(--sky-font); color: #0047AB; } h1 { font-weight: 800; }
+  .band { background: #FFE600; border-radius: 18px; padding: 16px 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin: 10px 0 12px; }
+  .band div b { display: block; font-family: Poppins, var(--sky-font); font-weight: 700; font-size: 26px; color: #0047AB; line-height: 1.1; }
+  .band div span { color: #0A2F51; font-size: 13px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; } .chip { border-radius: 999px; background: #EEF4FD; color: #0047AB; padding: 4px 12px; font-size: 13px; }
+  .pill { border-radius: 999px; } .pill.main { background: #FFE600; border-color: #FFE600; color: #0047AB; font-family: Poppins, var(--sky-font); }
+  .pill.on { background: #0047AB; border-color: #0047AB; color: #FFE600; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 14px; }
+  .grid2 label { display: block; font-size: 13px; } .grid2 input, .grid2 select, .grid2 textarea { width: 100%; box-sizing: border-box; margin-top: 4px; }
+  .tag { border-radius: 999px; padding: 2px 10px; font-size: 12px; background: #EEF4FD; color: #0047AB; white-space: nowrap; }
+  .tag.lost { background: #FFF4CC; color: #0A2F51; } .ok { color: #178A43; } .err { color: #B42318; }
+  td select, td input { font-size: 13px; padding: 4px 8px; }
+</style>
 </head>
 <body>
 <main>
   <h1>Commercial and PM desk</h1>
-  <p class="sub">Yearly reviews coming up and turnovers priced under the floor. This page only: nothing is sent.</p>
+  <p class="sub">Sales numbers, who to follow up and who to contact again, plus yearly reviews and turnovers under the floor. Managers only. Nothing is sent from this page.</p>
+
+  <div class="card"><h2>Sales scorecard</h2>
+    <div class="chips" id="span"><button class="pill on" data-d="30">30 days</button><button class="pill" data-d="90">90 days</button><button class="pill" data-d="365">12 months</button></div>
+    <div id="score"><div class="note">Loading…</div></div>
+    <details><summary>How this works</summary><p class="note">Counts leads, walkthrough requests, proposals and wins in the period. Monthly recurring revenue and contracts count every active contract today. First response is the middle value of minutes from a lead coming in to our first reply.</p></details></div>
+
+  <div class="card"><h2>Follow-ups due</h2><div id="fu"><div class="note">Loading…</div></div>
+    <details><summary>How this works</summary><p class="note">Open leads whose follow-up date has come, or 7 days after the last touch. Change the stage here. A lost lead needs a reason. Won and lost leads leave the list.</p></details></div>
+
+  <div class="card"><h2>Contact again</h2><div id="re"><div class="note">Loading…</div></div>
+    <details><summary>How this works</summary><p class="note">Leads whose contract with their current cleaner renews in 60 to 90 days, and bids we lost 6 to 12 months ago. Reaching out stays a person's call; nothing is drafted or sent.</p></details></div>
+
+  <div class="card" id="qcard" hidden><h2>Qualify <span id="qname"></span></h2>
+    <p class="note">Only the boxes you fill in change. Leave a box empty to keep what is there. Never put door or alarm codes here.</p>
+    <div class="grid2">
+      <label>Type of business<select id="q_vertical"><option value=""></option><option value="office">Office</option><option value="multi_tenant_office">Multi-tenant office</option><option value="medical_dental">Medical or dental</option><option value="gym_studio">Gym or studio</option><option value="school_childcare">School or childcare</option><option value="church">Church</option><option value="industrial_warehouse">Industrial or warehouse</option><option value="auto_dealer">Car dealer</option><option value="professional_services">Professional services</option><option value="multifamily">Apartments</option><option value="construction">Construction</option><option value="retail">Retail</option><option value="other">Other</option></select></label>
+      <label>Who decides<select id="q_decision_locus"><option value=""></option><option value="on_site">Someone on site</option><option value="property_manager">Property manager</option><option value="corporate">Head office</option><option value="unknown">Not sure yet</option></select></label>
+      <label>Decision-maker's title<input id="q_decision_maker_title" maxlength="120" placeholder="Office manager"></label>
+      <label>Building name<input id="q_building_name" maxlength="160"></label>
+      <label>Square feet<input id="q_sq_ft" type="number" min="0" max="5000000"></label>
+      <label>Current cleaner<input id="q_current_vendor" maxlength="120"></label>
+      <label>What bothers them about it<input id="q_vendor_pain" maxlength="300" placeholder="Missed nights, no one answers"></label>
+      <label>Their contract renews (month)<select id="q_renewal_month"><option value=""></option><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label>
+      <label>Or the exact renewal date<input id="q_renewal_on" type="date"></label>
+      <label>Access rules (badge, background check, parking)<input id="q_access_requirements" maxlength="300"></label>
+      <label>Lost to (if lost)<input id="q_lost_to" maxlength="120"></label>
+    </div>
+    <p><button class="pill main" id="qsave">Save</button> <button class="pill" id="qclose">Close</button> <span id="qmsg" class="note"></span></p></div>
+
+  <div class="card"><h2>Pipeline, last 90 days</h2><div id="pipe"><div class="note">Loading…</div></div></div>
+
   <div class="card"><h2>Yearly reviews, next 90 days</h2><div id="ren"><div class="note">Loading…</div></div>
     <details><summary>How this works</summary><p class="note">45 days ahead an email draft goes to the Approve inbox (off for now).</p></details></div>
   <div class="card"><h2>Turnovers under the price floor</h2><div id="turn"><div class="note">Loading…</div></div>
@@ -121,6 +171,38 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function money(c) { return "$" + (Math.round(c || 0) / 100).toFixed(2); }
+  function n(v) { return v == null ? "–" : esc(v); }
+  var STAGES = [["new", "New"], ["contacted", "Contacted"], ["walkthrough", "Walkthrough"], ["bid_sent", "Bid sent"], ["won", "Won"], ["lost", "Lost"]];
+  var STAGE = {}; STAGES.forEach(function (s) { STAGE[s[0]] = s[1]; });
+  var VERT = {}; Array.prototype.forEach.call(document.querySelectorAll("#q_vertical option"), function (o) { if (o.value) VERT[o.value] = o.textContent; }); VERT.unknown = "Not set";
+  var CHAN = { email: "Email", call: "Call", sms: "Text", visit: "Drop-in", linkedin: "LinkedIn", mail: "Mail" };
+  function chips(obj, names) { var k = Object.keys(obj || {}); return k.length ? '<div class="chips">' + k.map(function (x) { return '<span class="chip">' + esc((names && names[x]) || x) + ": " + esc(obj[x]) + "</span>"; }).join("") + "</div>" : '<div class="note">None yet.</div>'; }
+  function scorecard(s) {
+    $("score").innerHTML = '<div class="band">' +
+      [["new_leads", "New leads"], ["walkthroughs_requested", "Walkthroughs asked for"], ["proposals_sent", "Proposals sent"], ["won", "Won"], ["win_rate_pct", "Win rate %"], ["median_first_response_minutes", "First reply, minutes"]]
+        .map(function (k) { return "<div><b>" + n(s[k[0]]) + "</b><span>" + k[1] + "</span></div>"; }).join("") + "</div>" +
+      '<div class="band" style="background:#EEF4FD"><div><b>' + money(s.active_mrr_cents) + "</b><span>Monthly recurring</span></div><div><b>" + n(s.active_contracts) + "</b><span>Active contracts</span></div><div><b>" + n(s.contracts_ended) +
+      "</b><span>Contracts ended</span></div><div><b>" + n(s.renewals_next_90_days) + "</b><span>Their renewals, next 90 days</span></div><div><b>" + n(s.lost) + "</b><span>Lost</span></div></div>" +
+      "<h3>Outreach by channel</h3>" + chips(s.touches_by_channel, CHAN) + "<h3>New leads by type of business</h3>" + chips(s.new_leads_by_vertical, VERT);
+  }
+  function stageSelect(id, cur) { return '<select data-stage="' + esc(id) + '">' + STAGES.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === cur ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + "</select>"; }
+  function followups(rows) {
+    $("fu").innerHTML = rows.length ? "<table><tr><th>Due</th><th>Business</th><th>Stage</th><th>Next follow-up</th><th>Last touch</th><th></th></tr>" + rows.map(function (r) {
+      return "<tr><td>" + esc(r.due) + "</td><td>" + esc(r.business_name) + "</td><td>" + stageSelect(r.lead_id, r.stage || "new") + '</td><td><input type="date" data-next="' + esc(r.lead_id) + '"></td><td>' + esc(r.last_touch) +
+        '</td><td><button class="pill" data-save="' + esc(r.lead_id) + '">Save</button> <button class="pill" data-q="' + esc(r.lead_id) + '" data-name="' + esc(r.business_name) + '">Qualify</button> <span class="note" data-msg="' + esc(r.lead_id) + '"></span></td></tr>';
+    }).join("") + "</table>" : '<div class="note">No follow-ups due today.</div>';
+  }
+  function reengage(rows) {
+    $("re").innerHTML = rows.length ? "<table><tr><th>When</th><th>Business</th><th>Why</th><th>Their cleaner</th><th>Lost because</th><th></th></tr>" + rows.map(function (r) {
+      var why = r.reason === "renewal_window" ? '<span class="tag">Contract renews soon</span>' : '<span class="tag lost">Lost bid, check in</span>';
+      return "<tr><td>" + esc(r.due) + "</td><td>" + esc(r.business_name) + "</td><td>" + why + "</td><td>" + n(r.current_vendor) + "</td><td>" + n(r.lost_reason) +
+        '</td><td><button class="pill" data-q="' + esc(r.lead_id) + '" data-name="' + esc(r.business_name) + '">Qualify</button></td></tr>';
+    }).join("") + "</table>" : '<div class="note">Nobody to contact again right now. Fill in renewal months when you qualify a lead and they show up here.</div>';
+  }
+  function pipeline(p) {
+    $("pipe").innerHTML = chips(p.stages, STAGE) + '<p class="note">Won ' + n(p.won) + " · Lost " + n(p.lost) + " · Win rate " + (p.win_rate_pct == null ? "–" : esc(p.win_rate_pct) + "%") +
+      (p.avg_bid_cents != null ? " · Average bid " + money(p.avg_bid_cents) : "") + "</p>";
+  }
   function renewals(rows) {
     $("ren").innerHTML = rows.length ? "<table><tr><th>Review</th><th>Account</th><th>Term</th><th>Billing</th><th class=n>Monthly</th></tr>" + rows.map(function (r) {
       return "<tr><td>" + esc(r.review_date) + " <span class=note>(" + esc(r.days_left) + " days)</span></td><td>" + esc(r.account_name) + "</td><td>" + esc(r.term === "12_month" ? "12 months" : "Month to month") +
@@ -133,20 +215,56 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
         "</td><td class=n>" + money(r.price_cents) + "</td><td class=n>" + money(r.floor_cents) + "</td><td class=n>" + money(r.short_cents) + "</td></tr>";
     }).join("") + "</table>" : '<div class="note">Every turnover is at or above its floor.</div>';
   }
-  function fail(msg) { $("ren").innerHTML = '<div class="note">' + msg + "</div>"; $("turn").innerHTML = ""; }
-  if (new URLSearchParams(location.search).get("demo") === "1") {
+  function fail(msg) { ["score", "fu", "re", "pipe", "turn"].forEach(function (id) { $(id).innerHTML = ""; }); $("ren").innerHTML = '<div class="note">' + msg + "</div>"; }
+  var QF = ["vertical", "decision_locus", "decision_maker_title", "building_name", "sq_ft", "current_vendor", "vendor_pain", "renewal_month", "renewal_on", "access_requirements", "lost_to"];
+  var qLead = null, sb = null, demo = new URLSearchParams(location.search).get("demo") === "1";
+  function openQ(id, name) { qLead = id; $("qname").textContent = name ? "· " + name : ""; QF.forEach(function (f) { $("q_" + f).value = ""; }); $("qmsg").textContent = ""; $("qcard").hidden = false; $("qcard").scrollIntoView({ behavior: "smooth" }); }
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.dataset.q) return openQ(t.dataset.q, t.dataset.name);
+    if (t.dataset.save) {
+      var id = t.dataset.save, stage = document.querySelector('[data-stage="' + id + '"]').value, next = document.querySelector('[data-next="' + id + '"]').value || null, why = null, msg = document.querySelector('[data-msg="' + id + '"]');
+      if (stage === "lost") { why = prompt("Why was it lost?"); if (!why) return; }
+      if (demo) { msg.textContent = "Saved (sample)"; return; }
+      t.disabled = true;
+      sb.rpc("set_commercial_stage", { p_lead: id, p_stage: stage, p_next: next, p_lost_reason: why }).then(function (r) { t.disabled = false; msg.className = r.error ? "err" : "ok"; msg.textContent = r.error ? r.error.message : "Saved"; });
+    }
+    if (t.dataset.d) { Array.prototype.forEach.call(document.querySelectorAll("#span button"), function (b) { b.classList.toggle("on", b === t); }); loadScore(+t.dataset.d); }
+  });
+  $("qclose").onclick = function () { $("qcard").hidden = true; };
+  $("qsave").onclick = function () {
+    var fields = {}; QF.forEach(function (f) { var v = $("q_" + f).value.trim(); if (v !== "") fields[f] = v; });
+    if (!Object.keys(fields).length) { $("qmsg").textContent = "Fill in at least one box."; return; }
+    if (demo) { $("qmsg").className = "ok"; $("qmsg").textContent = "Saved (sample)"; return; }
+    $("qsave").disabled = true;
+    sb.rpc("set_commercial_lead_qualification", { p_lead: qLead, p_fields: fields }).then(function (r) { $("qsave").disabled = false; $("qmsg").className = r.error ? "err" : "ok"; $("qmsg").textContent = r.error ? r.error.message : "Saved"; if (!r.error) load(); });
+  };
+  function daysAgo(d) { var x = new Date(); x.setDate(x.getDate() - d); return x.toISOString().slice(0, 10); }
+  function show(id, r, fn) { if (r.error) $(id).innerHTML = '<div class="note">Could not load: ' + esc(r.error.message) + "</div>"; else fn(r.data || []); }
+  function loadScore(d) { if (demo) return; sb.rpc("commercial_sales_scorecard", { p_from: daysAgo(d), p_to: daysAgo(0) }).then(function (r) { show("score", r, scorecard); }); }
+  function load() {
+    loadScore(+(document.querySelector("#span .on") || { dataset: { d: 30 } }).dataset.d);
+    Promise.all([sb.rpc("commercial_followups_due"), sb.rpc("commercial_reengage_due"), sb.rpc("commercial_pipeline_summary", { p_days: 90 }),
+      sb.rpc("commercial_renewals_due", { p_days: 90 }), sb.rpc("pm_turnover_price_check", { p_back: 60, p_ahead: 30 })]).then(function (r) {
+      show("fu", r[0], followups); show("re", r[1], reengage); show("pipe", r[2], pipeline); show("ren", r[3], renewals); show("turn", r[4], turnovers);
+    });
+  }
+  if (demo) {
+    scorecard({ new_leads: 14, walkthroughs_requested: 5, proposals_sent: 4, won: 2, lost: 1, win_rate_pct: 67, median_first_response_minutes: 42, active_mrr_cents: 412000, active_contracts: 6, contracts_ended: 0, renewals_next_90_days: 3,
+      touches_by_channel: { email: 61, call: 38, visit: 12, linkedin: 9 }, new_leads_by_vertical: { medical_dental: 5, multi_tenant_office: 4, church: 2, unknown: 3 } });
+    followups([{ lead_id: "a1", business_name: "Lakeside Dental", stage: "contacted", due: "2026-12-14", last_touch: "2026-12-07" }, { lead_id: "a2", business_name: "Northloop Offices", stage: "bid_sent", due: "2026-12-15", last_touch: "2026-12-05" }]);
+    reengage([{ lead_id: "b1", business_name: "Grace Fellowship", reason: "renewal_window", due: "2027-02-28", current_vendor: "BrightWay Janitorial", lost_reason: null },
+      { lead_id: "b2", business_name: "Harbor Fitness", reason: "lost_bid_check_in", due: "2026-12-20", current_vendor: "City Clean Co", lost_reason: "Price" }]);
+    pipeline({ stages: { new: 6, contacted: 4, walkthrough: 2, bid_sent: 3, won: 2, lost: 1 }, won: 2, lost: 1, win_rate_pct: 67, avg_bid_cents: 32500 });
     renewals([{ review_date: "2027-01-04", days_left: 39, account_name: "Maple Court Apartments", term: "month_to_month", billing_contact_name: "Dana L.", monthly_cents: 85000 }]);
     turnovers([{ scheduled_date: "2026-12-02", account_name: "Maple Court Apartments", service_label: "Turnover", status: "scheduled", price_cents: 19000, floor_cents: 21354, short_cents: 2354 }]);
   } else if (!window.supabase) { fail("Could not load. Check your connection and reload."); }
   else {
-    var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
     function bothSessions() { return sb.auth.getSession().then(function (s) { if (s.data && s.data.session) return s; var cc = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } }); return cc.auth.getSession().then(function (t) { if (t.data && t.data.session) sb = cc; return t; }); }); } // the manager page or Channel Control sign-in
     bothSessions().then(function (s) {
       if (!s.data || !s.data.session) return fail('Sign in on the <a href="manager.html">manager page</a> or <a href="channels.html">Channel Control</a> first, then come back.');
-      return Promise.all([sb.rpc("commercial_renewals_due", { p_days: 90 }), sb.rpc("pm_turnover_price_check", { p_back: 60, p_ahead: 30 })]).then(function (r) {
-        if (r[0].error) $("ren").innerHTML = '<div class="note">Could not load: ' + esc(r[0].error.message) + "</div>"; else renewals(r[0].data || []);
-        if (r[1].error) $("turn").innerHTML = '<div class="note">Could not load: ' + esc(r[1].error.message) + "</div>"; else turnovers(r[1].data || []);
-      });
+      load();
     });
   }
 </script>
