@@ -198,6 +198,9 @@
   body:not(.signin) .tipbox .btn, body:not(.signin) .co-btns .btn { min-height: 40px; padding: 8px 14px; }
   body:not(.signin) .chip, body:not(.signin) .seg button { background: #eef4fd; color: #0047ab; min-height: 0; padding: 7px 14px; font-weight: 700; }
   body:not(.signin) .chip.on, body:not(.signin) .seg button.on { background: #0047ab; color: #ffe600; border-color: #0047ab; }
+  /* 4010: "Just this visit" / "This and every visit after" above the open times (house style chips, pill time buttons). */
+  .mv-scope { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 8px; } .mv-scope .chip { min-height: 40px; }
+  .mv-times { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   body:not(.signin) textarea, body:not(.signin) select, body:not(.signin) input:not([type=checkbox]):not([type=file]):not([type=radio]) { border: 1.5px solid #b9c6d4; border-radius: 12px; font-size: 16px; }
   body:not(.signin) textarea:focus, body:not(.signin) select:focus, body:not(.signin) input:focus { border-color: #148fd6; outline: none; box-shadow: 0 0 0 3px rgba(56,182,255,.3); }
   body:not(.signin) .pinrow input, body:not(.signin) #pin input { font: 700 26px/1.2 Poppins, "Segoe UI", Arial, sans-serif; color: #0047ab; letter-spacing: 12px; text-align: center; padding: 12px; border: 2px solid #0047ab; }
@@ -282,6 +285,8 @@
         : body.action === 'idea_check' ? { ok: true, deadline: null, two_hour: !checklist, requests_left: checklist ? null : 2 }
         : body.action === 'punch_list' ? { ok: true, items: [], bounties_on: false, two_hour_next: !checklist, requests_left: checklist ? null : 2, max_requests: 2 }
         : body.action === 'asks_get' ? { ok: true, extra_time: [], choices: [], items: [], two_hour: !checklist, max_requests: 2 }
+        : body.action === 'reschedule_options' ? { ok: true, plan: { series_id: 's1', frequency: 'biweekly', step_days: 14 }, options: [plus(6), plus(8), plus(13)].map(function (d, i) { return { date: d, slot: ['0900', '1200', '1440'][i], label: ['9:00 AM', '12:00 PM', '2:40 PM'][i] }; }) }
+        : body.action === 'reschedule' ? { ok: true, date: body.date, label: body.slot === '0900' ? '9:00 AM' : body.slot === '1200' ? '12:00 PM' : '2:40 PM', scope: body.scope === 'plan' ? 'plan' : 'one', moved: 6, every: 'every other ' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(body.date + 'T12:00:00Z').getUTCDay()] }
         : /^household_/.test(body.action) ? { ok: true, phones: [] }
         : { ok: true, items: [], extra_time: [], choices: [], openings: [], options: [] };
       return Promise.resolve(new Response(JSON.stringify(out), { status: 200, headers: { 'content-type': 'application/json' } }));
@@ -959,13 +964,35 @@
         .then(function (res) {
           if (!res.ok) { box.innerHTML = '<div class="sub err">' + (res.j.error === 'too_close' ? 'This clean is less than 48 hours away. Please message us below to change it.' : 'That clean cannot be moved online. Please message us below.') + '</div>'; return; }
           if (!res.j.options.length) { box.innerHTML = '<div class="sub">No open times in the next three weeks. Please message us below.</div>'; return; }
-          box.innerHTML = '<div class="sub">Pick a new time (only this visit moves):</div>' + res.j.options.map(function (o) { return '<button class="btn alt" data-pick="' + o.date + '|' + o.slot + '">' + esc(day(o.date)) + ' · ' + esc(o.label) + '</button>'; }).join(' ');
+          // 4010 (Jack 2026-12-15): a repeat visit can move alone, or make the new day the plan's day from now on.
+          var plan = res.j.plan, scope = 'one';
+          var gapWords = plan ? (plan.step_days === 7 ? 'every week' : plan.step_days === 14 ? 'every other week' : 'every ' + (plan.step_days / 7) + ' weeks') : '';
+          box.innerHTML = (plan ? '<div class="mv-scope" role="radiogroup" aria-label="What to move">' +
+              '<button type="button" class="chip on" role="radio" aria-checked="true" data-scope="one">Just this visit</button>' +
+              '<button type="button" class="chip" role="radio" aria-checked="false" data-scope="plan">This and every visit after</button></div>' +
+              '<div class="sub" id="mvs-' + esc(id) + '">Only this visit moves. The rest stay on your usual day.</div>' : '<div class="sub">Pick a new time (only this visit moves):</div>') +
+            '<div class="mv-times">' + res.j.options.map(function (o) { return '<button class="btn alt" data-pick="' + o.date + '|' + o.slot + '">' + esc(day(o.date)) + ' · ' + esc(o.label) + '</button>'; }).join(' ') + '</div>';
+          var scopes = box.querySelectorAll('[data-scope]');
+          for (var si = 0; si < scopes.length; si++) scopes[si].onclick = function () {
+            scope = this.getAttribute('data-scope');
+            for (var sj = 0; sj < scopes.length; sj++) { var on = scopes[sj] === this; scopes[sj].className = on ? 'chip on' : 'chip'; scopes[sj].setAttribute('aria-checked', on ? 'true' : 'false'); }
+            document.getElementById('mvs-' + id).textContent = scope === 'plan'
+              ? 'Your plan restarts from the day you pick: ' + gapWords + ' on that day, at that time, from then on.'
+              : 'Only this visit moves. The rest stay on your usual day.';
+          };
           var picks = box.querySelectorAll('[data-pick]');
           for (var pi2 = 0; pi2 < picks.length; pi2++) picks[pi2].onclick = function () {
             var p = this.getAttribute('data-pick').split('|'); this.disabled = true;
-            fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'reschedule', job_id: id, date: p[0], slot: p[1] }) })
+            var send = { t: token, action: 'reschedule', job_id: id, date: p[0], slot: p[1] }; if (scope === 'plan') send.scope = 'plan';
+            fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(send) })
               .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-              .then(function (r2) { if (!r2.ok) { box.innerHTML = '<div class="sub err">' + (r2.j.error === 'slot_taken' ? 'That time was just taken. Please pick another.' : 'That did not save. Please try again.') + '</div>'; return; } box.innerHTML = '<div class="sub ok">Moved to ' + esc(day(r2.j.date)) + ' at ' + esc(r2.j.label) + '. See you then!</div>'; setTimeout(load, 1500); });
+              .then(function (r2) {
+                if (!r2.ok) { box.innerHTML = '<div class="sub err">' + (r2.j.error === 'slot_taken' ? 'That time was just taken. Please pick another.' : r2.j.error === 'already_booked_that_day' ? 'You already have a clean that day. Please pick another.' : 'That did not save. Please try again.') + '</div>'; return; }
+                box.innerHTML = r2.j.scope === 'plan'
+                  ? '<div class="sub ok">Done. Your cleanings are now ' + esc(r2.j.every) + ' at ' + esc(r2.j.label) + ', starting ' + esc(day(r2.j.date)) + '. See you then!</div>'
+                  : '<div class="sub ok">Moved to ' + esc(day(r2.j.date)) + ' at ' + esc(r2.j.label) + '. See you then!</div>';
+                setTimeout(load, 1800);
+              });
           };
         }).catch(function () { box.innerHTML = '<div class="sub err">That did not load. Please try again.</div>'; });
     };
