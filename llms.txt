@@ -4,7 +4,7 @@
 > booking page before any details are given. The person books on the booking page or by calling or texting; assistants cannot book for them.
 
 ## Book
-- [Booking page](https://www.twohourmaids.com/book-now): the only place to book. Pick bedrooms and bathrooms, see the price, choose a start time. Deep link: https://www.twohourmaids.com/book-now?service=two_hour&zip=55441&date=YYYY-MM-DD&time=0900&beds=2&baths=1 (service: two_hour, checklist or four_hour; time: 0900, 1140 or 1440).
+- [Booking page](https://www.twohourmaids.com/book-now): the only place to book. Pick bedrooms and bathrooms, see the price, choose a start time. Deep link: https://www.twohourmaids.com/book-now?service=two_hour&zip=55441&date=YYYY-MM-DD&time=0900&beds=2&baths=1 (service: two_hour, checklist or four_hour; time: 0900, 1200 or 1430).
 - Call or text (763) 230-6795. Email Owner@TwoHourMaids.com.
 
 ## Open times (read only)
