@@ -282,7 +282,7 @@ function play() {
   cancelAnimationFrame(P.raf); P.raf = requestAnimationFrame(tick);
 }
 // Also runs when leaving Edit (draw), when the Play button is already gone: it must not throw, or Clips/Edit/Renders stop switching.
-function pause() { P.playing = false; if ($("play")) $("play").textContent = "Play"; P.els.forEach(v => v.pause()); if (P.br) P.br.pause(); cancelAnimationFrame(P.raf); renderFrame(); }
+function pause() { P.playing = false; P.els.forEach(v => v.pause()); if (P.br) P.br.pause(); cancelAnimationFrame(P.raf); if ($("play")) { $("play").textContent = "Play"; renderFrame(); } }
 function tick() {
   if (!P.playing) return;
   const g = SEQ[P.seg], v = P.els[P.act];
