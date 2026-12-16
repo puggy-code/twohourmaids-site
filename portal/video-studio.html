@@ -281,7 +281,8 @@ function play() {
   P.els[P.act].play().catch(() => {});
   cancelAnimationFrame(P.raf); P.raf = requestAnimationFrame(tick);
 }
-function pause() { P.playing = false; $("play").textContent = "Play"; P.els.forEach(v => v.pause()); P.br.pause(); renderFrame(); }
+// Also runs when leaving Edit (draw), when the Play button is already gone: it must not throw, or Clips/Edit/Renders stop switching.
+function pause() { P.playing = false; if ($("play")) $("play").textContent = "Play"; P.els.forEach(v => v.pause()); if (P.br) P.br.pause(); cancelAnimationFrame(P.raf); renderFrame(); }
 function tick() {
   if (!P.playing) return;
   const g = SEQ[P.seg], v = P.els[P.act];
@@ -826,7 +827,7 @@ function notesHtml(r) {
   if (r.status !== "done") return "";
   const e = EDITS.find(x => x.key === r.edit); if (!e) return "";
   const ns = (e.edit.notes || []).slice().sort((a, b) => a.t - b.t);
-  return `<div class="nbox"><input type="text" data-ntext="${esc(r.id)}" maxlength="300" placeholder="Pause where it needs a change, type it (e.g. cut this), Enter" aria-label="Tweak note"><button class="btn sm" data-nadd="${esc(r.id)}">Add note</button></div>
+  return `<div class="nbox"><input type="text" data-ntext="${esc(r.id)}" maxlength="300" placeholder="Pause, type the change, Enter" title="Pause the video where it needs a change, type what to change (e.g. cut this) and press Enter. The note lands in this edit at that moment." aria-label="Tweak note"><button class="btn sm" data-nadd="${esc(r.id)}">Add note</button></div>
     <ul class="nlist" data-nlist="${esc(r.id)}">${ns.map(n => `<li class="${n.done ? "done" : ""}"><button class="seekt" data-qseek="${n.t}" data-rid="${esc(r.id)}">${fmt(n.t)}</button> ${esc(n.text)}</li>`).join("")}</ul>`;
 }
 function renderVideo(rid) { return document.querySelector(`video[data-rid="${CSS.escape(rid)}"]`); }
