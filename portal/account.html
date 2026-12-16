@@ -285,6 +285,7 @@
         : body.action === 'idea_check' ? { ok: true, deadline: null, two_hour: !checklist, requests_left: checklist ? null : 2 }
         : body.action === 'punch_list' ? { ok: true, items: [], bounties_on: false, two_hour_next: !checklist, requests_left: checklist ? null : 2, max_requests: 2 }
         : body.action === 'asks_get' ? { ok: true, extra_time: [], choices: [], items: [], two_hour: !checklist, max_requests: 2 }
+        : body.action === 'plan_change' ? { ok: true, applied: { to_frequency: body.frequency, to_price_cents: PRICES[body.frequency] || PRICES.biweekly, from_date: plus(13), booked: 4 } }
         : body.action === 'reschedule_options' ? { ok: true, plan: { series_id: 's1', frequency: 'biweekly', step_days: 14 }, options: [plus(6), plus(8), plus(13)].map(function (d, i) { return { date: d, slot: ['0900', '1200', '1440'][i], label: ['9:00 AM', '12:00 PM', '2:40 PM'][i] }; }) }
         : body.action === 'reschedule' ? { ok: true, date: body.date, label: body.slot === '0900' ? '9:00 AM' : body.slot === '1200' ? '12:00 PM' : '2:40 PM', scope: body.scope === 'plan' ? 'plan' : 'one', moved: 6, every: 'every other ' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(body.date + 'T12:00:00Z').getUTCDay()] }
         : /^household_/.test(body.action) ? { ok: true, phones: [] }
@@ -1489,7 +1490,7 @@
           if (pr && o.current && o.current.price_cents != null) { pr.textContent = money(o.current.price_cents); if (ps) ps.textContent = 'a visit, before tax'; }
           if (!el) return;
           if (o.pending) el.innerHTML = '<p>Asked: ' + esc(FREQ[o.pending.to_frequency] || o.pending.to_frequency) + ' at ' + esc(money(o.pending.to_price_cents)) + ' a visit. We confirm it soon; your next visit stays as it is.</p><button class="btn alt" data-wd="' + esc(p.id) + '">Cancel my request</button>';
-          else el.innerHTML = planChoices(o.options).map(function (x) { return '<div class="row"><div><b>' + esc(FREQ[x.frequency] || x.frequency) + '</b><div class="sub">' + esc(money(x.price_cents)) + '</div></div>' + (x.current ? '<span class="tag blue">Now</span>' : '<button class="btn alt" data-fs="' + esc(p.id) + '" data-ff="' + esc(x.frequency) + '">Ask for this</button>') + '</div>'; }).join('') + '<p class="sub">Prices are before tax. Any special rate you have stays.</p>';
+          else el.innerHTML = planChoices(o.options).map(function (x) { return '<div class="row"><div><b>' + esc(FREQ[x.frequency] || x.frequency) + '</b><div class="sub">' + esc(money(x.price_cents)) + '</div></div>' + (x.current ? '<span class="tag blue">Now</span>' : '<button class="btn alt" data-fs="' + esc(p.id) + '" data-ff="' + esc(x.frequency) + '">Switch to this</button>') + '</div>'; }).join('') + '<p class="sub">Prices are before tax. Any special rate you have stays.</p>';
         });
       });
     }
@@ -1572,7 +1573,15 @@
       var b = e.target.closest && e.target.closest('[data-fs],[data-wd]'); if (!b) return;
       b.disabled = true;
       var act = b.hasAttribute('data-fs') ? cp({ action: 'plan_change', series_id: b.getAttribute('data-fs'), frequency: b.getAttribute('data-ff') }) : cp({ action: 'plan_change_withdraw', series_id: b.getAttribute('data-wd') });
-      act.then(drawFreq);
+      // 4011 (Jack 2026-12-16): a plan change applies at once; the page says so, then reloads so the plan and visits show the new rhythm.
+      var sid = b.getAttribute('data-fs');
+      act.then(function (r) {
+        var a = r && r.ok && r.j && r.j.applied, el = sid && document.getElementById('fo-' + sid);
+        if (!a || !el) { drawFreq(); return; }
+        el.innerHTML = '<p class="ok">Done. Your plan is now ' + esc((FREQ[a.to_frequency] || a.to_frequency).toLowerCase()) + ' at ' + esc(money(a.to_price_cents)) + ' a visit' +
+          (a.from_date ? ', starting with your clean on ' + esc(new Date(a.from_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })) : '') + '.</p>';
+        if (typeof load === 'function') setTimeout(load, 2500);
+      });
     });
     window.loadPlanBits = function (plans) {
       PLANS = (plans || []).filter(function (p) { return p.status === 'active' || p.status === 'paused'; });
