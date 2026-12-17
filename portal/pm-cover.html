@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,noarchive">
+<title>Borrow a trained cleaner: Facilities by Two Hour Maids</title>
+<!--
+  Borrow a trained cleaner (Jack 2026-12-17; module pm-cover; migration 4180 applied 2026-12-17; PROPERTY-PORTAL.md "Borrow a trained cleaner").
+  Owner: Claude for Jack (session sweet-noether, 2026-12-17).
+  Link as pm-cover.html?t=<the same portal token as pm-portal.html>. The token is the only credential. Data: GET pm-portal (account name,
+  buildings, cover requests) and POST pm-portal actions cover_quote / cover_request. Shows nothing until the office switches
+  pm_cover_settings.enabled on. Never books, assigns or charges: the office confirms who goes.
+  Its own page because the portal page (pm-portal.html) is locked by Jack; a link from the portal waits on his OK.
+  Demo: ?demo=1 answers every call here (made-up building and cleaners), nothing reaches the server.
+  House style: docs/DESIGN-STYLE.md (royal blue #0047AB, yellow #FFE600, Poppins headings, pill buttons).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2F51; --sky: #38B6FF; --ink: #1F3347; --muted: #4A5B6C; --line: #E3EAF4; --soft: #EEF4FD; --green: #178A43; --orange: #C2410C; --red: #B42318; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 400 16px/1.45 Inter, -apple-system, "Segoe UI", Arial, sans-serif; color: var(--ink); background: #fff; }
+  .hero { background: var(--blue); color: #fff; padding: 28px 18px 34px; }
+  .hero .in, .wrap { max-width: 640px; margin: 0 auto; }
+  .kicker { font: 700 12px/1 Poppins, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: var(--yellow); margin: 0 0 10px; }
+  h1 { font: 800 32px/1.08 Poppins, sans-serif; margin: 0 0 8px; }
+  .hero p { margin: 0; opacity: .95; }
+  .wrap { padding: 18px 16px 48px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin: -22px 0 16px; box-shadow: 0 8px 28px rgba(10,47,81,.08); }
+  .card + .card { margin-top: 0; }
+  h2 { font: 700 21px/1.15 Poppins, sans-serif; color: var(--blue); margin: 0 0 12px; }
+  label.f { display: block; font-weight: 600; font-size: 14px; margin: 12px 0 0; }
+  input, select { width: 100%; font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; margin-top: 4px; background: #fff; }
+  input:focus, select:focus { outline: 2px solid var(--sky); outline-offset: 1px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .days { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .days label { cursor: pointer; }
+  .days input { position: absolute; opacity: 0; width: 1px; }
+  .days span { display: inline-block; padding: 8px 14px; border-radius: 999px; border: 2px solid var(--blue); color: var(--blue); font-weight: 600; font-size: 14px; }
+  .days input:checked + span { background: var(--blue); color: #fff; }
+  .days input:focus-visible + span { outline: 2px solid var(--sky); outline-offset: 2px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  button { font: 700 16px/1 Poppins, sans-serif; border: 0; border-radius: 999px; padding: 14px 22px; cursor: pointer; }
+  .go { background: var(--yellow); color: var(--navy); }
+  .alt { background: #fff; color: var(--blue); border: 2px solid var(--blue); }
+  button:disabled { opacity: .6; cursor: default; }
+  .quote { background: var(--soft); border-radius: 16px; padding: 16px; margin-top: 16px; }
+  .total { font: 800 30px/1.1 Poppins, sans-serif; color: var(--blue); }
+  .muted { color: var(--muted); font-size: 14px; }
+  .wk { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 6px 0; font-size: 14px; }
+  .wk:last-child { border-bottom: 0; }
+  .people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .chip { background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 14px; }
+  .chip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-right: 6px; }
+  .chip.part .dot { background: var(--orange); }
+  .ok { color: var(--green); font-weight: 600; } .err { color: var(--red); font-weight: 600; }
+  .req { border-bottom: 1px solid var(--line); padding: 12px 0; } .req:last-child { border-bottom: 0; }
+  .req b { display: block; }
+  .tag { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: var(--soft); color: var(--blue); }
+  .tag.confirmed { background: #dcfce7; color: var(--green); } .tag.declined, .tag.cancelled { background: #fde8e6; color: var(--red); }
+  .back { display: inline-block; margin-top: 12px; color: #fff; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="hero"><div class="in">
+  <p class="kicker">Facilities by Two Hour Maids</p>
+  <h1>Borrow a trained cleaner</h1>
+  <p id="hero-sub">Your own cleaner is out for a week or a month? Book one of our fully trained cleaners to cover those days.</p>
+</div></div>
+<div class="wrap" id="root"><div class="card"><p>Loading...</p></div></div>
+<script>
+  var SUPABASE_URL = 'https://isbhlmihbibdnajvicrj.supabase.co';
+  var FN = SUPABASE_URL + '/functions/v1/pm-portal';
+  var TEXT_NUMBER = '(763) 230-6795';
+  var token = new URLSearchParams(location.search).get('t') || '';
+  if (new URLSearchParams(location.search).get('demo') === '1') (function () {
+    var D = { account: { name: 'Lakeview Office Park' }, buildings: [{ id: 'b1', label: '1200 Lake St' }, { id: 'b2', label: '1250 Lake St' }],
+      cover: { enabled: true, lead_days: 3, max_days: 84, requests: [{ id: 'r1', start_date: '2027-01-04', end_date: '2027-01-15', start_time: '08:00', hours_per_day: 4, people: 1, status: 'confirmed', status_words: 'Confirmed', total_cents: 208000, who: ['Maria'] }] } };
+    token = '0123456789abcdef0123456789abcdef';
+    var real = window.fetch.bind(window);
+    window.fetch = function (url, opt) {
+      if (String(url).indexOf('/functions/v1/') < 0) return real(url, opt);
+      var b = opt && opt.body ? JSON.parse(opt.body) : null, out = D;
+      if (b && b.action === 'cover_quote') out = { ok: true, line: '1 trained cleaner, 10 days over 2 weeks: $2,080.00 before sales tax ($52.00 an hour per person).', total_cents: 208000,
+        weeks: [{ week_of: b.start_date, days: 5, cents: 104000 }, { week_of: isoPlus(10), days: 5, cents: 104000 }], available: 3, enough: true,
+        staff: [{ first_name: 'Maria', free_all: true }, { first_name: 'Tatiana', free_all: true }, { first_name: 'Biya', free_all: false }] };
+      if (b && b.action === 'cover_request') out = { ok: true, id: 'r2', line: 'ok' };
+      return Promise.resolve(new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json' } }));
+    };
+  })();
+
+  var root = document.getElementById('root'), data = null;
+  var DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
+  var ERR = { too_soon: 'Pick a first day a few days from now.', too_long: 'That is longer than we can cover in one request. Send it in parts.', end_before_start: 'The last day is before the first day.',
+    bad_dates: 'Pick the first and last day.', pick_days: 'Pick at least one day of the week.', no_days: 'None of the picked days fall between those dates.', bad_hours: 'Pick between 2 and 10 hours a day.',
+    bad_time: 'Pick a start time.', bad_people: 'Pick 1 to 3 people.', bad_building: 'Pick a building.', terms_required: 'Accept our service agreement in your portal first.', cover_off: 'This is not open yet.',
+    server_error: 'Something went wrong. Please try again, or text us at ' + TEXT_NUMBER + '.' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function usd(c) { return '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function day(iso) { var p = String(iso).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+  function isoPlus(n) { var x = new Date(Date.now() + n * 86400000); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
+  function post(body) {
+    body.t = token;
+    return fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
+  }
+  function closed(msg) { root.innerHTML = '<div class="card"><p>' + msg + '</p><p class="muted">Questions? Text us at <a href="sms:' + TEXT_NUMBER.replace(/[^0-9]/g, '') + '">' + TEXT_NUMBER + '</a>.</p></div>'; }
+
+  function render(d) {
+    var c = d.cover;
+    if (!c) return closed('Booking cover online is not open yet. Text us and we will set it up by phone.');
+    if (!(d.buildings || []).length) return closed('Add a building in your portal first, then come back here.');
+    if (d.account && d.account.name) document.getElementById('hero-sub').textContent = d.account.name + ': pick the days, see the price and who is free, and send the request. We confirm who is coming.';
+    var start = isoPlus(c.lead_days || 3), end = isoPlus((c.lead_days || 3) + 11);
+    var reqs = (c.requests || []).map(function (r) {
+      return '<div class="req"><b>' + esc(day(r.start_date)) + ' to ' + esc(day(r.end_date)) + ' <span class="tag ' + esc(r.status) + '">' + esc(r.status_words) + '</span></b>' +
+        '<span class="muted">' + (r.people === 1 ? '1 cleaner' : esc(r.people) + ' cleaners') + ', ' + esc(r.hours_per_day) + ' hours a day from ' + esc(r.start_time) + ' &middot; ' + esc(usd(r.total_cents)) + '</span>' +
+        (r.who && r.who.length ? '<div class="muted">Coming: <b style="display:inline">' + r.who.map(esc).join(', ') + '</b></div>' : '') + '</div>';
+    }).join('');
+    root.innerHTML = '<div class="card"><h2>Pick your days</h2>' +
+      '<label class="f">Building<select id="cv-b">' + d.buildings.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.label) + '</option>'; }).join('') + '</select></label>' +
+      '<div class="two"><label class="f">First day<input type="date" id="cv-start" value="' + start + '" min="' + start + '"></label><label class="f">Last day<input type="date" id="cv-end" value="' + end + '" min="' + start + '"></label></div>' +
+      '<label class="f" id="days-l">Which days</label><div class="days" role="group" aria-labelledby="days-l">' + DAYS.map(function (x) { return '<label><input type="checkbox" class="cv-day" value="' + x[0] + '"' + (x[0] >= 1 && x[0] <= 5 ? ' checked' : '') + '><span>' + x[1] + '</span></label>'; }).join('') + '</div>' +
+      '<div class="two"><label class="f">Start time<input type="time" id="cv-time" value="08:00"></label><label class="f">Hours a day<input type="number" id="cv-hours" min="2" max="10" step="0.5" value="4" inputmode="decimal"></label></div>' +
+      '<label class="f">How many people<select id="cv-people"><option value="1">1 cleaner</option><option value="2">2 cleaners</option><option value="3">3 cleaners</option></select></label>' +
+      '<label class="f">What they will do (optional)<input id="cv-note" maxlength="500" placeholder="Lobby, restrooms and trash, same as your regular cleaner"></label>' +
+      '<div class="btns"><button type="button" class="go" id="cv-price">See the price and who is free</button></div>' +
+      '<div id="cv-out" aria-live="polite"></div></div>' +
+      (reqs ? '<div class="card"><h2>Your cover requests</h2>' + reqs + '</div>' : '');
+  }
+  function body(action) {
+    return { action: action, building_id: document.getElementById('cv-b').value, start_date: document.getElementById('cv-start').value, end_date: document.getElementById('cv-end').value,
+      weekdays: [].slice.call(document.querySelectorAll('.cv-day:checked')).map(function (x) { return Number(x.value); }), start_time: document.getElementById('cv-time').value,
+      hours_per_day: Number(document.getElementById('cv-hours').value), people: Number(document.getElementById('cv-people').value), note: document.getElementById('cv-note').value };
+  }
+  document.addEventListener('change', function (e) { if (e.target && e.target.id !== 'cv-note') { var s = document.getElementById('cv-send'); if (s) s.hidden = true; } });
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || (t.id !== 'cv-price' && t.id !== 'cv-send')) return;
+    var out = document.getElementById('cv-out'), send = t.id === 'cv-send';
+    t.disabled = true;
+    if (send) { var m = document.getElementById('cv-sent'); m.className = 'muted'; m.textContent = 'Sending...'; } else out.innerHTML = '<p class="muted">Checking...</p>';
+    post(body(send ? 'cover_request' : 'cover_quote')).then(function (res) {
+      t.disabled = false;
+      var msg = (res && res.j && ERR[res.j.error]) || ERR.server_error;
+      if (!res || !res.ok) { if (send) { var m2 = document.getElementById('cv-sent'); m2.className = 'err'; m2.textContent = msg; } else out.innerHTML = '<p class="err">' + esc(msg) + '</p>'; return; }
+      var j = res.j;
+      if (send) { var m3 = document.getElementById('cv-sent'); m3.className = 'ok'; m3.textContent = 'Sent. We will confirm who is coming within one business day. Nothing is charged until the cover is confirmed.'; t.hidden = true; setTimeout(load, 2500); return; }
+      var weeks = (j.weeks || []).map(function (w) { return '<div class="wk"><span>Week of ' + esc(day(w.week_of)) + ' &middot; ' + esc(w.days) + ' day' + (w.days === 1 ? '' : 's') + '</span><span>' + esc(usd(w.cents)) + '</span></div>'; }).join('');
+      var people = (j.staff || []).map(function (p) { return '<span class="chip' + (p.free_all ? '' : ' part') + '"><span class="dot"></span>' + esc(p.first_name) + '</span>'; }).join('');
+      out.innerHTML = '<div class="quote"><div class="muted">Your price, before sales tax</div><div class="total">' + esc(usd(j.total_cents)) + '</div><p class="muted">' + esc(j.line) + '</p>' + weeks +
+        '<p style="margin:14px 0 0">' + (j.enough ? '<b>' + esc(j.available) + ' fully trained cleaner' + (j.available === 1 ? ' is' : 's are') + ' free for those days.</b>' : '<b>We do not have enough trained cleaners free for every one of those days yet.</b> Send the request anyway and we will call you with options.') + '</p>' +
+        (people ? '<div class="people">' + people + '</div>' + (/part/.test(people) ? '<p class="muted" style="margin-top:6px">Orange: we move part of their regular route to cover you.</p>' : '') : '') +
+        '<div class="btns"><button type="button" class="go" id="cv-send">Send the request</button></div><p id="cv-sent" class="muted"></p></div>';
+    }).catch(function () { t.disabled = false; out.innerHTML = '<p class="err">' + esc(ERR.server_error) + '</p>'; });
+  });
+
+  function load() {
+    if (!/^[0-9a-f]{32}$/.test(token)) return closed('Open this page from the link in your portal.');
+    fetch(FN + '?t=' + encodeURIComponent(token)).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
+      .then(function (res) {
+        if (res.status === 401) return closed('Open your portal first to sign in on this phone, then come back to this page.');
+        if (!res.ok) return closed('This link is not active. Text us for a new one.');
+        data = res.j; render(data);
+      }).catch(function () { closed(ERR.server_error); });
+  }
+  load();
+</script>
+</body>
+</html>
