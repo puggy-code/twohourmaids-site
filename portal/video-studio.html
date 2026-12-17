@@ -794,11 +794,13 @@ async function makeCutdowns() {
     await reload(); station = "renders"; draw(); pollRenders();
   } catch (e) { setStatus("Could not make the cutdowns: " + e.message); }
 }
-function shipPaths(r) { const s = r.qa && r.qa.ship; return s ? ["web", "vtt", "poster"].map(k => s[k]).filter(Boolean) : []; }
+function shipPaths(r) { const s = r.qa && r.qa.ship; return s ? ["web", "poster"].map(k => s[k]).filter(Boolean) : []; }
 function shipHtml(r, links) {
   const s = r.status === "done" && r.qa && r.qa.ship; if (!s) return "";
   const a = (k, t) => s[k] && links[s[k]] ? `<a class="btn sm" href="${esc(links[s[k]])}" download>${t}</a>` : "";
-  const parts = [a("web", "Web copy" + (s.web_bytes ? " (" + Math.round(s.web_bytes / 1048576) + " MB)" : "")), a("vtt", "Captions file" + (s.cues ? " (" + s.cues + ")" : "")), a("poster", "Poster")].filter(Boolean);
+  // Captions come as text in the record (the studio bucket takes no text files): a .vtt download made in the browser.
+  const vtt = s.vtt_text ? `<a class="btn sm" href="${esc(URL.createObjectURL(new Blob([s.vtt_text], { type: "text/vtt" })))}" download="${esc(String(r.name || "captions").replace(/[^\w .,()-]+/g, "").trim() || "captions")}.vtt">Captions file${s.cues ? " (" + s.cues + ")" : ""}</a>` : "";
+  const parts = [a("web", "Web copy" + (s.web_bytes ? " (" + Math.round(s.web_bytes / 1048576) + " MB)" : "")), vtt, a("poster", "Poster")].filter(Boolean);
   if (!parts.length && !(s.skipped || []).length) return "";
   return `<div class="ship"><b>${s.aspect && s.aspect !== "16:9" ? "For Meta (" + esc(s.aspect) + "):" : "For the website:"}</b>${parts.join("")}${(s.skipped || []).length ? `<span style="color:var(--mut)" title="${esc(s.skipped.join("; "))}">${s.skipped.length} left out</span>` : ""}</div>`;
 }

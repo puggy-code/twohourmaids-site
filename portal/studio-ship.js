@@ -3,7 +3,8 @@
  *
  *   1. Website pack, made by the Mac after every render (scripts/home-lab/video-studio-ship.mjs):
  *        <render>-web.mp4     a light copy for the website (1280x720, about 2.5 Mbit/s, starts playing at once)
- *        <render>.vtt         WebVTT captions from the same words the video's captions use (screen readers, sound-off viewers, search)
+ *        captions (.vtt)      WebVTT captions from the same words the video's captions use (screen readers, sound-off viewers, search);
+ *                             kept as text in the render's qa.ship.vtt_text because the studio bucket takes only video and pictures
  *        <render>-poster.jpg  the still the website shows before play (the name-tag moment, or edit.poster_at when set)
  *      The website session (website-videos-followup) takes the picked render's pack for /how-it-works; this module never edits the site.
  *   2. Cutdowns for Meta (the Ad Factory): from one edit, 9:16 (Reels and Stories) and 1:1 (Feed), 15 and 30 seconds. Each is its own
@@ -107,7 +108,7 @@
   function adapt(s, aspect) {
     var o = clone(s);
     if (aspect === "9:16") {
-      if (o.type === "caption") { o.size = r2((+o.size || 3) * 1.9); o.y = 68; o.x = 50; return o; }
+      if (o.type === "caption") { o.size = r2((+o.size || 3) * 1.75); o.y = 68; o.x = 50; return o; }
       if (o.type === "card") return o;
       if (o.type === "logo") { o.x = 50; o.y = 7; o.size = r2((+o.size || 2) * 1.8); return o; }
       if (o.type === "name") { o.x = 50; o.y = 58; o.size = r2((+o.size || 3) * 1.7); return o; }
@@ -120,8 +121,10 @@
     if (aspect === "1:1") {
       if (o.type === "caption") { o.size = r2((+o.size || 3) * 1.35); o.y = 84; return o; }
       if (o.type === "card") return o;
+      if (o.type === "logo") { o.size = r2((+o.size || 2) * 1.3); return o; }   // stays in its corner, clear of the titles
       o.x = r2(50 + ((o.x == null ? 50 : +o.x) - 50) * 0.55);
       o.size = r2((+o.size || 3) * 1.3);
+      if (o.y != null && +o.y < 19) o.y = 19;   // the top band belongs to the logo in a square frame
       return o;
     }
     return o;
@@ -149,6 +152,8 @@
       dressed.stickers = dressed.stickers.map(function (s) { return adapt(s, aspect); });
       var cap = adapt({ type: "caption", size: (dressed.captions.size || 3), y: dressed.captions.y || 88, x: 50 }, aspect);
       dressed.captions.size = cap.size; dressed.captions.y = cap.y;
+      // An upright phone is narrow: 7 words at that size ran off both edges on the first real 9:16 render (2026-12-17).
+      if (aspect === "9:16") dressed.captions.words = Math.min(+dressed.captions.words || 7, 4);
       dressed.format = { aspect: aspect, max: max };
       dressed.cutdown = { of: key, aspect: aspect, max: max, seconds: tr.seconds };
       return { key: (key + "-cut" + aspect.replace(":", "") + "-" + max).slice(0, 60), video: video, aspect: aspect, max: max, seconds: tr.seconds,

@@ -32,7 +32,7 @@
     var size = +s.size || 3, chars = Math.max(4, String(s.text || "").split("\n").reduce(function (m, l) { return Math.max(m, l.length); }, 0));
     var lines = Math.max(1, String(s.text || "").split("\n").length);
     var w, h;
-    if (s.type === "caption") { w = Math.min(90, chars * size * 0.55 + size); h = size * 1.6 * ar; }
+    if (s.type === "caption") { w = Math.min(90, capWidth(s)); h = size * 1.6 * ar; }
     else if (/^(logo|icon|arrow)$/.test(s.type)) { w = size * 3.4; h = w * ar; }
     else if (s.type === "badge" && /burst|seal/.test(s.look || "")) { w = size * 4.2; h = w * ar; }
     else if (s.type === "bullets") { w = Math.min(80, chars * size * 0.55 + size * 2); h = lines * size * 1.45 * ar; }
@@ -41,6 +41,8 @@
     var x = s.x == null ? 50 : +s.x, y = s.y == null ? 50 : +s.y;
     return { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
   }
+  // Caption width in % of the frame before any cap (same estimate as box()).
+  function capWidth(s) { var size = +s.size || 3, chars = String(s.text || "").length; return chars * size * 0.55 + size; }
   function hit(a, b) { return a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b; }
   var label = function (s) { var t = String(s.text || s.type || "").split("\n")[0]; return (s.type === "caption" ? "caption" : s.type) + (t ? ' "' + t.slice(0, 28) + '"' : ""); };
 
@@ -94,6 +96,9 @@
       add("loudness", "Loudness", lo && pk, r1(+f.lufs) + " LUFS" + (f.peak != null ? ", peak " + r1(+f.peak) + " dB" : "") + (lo ? "" : " (aim for " + LIMITS.lufs + ")") + (pk ? "" : " (peaks too hot)"));
     }
     if (plan && plan.stickers) {
+      // A caption wider than the frame is cut off at both edges (found on the first 9:16 render, 2026-12-17).
+      var wide = plan.stickers.filter(function (s) { return s && s.type === "caption" && capWidth(s) > 98; });
+      if (wide.length) add("edges", "Captions inside the frame", false, wide.length + " caption" + (wide.length > 1 ? "s run" : " runs") + " off the sides, e.g. " + mmss(+wide[0].at) + ' "' + String(wide[0].text || "").slice(0, 40) + '"', wide.slice(0, 20).map(function (s) { return r1(+s.at); }));
       var ov = overlaps(plan.stickers, plan.ar);
       add("overlap", "Graphics in each other's way", !ov.length, ov.length ? ov.slice(0, 6).map(function (o) { return mmss(o.at) + " " + o.a + " " + o.why + (o.why === "on each other" ? " with " + o.b : ""); }).join("; ") + (ov.length > 6 ? "; and " + (ov.length - 6) + " more" : "") : "none", ov.map(function (o) { return o.at; }));
     }
@@ -168,7 +173,7 @@
     return out.join("|");
   }
 
-  var api = { judge: judge, overlaps: overlaps, addNote: addNote, setDone: setDone, openNotes: openNotes, whereAt: whereAt, mmss: mmss, LIMITS: LIMITS,
+  var api = { capWidth: capWidth, judge: judge, overlaps: overlaps, addNote: addNote, setDone: setDone, openNotes: openNotes, whereAt: whereAt, mmss: mmss, LIMITS: LIMITS,
     parseDetect: parseDetect, parseProbe: parseProbe, sheetTimes: sheetTimes, layout: layout, SHEET: SHEET };
   if (typeof module === "object" && module.exports) module.exports = api; else root.StudioQA = api;
 })(typeof window !== "undefined" ? window : this);
