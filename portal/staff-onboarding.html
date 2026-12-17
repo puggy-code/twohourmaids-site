@@ -41,6 +41,11 @@
   button.small { width: auto; padding: 8px 14px; font-size: 14px; margin: 6px 6px 0 0; }
   button[disabled] { opacity: .5; cursor: default; }
   a.btn { display: inline-block; text-decoration: none; color: var(--brand); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 700; margin: 6px 6px 0 0; }
+  .b5key { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin: 10px 0 2px; }
+  .b5q { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 12px 0; } .b5q legend { float: left; width: 100%; font-weight: 600; padding: 0; color: var(--ink); } .b5q .b5sc { clear: both; }
+  .b5sc { display: flex; gap: 8px; margin-top: 8px; } .b5sc label { flex: 1; } .b5sc input { position: absolute; opacity: 0; }
+  .b5sc span { display: block; text-align: center; padding: 10px 0; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-weight: 700; }
+  .b5sc input:checked + span { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); } .b5sc input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 2px; }
   .nav { display: flex; gap: 10px; } .nav button { margin-top: 18px; } .nav .ghost { flex: 0 0 34%; }
   .err { color: var(--err); font-size: 13px; font-weight: 600; margin: 6px 0 0; } .ok { color: var(--ok); font-weight: 700; }
   .note { background: var(--soft); border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--muted); margin: 10px 0; white-space: pre-wrap; }
@@ -91,7 +96,7 @@
     en: {
       join: "Join the team", intro: "One application, on your phone, about 15 minutes. You can stop at any point and come back to this page on this phone: nothing you enter is lost.",
       phone: "Your mobile phone", key: "Setup key", keyHint: "The setup key your manager gave you.", begin: "Start", resume: "Pick up where you left off",
-      names: { about: "About you", application: "Your application", emergency: "Emergency contact", avail: "When you can work", photo: "Your photo", intro: "Intro video", uniform: "Uniform sizes", tax: "Tax forms", i9: "I-9 documents", bank: "Direct deposit", training: "Training", agree: "Agreements", finish: "Finish" },
+      names: { about: "About you", application: "Your application", emergency: "Emergency contact", avail: "When you can work", photo: "Your photo", intro: "Intro video", uniform: "Uniform sizes", big5: "About how you work", tax: "Tax forms", i9: "I-9 documents", bank: "Direct deposit", training: "Training", agree: "Agreements", finish: "Finish" },
       full_name: "Full name", preferred: "What should we call you? (optional)", email: "Email (optional)", address: "Street address", city: "City", zip: "ZIP code", language: "Language for your app", english: "English", spanish: "Español",
       app_p: "A few quick questions we ask everyone.", jobs_h: "Three jobs you have had (optional)", job_ph: "Where, and what you did", school: "School", school_hs: "High school", school_col: "College", school_none: "Neither",
       authorized: "Are you authorized to work in the United States?", adult: "Are you 18 or older?", lift: "Can you lift 25 pounds and be on your feet for hours?", how_heard: "How did you hear about us? (optional)",
@@ -127,12 +132,14 @@
       closed_h: "This page is not open yet", closed_p: "Please check back soon, or ask your manager.",
       e_conflict: "We cannot set this number up here. Please ask your manager.", e_key: "That setup key does not match. Check it with your manager.", e_exists: "This phone number already has an account. Open the app and sign in.", e_many: "Too many tries. Please wait a while and try again.", e_phone: "Enter a 10-digit mobile number.", e_fail: "That did not work. Please try again.",
       f_name: "Add your full name.", f_email: "That email does not look right.", f_zip: "ZIP codes are 5 digits.", f_emergency: "Add an emergency contact name and phone.", f_weekly: "Tap at least one time you can work.", f_photo: "Add your photo.", f_photo_consent: "Please tick the photo agreement.", f_sop: "Please read and agree to every agreement.", f_intro_consent: "Please tick the intro video agreement.",
+      b5_p: "20 short statements, about 3 minutes. There are no right or wrong answers. It helps us pair you with a teammate.", b5_lo: "1 = Not like me", b5_hi: "5 = Very much like me", b5_miss: "Please answer number ", b5_fail: "That did not save. Check your connection and try again.",
       photo_err: "That photo could not be used. Try another one.", file_err: "That file could not be added. Use a PDF or a photo under 6 MB."
     },
     es: {
+      b5_p: "20 frases cortas, unos 3 minutos. No hay respuestas buenas ni malas. Nos ayuda a formar equipos de dos.", b5_lo: "1 = No soy así", b5_hi: "5 = Soy muy así", b5_miss: "Contesta el número ", b5_fail: "No se guardó. Revisa tu conexión e inténtalo otra vez.",
       join: "Únete al equipo", intro: "Una solicitud, desde tu teléfono, unos 15 minutos. Puedes parar en cualquier momento y volver a esta página en este teléfono: no se pierde nada de lo que escribiste.",
       phone: "Tu teléfono móvil", key: "Clave de inicio", keyHint: "La clave de inicio que te dio tu gerente.", begin: "Empezar", resume: "Continuar donde lo dejaste",
-      names: { about: "Sobre ti", application: "Tu solicitud", emergency: "Contacto de emergencia", avail: "Cuándo puedes trabajar", photo: "Tu foto", intro: "Video de presentación", uniform: "Tallas del uniforme", tax: "Formularios de impuestos", i9: "Documentos del I-9", bank: "Depósito directo", training: "Capacitación", agree: "Acuerdos", finish: "Terminar" },
+      names: { about: "Sobre ti", application: "Tu solicitud", emergency: "Contacto de emergencia", avail: "Cuándo puedes trabajar", photo: "Tu foto", intro: "Video de presentación", uniform: "Tallas del uniforme", big5: "Cómo trabajas", tax: "Formularios de impuestos", i9: "Documentos del I-9", bank: "Depósito directo", training: "Capacitación", agree: "Acuerdos", finish: "Terminar" },
       full_name: "Nombre completo", preferred: "¿Cómo quieres que te llamemos? (opcional)", email: "Correo electrónico (opcional)", address: "Dirección", city: "Ciudad", zip: "Código postal", language: "Idioma de tu aplicación", english: "English", spanish: "Español",
       app_p: "Unas preguntas rápidas que le hacemos a todas las personas.", jobs_h: "Tres trabajos que has tenido (opcional)", job_ph: "Dónde y qué hacías", school: "Escuela", school_hs: "Preparatoria", school_col: "Universidad", school_none: "Ninguna",
       authorized: "¿Tienes autorización para trabajar en los Estados Unidos?", adult: "¿Tienes 18 años o más?", lift: "¿Puedes levantar 25 libras y estar de pie por horas?", how_heard: "¿Cómo supiste de nosotros? (opcional)",
@@ -175,6 +182,32 @@
   function nm(id) { return (T[lang].names && T[lang].names[id]) || T.en.names[id]; }
   var DAYS = ["mon", "tue", "wed", "thu", "fri", "sat"];
   var SHIRTS = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
+  // 3878 Big Five, second part: the 20 extraversion and openness items of the IPIP-50 ([item number, English, Spanish], the same words and
+  // numbers as site/content/big5.json; big5.test.ts checks). The application asked the other 30. Answers go straight to the big5 action and
+  // are not kept in the draft; nothing is shown back. Only while the owner has big5_split_enabled on.
+  var B5_PRESTART = [
+    [1, "I am the life of the party.", "Soy el alma de la fiesta."],
+    [5, "I have a rich vocabulary.", "Tengo un vocabulario amplio."],
+    [6, "I don't talk a lot.", "No hablo mucho."],
+    [10, "I have difficulty understanding abstract ideas.", "Me cuesta entender ideas abstractas."],
+    [11, "I feel comfortable around people.", "Me siento cómoda(o) con la gente."],
+    [15, "I have a vivid imagination.", "Tengo mucha imaginación."],
+    [16, "I keep in the background.", "Me quedo en segundo plano."],
+    [20, "I am not interested in abstract ideas.", "No me interesan las ideas abstractas."],
+    [21, "I start conversations.", "Empiezo conversaciones."],
+    [25, "I have excellent ideas.", "Tengo ideas excelentes."],
+    [26, "I have little to say.", "Tengo poco que decir."],
+    [30, "I do not have a good imagination.", "No tengo buena imaginación."],
+    [31, "I talk to a lot of different people at parties.", "En las fiestas hablo con muchas personas diferentes."],
+    [35, "I am quick to understand things.", "Entiendo las cosas rápido."],
+    [36, "I don't like to draw attention to myself.", "No me gusta llamar la atención."],
+    [40, "I use difficult words.", "Uso palabras difíciles."],
+    [41, "I don't mind being the center of attention.", "No me molesta ser el centro de atención."],
+    [45, "I spend time reflecting on things.", "Dedico tiempo a pensar en las cosas."],
+    [46, "I am quiet around strangers.", "Soy callada(o) con desconocidos."],
+    [50, "I am full of ideas.", "Estoy llena(o) de ideas."]
+  ];
+  var b5ans = {};
 
   function blank() {
     return { full_name: "", preferred_name: "", email: "", address_line: "", city: "", zip: "", language: "en", emergency_name: "", emergency_phone: "", emergency_relation: "", has_car: null, transport_note: "", availability_note: "", weekly: {}, photo_consent: false, sop_acks: [], vault_ack: false,
@@ -187,6 +220,7 @@
     var s = ["about", "application", "emergency", "avail", "photo"];
     if (cfg && cfg.intro && cfg.intro.enabled) s.push("intro");
     s.push("uniform");
+    if (cfg && cfg.big5 && cfg.big5.enabled) s.push("big5");
     if (cfg && cfg.vault && cfg.vault.enabled) s.push("tax", "i9");
     if (cfg && ((cfg.vault && cfg.vault.enabled) || mercuryDeposit())) s.push("bank");
     s.push("training", "agree", "finish");
@@ -514,6 +548,31 @@
       h("p", { text: t("sizes_later") }), nav(null));
   }
 
+  // ---------- Big Five, second part (3878) ----------
+  function stepBig5() {
+    var msg = h("p", { class: "err", role: "alert", text: errors.big5 || "" });
+    var qs = B5_PRESTART.map(function (it, x) {
+      return h("fieldset", { class: "b5q" }, h("legend", { text: (x + 1) + ". " + (lang === "es" ? it[2] : it[1]) }),
+        h("div", { class: "b5sc" }, [1, 2, 3, 4, 5].map(function (v) {
+          return h("label", null, h("input", { type: "radio", name: "b5_" + it[0], value: String(v), checked: b5ans[it[0]] === v, onchange: function () { b5ans[it[0]] = v; } }), h("span", { text: String(v) }));
+        })));
+    });
+    return h("div", { class: "card" }, header(), h("h2", { text: nm("big5") }), h("p", { text: t("b5_p") }),
+      h("div", { class: "b5key" }, h("span", { text: t("b5_lo") }), h("span", { text: t("b5_hi") })), qs, msg,
+      h("div", { class: "nav" },
+        h("button", { class: "ghost", onclick: function () { step--; render(); top(); }, text: t("back") }),
+        h("button", { id: "nx", onclick: function () {
+          errors = {};
+          var a = [];
+          for (var x = 0; x < B5_PRESTART.length; x++) { var v = b5ans[B5_PRESTART[x][0]]; if (!v) { errors.big5 = t("b5_miss") + (x + 1) + "."; render(); return; } a.push(v); }
+          var b = document.getElementById("nx"); b.disabled = true; b.textContent = t("saving");
+          post({ action: "big5", token: token, answers: a }).then(function (r) {
+            if (!r.ok) throw new Error(r.error || "fail");
+            step++; return persist().then(function () { render(); top(); });
+          }).catch(function () { errors.big5 = t("b5_fail"); render(); });
+        }, text: t("next") })));
+  }
+
   // ---------- the vault steps: tax forms, I-9 documents, direct deposit ----------
   function vaultNote() { return h("div", { class: "note", text: wtext(cfg.wording && cfg.wording.vault_note, t("vault_note_default")) }); }
   function kindFiles(kind) { return files.filter(function (f) { return f.kind === kind; }); }
@@ -713,7 +772,7 @@
     return h("div", { class: "card" }, header(), h("h1", { text: t("done_h") }), h("p", { class: "ok", text: "✓" }), h("p", { text: t("done_p") }), w ? h("div", { class: "note", text: wtext(w, "") }) : null);
   }
 
-  var RENDER = { about: stepAbout, application: stepApplication, emergency: stepEmergency, avail: stepAvail, photo: stepPhoto, intro: stepIntro, uniform: stepUniform, tax: stepTax, i9: stepI9, bank: stepBank, training: stepTraining, agree: stepAgree, finish: stepFinish };
+  var RENDER = { about: stepAbout, application: stepApplication, emergency: stepEmergency, avail: stepAvail, photo: stepPhoto, intro: stepIntro, uniform: stepUniform, big5: stepBig5, tax: stepTax, i9: stepI9, bank: stepBank, training: stepTraining, agree: stepAgree, finish: stepFinish };
   function render() {
     var el;
     if (!cfg || !cfg.open) el = h("div", { class: "card" }, header(), h("h1", { text: cfg && cfg.loadFailed ? "Could not load" : t("closed_h") }), h("p", { text: cfg && cfg.loadFailed ? "Check your connection and reload the page." : t("closed_p") }));
