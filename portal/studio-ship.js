@@ -153,7 +153,9 @@
       var cap = adapt({ type: "caption", size: (dressed.captions.size || 3), y: dressed.captions.y || 88, x: 50 }, aspect);
       dressed.captions.size = cap.size; dressed.captions.y = cap.y;
       // An upright phone is narrow: 7 words at that size ran off both edges on the first real 9:16 render (2026-12-17).
+      // Square: 7 words still ran to the edges on the first 1:1 render (QA "Captions inside the frame", 2026-12-17).
       if (aspect === "9:16") dressed.captions.words = Math.min(+dressed.captions.words || 7, 4);
+      if (aspect === "1:1") dressed.captions.words = Math.min(+dressed.captions.words || 7, 5);
       dressed.format = { aspect: aspect, max: max };
       dressed.cutdown = { of: key, aspect: aspect, max: max, seconds: tr.seconds };
       return { key: (key + "-cut" + aspect.replace(":", "") + "-" + max).slice(0, 60), video: video, aspect: aspect, max: max, seconds: tr.seconds,
