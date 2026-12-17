@@ -106,6 +106,7 @@ kbd{font:600 11px ui-monospace,monospace;background:#eef1f7;border-radius:4px;pa
 .vgrid .panel video{width:100%;border-radius:8px;background:#000;display:block;margin:6px 0}
 .vgrid .panel.picked{outline:3px solid var(--green)}.vgrid .why{font-size:12px;color:var(--mut);min-height:32px}
 .dressrep .dl{max-height:180px;overflow:auto;margin-top:6px;font-size:12px}
+.ship{margin:6px 0;font-size:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ship b{margin-right:2px}
 .qa{margin:6px 0;font-size:12px;line-height:1.45}.qa summary{cursor:pointer;font-weight:700}.qa ul{margin:4px 0 0;padding-left:16px}.qa li.look{color:#7a5b00}
 .pill.good{background:#e3f4e8;color:var(--green)}.pill.look{background:#fff7c2;color:#7a5b00}
 .sheet{position:relative;margin:6px 0}.sheet img{width:100%;display:block;border-radius:6px}.sheet .cells{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr)}
@@ -122,6 +123,7 @@ kbd{font:600 11px ui-monospace,monospace;background:#eef1f7;border-radius:4px;pa
 <script src="studio-autodress.js"></script>
 <script src="studio-variants.js"></script>
 <script src="studio-qa.js"></script>
+<script src="studio-ship.js"></script>
 </head><body>
 <header>
  <div class="hrow"><h1>Video Studio</h1>
@@ -240,7 +242,7 @@ function setStatus(s) { $("status").textContent = s; }
  * sticker layer sits on top. The timeline time t is worked out from whichever talking element is playing. */
 const P = { t: 0, playing: false, act: 0, seg: -1, els: [], br: null, layer: null, stEls: {}, raf: 0, prepped: [-1, -1] };
 function stageHtml() {
-  return `<div class="stage" id="stage"><video class="va" playsinline preload="auto"></video><video class="va" playsinline preload="auto" style="visibility:hidden"></video>
+  return `<div class="stage" id="stage"${stageShape()}><video class="va" playsinline preload="auto"></video><video class="va" playsinline preload="auto" style="visibility:hidden"></video>
    <video class="vb" muted playsinline preload="auto" style="display:none"></video><div class="layer" id="layer"></div><div class="tag" id="tagA"></div><div class="tag b" id="tagB" style="display:none">B-roll</div></div>
    <div class="trans"><button class="btn pri" id="play">Play</button><button class="btn sm" id="back5">Back 5 sec</button><button class="btn sm" id="tostart">Start</button>
    <span class="time" id="time">0:00.0 / 0:00.0</span><div class="scrub" id="scrub"><div class="fill" id="fill"></div></div></div>
@@ -641,6 +643,7 @@ function drawEditor() {
     <span class="dressbox" title="Reads your words and lays B-roll, titles, key points, value drivers, name tag, logo, ending and captions over this cut. What you placed by hand stays.">
      <button class="btn" id="dress">Auto-dress</button><select id="dressden" aria-label="How much B-roll" style="width:auto"><option value="light">Light</option><option value="normal" selected>Normal</option><option value="heavy">Heavy</option></select><button class="btn sm" id="shuf">Shuffle</button><button class="btn sm" id="undodress" ${dressUndo && dressUndo.key === cur.key ? "" : "hidden"}>Undo auto-dress</button></span>
     <button class="btn" id="variants" title="Makes 4 versions of this edit (normal, light and heavy B-roll, and another opening or a clean look) and asks the Mac to render all 4. Compare them side by side under Renders and pick one.">Make 4 versions</button>
+    <button class="btn" id="cutdowns" title="Makes 9:16 (Reels, Stories) and 1:1 (Feed) cuts of this edit, 15 and 30 seconds each, from the start of your talk, dressed for that shape, and asks the Mac to render all 4 for the Ad Factory.">Make Meta cutdowns</button>
     <button class="btn go" id="render">Render this video</button></div>
    <div id="dressrep" class="dressrep" ${dressRep && dressRep.key === cur.key ? "" : "hidden"}>${dressRep && dressRep.key === cur.key ? dressRep.html : ""}</div>
    <div class="ed"><div class="panel lib" id="lib"></div><div>${stageHtml()}</div><div class="panel insp" id="insp"></div></div>
@@ -656,6 +659,7 @@ function drawEditor() {
   $("blank").onclick = () => { cur = emptyEdit(cur.video, "Blank edit"); EDITS.unshift(cur); sel = null; scheduleSave(); drawEditor(); };
   $("render").onclick = askRender;
   $("variants").onclick = makeVariants;
+  $("cutdowns").onclick = makeCutdowns;
   $("dress").onclick = () => autoDress(false);
   $("shuf").onclick = () => autoDress(true);
   $("undodress").onclick = () => {
@@ -766,6 +770,38 @@ async function askRender() {
   try { clearTimeout(saveTimer); await saveEdit(cur); await rpc("studio_video_render", { p_key: cur.key }); setStatus("Render asked: the Mac makes the video, it shows up under Renders."); await reload(); station = "renders"; draw(); pollRenders(); }
   catch (e) { setStatus("Could not start the render: " + e.message); }
 }
+// Ship path (web/studio-ship.js, plan item 4): cutdowns for Meta and the website pack each render gets.
+function stageShape() {
+  const a = cur && cur.edit && cur.edit.format && cur.edit.format.aspect;
+  return a === "9:16" ? ` style="aspect-ratio:9/16;width:min(100%,40vh);margin:0 auto"` : a === "1:1" ? ` style="aspect-ratio:1/1;width:min(100%,64vh);margin:0 auto"` : "";
+}
+async function makeCutdowns() {
+  if (B.mode !== "db") { setStatus("Making cutdowns needs the signed-in Studio (not local or demo mode)."); return; }
+  if (!SEQ.length) { setStatus("Add talking clips first: the cutdowns are cut from your talk."); return; }
+  const src = cur.edit.cutdown ? (EDITS.find(e => e.key === cur.edit.cutdown.of) || cur) : cur;
+  if (!confirm(`Make 4 Meta cutdowns of "${src.name}" (9:16 and 1:1, 15 and 30 seconds) and ask the Mac to render them?\nEach takes the Mac a few minutes. Ones already made are made again from this edit.`)) return;
+  try {
+    clearTimeout(saveTimer); await saveEdit(cur);
+    const cs = StudioShip.cutdowns(src, CL, { video: src.video });
+    let asked = 0; const errs = [];
+    for (const c of cs) {
+      const e = fix({ key: c.key, video: c.video, name: c.name, edit: c.edit });
+      await saveEdit(e); EDITS = [e].concat(EDITS.filter(x => x.key !== e.key));
+      try { await rpc("studio_video_render", { p_key: e.key }); asked++; } catch (x) { errs.push(c.aspect + " " + c.max + " s: " + x.message); }
+      setStatus(`Making cutdowns: ${asked} of ${cs.length} asked...`);
+    }
+    setStatus(`${asked} cutdowns asked (${cs.map(c => c.aspect + " " + fmt(c.seconds)).join(", ")})${errs.length ? " (" + errs.join("; ") + ")" : ""}. Open one in Edit to change it.`);
+    await reload(); station = "renders"; draw(); pollRenders();
+  } catch (e) { setStatus("Could not make the cutdowns: " + e.message); }
+}
+function shipPaths(r) { const s = r.qa && r.qa.ship; return s ? ["web", "vtt", "poster"].map(k => s[k]).filter(Boolean) : []; }
+function shipHtml(r, links) {
+  const s = r.status === "done" && r.qa && r.qa.ship; if (!s) return "";
+  const a = (k, t) => s[k] && links[s[k]] ? `<a class="btn sm" href="${esc(links[s[k]])}" download>${t}</a>` : "";
+  const parts = [a("web", "Web copy" + (s.web_bytes ? " (" + Math.round(s.web_bytes / 1048576) + " MB)" : "")), a("vtt", "Captions file" + (s.cues ? " (" + s.cues + ")" : "")), a("poster", "Poster")].filter(Boolean);
+  if (!parts.length && !(s.skipped || []).length) return "";
+  return `<div class="ship"><b>${s.aspect && s.aspect !== "16:9" ? "For Meta (" + esc(s.aspect) + "):" : "For the website:"}</b>${parts.join("")}${(s.skipped || []).length ? `<span style="color:var(--mut)" title="${esc(s.skipped.join("; "))}">${s.skipped.length} left out</span>` : ""}</div>`;
+}
 // Variant factory (web/studio-variants.js): 4 versions of one edit, all rendered, then Pick or Tweak side by side on Renders.
 async function makeVariants() {
   if (B.mode !== "db") { setStatus("Making versions needs the signed-in Studio (not local or demo mode)."); return; }
@@ -797,7 +833,7 @@ function variantHtml(links) {
       return `<div class="panel ${on ? "picked" : ""}"><b>${esc(i.letter)}: ${esc(i.label)}</b> ${r ? `<span class="pill ${r.status}">${st[r.status] || r.status}</span>` : `<span class="pill">Not rendered</span>`}${on ? ` <span class="pill done">Picked</span>` : ""}
         <div class="why">${esc(i.why || "")}${r && r.seconds ? " &middot; " + fmt(+r.seconds) : ""}</div>
         ${r && r.status === "done" && links[r.path] ? `<video controls preload="metadata" data-rid="${esc(r.id)}" src="${esc(links[r.path])}"></video>` : ""}
-        ${r ? qaHtml(r, links) + notesHtml(r) : ""}
+        ${r ? shipHtml(r, links) + qaHtml(r, links) + notesHtml(r) : ""}
         ${r && r.error ? `<div style="font-size:12px;color:var(--red)">${esc(r.error)}</div>` : ""}
         <button class="btn sm pri" data-vpick="${esc(r ? r.id : "")}" data-vl="${esc(i.letter + ": " + i.label)}" ${r && r.status === "done" && g.main ? "" : "disabled"}>${on ? "Picked" : "Pick this one"}</button>
         <button class="btn sm" data-vtweak="${esc(i.key)}">Tweak</button></div>`; }).join("")}</div></div>`).join("") + `<h2>Every render</h2>`;
@@ -850,13 +886,13 @@ let pollT = 0;
 function pollRenders() { clearTimeout(pollT); if (RENDERS.some(r => r.status === "queued" || r.status === "running")) pollT = setTimeout(async () => { await reload(); if (station === "renders") drawRenders(); pollRenders(); }, 10000); }
 async function drawRenders() {
   const links = {};
-  if (B.mode === "db") { const paths = RENDERS.filter(r => r.path).map(r => r.path).concat(RENDERS.filter(r => r.qa && r.qa.sheet).map(r => r.qa.sheet)); if (paths.length) { const r = await B.sb.storage.from("studio").createSignedUrls(paths, 7200); (r.data || []).forEach(x => links[x.path] = x.signedUrl); } }
+  if (B.mode === "db") { const paths = RENDERS.filter(r => r.path).map(r => r.path).concat(RENDERS.filter(r => r.qa && r.qa.sheet).map(r => r.qa.sheet)).concat(RENDERS.flatMap(shipPaths)); if (paths.length) { const r = await B.sb.storage.from("studio").createSignedUrls(paths, 7200); (r.data || []).forEach(x => links[x.path] = x.signedUrl); } }
   const vh = variantHtml(links);
   $("main").innerHTML = `<h2>Renders</h2>${vh}<p class="help">Each render is the real video file, made on the Mac from the full-quality clips. While the Mac works on one it says Working. ${RENDERS.some(r => r.status === "queued") ? "If one sits on Waiting for a long time, the Mac worker is off (Mac 7 AM list)." : ""}</p>
    <div class="rl">${RENDERS.map(r => `<div class="panel"><b>${esc(r.name || r.edit)}</b> <span class="pill ${r.status}">${{ queued: "Waiting for the Mac", running: "Working", done: "Done", failed: "Did not work" }[r.status] || r.status}</span>
      <div style="font-size:12px;color:var(--mut)">Asked ${new Date(r.at).toLocaleString()}${r.seconds ? " &middot; " + fmt(+r.seconds) : ""}</div>
      ${r.status === "done" && links[r.path] ? `<video controls preload="metadata" data-rid="${esc(r.id)}" src="${esc(links[r.path])}"></video><a class="btn sm" href="${esc(links[r.path])}" download>Download</a>` : ""}
-     ${qaHtml(r, links)}${notesHtml(r)}
+     ${shipHtml(r, links)}${qaHtml(r, links)}${notesHtml(r)}
      ${r.error ? `<div style="font-size:12px;color:var(--red)">${esc(r.error)}</div>` : ""}</div>`).join("") || `<div class="empty">No renders yet. In Edit, press Render this video.</div>`}</div>`;
   $("main").onclick = e => {
     const p = e.target.closest("[data-vpick]"), t = e.target.closest("[data-vtweak]"), sk = e.target.closest("[data-qseek]"), na = e.target.closest("[data-nadd]");

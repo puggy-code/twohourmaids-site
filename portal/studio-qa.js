@@ -27,16 +27,17 @@
   var LIMITS = { lengthSlack: 0.5, black: 0.5, silence: 1.5, lufs: -16, lufsSlack: 1.5, peak: -1, maxBytes: 500 * 1024 * 1024 };
 
   // Rough box of a sticker in % of the frame (x, y = centre; size = font size in % of the width). Cards fill the screen on purpose.
-  function box(s) {
+  function box(s, ar) {
+    ar = +ar || 16 / 9;   // width / height of the frame: heights in % of the frame scale by it (9:16 and 1:1 cutdowns)
     var size = +s.size || 3, chars = Math.max(4, String(s.text || "").split("\n").reduce(function (m, l) { return Math.max(m, l.length); }, 0));
     var lines = Math.max(1, String(s.text || "").split("\n").length);
     var w, h;
-    if (s.type === "caption") { w = Math.min(90, chars * size * 0.55 + size); h = size * 1.6 * 16 / 9; }
-    else if (/^(logo|icon|arrow)$/.test(s.type)) { w = size * 3.4; h = w * 16 / 9; }
-    else if (s.type === "badge" && /burst|seal/.test(s.look || "")) { w = size * 4.2; h = w * 16 / 9; }
-    else if (s.type === "bullets") { w = Math.min(80, chars * size * 0.55 + size * 2); h = lines * size * 1.45 * 16 / 9; }
-    else if (s.type === "name") { w = Math.min(60, chars * size * 0.5 + size * 2); h = size * 2.4 * 16 / 9; }
-    else { w = Math.min(90, chars * size * 0.58 + size * 1.6); h = lines * size * 1.6 * 16 / 9; }
+    if (s.type === "caption") { w = Math.min(90, chars * size * 0.55 + size); h = size * 1.6 * ar; }
+    else if (/^(logo|icon|arrow)$/.test(s.type)) { w = size * 3.4; h = w * ar; }
+    else if (s.type === "badge" && /burst|seal/.test(s.look || "")) { w = size * 4.2; h = w * ar; }
+    else if (s.type === "bullets") { w = Math.min(80, chars * size * 0.55 + size * 2); h = lines * size * 1.45 * ar; }
+    else if (s.type === "name") { w = Math.min(60, chars * size * 0.5 + size * 2); h = size * 2.4 * ar; }
+    else { w = Math.min(90, chars * size * 0.58 + size * 1.6); h = lines * size * 1.6 * ar; }
     var x = s.x == null ? 50 : +s.x, y = s.y == null ? 50 : +s.y;
     return { l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 };
   }
@@ -44,13 +45,13 @@
   var label = function (s) { var t = String(s.text || s.type || "").split("\n")[0]; return (s.type === "caption" ? "caption" : s.type) + (t ? ' "' + t.slice(0, 28) + '"' : ""); };
 
   // Stickers (captions included) that cover each other while both are on screen. Full-screen cards are meant to cover, so they are skipped.
-  function overlaps(stickers) {
+  function overlaps(stickers, ar) {
     var list = (stickers || []).filter(function (s) { return s && s.type !== "card" && +s.len > 0; }), out = [];
     for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
       var a = list[i], b = list[j];
       if (a.type === "caption" && b.type === "caption") continue;
       var from = Math.max(+a.at, +b.at), to = Math.min(+a.at + +a.len, +b.at + +b.len);
-      if (to - from < 0.3 || !hit(box(a), box(b))) continue;
+      if (to - from < 0.3 || !hit(box(a, ar), box(b, ar))) continue;
       out.push({ at: r1(from), a: label(a), b: label(b), why: (a.type === "caption" || b.type === "caption") ? "on the captions" : "on each other" });
     }
     // One line per moment: a sticker that sits on 6 captions in a row is one problem, not six.
@@ -76,7 +77,8 @@
     if (sec) add("length", "Length", !exp || Math.abs(sec - exp) <= LIMITS.lengthSlack,
       mmss(sec) + (exp && Math.abs(sec - exp) > LIMITS.lengthSlack ? " but the edit is " + mmss(exp) : exp ? ", same as the edit" : ""));
     if (f.width) {
-      var pic = f.width === 1920 && f.height === 1080 && f.vcodec === "h264" && f.acodec === "aac" && (!f.color || f.color === "bt709");
+      var ew = +f.expect_w || 1920, eh = +f.expect_h || 1080;   // cutdowns: 1080x1920 or 1080x1080 (studio-ship.js)
+      var pic = f.width === ew && f.height === eh && f.vcodec === "h264" && f.acodec === "aac" && (!f.color || f.color === "bt709");
       add("picture", "Picture and sound", pic, f.width + "x" + f.height + " " + f.vcodec + (f.acodec ? " + " + f.acodec : ", no sound") + (f.color ? ", " + (f.color === "bt709" ? "normal color" : f.color + " color (expected bt709)") : ""));
     }
     if (f.black) {
@@ -92,7 +94,7 @@
       add("loudness", "Loudness", lo && pk, r1(+f.lufs) + " LUFS" + (f.peak != null ? ", peak " + r1(+f.peak) + " dB" : "") + (lo ? "" : " (aim for " + LIMITS.lufs + ")") + (pk ? "" : " (peaks too hot)"));
     }
     if (plan && plan.stickers) {
-      var ov = overlaps(plan.stickers);
+      var ov = overlaps(plan.stickers, plan.ar);
       add("overlap", "Graphics in each other's way", !ov.length, ov.length ? ov.slice(0, 6).map(function (o) { return mmss(o.at) + " " + o.a + " " + o.why + (o.why === "on each other" ? " with " + o.b : ""); }).join("; ") + (ov.length > 6 ? "; and " + (ov.length - 6) + " more" : "") : "none", ov.map(function (o) { return o.at; }));
     }
     if (f.bytes) add("size", "File size", +f.bytes <= LIMITS.maxBytes, Math.round(+f.bytes / 1048576) + " MB");
