@@ -4800,6 +4800,7 @@
     if (hold && hold.expiresAt <= Date.now()) {
       formError.textContent = "Your hold ran out. Go back and pick a time again.";
       formError.hidden = false;
+      setSubmitting(false); // else the button stays "Booking…" and disabled, and the new time can never be booked without a reload
       return;
     }
     var payload = {
