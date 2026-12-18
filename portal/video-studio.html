@@ -124,6 +124,7 @@ kbd{font:600 11px ui-monospace,monospace;background:#eef1f7;border-radius:4px;pa
 <script src="studio-variants.js"></script>
 <script src="studio-qa.js"></script>
 <script src="studio-ship.js"></script>
+<script src="studio-sound.js"></script>
 </head><body>
 <header>
  <div class="hrow"><h1>Video Studio</h1>
@@ -273,7 +274,7 @@ function seek(t) {
   const i = segAt(t), g = SEQ[i], v = P.els[P.act];
   setSrc(v, g.c.src, g.in + (t - g.start)); P.prepped[P.act] = i; P.seg = i; P.t = t; showEl(P.act);
   prep(i + 1, 1 - P.act);
-  if (P.playing) v.play().catch(() => {});
+  if (P.playing) { v.play().catch(() => {}); soundStart(t); }
   renderFrame();
 }
 function play() {
@@ -281,10 +282,11 @@ function play() {
   if (P.t >= TOTAL - 0.1) seek(0);
   P.playing = true; $("play").textContent = "Pause";
   P.els[P.act].play().catch(() => {});
+  soundStart(P.t);
   cancelAnimationFrame(P.raf); P.raf = requestAnimationFrame(tick);
 }
 // Also runs when leaving Edit (draw), when the Play button is already gone: it must not throw, or Clips/Edit/Renders stop switching.
-function pause() { P.playing = false; P.els.forEach(v => v.pause()); if (P.br) P.br.pause(); cancelAnimationFrame(P.raf); if ($("play")) { $("play").textContent = "Play"; renderFrame(); } }
+function pause() { P.playing = false; soundStop(); P.els.forEach(v => v.pause()); if (P.br) P.br.pause(); cancelAnimationFrame(P.raf); if ($("play")) { $("play").textContent = "Play"; renderFrame(); } }
 function tick() {
   if (!P.playing) return;
   const g = SEQ[P.seg], v = P.els[P.act];
@@ -300,7 +302,61 @@ function tick() {
     P.t = SEQ[n].start;
   } else P.t = g.start + Math.max(0, v.currentTime - g.in);
   renderFrame();
+  soundSync(P.t);
   P.raf = requestAnimationFrame(tick);
+}
+// Sound preview (web/studio-sound.js, plan item 5): the same music, stings and room tone the Mac mixes in, made here at 24 kHz and
+// played with Web Audio alongside the talking. Remade only when the cut or the sound settings change.
+const SND = { ctx: null, buf: null, key: "", src: null, t0: 0, at: 0 };
+function soundClips() { const o = {}; SEQ.forEach(g => { o[g.clip] = { words: g.c.meta.word_times || [], phrases: g.c.meta.phrases || [] }; }); return o; }
+function soundBuffer() {
+  if (!StudioSound.normalize(cur.edit.sound) || !SEQ.length) return null;
+  const plan = StudioSound.plan(cur.edit, SEQ.map(g => ({ clip: g.clip, in: g.in, out: g.out, start: g.start, end: g.end })), soundClips(), {});
+  const key = JSON.stringify(plan);
+  if (key === SND.key && SND.buf) return SND.buf;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  SND.ctx = SND.ctx || new AC();
+  const tr = StudioSound.synth(plan, 24000), b = SND.ctx.createBuffer(2, tr.L.length, tr.sr);
+  b.copyToChannel(tr.L, 0); b.copyToChannel(tr.R, 1);
+  SND.buf = b; SND.key = key;
+  return b;
+}
+function soundStop() { if (SND.src) { try { SND.src.stop(); } catch (e) {} SND.src = null; } }
+function soundStart(t) {
+  soundStop();
+  let b = null; try { b = soundBuffer(); } catch (e) { console.warn("sound preview", e); }
+  if (!b) return;
+  if (SND.ctx.state === "suspended") SND.ctx.resume();
+  const src = SND.ctx.createBufferSource(); src.buffer = b; src.connect(SND.ctx.destination);
+  src.start(0, Math.max(0, Math.min(b.duration - 0.01, t)));
+  SND.src = src; SND.t0 = SND.ctx.currentTime; SND.at = t;
+}
+// The talking switches players at every cut, so the music is nudged back when it drifts more than a quarter second.
+function soundSync(t) { if (SND.src && Math.abs(SND.at + (SND.ctx.currentTime - SND.t0) - t) > 0.25) soundStart(t); }
+function soundPanel(d) {
+  const S = StudioSound.normalize(d.sound);
+  if (!S) return `<h3 style="margin-top:16px">Sound</h3><p class="help" style="font-size:12px">Music under your talking that dips while you speak, a short logo sting at the start and the end, and soft room tone so cuts are never dead silent. The music is made by the Studio, so it is ours to use anywhere.</p><button class="btn sm pri" data-snd="add">Add sound</button>`;
+  const chip = (on, attr, label, title) => `<button class="chip ${on ? "on" : ""}" ${attr}${title ? ` title="${esc(title)}"` : ""}>${label}</button>`;
+  return `<h3 style="margin-top:16px">Sound</h3>
+   <div class="chips">${StudioSound.MUSIC.map(([k, n, b]) => chip(S.music === k, `data-sndmusic="${k}"`, n, b)).join("")}</div>
+   <div class="chips" style="margin-top:6px">${[["quiet", "Quiet"], ["normal", "Normal"], ["louder", "Louder"]].map(([k, n]) => chip(S.level === k, `data-sndlevel="${k}"`, n, "How loud the music sits under your voice")).join("")}</div>
+   <div class="chips" style="margin-top:6px">${chip(S.duck, 'data-sndflag="duck"', "Dips under talk", "The music goes down while you speak and comes up in your pauses")}${chip(S.sting_in, 'data-sndflag="sting_in"', "Sting in")}${chip(S.sting_out, 'data-sndflag="sting_out"', "Sting out", "Plays when the ending card comes up")}${chip(S.room, 'data-sndflag="room"', "Room tone", "Very soft air under everything so a cut never drops to silence")}</div>
+   <p class="help" style="font-size:12px;margin-top:6px">Press Play to hear it with your talking. The render mixes the same sound, set to your voice's real loudness.</p>
+   <button class="btn sm" data-snd="off">No sound</button>`;
+}
+function soundClick(d) {
+  const E = cur.edit;
+  if (d.snd === "add") E.sound = StudioSound.starter();
+  else if (d.snd === "off") E.sound = { music: "none", level: "normal", duck: true, sting_in: false, sting_out: false, room: false };
+  else {
+    E.sound = StudioSound.normalize(E.sound) || StudioSound.starter();
+    if (d.sndmusic) E.sound.music = d.sndmusic;
+    if (d.sndlevel) E.sound.level = d.sndlevel;
+    if (d.sndflag) E.sound[d.sndflag] = !E.sound[d.sndflag];
+  }
+  changed(true);
+  if (P.playing) soundStart(P.t);
+  setStatus(StudioSound.normalize(E.sound) ? "Sound: " + StudioSound.describe(E.sound) + ". Press Play to hear it." : "No sound added: the video plays your voice only.");
 }
 function renderFrame() {
   const t = P.t;
@@ -525,7 +581,8 @@ function drawInspector() {
   box.innerHTML = `<h3>Ways to start</h3><p class="help" style="font-size:12px">Each opening plays first, then the rest. Add one with "+ As opening" on any talking clip, then switch between them here to compare.</p>
    <div class="opt ${d.opening < 0 ? "on" : ""}"><input type="radio" name="op" data-op="-1" ${d.opening < 0 ? "checked" : ""}> <span>No opening: start with the main clips</span></div>
    ${d.openings.map((o, i) => `<div class="opt ${d.opening === i ? "on" : ""}"><input type="radio" name="op" data-op="${i}" ${d.opening === i ? "checked" : ""}><input type="text" data-opname="${i}" value="${esc(o.name)}"><span style="font-size:11px;color:var(--mut);white-space:nowrap">${o.talk.length} clip${o.talk.length === 1 ? "" : "s"}</span></div>`).join("")}
-   <h3 style="margin-top:16px">This edit</h3><div style="font-size:13px;line-height:1.7">${fmt(TOTAL)} long<br>${d.talk.length} talking clips, ${d.broll.length} B-roll, ${d.stickers.length} stickers${d.captions.on ? ", captions on" : ""}</div>
+   <h3 style="margin-top:16px">This edit</h3><div style="font-size:13px;line-height:1.7">${fmt(TOTAL)} long<br>${d.talk.length} talking clips, ${d.broll.length} B-roll, ${d.stickers.length} stickers${d.captions.on ? ", captions on" : ""}<br>${esc(StudioSound.describe(d.sound))}</div>
+   ${soundPanel(d)}
    <p class="help" style="font-size:12px;margin-top:10px">Click any block on the timeline to change it. Drag talking blocks to reorder, drag their edges to trim. Drag B-roll and sticker blocks to move them, their right edge to make them longer.</p>`;
 }
 function talkInsp(t) {
@@ -566,6 +623,7 @@ function bindInspector() {
   box.addEventListener("click", e => {
     const t = e.target.closest("button,input[type=radio]"); if (!t) return;
     const d = t.dataset, E = cur.edit;
+    if (d.snd || d.sndmusic || d.sndlevel || d.sndflag) { soundClick(d); return; }
     if (d.op != null) { E.opening = +d.op; sel = null; changed(true); seek(0); return; }
     if (d.tn) { const it = findTalk(sel.id), [k, v] = d.tn.split(":"), max = CL[it.clip].seconds; it[k] = r2(Math.max(0, Math.min(max, it[k] + +v))); if (it.out - it.in < 0.3) it[k] = k === "in" ? r2(it.out - 0.3) : r2(it.in + 0.3); changed(true); const g = SEQ.find(x => x.id === it.id); if (g) seek(k === "in" ? g.start + 0.01 : Math.max(g.start, g.end - 1)); return; }
     if (d.ta) {
@@ -795,14 +853,18 @@ async function makeCutdowns() {
   } catch (e) { setStatus("Could not make the cutdowns: " + e.message); }
 }
 function shipPaths(r) { const s = r.qa && r.qa.ship; return s ? ["web", "poster"].map(k => s[k]).filter(Boolean) : []; }
+function soundHtml(r) {
+  const s = r.status === "done" && r.qa && r.qa.sound; if (!s) return "";
+  return `<div class="ship"><b>Sound:</b><span>${esc(StudioSound.describe(s))}${s.voice_lufs != null ? ` &middot; your voice measured ${esc(String(s.voice_lufs))} LUFS before the final loudness pass` : ""}</span></div>`;
+}
 function shipHtml(r, links) {
-  const s = r.status === "done" && r.qa && r.qa.ship; if (!s) return "";
+  const s = r.status === "done" && r.qa && r.qa.ship; if (!s) return soundHtml(r);
   const a = (k, t) => s[k] && links[s[k]] ? `<a class="btn sm" href="${esc(links[s[k]])}" download>${t}</a>` : "";
   // Captions come as text in the record (the studio bucket takes no text files): a .vtt download made in the browser.
   const vtt = s.vtt_text ? `<a class="btn sm" href="${esc(URL.createObjectURL(new Blob([s.vtt_text], { type: "text/vtt" })))}" download="${esc(String(r.name || "captions").replace(/[^\w .,()-]+/g, "").trim() || "captions")}.vtt">Captions file${s.cues ? " (" + s.cues + ")" : ""}</a>` : "";
   const parts = [a("web", "Web copy" + (s.web_bytes ? " (" + Math.round(s.web_bytes / 1048576) + " MB)" : "")), vtt, a("poster", "Poster")].filter(Boolean);
-  if (!parts.length && !(s.skipped || []).length) return "";
-  return `<div class="ship"><b>${s.aspect && s.aspect !== "16:9" ? "For Meta (" + esc(s.aspect) + "):" : "For the website:"}</b>${parts.join("")}${(s.skipped || []).length ? `<span style="color:var(--mut)" title="${esc(s.skipped.join("; "))}">${s.skipped.length} left out</span>` : ""}</div>`;
+  if (!parts.length && !(s.skipped || []).length) return soundHtml(r);
+  return `<div class="ship"><b>${s.aspect && s.aspect !== "16:9" ? "For Meta (" + esc(s.aspect) + "):" : "For the website:"}</b>${parts.join("")}${(s.skipped || []).length ? `<span style="color:var(--mut)" title="${esc(s.skipped.join("; "))}">${s.skipped.length} left out</span>` : ""}</div>` + soundHtml(r);
 }
 // Variant factory (web/studio-variants.js): 4 versions of one edit, all rendered, then Pick or Tweak side by side on Renders.
 async function makeVariants() {
