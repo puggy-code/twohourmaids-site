@@ -20,6 +20,7 @@ header .sub{font-size:13px;opacity:.9;margin:3px 0 10px}
 .st .n{width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:12px}
 .st.on{background:var(--bg);color:var(--navy)}.st.on .n{background:var(--blue);color:#fff}.st .c{font-size:12px;opacity:.8;font-weight:500}
 #status{font-size:12px;color:var(--mut);padding:6px 20px 0}
+.wk{font-size:13px;border-radius:10px;padding:8px 12px;margin:0 0 12px;max-width:900px;border:2px solid var(--line);background:#fff}.wk.on,.wk.busy{border-color:#b9dfc4;color:var(--green)}.wk.late{border-color:#f0d48a;color:#8a5a00}.wk.off,.wk.unknown{border-color:#f2b8b5;color:var(--red)}
 main{padding:8px 16px 60px;max-width:1700px;margin:0 auto}
 h2{margin:8px 0 4px;font-size:20px}h3{margin:12px 0 6px;font-size:14px}
 .help{margin:0 0 10px;color:var(--mut);font-size:14px;max-width:900px;line-height:1.5}
@@ -125,6 +126,7 @@ kbd{font:600 11px ui-monospace,monospace;background:#eef1f7;border-radius:4px;pa
 <script src="studio-qa.js"></script>
 <script src="studio-ship.js"></script>
 <script src="studio-sound.js"></script>
+<script src="studio-worker.js"></script>
 </head><body>
 <header>
  <div class="hrow"><h1>Video Studio</h1>
@@ -946,13 +948,20 @@ async function addRenderNote(rid, panel) {
     setStatus(`Note saved at ${fmt(n.t)} on ${e.name}. Press Tweak (or open that edit) to see it on the timeline.`);
   } catch (x) { e.edit.notes = before; setStatus("Could not save the note: " + x.message); }
 }
+// Is the Mac there? (web/studio-worker.js, plan item 6): the video worker's last check-in, from mac_report('studio') (migration 4194).
+async function workerStatus() {
+  if (B.mode !== "db") return null;
+  let row = null;
+  try { const d = await rpc("mac_report", { p_key: "studio" }); row = (d || [])[0] || null; } catch (e) { row = null; }
+  return StudioWorker.status(row, Date.now(), RENDERS);
+}
 let pollT = 0;
 function pollRenders() { clearTimeout(pollT); if (RENDERS.some(r => r.status === "queued" || r.status === "running")) pollT = setTimeout(async () => { await reload(); if (station === "renders") drawRenders(); pollRenders(); }, 10000); }
 async function drawRenders() {
   const links = {};
   if (B.mode === "db") { const paths = RENDERS.filter(r => r.path).map(r => r.path).concat(RENDERS.filter(r => r.qa && r.qa.sheet).map(r => r.qa.sheet)).concat(RENDERS.flatMap(shipPaths)); if (paths.length) { const r = await B.sb.storage.from("studio").createSignedUrls(paths, 7200); (r.data || []).forEach(x => links[x.path] = x.signedUrl); } }
-  const vh = variantHtml(links);
-  $("main").innerHTML = `<h2>Renders</h2>${vh}<p class="help">Each render is the real video file, made on the Mac from the full-quality clips. While the Mac works on one it says Working. ${RENDERS.some(r => r.status === "queued") ? "If one sits on Waiting for a long time, the Mac worker is off (Mac 7 AM list)." : ""}</p>
+  const vh = variantHtml(links), wk = await workerStatus();
+  $("main").innerHTML = `<h2>Renders</h2>${wk ? `<div class="wk ${wk.state}" id="wkstat">${esc(wk.text)}</div>` : ""}${vh}<p class="help">Each render is the real video file, made on the Mac from the full-quality clips. While the Mac works on one it says Working.</p>
    <div class="rl">${RENDERS.map(r => `<div class="panel"><b>${esc(r.name || r.edit)}</b> <span class="pill ${r.status}">${{ queued: "Waiting for the Mac", running: "Working", done: "Done", failed: "Did not work" }[r.status] || r.status}</span>
      <div style="font-size:12px;color:var(--mut)">Asked ${new Date(r.at).toLocaleString()}${r.seconds ? " &middot; " + fmt(+r.seconds) : ""}</div>
      ${r.status === "done" && links[r.path] ? `<video controls preload="metadata" data-rid="${esc(r.id)}" src="${esc(links[r.path])}"></video><a class="btn sm" href="${esc(links[r.path])}" download>Download</a>` : ""}
