@@ -1891,6 +1891,15 @@
       var was = selectedService; selectedService = svc;
       try { return currentDurationMinutes() || 0; } finally { selectedService = was; }
     },
+    // The list price in cents for a service, home and frequency, from this form's prices (the live price book once booking-availability
+    // answered), so the sentence above never shows its own numbers (Jack 2026-12-20: "match price book"). No promo, test arm or add-ons.
+    price: function (svc, beds, baths, freq) {
+      if (!CONFIG.SERVICES[svc]) return null;
+      var was = [selectedService, selectedBedrooms, selectedBathrooms];
+      selectedService = svc; selectedBedrooms = String(beds); selectedBathrooms = String(baths);
+      try { var c = svc === "works" ? worksBaseCents(freq) : rawPriceForFrequency(freq); return c == null ? null : c; }
+      finally { selectedService = was[0]; selectedBedrooms = was[1]; selectedBathrooms = was[2]; }
+    },
     book: function (p) {
       if (!p || !CONFIG.SERVICES[p.svc]) return;
       var setSel = function (sel, v) {
@@ -5560,6 +5569,8 @@
       bankFeeTipOn = !!(d && d.flags && d.flags.bank_fee_tip);
       try { if (d && d.flags && d.flags.call_me) document.getElementById("bw-callme").hidden = false; } catch (e) { /* the button stays hidden */ }
       try { bookApply(d && d.prices); } catch (e) { /* the built-in prices stay */ }
+      // The sentence above (site/content/book-sentence.html) shows THM_BOOKING.price: redraw it with the live prices.
+      try { Array.prototype.forEach.call(document.querySelectorAll("#tw2 .w2"), function (w) { if (w.tw && w.tw.render) w.tw.render(); }); } catch (e) { /* it keeps its numbers */ }
       // Owner choices (3310): fresh linens options, and the card note A or B (null while website charge-at-booking is OFF: words unchanged).
       try { linensApply(d && d.flags && d.flags.fresh_linens); } catch (e) { /* as before */ }
       couponEngine = !!(d && d.flags && d.flags.coupon_engine === true); // C5 slice 4a (off: the page's own SPONGE list, as before)

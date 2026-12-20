@@ -1927,19 +1927,29 @@ main .sec, main .sec.soft, .bn-top, .bn-lean, .faqp-sec { background: transparen
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 
-// One price engine for all ten. List prices from the site (2026-11-08); the Checklist Clean is priced by home size here as an estimate.
+// One price engine for all ten. Jack 2026-12-20 ("match price book"): prices come from the booking form below (window.THM_BOOKING.price,
+// web/booking-widget.html), which loads the live price book that create-booking charges. The numbers here are only the fallback until the
+// form has loaded, and they are the price book's own (two_hour_base $222, discounts $33 every 2 weeks / $22 monthly, the Checklist Clean's
+// bedroom and bathroom add-ons). Was: a 2026-11-08 table with +$28 a bedroom and +$22 a bath, which showed a 2 bed / 1 bath Checklist
+// Clean at $222 instead of $232.
 var SVC = {
   two_hour: { name: 'Two Hour Clean', short: '2 Hour', sub: 'A team of two, two hours', price: { monthly: 200, biweekly: 189, once: 222 }, best: 'For well-kept homes' },
-  checklist: { name: 'The Checklist Clean', short: 'Checklist', sub: 'Every room, every visit', base: { monthly: 205, biweekly: 195, once: 222 }, best: 'Our most complete clean' },
+  checklist: { name: 'The Checklist Clean', short: 'Checklist', sub: 'Every room, every visit', base: { monthly: 200, biweekly: 189, once: 222 }, best: 'Our most complete clean' },
   four_hour: { name: 'Four Hour Home Detailing', short: '4 Hour', sub: 'Your list, ranked', price: { monthly: 385, biweekly: 385, once: 385 }, best: 'Our highest level of clean' },
 };
+var BED_ADD = { 0: 0, 1: 0, 2: 10, 3: 20, 4: 30, 5: 40, 6: 50 };
+var BATH_ADD = { '1': 0, '1.5': 5, '2': 10, '2.5': 15, '3': 20, '3.5': 25, '4': 35, '4.5': 45, '5': 55, '5.5': 65, '6': 90, '6.5': 110, '7': 130, '7.5': 195 };
+var FORM_SVC = { two_hour: 'two_hour', checklist: 'works', four_hour: 'four_hour' };
+var FORM_FREQ = { once: 'one_time', biweekly: 'every_other_week', monthly: 'every_4_weeks' };
 var FREQ = { biweekly: 'Every 2 weeks', monthly: 'Monthly', once: 'One time' };
 var ZIPS = /^55[0-4]\d\d$/; // the Twin Cities ZIPs we serve (draft rule)
 function priceOf(s) {
+  var f = window.THM_BOOKING && window.THM_BOOKING.price;
+  var c = f ? f(FORM_SVC[s.svc], s.beds, s.baths, FORM_FREQ[s.freq]) : null;
+  if (c != null && c > 0) return c / 100;
   var v = SVC[s.svc];
   if (v.price) return v.price[s.freq];
-  var extra = Math.max(0, s.beds - 2) * 28 + Math.max(0, s.baths - 1) * 22;
-  return v.base[s.freq] + extra;
+  return v.base[s.freq] + (BED_ADD[Math.min(6, s.beds)] || 0) + (BATH_ADD[String(s.baths)] || 0);
 }
 function money(n) { return '$' + Math.round(n); }
 function nextDays() {
@@ -4838,6 +4848,15 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       if (!CONFIG.SERVICES[svc]) return 0;
       var was = selectedService; selectedService = svc;
       try { return currentDurationMinutes() || 0; } finally { selectedService = was; }
+    },
+    // The list price in cents for a service, home and frequency, from this form's prices (the live price book once booking-availability
+    // answered), so the sentence above never shows its own numbers (Jack 2026-12-20: "match price book"). No promo, test arm or add-ons.
+    price: function (svc, beds, baths, freq) {
+      if (!CONFIG.SERVICES[svc]) return null;
+      var was = [selectedService, selectedBedrooms, selectedBathrooms];
+      selectedService = svc; selectedBedrooms = String(beds); selectedBathrooms = String(baths);
+      try { var c = svc === "works" ? worksBaseCents(freq) : rawPriceForFrequency(freq); return c == null ? null : c; }
+      finally { selectedService = was[0]; selectedBedrooms = was[1]; selectedBathrooms = was[2]; }
     },
     book: function (p) {
       if (!p || !CONFIG.SERVICES[p.svc]) return;
@@ -8508,6 +8527,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       bankFeeTipOn = !!(d && d.flags && d.flags.bank_fee_tip);
       try { if (d && d.flags && d.flags.call_me) document.getElementById("bw-callme").hidden = false; } catch (e) { /* the button stays hidden */ }
       try { bookApply(d && d.prices); } catch (e) { /* the built-in prices stay */ }
+      // The sentence above (site/content/book-sentence.html) shows THM_BOOKING.price: redraw it with the live prices.
+      try { Array.prototype.forEach.call(document.querySelectorAll("#tw2 .w2"), function (w) { if (w.tw && w.tw.render) w.tw.render(); }); } catch (e) { /* it keeps its numbers */ }
       // Owner choices (3310): fresh linens options, and the card note A or B (null while website charge-at-booking is OFF: words unchanged).
       try { linensApply(d && d.flags && d.flags.fresh_linens); } catch (e) { /* as before */ }
       couponEngine = !!(d && d.flags && d.flags.coupon_engine === true); // C5 slice 4a (off: the page's own SPONGE list, as before)
