@@ -495,7 +495,9 @@
       '<div class="seg" role="group" aria-label="Who it is for"><button type="button" class="on" data-mode="punch">Special request</button><button type="button" data-mode="msg">Message us</button><button type="button" data-mode="idea" id="mode-idea" hidden>Today\'s team</button></div>' +
       '<p class="sub" id="askhint"></p><div id="ichat"></div>' +
       '<textarea id="asktext" maxlength="1000" placeholder="Tell us here. We read every one."></textarea>' +
-      '<div id="punchopts" hidden><select id="proom" aria-label="Which room"><option value="">Which room? (optional)</option><option>Kitchen</option><option>Bathroom</option><option>Bedroom</option><option>Living room</option><option>Entry</option><option>Laundry</option><option>Other</option></select>' +
+      '<div id="punchopts" hidden><p class="sub" id="pcounter" aria-live="polite">0 / 240</p><select id="proom" aria-label="Which room"><option value="">Which room? (optional)</option><option>Kitchen</option><option>Bathroom</option><option>Bedroom</option><option>Living room</option><option>Entry</option><option>Laundry</option><option>Other</option></select>' +
+      // Room notes (Jack 2026-12-18): with a room picked, the customer chooses a one-time or a recurring problem area.
+      '<fieldset id="prepeat" hidden style="border:0;padding:0;margin:8px 0"><legend class="sub">Is this a one-time thing or a problem area every clean?</legend><label class="sub"><input type="radio" name="prepeat" value="once"> One time (next clean only)</label><br><label class="sub"><input type="radio" name="prepeat" value="every"> Every clean (a recurring problem area)</label></fieldset>' +
       '<label id="ptiedwrap" class="sub" style="display:none"><input type="checkbox" id="ptied"> Tie my tip to this item (needs a photo)</label>' +
       '<div id="pbwrap" style="display:none"><label class="sub" for="pbounty">Bounty for the team (optional)</label><select id="pbounty"><option value="0">No bounty</option><option value="100">$1</option><option value="200">$2</option><option value="300">$3</option></select><select id="prelease" aria-label="When the bounty is paid"><option value="after_ok">Hold it until I OK the after photo</option><option value="when_done">Give it once they mark it done</option></select></div></div>' +
       '<div class="btns"><label class="ghost cz-photo" id="askphotowrap"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Take a photo<input type="file" id="askphoto" accept="image/*" hidden></label><button type="button" id="asksend">Send</button> <span id="asknote" class="sub" role="status"></span></div>' +
@@ -789,6 +791,7 @@
         MODE = m;
         Array.prototype.forEach.call(document.querySelectorAll('#ask .seg [data-mode]'), function (b) { b.className = b.getAttribute('data-mode') === m ? 'on' : ''; });
         opts.hidden = m !== 'punch'; photoWrap.hidden = m === 'idea'; chat.hidden = m !== 'idea';
+        box.maxLength = m === 'punch' ? 240 : 1000; countLeft();
         box.placeholder = m === 'idea' && IDEA.pendingQ ? 'Your answer' : PH[m];
         hint.textContent = HINT[m];
         var closed = m === 'idea' && IDEA.state !== 'open';
@@ -797,6 +800,10 @@
         if (m === 'idea') hint.textContent = IDEA.when || HINT.idea;
         if (m === 'punch' && PBN) hint.textContent = HINT.punch + ' ' + PBN;
       }
+      // A request is at most 240 characters, like a tweet (Jack 2026-12-18): count down under the box.
+      function countLeft() { var c = document.getElementById('pcounter'); if (c) { var n = Array.from(box.value).length; c.textContent = n + ' / 240'; c.className = n > 240 ? 'err' : 'sub'; } }
+      box.addEventListener('input', countLeft);
+      document.getElementById('proom').addEventListener('change', function () { document.getElementById('prepeat').hidden = !this.value; });
       Array.prototype.forEach.call(document.querySelectorAll('#ask .seg [data-mode]'), function (b) { b.onclick = function () { setMode(b.getAttribute('data-mode')); }; });
       photo.onchange = function () { note.className = 'sub'; note.textContent = photo.files[0] ? 'Photo added' : ''; };
       setMode('punch');
@@ -809,6 +816,13 @@
           if (!res.ok) return;
           var list = document.getElementById('plist'); if (!list) return;
           document.getElementById('pbwrap').style.display = res.j.bounties_on ? 'block' : 'none';
+          // The rooms of this home, named as the team's checklist names them (4193), then Entry, Laundry, Other.
+          var sel = document.getElementById('proom');
+          if (sel && res.j.rooms && res.j.rooms.length && !sel.getAttribute('data-home')) {
+            var keep = sel.value;
+            sel.innerHTML = '<option value="">Which room? (optional)</option>' + res.j.rooms.concat(['Entry', 'Laundry', 'Other']).map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('');
+            sel.value = keep; sel.setAttribute('data-home', '1');
+          }
           // The Bounties explainer shows only while bounties are on (Jack 2026-12-13, "All of A and B", cleanup row 8).
           var czb = document.getElementById('cz-bounty'); if (czb) czb.style.display = res.j.bounties_on ? '' : 'none';
           // The Two Hour Clean (Jack, 2026-11-01): no extras or bounties, up to 2 special requests a visit; punch items count.
@@ -820,13 +834,14 @@
           var items = res.j.items || [];
           document.getElementById('pcount').textContent = items.length ? '(' + items.length + ')' : '';
           list.innerHTML = items.length ? items.map(function (it) {
-            return '<div class="row"><div><b>' + esc(it.room || 'Item') + '</b> ' + (it.bounty_cents ? '<span class="sub">bounty $' + (it.bounty_cents / 100) + '</span>' : '') + '<div class="sub">' + esc(it.bullet || it.note || '') + '</div><div class="sub">' + esc(STAT[it.status] || it.status) + (it.declined_reason ? ': ' + esc(it.declined_reason) : '') + '</div>' +
+            return '<div class="row"><div><b>' + esc(it.room || 'Item') + '</b> ' + (it.recurring ? '<span class="sub">every clean</span> ' : '') + (it.bounty_cents ? '<span class="sub">bounty $' + (it.bounty_cents / 100) + '</span>' : '') + '<div class="sub">' + esc(it.bullet || it.note || '') + '</div><div class="sub">' + esc(STAT[it.status] || it.status) + (it.declined_reason ? ': ' + esc(it.declined_reason) : '') + '</div>' +
               (it.before_url ? '<img src="' + esc(it.before_url) + '" alt="Before" style="width:90px;border-radius:8px;margin:4px 6px 0 0">' : '') + (it.after_url ? '<img src="' + esc(it.after_url) + '" alt="After" style="width:90px;border-radius:8px;margin-top:4px">' : '') + '</div>' +
-              (it.status === 'done' ? '<div><button class="btn" data-pc="' + esc(it.id) + '">Looks good</button></div>' : (it.status === 'open' || it.status === 'assigned' ? '<div><a href="#" data-px="' + esc(it.id) + '">Remove</a></div>' : '')) + '</div>';
+              (it.status === 'done' ? '<div><button class="btn" data-pc="' + esc(it.id) + '">Looks good</button></div>' : (it.status === 'open' || it.status === 'assigned' ? '<div><a href="#" data-px="' + esc(it.id) + '">Remove</a>' + (it.recurring ? '<br><a href="#" data-ps="' + esc(it.id) + '">Stop repeating</a>' : '') + '</div>' : '')) + '</div>';
           }).join('') : '<p class="sub">Nothing yet. Pick Next visit above to add something.</p>';
           // An after photo waiting for a "Looks good": open the list so it is seen.
           if (items.some(function (it) { return it.status === 'done'; })) document.getElementById('punch').open = true;
           Array.prototype.forEach.call(list.querySelectorAll('[data-pc]'), function (b) { b.onclick = function () { b.disabled = true; aPost({ action: 'punch_confirm', id: b.getAttribute('data-pc') }).then(loadPunch); }; });
+          Array.prototype.forEach.call(list.querySelectorAll('[data-ps]'), function (a) { a.onclick = function (e) { e.preventDefault(); aPost({ action: 'punch_stop_repeat', id: a.getAttribute('data-ps') }).then(loadPunch); }; });
           Array.prototype.forEach.call(list.querySelectorAll('[data-px]'), function (a) { a.onclick = function (e) { e.preventDefault(); aPost({ action: 'punch_cancel', id: a.getAttribute('data-px') }).then(loadPunch); }; });
         });
       }
@@ -834,15 +849,20 @@
       function sendPunch() {
         var f = photo.files[0], text = box.value;
         if (!f && !text.trim()) { note.className = 'err'; note.textContent = 'Add a photo or a note.'; return; }
+        if (Array.from(text.trim()).length > 240) { note.className = 'err'; note.textContent = 'Keep it to 240 characters.'; return; }
+        var roomPicked = document.getElementById('proom').value, rp = document.querySelector('input[name="prepeat"]:checked');
+        if (roomPicked && !rp) { note.className = 'err'; note.textContent = 'Pick one time or every clean.'; return; }
         btn.disabled = true; note.className = 'sub'; note.textContent = 'Saving…';
-        aPost({ action: 'punch_add', tied: !!(document.getElementById('ptied') || {}).checked, room: document.getElementById('proom').value, note: text, bounty_cents: Number(document.getElementById('pbounty').value) || 0, bounty_release: document.getElementById('prelease').value, has_photo: !!f, content_type: f ? f.type : 'image/jpeg' }).then(function (res) {
+        aPost({ action: 'punch_add', room_walk: !!roomPicked, repeat: rp ? rp.value : 'once', tied: !!(document.getElementById('ptied') || {}).checked, room: document.getElementById('proom').value, note: text, bounty_cents: Number(document.getElementById('pbounty').value) || 0, bounty_release: document.getElementById('prelease').value, has_photo: !!f, content_type: f ? f.type : 'image/jpeg' }).then(function (res) {
           if (!res.ok) { throw new Error(res.j && res.j.error === 'too_many_open' ? 'You have 10 open items already.' : res.j && res.j.error === 'bounty_cap' ? 'Open bounties are capped at $15.' : res.j && res.j.error === 'bounties_not_open' ? 'Bounties are not open yet.'
             : res.j && res.j.error === 'two_hour_requests_full' ? 'Your next clean, a Two Hour Clean, already has its ' + (res.j.limit || 2) + ' special requests. Send us a message to swap one.'
             : res.j && res.j.error === 'two_hour_no_extras' ? 'The Two Hour Clean has no extras or bounties.'
+            : res.j && res.j.error === 'note_too_long' ? 'Keep it to 240 characters.'
+            : res.j && res.j.error === 'recurring_no_bounty' ? 'An every-clean problem area cannot have a bounty or a tied tip.'
             : res.j && res.j.error === 'detailing_only' ? (res.j.message || 'Fridge, oven, cabinet, blind and other detailing work is only part of our Four Hour Home Detailing. Want to book one?') : 'That did not save. Please try again.'); }
           window.__punchIfTime = !!res.j.if_time; // a Two Hour Clean does requests if there is time (Jack 2026-12-13)
           if (res.j.upload && f) { var fd = new FormData(); fd.append('cacheControl', '3600'); fd.append('', f); return fetch(res.j.upload.url, { method: 'PUT', body: fd }); }
-        }).then(function () { box.value = ''; photo.value = ''; note.className = 'ok'; note.textContent = window.__punchIfTime ? 'Sent to your team. They will do it if there is time in your two hours.' : 'Added. Your team will see it on the next visit.'; btn.disabled = false; loadPunch(); })
+        }).then(function () { box.value = ''; photo.value = ''; countLeft(); if (rp) rp.checked = false; note.className = 'ok'; note.textContent = window.__punchIfTime ? 'Sent to your team. They will do it if there is time in your two hours.' : 'Added. Your team will see it on the next visit.'; btn.disabled = false; loadPunch(); })
           .catch(function (e) { btn.disabled = false; note.className = 'err'; note.textContent = e.message || 'That did not save.'; });
       }
 
