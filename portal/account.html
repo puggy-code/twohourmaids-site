@@ -225,6 +225,7 @@
   // Demo mode (?demo=1, for walkthroughs and screenshots): fake data, every call answered here, nothing reaches the server.
   // &svc=checklist shows a Checklist Clean customer (extras on); the default is a Two Hour Clean customer (no extras).
   // &nocard=1 shows a customer with no card on file; &owed=<cents>&due=<cents> shows a balance (portal cleanup 2026-12-20).
+  // &trip=none shows an ordinary week: no visit today, the next one is scheduled in two weeks, and Book a clean has open times.
   if (new URLSearchParams(location.search).get('demo') === '1') (function () {
     function ymdOf(n) { return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2); }
     var ymd = ymdOf(new Date()), plus = function (d) { return ymdOf(new Date(Date.now() + d * 86400000)); };
@@ -245,7 +246,8 @@
       messages: [{ from: 'customer', kind: 'message', body: 'Can you use the unscented spray in the nursery?', at: plus(-10) }, { from: 'staff', kind: 'message', body: 'Yes, noted for every clean.', at: plus(-10) }]
     };
     var PRICES = checklist ? { weekly: 22800, biweekly: 22800, every_4_weeks: 23900 } : { biweekly: 18900, every_4_weeks: 20000 };
-    var TRIP = phase === 'arrived' ? { phase: 'arrived', rooms_done: 3, rooms_total: 7 } : phase === 'leaving' ? { phase: 'on_the_way', driver: 'Tatiana', eta_min: null, position: null, dest: { lat: 44.948, lng: -93.29 }, waiting: 'leaving' }
+    if (phase === 'none') PORTAL.current.shift();
+    var TRIP = phase === 'none' ? { open: false } : phase === 'arrived' ? { phase: 'arrived', rooms_done: 3, rooms_total: 7 } : phase === 'leaving' ? { phase: 'on_the_way', driver: 'Tatiana', eta_min: null, position: null, dest: { lat: 44.948, lng: -93.29 }, waiting: 'leaving' }
       : { phase: 'on_the_way', driver: 'Tatiana', eta_min: 12, position: { lat: 44.975, lng: -93.262 }, dest: { lat: 44.948, lng: -93.29 }, waiting: null };
     var real = window.fetch.bind(window);
     window.fetch = function (url, opt) {
@@ -265,6 +267,7 @@
         : body.action === 'plan_change' ? { ok: true, applied: { to_frequency: body.frequency, to_price_cents: PRICES[body.frequency] || PRICES.biweekly, from_date: plus(13), booked: 4 } }
         : body.action === 'reschedule_options' ? { ok: true, plan: { series_id: 's1', frequency: 'biweekly', step_days: 14 }, options: [plus(6), plus(8), plus(13)].map(function (d, i) { return { date: d, slot: ['0900', '1200', '1440'][i], label: ['9:00 AM', '12:00 PM', '2:40 PM'][i] }; }) }
         : body.action === 'reschedule' ? { ok: true, date: body.date, label: body.slot === '0900' ? '9:00 AM' : body.slot === '1200' ? '12:00 PM' : '2:40 PM', scope: body.scope === 'plan' ? 'plan' : 'one', moved: 6, every: 'every other ' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(body.date + 'T12:00:00Z').getUTCDay()] }
+        : body.action === 'book_options' && phase === 'none' ? { service_label: svc, price_cents: checklist ? 22200 : 18900, has_card: q.get('nocard') !== '1', options: [plus(3), plus(3), plus(4), plus(5), plus(5)].map(function (d, i) { return { date: d, slot: ['0900', '1200', '0900', '0900', '1440'][i], label: ['9:00 AM', '12:00 PM', '9:00 AM', '9:00 AM', '2:40 PM'][i] }; }) }
         : /^household_/.test(body.action) ? { ok: true, phones: [] }
         : { ok: true, items: [], extra_time: [], choices: [], openings: [], options: [] };
       return Promise.resolve(new Response(JSON.stringify(out), { status: 200, headers: { 'content-type': 'application/json' } }));
@@ -364,14 +367,14 @@
 
   function tipHtml(j) {
     if (!(j.tip_options_cents && j.tip_options_cents.length && j.report_token)) return '';
-    return '<div class="tipbox"><div class="sub">Tip your team. 100% goes to them.' +
-      (SAVED ? ' One tap charges your ' + esc(SAVED.brand.charAt(0).toUpperCase() + SAVED.brand.slice(1)) + ' ending ' + esc(SAVED.last4) + '.' : '') + '</div>' + j.tip_options_cents.map(function (c) { return '<button class="btn alt" data-tip="' + c + '" data-rt="' + esc(j.report_token) + '">' + esc(money(c)) + '</button>'; }).join('') + '</div>';
+    return '<div class="tipbox">' +
+      (SAVED ? '<div class="sub">One tap charges your ' + esc(SAVED.brand.charAt(0).toUpperCase() + SAVED.brand.slice(1)) + ' ending ' + esc(SAVED.last4) + '.</div>' : '') + j.tip_options_cents.map(function (c) { return '<button class="btn alt" data-tip="' + c + '" data-rt="' + esc(j.report_token) + '">' + esc(money(c)) + '</button>'; }).join('') + '</div>';
   }
   // The next clean's three big buttons (Jack 2026-12-01): Change day/time, Skip this one, Book another. Same handlers as the small links.
   var BOOK_URL = 'https://www.twohourmaids.com/book-now';
   function bigMoveHtml(j) {
     return '<div class="bigbtns">' + (j.can_move ? '<button type="button" class="alt" data-move="' + esc(j.id) + '">Change day/time</button><button type="button" class="btn alt" data-cancel="' + esc(j.id) + '">Skip this one</button>' : '') +
-      '<a class="btn alt" href="' + BOOK_URL + '">Book another</a></div>' + (j.can_move ? '' : '<p class="sub">Under 48 hours away: message us to change it.</p>') + linensHtml(j) + '<div id="mv-' + esc(j.id) + '"></div>';
+      '<a class="btn alt" href="' + BOOK_URL + '">Book another</a></div>' + (j.can_move ? '' : '<p class="sub">Under 48 hours away: message us to change it.</p>') + (j.fresh_linens ? linensHtml(j) : '') + '<div id="mv-' + esc(j.id) + '"></div>';
   }
   // Fresh linens (Jack 2026-12-08): the crew makes every bed and changes the sheets only when asked. One tap asks for this visit
   // (customer-portal fresh_linens). null on a visit that is not a house clean. Taking it off: message us.
@@ -500,19 +503,16 @@
     h += '<div class="card next" id="ready"><h2>Your next clean</h2>';
     if (nx) {
       var st = STATUS[nx.status] || [nx.status, ''];
-      h += '<div class="nexttop"><b class="when">' + esc(day(nx.date)) + (nx.time ? ' · ' + esc(time(nx.time)) : '') + '</b><span class="tag ' + st[1] + '">' + esc(st[0]) + '</span></div>' +
-        '<div class="sub">' + esc(nx.service || 'Cleaning') + (crewNames.length ? ' · ' + esc(crewNames.join(' and ')) : '') + '</div>' +
+      h += '<div class="nexttop"><b class="when">' + esc(day(nx.date)) + (nx.time ? ' · ' + esc(time(nx.time)) : '') + '</b>' + (nx.status === 'scheduled' ? '' : '<span class="tag ' + st[1] + '">' + esc(st[0]) + '</span>') + '</div>' +
         (nx.progress && nx.status === 'in_progress' ? '<div class="bar"><i style="width:' + Math.round(100 * nx.progress.done / nx.progress.total) + '%"></i></div>' : '') +
         (nx.report_token && (nx.status === 'in_progress' || nx.status === 'on_the_way') ? '<div class="sub"><a href="report.html?t=' + esc(nx.report_token) + '&live=1">Watch live</a></div>' : '') + bigMoveHtml(nx);
     } else if (nc) h += '<b class="when">' + esc(day(nc.date)) + '</b><div class="sub">' + esc(nc.service || 'Cleaning') + '</div>';
     else h += '<p style="margin:0">Nothing scheduled right now.</p><div class="bigbtns"><a class="btn" href="' + BOOK_URL + '">Book a clean</a></div>';
     if (ex.tips && ex.tips.length) h += '<details class="inner" id="getready"><summary>Before we arrive</summary><ul class="ready">' + ex.tips.slice(0, 3).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
     h += '<div class="chips">' +
-      '<button type="button" class="chip" data-panel="p-plan">Our cleaning plan</button>' +
       ((rd.team && rd.team.length) || crewNames.length ? '<button type="button" class="chip" data-panel="p-team">Meet your team</button>' : '') +
       (safeUrl(rd.video_url) ? '<a class="chip" href="' + esc(rd.video_url) + '" target="_blank" rel="noopener">Watch how we clean</a>' : '') +
       '</div>' +
-      '<div class="panel" id="p-plan">' + (rd.plan && rd.plan.length ? rd.plan.map(function (r) { return '<div class="room"><b>' + esc(r.room) + '</b><ul>' + r.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></div>'; }).join('') : '<p>Shows here once a clean is booked.</p>') + '</div>' +
       '<div class="panel" id="p-team">' + (rd.team && rd.team.length ? rd.team.map(function (m) { return '<div class="room"><b>' + esc(m.first_name) + '</b>' + (m.video_url ? '<video controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin:8px 0" src="' + esc(m.video_url) + '"></video>' : '') + (m.fun_facts && m.fun_facts.length ? '<ul>' + m.fun_facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '<p class="sub">' + (m.insured ? 'Insured' : '') + (m.cleans ? ' &nbsp; ' + m.cleans + ' cleans' : '') + (m.avg_rating ? ' &nbsp; ★ ' + m.avg_rating : '') + '</p></div>'; }).join('') : '<p>' + (crewNames.length ? 'Your team on this clean: <b>' + esc(crewNames.join(', ')) + '</b>.' : '') + '</p>') + '</div>';
     var later = d.current.slice(1);
     if (later.length || (ex.free_skips && ex.free_skips.total != null && ex.free_skips.left != null)) {
@@ -1155,7 +1155,7 @@
         var h = '<div class="sb-price"><span><b>Your price</b><br><small>' + esc(j.service_label || 'Cleaning') + ', plus tax</small></span><b class="sb-num">' + money(j.price_cents) + '</b></div>';
         h += '<div class="sb-days">' + days.map(function (d) { return '<button type="button" class="sb-day' + (d === sel.date ? ' on' : '') + '" data-d="' + d + '">' + dayName(d) + '<b>' + dayNum(d) + '</b></button>'; }).join('') + '</div>';
         h += '<div class="sb-slots">' + opts.filter(function (o) { return o.date === sel.date; }).map(function (o) { return '<button type="button" class="sb-slot' + (o.slot === sel.slot ? ' on' : '') + '" data-s="' + o.slot + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
-        if (!j.has_card) h += '<p class="sub">Add a card to book. It is charged after the clean, never before.</p><button type="button" class="main" id="sb-card">Add a card</button>';
+        if (!j.has_card) h += '<button type="button" class="main" id="sb-card" style="margin-top:12px">Add a card</button>';
         else {
           h += '<label class="sub" for="sb-note" style="display:block;margin-top:10px">Anything we should know? (optional)</label><textarea id="sb-note" rows="2" maxlength="500" style="width:100%"></textarea>';
           h += '<button type="button" id="sb-go" class="sb-go main"' + (sel.slot ? '' : ' disabled') + '>' + (sel.slot ? 'Book ' + esc(dayName(sel.date)) + ' ' + dayNum(sel.date) + ' at ' + esc((opts.filter(function (o) { return o.date === sel.date && o.slot === sel.slot; })[0] || {}).label || '') : 'Pick a time') + '</button><p class="sub" id="sb-msg" aria-live="polite"></p>';
