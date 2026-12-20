@@ -214,6 +214,11 @@
   body:not(.signin) details.more > summary { color: var(--ink); font: 500 16px/1.3 Inter, -apple-system, "Segoe UI", Arial, sans-serif; }
   body:not(.signin) details.more > summary::after { color: #004aad; }
   body:not(.signin) details.more > summary .hint { color: var(--muted); }
+  /* Jack's second round of cross-outs (2026-12-20): hidden for every customer, not deleted. The rows and fields stay in the page, so
+     "Save my details" still sends the access notes and language already on file, and nothing on the server changes. Customers can still
+     opt out of texts by replying STOP, and ask for no photos, no sharing, or other changes by message. */
+  .x-hide, #f-extra, #f-openings, #f-explore, #f-request, #f-perks, #f-texts, #f-notify, #f-photopref, #f-photoshare, #f-occasions, #upload { display: none !important; }
+  .signout-row { text-align: center; margin: 4px 0 28px; font-size: 14px; }
   body:not(.signin) .so-text { white-space: pre-line; color: var(--ink); margin: 0 0 8px; }
   body:not(.signin) details.more > summary .hint.due { color: #17263a; font-weight: 600; }
 </style>
@@ -571,15 +576,15 @@
     // 8. Everything else, folded.
     h += '<div class="sec" id="more-sec">More</div>';
     // Standing orders (Jack 2026-12-20): the office's standing orders for this home, read-only (customer-portal ready.standing_orders).
-    if (rd.standing_orders) h += fold('orders', 'Your standing orders', '<div class="card" id="orders"><p class="so-text">' + esc(rd.standing_orders) + '</p><p class="sub">Want a change? Send us a message.</p></div>');
+    if (rd.standing_orders) h += fold('orders', 'Your standing orders', '<div class="card" id="orders"><p class="so-text">' + esc(rd.standing_orders) + '</p></div>');
     h += fold('details', 'Your details', '<div class="card" id="details"><div id="details-slot"><p class="sub">Loading...</p></div></div>');
     // About your home (2026-10-16): staff read it before every clean. Pets (0529) and key tag numbers (0531, number only).
     h += fold('home', 'Home and pets', '<div class="card" id="home"><p class="sub">Read before every clean.</p>' +
       (rd.notes && rd.notes.length ? '<div class="sub" style="margin-bottom:8px">You have shared:</div>' + rd.notes.map(function (n) { return '<div class="msg customer" id="hn-' + esc(n.id) + '">' + esc(n.body) + '<span class="sub">' + esc(day(n.at)) + (n.id ? ' · <a href="#" data-hnedit="' + esc(n.id) + '">Edit</a> · <a href="#" data-hnrm="' + esc(n.id) + '">Remove</a>' : '') + '</span></div>'; }).join('') : '') +
-      '<textarea id="ntext" maxlength="1000" placeholder="Friendly dog. Please skip the baby\'s room."></textarea><button id="nsend">Add to my house notes</button> <span id="nnote"></span>' +
+      '<div class="x-hide"><textarea id="ntext" maxlength="1000" placeholder="Friendly dog. Please skip the baby\'s room."></textarea><button id="nsend">Add to my house notes</button> <span id="nnote"></span></div>' +
       '<h3>Your pets</h3>' + (ex.pets && ex.pets.length ? ex.pets.map(function (p) { return '<div class="row"><div><b>' + esc(p.name) + '</b><div class="sub">' + esc(p.kind) + (p.where_during ? ' · ' + esc(p.where_during) : '') + (p.temperament === 'crate' ? ' · keep crated' : '') + '</div></div><button class="btn alt" data-petrm="' + esc(p.id) + '">Remove</button></div>'; }).join('') : '<p class="sub">No pets on file.</p>') +
-      '<div class="pair"><input id="pname" maxlength="40" placeholder="Pet name" aria-label="Pet name"><select id="pkind" aria-label="Kind of pet"><option value="dog">Dog</option><option value="cat">Cat</option><option value="other">Other</option></select></div>' +
-      '<input id="pwhere" maxlength="120" placeholder="Where they will be during the clean" aria-label="Where they will be during the clean"><label class="sub"><input type="checkbox" id="pcrate"> Keep crated</label> <button id="petadd" class="btn alt">Add pet</button> <span id="petnote" class="sub"></span>' +
+      '<div class="x-hide"><div class="pair"><input id="pname" maxlength="40" placeholder="Pet name" aria-label="Pet name"><select id="pkind" aria-label="Kind of pet"><option value="dog">Dog</option><option value="cat">Cat</option><option value="other">Other</option></select></div>' +
+      '<input id="pwhere" maxlength="120" placeholder="Where they will be during the clean" aria-label="Where they will be during the clean"><label class="sub"><input type="checkbox" id="pcrate"> Keep crated</label> <button id="petadd" class="btn alt">Add pet</button> <span id="petnote" class="sub"></span></div>' +
       (ex.key_tags && ex.key_tags.length ? '<p class="sub" style="margin-top:8px">We hold your ' + ex.key_tags.map(function (k) { return esc(k.kind.replace('_', ' ')) + ' on tag #' + esc(k.number); }).join(', ') + '.</p>' : '') + '</div>');
     h += fold('needs', 'House notes and your plan', '<div class="card" id="needs"><div id="needs-slot"><p>Loading...</p></div></div>');
     // Customer app (0594): extra-time wishes, checklist choices, open spots nearby.
@@ -588,7 +593,7 @@
     h += fold('openings', 'Open spots', '<div class="card" id="openings"><p class="sub">When a team is already near you.</p><div id="openings-slot"><p>Loading...</p></div></div>');
     h += fold('household', 'Household phones', '<div class="card" id="household"><p class="sub">Add up to 2 more phones. We text each a code.</p><div id="hh-slot"></div></div>');
     h += fold('agreements', 'Agreements and documents', '<div class="card" id="agreements"><div id="agreements-slot"><p>Loading...</p></div>' +
-      '<div id="documents"><h3>Documents</h3>' + (d.documents.length ? d.documents.map(function (x) { return '<div class="row"><div><b>' + esc(x.title) + '</b><div class="sub">' + esc(KIND[x.kind] || 'Document') + ' · ' + esc(day(x.date)) + '</div></div><a class="btn alt" href="' + esc(x.url) + '" target="_blank" rel="noopener">Open</a></div>'; }).join('') + '<p class="sub" style="margin-top:8px">Links open for an hour; reload the page for fresh ones.</p>' : '<p class="sub">Agreements, quotes and receipts will appear here.</p>') + '</div>' +
+      '<div id="documents">' + (d.documents.length ? '<h3>Documents</h3>' : '') + (d.documents.length ? d.documents.map(function (x) { return '<div class="row"><div><b>' + esc(x.title) + '</b><div class="sub">' + esc(KIND[x.kind] || 'Document') + ' · ' + esc(day(x.date)) + '</div></div><a class="btn alt" href="' + esc(x.url) + '" target="_blank" rel="noopener">Open</a></div>'; }).join('') + '<p class="sub" style="margin-top:8px">Links open for an hour; reload the page for fresh ones.</p>' : '') + '</div>' +
       '<div id="upload"><h3>Send us a file</h3><p class="sub">PDF or photo, up to 8 MB. Kept with your documents.</p><input type="file" id="ufile" accept="application/pdf,image/jpeg,image/png,image/heic,image/webp"> <button id="usend">Send</button> <span id="unote"></span></div></div>');
 
     var bill = '<div class="card" id="billing"><h3 style="margin-top:0">Balance</h3>';
@@ -654,6 +659,8 @@
     h += fold('explore', 'Explore your home', '<div class="card" id="explore"><p class="sub">See what we can do in your time.</p><a class="btn alt" href="explore.html">Open the home explorer</a></div>');
     h += '<div id="pin-slot"></div>';
     root.innerHTML = h;
+    // Agreements and documents shows only when there is a document now or an agreement once they load (renderAgreements).
+    if (!d.documents.length) { var fag = document.getElementById('f-agreements'); if (fag) fag.style.display = 'none'; }
     groupMore();
     selfBook();
     var rr = document.getElementById('rotreq');
@@ -1227,13 +1234,14 @@
   function stayCard() {
     if (window.DEMO_TOKEN) return;
     var R = window.portalRemember, slot = document.createElement('div');
-    slot.className = 'card'; slot.id = 'stay-signed-in';
-    slot.innerHTML = '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="keepme"' + (R.keepOn() ? ' checked' : '') + '> Keep me signed in on this device</label>' +
-      '<p class="sub" style="margin:6px 0 0">Untick this on a shared or public computer.</p>' +
-      '<p style="margin:10px 0 0"><button class="link" type="button" id="signout">Sign out on this device</button></p>';
+    slot.className = 'signout-row'; slot.id = 'stay-signed-in';
+    // Jack 2026-12-20 ("clean it up less text"): staying signed in is the default, with no checkbox; the box is one small Sign out
+    // link. A device that had it switched off before is switched back on, and Sign out forgets this device without switching it off,
+    // so the next sign-in is remembered again.
+    if (!R.keepOn()) R.setKeep(true, token);
+    slot.innerHTML = '<button class="link" type="button" id="signout">Sign out on this device</button>';
     root.appendChild(slot);
-    document.getElementById('keepme').onchange = function (e) { R.setKeep(e.target.checked, token); };
-    document.getElementById('signout').onclick = function () { R.setKeep(false, token); location.href = 'login.html'; };
+    document.getElementById('signout').onclick = function () { R.forget(); location.href = 'login.html'; };
   }
   function load() {
     return fetch(FN + '/customer-portal?t=' + encodeURIComponent(token))
@@ -1294,7 +1302,7 @@
           '<button id="nyes">Yes, this is right</button> <button class="btn alt" id="nno">Start over</button> <span id="nnote2"></span>';
       } else {
         if (care.active) h += '<p>Your plan, confirmed ' + esc(day((care.active.confirmed_at || '').slice(0, 10))) + '. Our team follows it at every clean.</p><div style="' + BOX + '">' + planHtml(care.active, false) + '</div><p>Want to change it? Describe everything you want again below; the new plan replaces this one once you confirm it.</p>';
-        else h += '<p>In your own words: what matters to you, room by room, products to use or avoid, pets, things to skip. We turn it into a written plan and a checklist our team does at every clean. You check it before it is used.</p>';
+        else h += '<p class="x-hide">In your own words: what matters to you, room by room, products to use or avoid, pets, things to skip. We turn it into a written plan and a checklist our team does at every clean. You check it before it is used.</p>';
         h += '<textarea id="ntxt" placeholder="For example: we have a cat, so close the laundry room door. Unscented products in the nursery. Always wipe the fridge handles and make the beds. Skip the office."></textarea><button id="ngo">Write up my plan</button> <span id="nnote2"></span>';
       }
       el.innerHTML = h;
@@ -1312,7 +1320,8 @@
     function renderAgreements(items) {
       var el = document.getElementById('agreements-slot');
       if (!el) return;
-      if (!items.length) { el.innerHTML = '<p>Your service agreement will appear here when we send it.</p>'; return; }
+      if (!items.length) { el.innerHTML = ''; return; }
+      var fa = document.getElementById('f-agreements'); if (fa) fa.style.display = '';
       el.innerHTML = items.map(function (a) {
         var done = a.status === 'accepted';
         return '<div class="row"><div><b>' + esc(a.title) + '</b><div class="sub">' + (done ? 'Accepted by ' + esc(a.accepted_name) + ' on ' + esc(day((a.accepted_at || '').slice(0, 10))) : 'Sent ' + esc(day(a.date)) + ', waiting for you') + '</div></div>' +
@@ -1437,17 +1446,16 @@
     var ERR = { bad_name: 'Please type your full name.', bad_phone: 'That phone number does not look right.', bad_email: 'That email does not look right.', bad_code: 'Codes can use numbers, letters, # and *.', bad_entry: 'Please choose how we get in.', slow_down: 'Too many changes for now. Try again in an hour.' };
     function draw(dt) {
       var el = document.getElementById('details-slot'); if (!el) return;
-      el.innerHTML = '<p class="sub">Keep these up to date so your team gets in and we reach you. Changes to your phone, email or address go to our office, and we confirm them by message.</p>' +
-        field('dname', 'Name', dt.full_name, 'maxlength="120" autocomplete="name"') +
+      el.innerHTML = field('dname', 'Name', dt.full_name, 'maxlength="120" autocomplete="name"') +
         field('dphone', 'Phone' + (dt.phone ? ' (on file: ' + esc(dt.phone) + ')' : ''), '', 'type="tel" maxlength="20" autocomplete="tel" placeholder="Only to change it"') +
         field('demail', 'Email' + (dt.email ? ' (on file: ' + esc(dt.email) + ')' : ''), '', 'type="email" maxlength="200" autocomplete="email" placeholder="Only to change it"') +
         field('daddr', 'Address', dt.address, 'maxlength="200" autocomplete="street-address"') +
-        '<h3>Getting in</h3><label class="sub" for="dentry">How we get in</label><select id="dentry">' + ENTRY.map(function (o) { return '<option value="' + o[0] + '"' + ((dt.entry_method || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+        '<div class="x-hide"><h3>Getting in</h3><label class="sub" for="dentry">How we get in</label><select id="dentry">' + ENTRY.map(function (o) { return '<option value="' + o[0] + '"' + ((dt.entry_method || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
         area('daccess', 'Access notes (which door, lockbox spot)', dt.access_notes) + area('dkey', 'Where the key is', dt.key_location) + area('dpark', 'Parking', dt.parking_notes) + area('dalarmn', 'Alarm notes', dt.alarm_notes) +
         field('dgate', 'Gate, door or garage code: ' + (dt.gate_code_saved ? 'saved, hidden' : 'none saved'), '', 'maxlength="20" autocomplete="off" placeholder="Type a new code to replace it"') +
         field('dalarm', 'Alarm code: ' + (dt.alarm_code_saved ? 'saved, hidden' : 'none saved'), '', 'maxlength="20" autocomplete="off" placeholder="Type a new code to replace it"') +
         '<p class="sub">Codes are kept hidden. Only the team on your clean sees them, from the night before until the day after.</p>' +
-        '<label class="sub" for="dlang">Language for texts and your team</label><select id="dlang"><option value="en"' + (dt.language === 'es' ? '' : ' selected') + '>English</option><option value="es"' + (dt.language === 'es' ? ' selected' : '') + '>Español</option></select>' +
+        '<label class="sub" for="dlang">Language for texts and your team</label><select id="dlang"><option value="en"' + (dt.language === 'es' ? '' : ' selected') + '>English</option><option value="es"' + (dt.language === 'es' ? ' selected' : '') + '>Español</option></select></div>' +
         '<button id="dsave">Save my details</button> <span id="dnote" role="status"></span>';
       document.getElementById('dsave').onclick = function () {
         var b = this, n = document.getElementById('dnote');
