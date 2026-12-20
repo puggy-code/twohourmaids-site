@@ -348,6 +348,10 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
         var spots = [[-0.42, 0.22], [0.4, 0.24], [-0.4, -0.12], [0.38, -0.1], [-0.05, 0.42], [0.02, -0.28]];
         for (k = 0; k < Math.min(6, d.visits); k++) house(p[0] + spots[k][0] * r, p[1] + spots[k][1] * r, r * 0.22);
         if (d.visits > 6) city(p[0], p[1] + r * 0.05, r * 0.3);
+        for (k = 0; k < Math.min(4, d.openLeft || 0); k++) {   // open spots: empty building lots
+          var lx = p[0] + (k - 1.5) * r * 0.26, ly = p[1] + r * 0.02;
+          poly([[lx - r * 0.09, ly], [lx + r * 0.09, ly], [lx + r * 0.09, ly + r * 0.1], [lx - r * 0.09, ly + r * 0.1]], "#c9a46a", "rgba(255,255,255,0.8)", Math.max(1, r / 30));
+        }
       } else if (t.tk === "bank") {
         var coins = Math.max(1, Math.min(12, Math.ceil(Math.log2((d.revenue_cents || 0) / 10000 + 1)) * 2));
         for (k = 0; k < coins; k++) coin(p[0] + ((k % 3) - 1) * r * 0.28, p[1] + r * 0.2 - Math.floor(k / 3) * r * 0.09, r * 0.13);
@@ -436,7 +440,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
   }
   function legend() {
     $("legend").innerHTML = "<span>City: project built</span><span>Crane: being built</span><span>Yellow flag: your turn</span><span>Forest: resting</span>" +
-      "<span>Star: changed or launched today</span><span>Town: crews today, houses = visits each day ahead, coins = money this month, wheat = weeks booked</span><span>Other islands: every part of the business, more houses = more pieces live</span>";
+      "<span>Star: changed or launched today</span><span>Town: crews today, houses = visits each day ahead, tan lots = open times, coins = money this month, wheat = weeks booked</span><span>Other islands: every part of the business, more houses = more pieces live</span>";
   }
   function stamped() {
     var t = stamp.p || stamp.l; if (!t) return;
@@ -462,6 +466,8 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
       } else if (t.tk === "day") {
         h += "<p><b>" + d.visits + "</b> visit" + (d.visits === 1 ? "" : "s") + " booked for " + esc(shortDay(d.day)) + ".</p>" +
           (d.visits ? '<p class="k">' + d.recurring + " recurring, " + d.one_time + " one-time" + (d.cents != null ? ", " + money(d.cents) + " booked" : "") + "</p>" : '<p class="k">An open day.</p>') +
+          (d.open == null ? "" : d.open.length ? '<p class="k">Open times</p><ul>' + d.open.map(function (x) { return "<li>" + esc(x.label) + ' <span class="k">' + x.left + " spot" + (x.left === 1 ? "" : "s") + " left</span></li>"; }).join("") + "</ul>"
+            : '<p class="k">No open times left to book.</p>') +
           '<a class="go" href="manager.html">Open schedule</a>';
       } else {
         h += "<p><b>" + money(d.cents) + "</b> booked for the week of " + esc(shortDay(d.week_start)) + ".</p>";
@@ -558,11 +564,16 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
   function nextDays(soft) {
     var now = new Date(), days = [];
     for (var k = 1; k <= 7; k++) days.push(ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + k)));
-    return Promise.all(days.map(function (dd) { return soft("week_report", { p_start: dd, p_end: dd }); })).then(function (rs) {
-      if (!rs.some(Boolean)) return null;
+    // Open times: slot_board, the same board the booking page reads (needs the org id from current_org_id).
+    var board = soft("current_org_id").then(function (org) { return org ? soft("slot_board", { p_org: org, p_start: days[0], p_end: days[6] }) : null; });
+    return Promise.all([Promise.all(days.map(function (dd) { return soft("week_report", { p_start: dd, p_end: dd }); })), board]).then(function (both) {
+      var rs = both[0], slots = both[1];
+      if (!rs.some(Boolean) && !slots) return null;
       return days.map(function (dd, i) {
-        var w = rs[i] || {};
-        return { day: dd, visits: Number(w.bookings) || 0, recurring: Number(w.recurring_bookings) || 0, one_time: Number(w.one_time_bookings) || 0, cents: w.total_cents, known: !!rs[i] };
+        var w = rs[i] || {}, open = (slots || []).filter(function (x) { return String(x.day).slice(0, 10) === dd && x.open; })
+          .map(function (x) { return { label: x.label || String(x.slot_time).slice(0, 5), left: Math.max(0, (x.capacity || 0) - (x.used || 0)) }; });
+        return { day: dd, visits: Number(w.bookings) || 0, recurring: Number(w.recurring_bookings) || 0, one_time: Number(w.one_time_bookings) || 0, cents: w.total_cents,
+          open: slots ? open : null, openLeft: open.reduce(function (n, x) { return n + x.left; }, 0) };
       });
     });
   }
@@ -585,6 +596,9 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
     if (window.__islandDemo && window.__islandDemo[name]) return window.__islandDemo[name];
     if (name === "company_pulse") return { today: new Date().toISOString().slice(0, 10), crews: [{ crew: "Blue crew", status: "in_progress", area: "55311", jobs_total: 3, jobs_done: 1, members: ["Sample", "Helper"] },
       { crew: "Gold crew", status: "completed", area: "55369", jobs_total: 2, jobs_done: 2, members: ["Sample"] }], feed: [{ at: new Date().toISOString(), kind: "room_done", detail: "Kitchen", who: "Sample" }] };
+    if (name === "current_org_id") return "demo-org";
+    if (name === "slot_board") { var sbr = [], d0 = new Date(); for (var q2 = 1; q2 <= 7; q2++) { var dq2 = new Date(d0); dq2.setDate(d0.getDate() + q2);
+      [["09:00", "9:00 AM"], ["12:00", "12:00 PM"], ["14:30", "2:30 PM"]].forEach(function (t2) { var cap = 2, used = Math.floor(Math.random() * 3); sbr.push({ day: ymd(dq2), slot_time: t2[0] + ":00", label: t2[1], capacity: cap, used: used, open: used < cap }); }); } return sbr; }
     if (name === "week_report") { var nb = Math.floor(Math.random() * 8), rc = Math.floor(nb * 0.7); return { bookings: nb, recurring_bookings: rc, one_time_bookings: nb - rc, total_cents: nb * 18900 }; }
     if (name === "finance_dashboard") return { month_to_date: { start: new Date().toISOString().slice(0, 8) + "01", revenue_cents: 612300, jobs: 30, labor_cents: 240000 } };
     if (name === "finance_forecast_inputs") return { booked_by_week: [0, 1, 2, 3].map(function (k) { return { week_start: new Date(Date.now() + k * 7 * 86400000).toISOString().slice(0, 10), cents: Math.round(250000 * (1 - k * 0.2)) }; }) };
