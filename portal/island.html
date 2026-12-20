@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>FOS Island</title>
+<!-- FOS Island (module agent-projects; Claude for Jack, 2026-12-19). Jack 2026-12-19: "Create this for my projects. Blue sky background, green and
+     settlers of catan style look to it. All the moving parts of our franchise OS build out and the business. Everything. Live."
+     A map of floating hex islands under a blue sky. The middle island is every Claude project (projects_board): a city when it is done, a house with
+     a crane while it is being built, a house with a yellow flag when it is Jack's turn, a forest while it rests. Every other island is one part of the
+     business from the FOS library (library_index): Franchise OS, bridge-os, the site, marketing, hardware, vendors, Atlas; each tile is one area and its
+     houses grow with the pieces that are live there. Reloads the projects every minute and the library every ten. Read-only: owner and managers, the
+     same sign-in as projects.html. Nothing here sends, saves or changes anything. ?demo=1 shows made-up data. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
+<style>
+:root { --blue: #004AAD; --yellow: #FFED00; --ink: #10233f; --ink2: #4a5d78; --card: rgba(255, 255, 255, 0.94); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink);
+  background: linear-gradient(180deg, #3f8fd8 0%, #74b6ee 38%, #b4dcfa 72%, #e3f3ff 100%);
+  -webkit-font-smoothing: antialiased; touch-action: none;
+}
+#sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.cloud { position: absolute; border-radius: 999px; background: #fff; opacity: 0.75; filter: blur(1px); animation: drift linear infinite; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 999px; }
+.cloud::before { width: 55%; height: 160%; left: 14%; top: -70%; }
+.cloud::after { width: 40%; height: 120%; left: 48%; top: -45%; }
+@keyframes drift { from { transform: translateX(-30vw); } to { transform: translateX(130vw); } }
+@media (prefers-reduced-motion: reduce) { .cloud { animation: none; } }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+canvas.drag { cursor: grabbing; }
+.hud { position: fixed; left: 14px; top: 12px; right: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.panel { background: var(--card); border-radius: 14px; box-shadow: 0 6px 24px rgba(16, 35, 63, 0.18); padding: 10px 14px; }
+h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-spacing: -0.2px; }
+.sub { margin: 2px 0 0; color: var(--ink2); font-size: 13px; }
+.sub a { color: var(--blue); }
+.live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #2fae5b; margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 3px rgba(47, 174, 91, 0.2); }
+.stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 0; border-radius: 999px; padding: 6px 11px; font: 600 13px/1.2 inherit; font-family: inherit; background: var(--card); color: var(--ink);
+  box-shadow: 0 3px 12px rgba(16, 35, 63, 0.14); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.chip.on { background: var(--blue); color: #fff; }
+.chip b { font-variant-numeric: tabular-nums; }
+#q { border: 0; border-radius: 999px; padding: 7px 13px; font: 14px inherit; font-family: inherit; width: 190px; box-shadow: 0 3px 12px rgba(16, 35, 63, 0.14); outline-color: var(--blue); }
+#card { position: fixed; right: 14px; bottom: 64px; overflow-wrap: anywhere; width: 340px; max-height: 62vh; overflow: auto; display: none; }
+#card h2 { margin: 2px 0 4px; font-size: 17px; line-height: 22px; padding-right: 22px; }
+#card .x { position: absolute; right: 10px; top: 8px; border: 0; background: none; font-size: 20px; color: var(--ink2); cursor: pointer; }
+#card p { margin: 6px 0; }
+#card .k { color: var(--ink2); font-size: 13px; }
+#card ul { margin: 6px 0; padding-left: 18px; }
+#card li { margin: 2px 0; }
+#card a.go { display: inline-block; margin-top: 8px; background: var(--blue); color: #fff; text-decoration: none; border-radius: 999px; padding: 7px 14px; font-weight: 600; }
+#card a { color: var(--blue); }
+.pill { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; }
+.pill.done { background: #dff3e4; color: #1d6b37; }
+.pill.active { background: #fff0d6; color: #8a5300; }
+.pill.waiting_jack { background: var(--yellow); color: #3b3400; }
+.pill.parked { background: #e6efe2; color: #3d5a35; }
+#msg { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; text-align: center; }
+#legend { position: fixed; left: 14px; bottom: 14px; font-size: 12px; color: var(--ink2); }
+#legend span { margin-right: 10px; white-space: nowrap; }
+#zoom { position: fixed; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; }
+#zoom button { width: 38px; height: 38px; border-radius: 12px; border: 0; background: var(--card); box-shadow: 0 3px 12px rgba(16, 35, 63, 0.14); font: 600 18px inherit; font-family: inherit; color: var(--blue); cursor: pointer; }
+@media (max-width: 640px) {
+  .hud { left: 8px; right: 8px; top: 8px; }
+  h1 { font-size: 17px; }
+  #q { width: 140px; }
+  #card { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 50vh; }
+  #legend { display: none; }
+  #zoom { right: 8px; }
+}
+</style>
+</head>
+<body>
+<div id="sky"></div>
+<canvas id="map" aria-label="FOS Island map"></canvas>
+<div class="hud">
+  <div class="panel">
+    <h1>FOS Island</h1>
+    <p class="sub"><span class="live"></span><span id="when">Loading...</span> &nbsp;|&nbsp; <a href="projects.html">Projects</a> &nbsp;|&nbsp; <a href="library.html">Library</a></p>
+  </div>
+  <div class="stats" id="stats"></div>
+  <input type="search" id="q" aria-label="Find on the island" placeholder="Find a project or piece">
+</div>
+<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zfit" aria-label="Show the whole island" style="font-size:13px">All</button></div>
+<div id="legend" class="panel"></div>
+<div id="card" class="panel" role="dialog" aria-live="polite"></div>
+<div id="msg" class="panel"></div>
+<script>
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var DEMO = new URLSearchParams(location.search).get("demo") === "1";
+  var PROJECT_EVERY = 60 * 1000, LIBRARY_EVERY = 10 * 60 * 1000;
+
+  // Words Jack sees: encouraging, never red.
+  var LABEL = { done: "Built", active: "Being built", waiting_jack: "Your turn", parked: "Resting" };
+  var SYSTEM_NAME = { "franchise-os": "Franchise OS", "bridge-os": "Bridge OS (the Mac)", site: "Website", marketing: "Marketing", hardware: "Hardware",
+    claude: "Claude agents", vendor: "Vendors", atlas: "Atlas Vault", "puggy-os": "Puggy OS", other: "Other" };
+  var C = {
+    pasture: ["#7ccf5a", "#6cc24c", "#86d665"], fields: ["#e9c94a", "#f0d35c", "#dcbb3c"], forest: ["#3f9a45", "#358d3c", "#4aa64f"],
+    hills: ["#c9774a", "#bf6c40", "#d38255"], mountains: ["#a6a9a8", "#9a9e9d", "#b3b6b4"], meadow: ["#93dc6e", "#88d462", "#9fe27b"],
+    earth: "#8b5a2f", earthDark: "#6d4422", rock: "#7d7368", rockDark: "#5f564d"
+  };
+  var TERRAINS = ["pasture", "fields", "forest", "hills", "mountains"];
+  var TILT = 0.6, S = 1, CHUNK = 30;                       // hex radius in world units; vertical squash for the 3D look
+
+  var sb = null, projects = [], comps = [], tiles = [], islands = [], picked = null, filter = "", text = "", stamp = { p: null, l: null };
+  var cam = { x: 0, y: 0, z: 30 }, fitted = false;
+  var cv = document.getElementById("map"), cx = cv.getContext("2d");
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function hash(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rnd(seed) { var x = seed || 1; return function () { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 10000) / 10000; }; }
+  // A piece's own date: when it last launched (the library refresh touches updated_at on every piece).
+  function when(c) { return c.last_launched || c.first_started || ""; }
+  function day(t) { return t ? String(t).slice(0, 10) : ""; }
+  function recent(t) { return t && (Date.now() - new Date(t).getTime()) < 24 * 3600 * 1000; }
+  function rpc(name, args) {
+    if (DEMO) return Promise.resolve(demo(name));
+    return sb.rpc(name, args || {}).then(function (r) { if (r.error) throw r.error; return r.data; });
+  }
+
+  // ---- Layout: hex spirals, one floating island per part of the business ----
+  function spiral(n) {
+    var out = [[0, 0]], dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]], ring = 1;
+    while (out.length < n) {
+      var q = -ring, r = ring;                    // start at direction 4 * ring
+      for (var d = 0; d < 6 && out.length < n; d++) for (var k = 0; k < ring && out.length < n; k++) { out.push([q, r]); q += dirs[d][0]; r += dirs[d][1]; }
+      ring++;
+    }
+    return out;
+  }
+  function hexXY(q, r) { return [S * Math.sqrt(3) * (q + r / 2), S * 1.5 * r]; }
+
+  function build() {
+    var keepPick = picked && picked.key;
+    var order = { done: 0, active: 1, waiting_jack: 2, parked: 3 };
+    var ps = projects.slice().sort(function (a, b) { return (order[a.status] - order[b.status]) || String(b.updated_at).localeCompare(String(a.updated_at)); });
+    var groups = [{ key: "projects", name: "Projects", items: ps.map(function (p) { return { kind: "project", key: "p:" + p.slug, p: p, status: p.status, updated: p.updated_at }; }) }];
+    var bySys = {};
+    comps.forEach(function (c) {
+      var sys = c.system || "other", area = c.area || "general";
+      var g = bySys[sys] || (bySys[sys] = {}); (g[area] || (g[area] = { sys: sys, area: area, list: [] })).list.push(c);
+    });
+    Object.keys(bySys).sort(function (a, b) { return Object.keys(bySys[b]).length - Object.keys(bySys[a]).length; }).forEach(function (sys) {
+      // A big area is split into tiles of CHUNK pieces, so an island's size shows how much of the business lives there.
+      var areas = [];
+      Object.keys(bySys[sys]).map(function (k) { return bySys[sys][k]; }).sort(function (a, b) { return b.list.length - a.list.length; }).forEach(function (a) {
+        var list = a.list.slice().sort(function (x, y) { return String(x.name).localeCompare(String(y.name)); }), parts = Math.ceil(list.length / CHUNK);
+        for (var k = 0; k < parts; k++) {
+          var part = { sys: a.sys, area: a.area, part: parts > 1 ? (k + 1) + " of " + parts : "", list: list.slice(k * CHUNK, (k + 1) * CHUNK), live: 0, building: 0, off: 0, shadow: 0, updated: null };
+          part.list.forEach(function (c) { if (part[c.status] != null) part[c.status]++; var w = when(c); if (w && (!part.updated || w > part.updated)) part.updated = w; });
+          areas.push(part);
+        }
+      });
+      groups.push({ key: "sys:" + sys, name: SYSTEM_NAME[sys] || sys, items: areas.map(function (a) { return { kind: "area", key: "a:" + sys + "/" + a.area + "/" + a.part, a: a, updated: a.updated }; }) });
+    });
+    // Place islands: the projects island in the middle, the rest packed around it, biggest first.
+    islands = []; tiles = [];
+    groups.forEach(function (g, gi) {
+      if (!g.items.length) return;
+      var cells = spiral(g.items.length), rings = 0;
+      cells.forEach(function (c) { rings = Math.max(rings, (Math.abs(c[0]) + Math.abs(c[1]) + Math.abs(c[0] + c[1])) / 2); });
+      var rad = (rings + 1) * S * 1.75 + 1.6, pos = [0, 0];
+      if (islands.length) {
+        var rr = rnd(hash(g.key) || 7), best = null;
+        for (var dist = islands[0].rad + rad + 1.5; !best; dist += 1.2) {
+          for (var t = 0; t < 48 && !best; t++) {
+            var ang = rr() * Math.PI * 2, x = Math.cos(ang) * dist * 1.25, y = Math.sin(ang) * dist;
+            var ok = islands.every(function (o) { return Math.hypot(o.x - x, o.y - y) > o.rad + rad + 1.2; });
+            if (ok) best = [x, y];
+          }
+        }
+        pos = best;
+      }
+      var isl = { key: g.key, name: g.name, x: pos[0], y: pos[1], rad: rad, count: g.key === "projects" ? g.items.length : g.items.reduce(function (n, it) { return n + it.a.list.length; }, 0), top: Infinity };
+      islands.push(isl);
+      var occupied = {}; cells.forEach(function (c) { occupied[c[0] + "," + c[1]] = 1; });
+      g.items.forEach(function (it, i) {
+        var c = cells[i], xy = hexXY(c[0], c[1]);
+        var nb = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]].filter(function (d) { return !occupied[(c[0] + d[0]) + "," + (c[1] + d[1])]; }).length;
+        it.x = pos[0] + xy[0]; it.y = pos[1] + xy[1]; it.edge = nb > 0; it.island = isl; it.seed = hash(it.key);
+        it.terrain = terrainOf(it); it.label = it.kind === "project" ? it.p.name : (SYSTEM_NAME[it.a.sys] || it.a.sys) + ": " + it.a.area + (it.a.part ? " (" + it.a.part + ")" : "");
+        it.find = (it.label + " " + (it.kind === "project" ? (it.p.slug + " " + (it.p.goal || "") + " " + (it.p.next_action || "")) : it.a.list.map(function (c) { return c.name + " " + c.slug; }).join(" "))).toLowerCase();
+        isl.top = Math.min(isl.top, it.y);
+        tiles.push(it);
+      });
+    });
+    tiles.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
+    picked = keepPick ? tiles.filter(function (t) { return t.key === keepPick; })[0] || null : null;
+    stats(); legend();
+    if (!fitted && tiles.length) { fit(); fitted = true; }
+    draw();
+    if (picked) showCard(picked);
+  }
+  function terrainOf(it) {
+    if (it.kind === "project") return { done: "pasture", active: "fields", waiting_jack: "meadow", parked: "forest" }[it.status] || "pasture";
+    var a = it.a;
+    if (a.sys === "hardware" || a.sys === "atlas") return "mountains";
+    if (a.sys === "vendor") return "hills";
+    return TERRAINS[hash(a.sys + "/" + a.area) % TERRAINS.length];
+  }
+
+  // ---- Camera ----
+  function size() { var d = window.devicePixelRatio || 1; cv.width = innerWidth * d; cv.height = innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+  function toScreen(x, y) { return [(x - cam.x) * cam.z + innerWidth / 2, (y - cam.y) * TILT * cam.z + innerHeight / 2]; }
+  function toWorld(sx, sy) { return [(sx - innerWidth / 2) / cam.z + cam.x, (sy - innerHeight / 2) / (TILT * cam.z) + cam.y]; }
+  function fit() {
+    if (!tiles.length) return;
+    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    tiles.forEach(function (t) { x0 = Math.min(x0, t.x); x1 = Math.max(x1, t.x); y0 = Math.min(y0, t.y); y1 = Math.max(y1, t.y); });
+    cam.x = (x0 + x1) / 2; cam.y = (y0 + y1) / 2;
+    var top = innerWidth < 640 ? 130 : 110;
+    cam.z = Math.max(3, Math.min(60, Math.min((innerWidth - 40) / (x1 - x0 + 4), (innerHeight - top - 40) / ((y1 - y0 + 6) * TILT))));
+    cam.y -= (top - 40) / 2 / (TILT * cam.z);
+  }
+
+  // ---- Drawing ----
+  function hexPts(sx, sy, r) {
+    var pts = [];
+    for (var i = 0; i < 6; i++) { var a = Math.PI / 180 * (60 * i - 30); pts.push([sx + r * Math.cos(a), sy + r * Math.sin(a) * TILT]); }
+    return pts;
+  }
+  function poly(pts, fill, stroke, lw) {
+    cx.beginPath(); cx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) cx.lineTo(pts[i][0], pts[i][1]);
+    cx.closePath(); if (fill) { cx.fillStyle = fill; cx.fill(); } if (stroke) { cx.strokeStyle = stroke; cx.lineWidth = lw || 1; cx.stroke(); }
+  }
+  function shade(hex, f) {
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    r = Math.max(0, Math.min(255, Math.round(r * f))); g = Math.max(0, Math.min(255, Math.round(g * f))); b = Math.max(0, Math.min(255, Math.round(b * f)));
+    return "rgb(" + r + "," + g + "," + b + ")";
+  }
+  function match(t) {
+    if (filter && !(t.kind === "project" && t.status === filter)) return false;
+    if (text && t.find.indexOf(text) < 0) return false;
+    return true;
+  }
+
+  function draw() {
+    var W = innerWidth, H = innerHeight, z = cam.z;
+    cx.clearRect(0, 0, W, H);
+    var r = S * z * 0.97, dim = !!(filter || text);
+    // Soft shadows under each island, far below, for the floating look.
+    islands.forEach(function (isl) {
+      var p = toScreen(isl.x, isl.y + isl.rad * 0.55);
+      cx.save(); cx.globalAlpha = 0.1; cx.fillStyle = "#1d4f86";
+      cx.beginPath(); cx.ellipse(p[0], p[1] + isl.rad * z * 0.55, isl.rad * z * 0.85, isl.rad * z * 0.16, 0, 0, Math.PI * 2); cx.fill(); cx.restore();
+    });
+    for (var i = 0; i < tiles.length; i++) {
+      var t = tiles[i], p = toScreen(t.x, t.y);
+      if (p[0] < -3 * r || p[0] > W + 3 * r || p[1] < -6 * r || p[1] > H + 8 * r) continue;
+      var on = !dim || match(t);
+      cx.globalAlpha = on ? 1 : 0.28;
+      var depth = (t.edge ? 1.9 + (t.seed % 7) / 7 : 0.45) * r * 0.55, top = hexPts(p[0], p[1], r);
+      // Sides: earth for the top layer, rock below on the island's rim.
+      for (var e = 0; e < 6; e++) {
+        var a = top[e], b = top[(e + 1) % 6];
+        if (a[1] + b[1] < 2 * p[1] - 0.01) continue;              // back faces are hidden
+        var right = a[0] + b[0] > 2 * p[0];
+        poly([a, b, [b[0], b[1] + depth], [a[0], a[1] + depth]], t.edge ? (right ? C.rockDark : C.rock) : (right ? C.earthDark : C.earth));
+        if (t.edge) poly([a, b, [b[0], b[1] + r * 0.22], [a[0], a[1] + r * 0.22]], right ? C.earthDark : C.earth);
+      }
+      if (t.edge && z > 6) { var tip = depth + r * (0.5 + (t.seed % 5) / 6); cx.fillStyle = C.rockDark; cx.beginPath(); cx.moveTo(p[0] - r * 0.45, p[1] + r * TILT * 0.5 + depth * 0.6); cx.lineTo(p[0] + r * 0.35, p[1] + r * TILT * 0.5 + depth * 0.6); cx.lineTo(p[0] + ((t.seed % 3) - 1) * r * 0.15, p[1] + r * TILT * 0.5 + tip); cx.closePath(); cx.fill(); }
+      var pal = C[t.terrain] || C.pasture, base = pal[t.seed % pal.length];
+      poly(top, base, "rgba(255,255,255,0.55)", Math.max(0.5, z / 30));
+      if (z > 7) decorate(t, p, r);
+      if (t === picked) { poly(hexPts(p[0], p[1], r * 0.98), null, "#004AAD", Math.max(2, z / 9)); }
+      if (recent(t.updated) && z > 9) star(p[0] + r * 0.55, p[1] - r * 0.55, r * 0.16);
+    }
+    cx.globalAlpha = 1;
+    // Island names on wooden signs.
+    var signs = [];
+    islands.slice().sort(function (a, b) { return b.top - a.top; }).forEach(function (isl) {
+      var p = toScreen(isl.x, isl.top - S * 1.6), label = isl.name + "  " + isl.count.toLocaleString();
+      cx.font = "700 " + Math.max(12, Math.min(20, z * 0.6)) + "px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+      var w = cx.measureText(label).width + 22, h = Math.max(22, Math.min(32, z * 0.95));
+      for (var guard = 0; guard < 20 && signs.some(function (o) { return Math.abs(o[0] - p[0]) < (o[2] + w) / 2 + 4 && Math.abs(o[1] - p[1]) < h + 4; }); guard++) p[1] -= h + 4;
+      signs.push([p[0], p[1], w]);
+      cx.fillStyle = "rgba(0,0,0,0.12)"; roundRect(p[0] - w / 2 + 2, p[1] - h + 3, w, h, 8); cx.fill();
+      cx.fillStyle = "#fff"; roundRect(p[0] - w / 2, p[1] - h, w, h, 8); cx.fill();
+      cx.fillStyle = "#004AAD"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(label, p[0], p[1] - h / 2 + 1);
+    });
+    // The name of the picked tile.
+    if (picked) {
+      var q = toScreen(picked.x, picked.y), lab = picked.label.length > 46 ? picked.label.slice(0, 45) + "..." : picked.label;
+      cx.font = "600 13px -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif";
+      var lw = cx.measureText(lab).width + 16;
+      cx.fillStyle = "#004AAD"; roundRect(q[0] - lw / 2, q[1] - r * 1.6 - 24, lw, 22, 11); cx.fill();
+      cx.fillStyle = "#fff"; cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillText(lab, q[0], q[1] - r * 1.6 - 13);
+    }
+  }
+  function roundRect(x, y, w, h, rr) { cx.beginPath(); cx.moveTo(x + rr, y); cx.arcTo(x + w, y, x + w, y + h, rr); cx.arcTo(x + w, y + h, x, y + h, rr); cx.arcTo(x, y + h, x, y, rr); cx.arcTo(x, y, x + w, y, rr); cx.closePath(); }
+  function star(x, y, s) {
+    cx.fillStyle = "#FFED00"; cx.strokeStyle = "#b89a00"; cx.lineWidth = 1; cx.beginPath();
+    for (var i = 0; i < 10; i++) { var a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? s * 0.45 : s; cx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    cx.closePath(); cx.fill(); cx.stroke();
+  }
+
+  // Terrain details and the Catan-style pieces on top of a tile.
+  function decorate(t, p, r) {
+    var rr = rnd(t.seed || 3), i;
+    if (t.terrain === "forest") for (i = 0; i < 5; i++) tree(p[0] + (rr() - 0.5) * r * 1.1, p[1] + (rr() - 0.4) * r * 0.75, r * (0.26 + rr() * 0.1));
+    else if (t.terrain === "fields") {
+      cx.strokeStyle = "rgba(150,110,20,0.45)"; cx.lineWidth = Math.max(1, r / 18);
+      for (i = -2; i <= 2; i++) { cx.beginPath(); cx.moveTo(p[0] - r * 0.6, p[1] + i * r * 0.14); cx.lineTo(p[0] + r * 0.6, p[1] + i * r * 0.14 - r * 0.12); cx.stroke(); }
+    } else if (t.terrain === "mountains") {
+      mountain(p[0] - r * 0.25, p[1] + r * 0.12, r * 0.42); mountain(p[0] + r * 0.22, p[1] + r * 0.2, r * 0.34);
+    } else if (t.terrain === "hills") {
+      for (i = 0; i < 4; i++) { var bx = p[0] + (rr() - 0.5) * r * 0.9, by = p[1] + (rr() - 0.5) * r * 0.5; poly([[bx, by], [bx + r * 0.2, by], [bx + r * 0.2, by + r * 0.08], [bx, by + r * 0.08]], "#9c4d26"); }
+    } else if (t.terrain === "pasture" || t.terrain === "meadow") {
+      if (!(t.kind === "project")) for (i = 0; i < 3; i++) sheep(p[0] + (rr() - 0.5) * r * 0.9, p[1] + (rr() - 0.3) * r * 0.5, r * 0.11);
+    }
+    if (t.kind === "project") {
+      if (t.status === "done") city(p[0], p[1] + r * 0.12, r * 0.42);
+      else if (t.status === "active") { house(p[0] - r * 0.1, p[1] + r * 0.15, r * 0.32); crane(p[0] + r * 0.3, p[1] + r * 0.12, r * 0.7); }
+      else if (t.status === "waiting_jack") { house(p[0] - r * 0.12, p[1] + r * 0.15, r * 0.32); flag(p[0] + r * 0.28, p[1] + r * 0.18, r * 0.75); }
+    } else {
+      var a = t.a, n = Math.max(0, Math.min(6, Math.ceil(Math.log2(a.live + 1))));
+      var big = a.live >= 25, spots = [[-0.42, 0.22], [0.4, 0.24], [-0.4, -0.12], [0.38, -0.1], [-0.05, 0.42], [0.02, -0.28]];
+      if (big) { city(p[0] - r * 0.05, p[1] + r * 0.1, r * 0.4); n = Math.min(n, 4); }
+      for (i = 0; i < n && i < spots.length; i++) house(p[0] + spots[i][0] * r, p[1] + spots[i][1] * r, r * 0.2);
+      if (a.building) crane(p[0] + r * 0.05, p[1] - r * 0.02, r * 0.6);
+    }
+  }
+  function tree(x, y, s) {
+    cx.fillStyle = "#6b4423"; cx.fillRect(x - s * 0.09, y - s * 0.3, s * 0.18, s * 0.35);
+    poly([[x, y - s * 1.35], [x - s * 0.5, y - s * 0.25], [x + s * 0.5, y - s * 0.25]], "#1f6e2b");
+    poly([[x, y - s * 1.35], [x + s * 0.5, y - s * 0.25], [x + s * 0.12, y - s * 0.25]], "#185a22");
+  }
+  function mountain(x, y, s) {
+    poly([[x, y - s * 1.3], [x - s, y], [x + s, y]], "#8a8e8d"); poly([[x, y - s * 1.3], [x + s, y], [x + s * 0.15, y]], "#6f7372");
+    poly([[x, y - s * 1.3], [x - s * 0.3, y - s * 0.9], [x - s * 0.05, y - s * 0.95], [x + s * 0.12, y - s * 0.85], [x + s * 0.3, y - s * 0.9]], "#f4f7f6");
+  }
+  function sheep(x, y, s) {
+    cx.fillStyle = "#fbfbf6"; cx.beginPath(); cx.ellipse(x, y, s, s * 0.7, 0, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = "#333"; cx.beginPath(); cx.ellipse(x + s * 0.95, y - s * 0.1, s * 0.35, s * 0.3, 0, 0, Math.PI * 2); cx.fill();
+  }
+  // A Catan settlement: a little house, brand blue with a white front.
+  function house(x, y, s) {
+    var w = s * 0.55, h = s * 0.55, d = s * 0.35;
+    poly([[x - w, y], [x + w, y], [x + w, y - h], [x - w, y - h]], "#ffffff", "#c7d3e6", 1);
+    poly([[x + w, y], [x + w + d, y - d * 0.6], [x + w + d, y - h - d * 0.6], [x + w, y - h]], "#d7e0ee");
+    poly([[x - w * 1.1, y - h], [x, y - h - s * 0.55], [x + w * 1.1, y - h]], "#004AAD");
+    poly([[x + w * 1.1, y - h], [x, y - h - s * 0.55], [x + d * 0.9, y - h - s * 0.55 - d * 0.6], [x + w + d, y - h - d * 0.6]], "#00398a");
+    cx.fillStyle = "#FFED00"; cx.fillRect(x - w * 0.25, y - h * 0.55, w * 0.5, h * 0.55);
+  }
+  // A Catan city: a wide hall and a taller tower.
+  function city(x, y, s) {
+    var w = s * 0.95, h = s * 0.55, d = s * 0.3;
+    poly([[x - w, y], [x + w * 0.2, y], [x + w * 0.2, y - h], [x - w, y - h]], "#ffffff", "#c7d3e6", 1);
+    poly([[x - w * 1.08, y - h], [x - w * 0.4, y - h - s * 0.45], [x + w * 0.28, y - h]], "#004AAD");
+    var tx = x + w * 0.2, th = s * 1.25;
+    poly([[tx, y], [tx + w * 0.75, y], [tx + w * 0.75, y - th], [tx, y - th]], "#ffffff", "#c7d3e6", 1);
+    poly([[tx + w * 0.75, y], [tx + w * 0.75 + d, y - d * 0.6], [tx + w * 0.75 + d, y - th - d * 0.6], [tx + w * 0.75, y - th]], "#d7e0ee");
+    poly([[tx - w * 0.08, y - th], [tx + w * 0.375, y - th - s * 0.55], [tx + w * 0.83, y - th]], "#004AAD");
+    cx.fillStyle = "#FFED00"; cx.fillRect(tx + w * 0.25, y - th * 0.6, w * 0.25, th * 0.22); cx.fillRect(x - w * 0.6, y - h * 0.6, w * 0.3, h * 0.6);
+  }
+  function crane(x, y, s) {
+    cx.strokeStyle = "#e08a00"; cx.lineWidth = Math.max(1.2, s / 14); cx.beginPath();
+    cx.moveTo(x, y); cx.lineTo(x, y - s); cx.lineTo(x - s * 0.55, y - s); cx.moveTo(x, y - s); cx.lineTo(x + s * 0.2, y - s);
+    cx.moveTo(x - s * 0.45, y - s); cx.lineTo(x - s * 0.45, y - s * 0.62); cx.stroke();
+    cx.fillStyle = "#e08a00"; cx.fillRect(x - s * 0.5, y - s * 0.62, s * 0.1, s * 0.08);
+  }
+  function flag(x, y, s) {
+    cx.strokeStyle = "#5b4a2a"; cx.lineWidth = Math.max(1.2, s / 16); cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x, y - s); cx.stroke();
+    poly([[x, y - s], [x + s * 0.5, y - s * 0.86], [x, y - s * 0.7]], "#FFED00", "#b89a00", 1);
+  }
+
+  // ---- HUD ----
+  function stats() {
+    var n = { done: 0, active: 0, waiting_jack: 0, parked: 0 }, live = 0;
+    projects.forEach(function (p) { if (n[p.status] != null) n[p.status]++; });
+    comps.forEach(function (c) { if (c.status === "live") live++; });
+    var col = { done: "#2fae5b", active: "#e08a00", waiting_jack: "#FFED00", parked: "#3f9a45" };
+    $("stats").innerHTML = ["done", "active", "waiting_jack", "parked"].map(function (k) {
+      return '<button class="chip' + (filter === k ? " on" : "") + '" data-f="' + k + '"><i style="background:' + col[k] + '"></i>' + LABEL[k] + " <b>" + n[k] + "</b></button>";
+    }).join("") + '<span class="chip" style="cursor:default"><i style="background:#004AAD"></i>Pieces live <b>' + live.toLocaleString() + "</b></span>";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function (b) {
+      b.onclick = function () { var f = b.getAttribute("data-f"); filter = filter === f ? "" : f; stats(); draw(); };
+    });
+  }
+  function legend() {
+    $("legend").innerHTML = "<span>City: project built</span><span>Crane: being built</span><span>Yellow flag: your turn</span><span>Forest: resting</span>" +
+      "<span>Star: changed or launched today</span><span>Other islands: every part of the business, more houses = more pieces live</span>";
+  }
+  function stamped() {
+    var t = stamp.p || stamp.l; if (!t) return;
+    $("when").textContent = "Live, updated " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + (DEMO ? " (sample data)" : "");
+  }
+  function showCard(t) {
+    var h = '<button class="x" aria-label="Close">&times;</button>';
+    if (t.kind === "project") {
+      var p = t.p;
+      h += '<p class="k">Projects island</p><h2>' + esc(p.name) + '</h2><p><span class="pill ' + esc(p.status) + '">' + esc(LABEL[p.status] || p.status) + "</span></p>" +
+        (p.next_action ? "<p><b>Next:</b> " + esc(p.next_action) + "</p>" : "") + (p.goal ? '<p class="k">' + esc(p.goal) + "</p>" : "") +
+        '<p class="k">Open items ' + esc(p.open_items || 0) + " &nbsp; Open PRs " + esc(p.open_prs || 0) + " &nbsp; Updated " + esc(day(p.updated_at)) + "</p>" +
+        '<a class="go" href="projects.html#p=' + encodeURIComponent(p.slug) + '">Open project</a>';
+    } else {
+      var a = t.a, list = a.list.slice().sort(function (x, y) { return String(when(y)).localeCompare(String(when(x))); });
+      h += '<p class="k">' + esc(SYSTEM_NAME[a.sys] || a.sys) + " island</p><h2>" + esc(a.area) + (a.part ? ' <span class="k">' + esc(a.part) + "</span>" : "") + "</h2>" +
+        "<p>" + a.list.length.toLocaleString() + " pieces: " + a.live.toLocaleString() + " live" + (a.building ? ", " + a.building + " being built" : "") + (a.shadow ? ", " + a.shadow + " in shadow" : "") + (a.off ? ", " + a.off + " switched off" : "") + "</p>" +
+        '<p class="k">Most recently launched</p><ul>' + list.slice(0, 10).map(function (c) {
+          return '<li><a href="library.html#c=' + encodeURIComponent(c.slug) + '">' + esc(c.name) + '</a> <span class="k">' + esc(day(when(c))) + "</span></li>";
+        }).join("") + "</ul>" + (list.length > 10 ? '<p class="k">and ' + (list.length - 10).toLocaleString() + ' more in the <a href="library.html">Library</a></p>' : "");
+    }
+    var card = $("card"); card.innerHTML = h; card.style.display = "block";
+    card.querySelector(".x").onclick = function () { picked = null; card.style.display = "none"; draw(); };
+  }
+
+  // ---- Input: drag to move, wheel or pinch to zoom, tap a tile to open it ----
+  var ptrs = {}, moved = 0, pinch = null;
+  function zoomAt(sx, sy, f) {
+    var w = toWorld(sx, sy); cam.z = Math.max(2.5, Math.min(140, cam.z * f));
+    var w2 = toWorld(sx, sy); cam.x += w[0] - w2[0]; cam.y += w[1] - w2[1]; draw();
+  }
+  cv.addEventListener("pointerdown", function (e) { cv.setPointerCapture(e.pointerId); ptrs[e.pointerId] = [e.clientX, e.clientY]; moved = 0; cv.classList.add("drag"); });
+  cv.addEventListener("pointermove", function (e) {
+    if (!ptrs[e.pointerId]) return;
+    var ids = Object.keys(ptrs);
+    if (ids.length === 2) {
+      var o = ids[0] == e.pointerId ? ptrs[ids[1]] : ptrs[ids[0]], d0 = Math.hypot(ptrs[e.pointerId][0] - o[0], ptrs[e.pointerId][1] - o[1]), d1 = Math.hypot(e.clientX - o[0], e.clientY - o[1]);
+      if (d0 > 0) zoomAt((e.clientX + o[0]) / 2, (e.clientY + o[1]) / 2, d1 / d0);
+      moved += 10;
+    } else {
+      var dx = e.clientX - ptrs[e.pointerId][0], dy = e.clientY - ptrs[e.pointerId][1];
+      moved += Math.abs(dx) + Math.abs(dy); cam.x -= dx / cam.z; cam.y -= dy / (TILT * cam.z); draw();
+    }
+    ptrs[e.pointerId] = [e.clientX, e.clientY];
+  });
+  function up(e) {
+    if (!ptrs[e.pointerId]) return;
+    delete ptrs[e.pointerId]; cv.classList.remove("drag");
+    if (moved < 6 && !Object.keys(ptrs).length) pick(e.clientX, e.clientY);
+  }
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", function (e) { delete ptrs[e.pointerId]; cv.classList.remove("drag"); });
+  cv.addEventListener("wheel", function (e) { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))); }, { passive: false });
+  function pick(sx, sy) {
+    var w = toWorld(sx, sy), best = null, bd = 0.95 * S;
+    tiles.forEach(function (t) { var d = Math.hypot(t.x - w[0], t.y - w[1]); if (d < bd) { bd = d; best = t; } });
+    picked = best; draw();
+    if (best) showCard(best); else $("card").style.display = "none";
+  }
+  $("zin").onclick = function () { zoomAt(innerWidth / 2, innerHeight / 2, 1.4); };
+  $("zout").onclick = function () { zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.4); };
+  $("zfit").onclick = function () { fit(); draw(); };
+  $("q").oninput = function () {
+    text = $("q").value.trim().toLowerCase(); draw();
+  };
+  $("q").onkeydown = function (e) {
+    if (e.key !== "Enter" || !text) return;
+    var hit = tiles.filter(match)[0]; if (!hit) return;
+    cam.x = hit.x; cam.y = hit.y; cam.z = Math.max(cam.z, 40); picked = hit; draw(); showCard(hit);
+  };
+  window.addEventListener("resize", function () { size(); draw(); });
+  window.addEventListener("keydown", function (e) { if (e.key === "Escape") { picked = null; $("card").style.display = "none"; draw(); } });
+
+  // ---- Clouds ----
+  (function () {
+    var sky = $("sky"), rr = rnd(42);
+    for (var i = 0; i < 9; i++) {
+      var c = document.createElement("div"), w = 90 + rr() * 170;
+      c.className = "cloud"; c.style.width = w + "px"; c.style.height = w * 0.32 + "px"; c.style.top = (4 + rr() * 88) + "%";
+      c.style.opacity = (0.45 + rr() * 0.4).toFixed(2); c.style.animationDuration = (90 + rr() * 120) + "s"; c.style.animationDelay = (-rr() * 200) + "s";
+      sky.appendChild(c);
+    }
+  })();
+
+  // ---- Live data ----
+  function say(h) { var m = $("msg"); m.innerHTML = h; m.style.display = h ? "block" : "none"; }
+  function loadProjects() {
+    return rpc("projects_board").then(function (d) { projects = d || []; stamp.p = new Date(); stamped(); build(); say(""); })
+      .catch(function (e) { if (!projects.length) say("Could not load the projects: " + esc(e.message || e)); });
+  }
+  function loadLibrary() {
+    return rpc("library_index").then(function (d) { comps = (d && d.components) || []; stamp.l = new Date(); stamped(); build(); })
+      .catch(function () { /* the projects island still shows */ });
+  }
+  function start() {
+    size(); loadProjects(); loadLibrary();
+    setInterval(function () { if (!document.hidden) loadProjects(); }, PROJECT_EVERY);
+    setInterval(function () { if (!document.hidden) loadLibrary(); }, LIBRARY_EVERY);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden && stamp.p && Date.now() - stamp.p > PROJECT_EVERY) loadProjects(); });
+  }
+
+  function demo(name) {
+    var rr = rnd(name === "projects_board" ? 11 : 23);
+    if (window.__islandDemo && window.__islandDemo[name]) return window.__islandDemo[name];
+    if (name === "projects_board") {
+      var st = ["done", "active", "waiting_jack", "waiting_jack", "parked", "done"], out = [];
+      for (var i = 0; i < 120; i++) out.push({ slug: "sample-" + i, name: "Sample project " + (i + 1), status: st[Math.floor(rr() * st.length)], next_action: "Sample next step", goal: "Sample goal.",
+        open_items: Math.floor(rr() * 4), open_prs: Math.floor(rr() * 2), updated_at: new Date(Date.now() - rr() * 9 * 86400000).toISOString() });
+      return out;
+    }
+    var sys = { "franchise-os": ["app", "data", "lib", "functions", "portal", "cron", "money", "messaging", "booking", "hiring", "field", "emily"], "bridge-os": ["bos", "scripts", "launchagents", "lifelog", "print"],
+      site: ["website", "seo"], marketing: ["marketing", "postcard", "meta", "channels"], hardware: ["devices"], claude: ["scheduled-tasks", "agent"], vendor: ["vendors"], atlas: ["atlas-vault"] }, comps = [];
+    Object.keys(sys).forEach(function (s) { sys[s].forEach(function (a) { var n = 3 + Math.floor(rr() * rr() * 300); for (var j = 0; j < n; j++) comps.push({ slug: s + "-" + a + "-" + j, name: a + " piece " + (j + 1), system: s, area: a,
+      status: rr() < 0.94 ? "live" : rr() < 0.8 ? "off" : "building", last_launched: rr() < 0.2 ? new Date(Date.now() - rr() * 30 * 86400000).toISOString() : null }); }); });
+    return { components: comps, docs: [] };
+  }
+
+  if (DEMO) start();
+  else if (!window.supabase) say("Could not load. Check your connection and reload.");
+  else {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (s) {
+      if (s.data && s.data.session) return start();
+      var cc = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } });
+      return cc.auth.getSession().then(function (t) {
+        if (t.data && t.data.session) { sb = cc; return start(); }
+        say('Sign in on the <a href="manager.html">manager page</a> or <a href="channels.html">Channel Control</a> first, then come back.');
+      });
+    });
+  }
+</script>
+</body>
+</html>
