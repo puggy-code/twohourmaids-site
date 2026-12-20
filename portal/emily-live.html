@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Emily live · Two Hour Maids</title>
+<!-- Emily live (Jack 2026-12-20: "can we get a live feed or something of like all the conversations that she's having?").
+     Read only: every text to and from the people Emily is talking to, grouped by person, newest first, refreshed every 20 seconds.
+     Shows what waits on a person: no reply yet, a text held or failed, a reply waiting for Jack's OK. This page sends nothing and has
+     no buttons that change anything. Data: emily_conversation_feed() (migration 4092, owner and managers only). Uses the manager page's
+     sign-in. ?demo=1 shows sample data. House style: docs/DESIGN-STYLE.md. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2F51; --sky: #38B6FF; --ink: #1F3347; --muted: #4A5B6C; --line: #E3EAF4;
+    --soft: #EEF4FD; --soft2: #F4F6FA; --green: #178A43; --orange: #C2410C; --red: #B42318; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 400 15px/1.45 Inter, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: #fff; }
+  .hero { background: var(--blue); color: #fff; padding: 22px 18px 20px; }
+  .hero .wrap, main { max-width: 680px; margin: 0 auto; }
+  .kicker { font: 700 12px/1 Poppins, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: var(--yellow); margin: 0 0 10px; }
+  h1 { font: 800 30px/1.1 Poppins, sans-serif; margin: 0; }
+  .bar { width: 56px; height: 5px; background: var(--yellow); border-radius: 3px; margin: 12px 0 10px; }
+  .hero p { margin: 0; color: #DCE7F8; font-size: 14px; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #fff; margin-top: 10px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--sky); box-shadow: 0 0 0 0 rgba(56,182,255,.7); animation: pulse 2s infinite; }
+  .dot.off { background: #9FB3CC; animation: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(56,182,255,.7); } 70% { box-shadow: 0 0 0 8px rgba(56,182,255,0); } 100% { box-shadow: 0 0 0 0 rgba(56,182,255,0); } }
+  .band { background: var(--yellow); }
+  .band .wrap { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); padding: 12px 10px; text-align: center; }
+  .band b { display: block; font: 800 24px/1.1 Poppins, sans-serif; color: var(--blue); }
+  .band span { font-size: 12px; color: var(--navy); font-weight: 600; }
+  main { padding: 14px 16px 40px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .chip { border: 0; border-radius: 999px; padding: 8px 14px; min-height: 36px; font: 600 13px Inter, sans-serif; background: var(--soft); color: var(--blue); cursor: pointer; }
+  .chip.on { background: var(--blue); color: var(--yellow); }
+  .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .search { width: 100%; padding: 11px 14px; border: 1.5px solid #B9C6D4; border-radius: 12px; font-size: 16px; margin-bottom: 10px; }
+  .search:focus { outline: none; border-color: var(--sky); box-shadow: 0 0 0 3px rgba(56,182,255,.3); }
+  .note { color: var(--muted); font-size: 13px; }
+  .card { background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,71,171,.14); margin-bottom: 12px; overflow: hidden; }
+  .card.need { outline: 2px solid var(--orange); }
+  .head { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; cursor: pointer; }
+  .who { flex: 1; min-width: 0; }
+  .name { font: 700 16px/1.2 Poppins, sans-serif; color: var(--blue); }
+  .phone { font-size: 13px; color: var(--muted); }
+  .last { font-size: 14px; color: var(--ink); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .when { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--soft2); color: var(--muted); }
+  .tag.need { background: #FDEBDD; color: var(--orange); } .tag.ok { background: #E6F4EC; color: var(--green); }
+  .tag.held { background: #FDEBDD; color: var(--orange); } .tag.bad { background: #FBE4E2; color: var(--red); } .tag.draft { background: var(--soft); color: var(--blue); }
+  .thread { border-top: 1px solid var(--line); padding: 12px 12px 14px; background: var(--soft2); display: none; }
+  .card.open .thread { display: block; }
+  .msg { max-width: 86%; margin: 6px 0; padding: 9px 12px; border-radius: 16px; font-size: 15px; white-space: pre-wrap; word-wrap: break-word; }
+  .msg.in { background: #fff; color: var(--ink); border-bottom-left-radius: 6px; }
+  .msg.out { background: var(--blue); color: #fff; margin-left: auto; border-bottom-right-radius: 6px; }
+  .msg.draft { background: #fff; color: var(--blue); margin-left: auto; border: 2px dashed var(--blue); }
+  .msg.held { background: #FDEBDD; color: var(--ink); margin-left: auto; }
+  .meta { display: block; font-size: 12px; margin-top: 4px; opacity: .8; }
+  .msg.out .meta { color: #DCE7F8; opacity: 1; }
+  .empty { text-align: center; padding: 30px 10px; color: var(--muted); }
+  a { color: var(--blue); }
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <p class="kicker">Emily live</p>
+  <h1>Every conversation</h1>
+  <div class="bar"></div>
+  <p>Texts to and from everyone Emily is talking to, newest first. This page only shows; it never sends.</p>
+  <div class="live"><i class="dot" id="dot"></i><span id="stamp">Loading…</span></div>
+</div></header>
+<div class="band"><div class="wrap">
+  <div><b id="n-all">0</b><span>people</span></div>
+  <div><b id="n-need">0</b><span>no reply yet</span></div>
+  <div><b id="n-draft">0</b><span>need your OK</span></div>
+  <div><b id="n-held">0</b><span>held or failed</span></div>
+</div></div>
+<main>
+  <div class="chips" id="views">
+    <button class="chip on" data-view="all">All</button>
+    <button class="chip" data-view="need">No reply yet</button>
+    <button class="chip" data-view="draft">Need your OK</button>
+    <button class="chip" data-view="held">Held or failed</button>
+  </div>
+  <div class="row">
+    <div class="chips" id="hours">
+      <button class="chip" data-h="24">Today</button>
+      <button class="chip on" data-h="72">3 days</button>
+      <button class="chip" data-h="168">7 days</button>
+    </div>
+  </div>
+  <input class="search" id="q" type="search" placeholder="Search a name, number or word" autocomplete="off">
+  <div id="list"><div class="empty">Loading…</div></div>
+  <p class="note">"No reply yet" means the newest text is theirs, it is more than 3 minutes old, and it is not STOP or a heart or thumbs-up reaction. Texts that arrive between
+    8 PM and 8 AM wait for the morning. Replies to existing customers wait for your OK in Inbox before they send.</p>
+</main>
+<script>
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var REFRESH_MS = 20000, WAIT_MS = 3 * 60 * 1000;
+  var STOP_RE = /^\s*(stop|stopall|unsubscribe|cancel|end|quit)\s*[.!]*\s*$/i;
+  var TAPBACK_RE = /^(Loved|Liked|Disliked|Laughed at|Emphasized|Questioned|Reacted .{1,8} to) [“"]/;   // an iPhone reaction needs no answer
+  var sb = null, demo = new URLSearchParams(location.search).get("demo") === "1";
+  var S = { hours: 72, view: "all", q: "", rows: [], open: {}, timer: null };
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function fmtPhone(p) { return /^\d{10}$/.test(p || "") ? "(" + p.slice(0, 3) + ") " + p.slice(3, 6) + "-" + p.slice(6) : (p || ""); }
+  function fmtWhen(iso) {
+    var d = new Date(iso), now = new Date(), opts = { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" };
+    var day = d.toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric" });
+    var today = now.toLocaleDateString("en-US", { timeZone: "America/Chicago", weekday: "short", month: "short", day: "numeric" });
+    return (day === today ? "" : day + ", ") + d.toLocaleTimeString("en-US", opts);
+  }
+  function quietHour(iso) { var h = Number(new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: false })) % 24; return h >= 20 || h < 8; }
+
+  // Rows (newest first) -> one thread per phone, oldest message first inside, with what waits on a person.
+  function threads(rows) {
+    var by = {}, order = [];
+    rows.forEach(function (r) {
+      if (!by[r.phone10]) { by[r.phone10] = { phone: r.phone10, name: r.name, msgs: [] }; order.push(r.phone10); }
+      by[r.phone10].msgs.push(r);
+      if (!by[r.phone10].name && r.name) by[r.phone10].name = r.name;
+    });
+    return order.map(function (p) {
+      var t = by[p]; t.msgs.reverse();
+      var real = t.msgs.filter(function (m) { return m.dir !== "draft"; });
+      var last = real[real.length - 1] || t.msgs[t.msgs.length - 1];
+      t.lastAt = t.msgs[t.msgs.length - 1].at;
+      t.last = last;
+      t.stopped = !!(last && last.dir === "in" && STOP_RE.test(last.body || ""));
+      t.drafts = t.msgs.filter(function (m) { return m.dir === "draft"; }).length;
+      // A reply drafted after their text is waiting for your OK, not missing.
+      var drafted = last && t.msgs.some(function (m) { return m.dir === "draft" && Date.parse(m.at) >= Date.parse(last.at); });
+      t.need = !!(last && last.dir === "in" && !t.stopped && !drafted && !TAPBACK_RE.test(last.body || "") && Date.now() - Date.parse(last.at) > WAIT_MS);
+      t.night = t.need && quietHour(last.at);
+      t.held = t.msgs.filter(function (m) { return m.dir === "out" && (m.status === "held" || m.status === "failed"); }).length;
+      t.pending = t.msgs.filter(function (m) { return m.dir === "out" && (m.status === "pending" || m.status === "sending"); }).length;
+      return t;
+    });
+  }
+  function msgHtml(m) {
+    var cls = m.dir === "in" ? "in" : m.dir === "draft" ? "draft" : (m.status === "held" || m.status === "failed") ? "held" : "out";
+    var who = m.dir === "in" ? "Them" : m.who;
+    var st = m.dir === "draft" ? "waiting for your OK in Inbox" : m.dir === "out" && m.status !== "sent" ? m.status + (m.detail ? " (" + m.detail + ")" : "") : "";
+    return '<div class="msg ' + cls + '">' + esc(m.body || "(no text)") + '<span class="meta">' + esc(who) + " · " + esc(fmtWhen(m.at)) + (st ? " · " + esc(st) : "") + "</span></div>";
+  }
+  function render() {
+    var all = threads(S.rows), q = S.q.toLowerCase().replace(/[^\w ]/g, "");
+    $("n-all").textContent = all.length;
+    $("n-need").textContent = all.filter(function (t) { return t.need; }).length;
+    $("n-draft").textContent = all.filter(function (t) { return t.drafts; }).length;
+    $("n-held").textContent = all.filter(function (t) { return t.held; }).length;
+    var shown = all.filter(function (t) {
+      if (S.view === "need" && !t.need) return false;
+      if (S.view === "draft" && !t.drafts) return false;
+      if (S.view === "held" && !t.held) return false;
+      if (!q) return true;
+      var hay = ((t.name || "") + " " + t.phone + " " + t.msgs.map(function (m) { return m.body; }).join(" ")).toLowerCase();
+      return hay.indexOf(q) >= 0 || hay.replace(/\D/g, "").indexOf(q.replace(/\D/g, "") || "~") >= 0;
+    });
+    // What waits on a person comes first, then the newest.
+    shown.sort(function (a, b) { var w = (b.need || b.drafts || b.held ? 1 : 0) - (a.need || a.drafts || a.held ? 1 : 0); return w || Date.parse(b.lastAt) - Date.parse(a.lastAt); });
+    if (!shown.length) { $("list").innerHTML = '<div class="empty">' + (all.length ? "Nothing here right now." : "No texts in this window.") + "</div>"; return; }
+    $("list").innerHTML = shown.map(function (t) {
+      var tags = [];
+      if (t.need) tags.push('<span class="tag need">No reply yet' + (t.night ? " (after hours)" : "") + "</span>");
+      if (t.drafts) tags.push('<span class="tag draft">' + t.drafts + " waiting for your OK</span>");
+      if (t.held) tags.push('<span class="tag held">' + t.held + " held or failed</span>");
+      if (t.pending) tags.push('<span class="tag">' + t.pending + " sending</span>");
+      if (t.stopped) tags.push('<span class="tag bad">Said STOP</span>');
+      if (!tags.length && t.last && t.last.dir !== "in") tags.push('<span class="tag ok">Answered</span>');
+      var lastLine = t.last ? (t.last.dir === "in" ? "" : t.last.who + ": ") + (t.last.body || "") : "";
+      return '<div class="card' + (t.need || t.held ? " need" : "") + (S.open[t.phone] ? " open" : "") + '" data-p="' + esc(t.phone) + '">' +
+        '<div class="head"><div class="who"><div class="name">' + esc(t.name || fmtPhone(t.phone)) + "</div>" +
+        (t.name ? '<div class="phone">' + esc(fmtPhone(t.phone)) + "</div>" : "") +
+        '<div class="last">' + esc(lastLine) + '</div><div class="tags">' + tags.join("") + "</div></div>" +
+        '<div class="when">' + esc(fmtWhen(t.lastAt)) + "</div></div>" +
+        '<div class="thread">' + t.msgs.map(msgHtml).join("") + "</div></div>";
+    }).join("");
+  }
+  function stamp(ok) {
+    $("dot").className = "dot" + (ok ? "" : " off");
+    $("stamp").textContent = ok ? "Live · updated " + new Date().toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", second: "2-digit" }) : "Not updating. Check your connection.";
+  }
+  function load() {
+    if (demo) { S.rows = DEMO(); render(); stamp(true); return Promise.resolve(); }
+    return sb.rpc("emily_conversation_feed", { p_hours: S.hours }).then(function (r) {
+      if (r.error) {
+        stamp(false);
+        $("list").innerHTML = '<div class="empty">' + (/owner or manager/.test(r.error.message) ? "This page is for the owner and managers." : "Could not load: " + esc(r.error.message)) + "</div>";
+        return;
+      }
+      S.rows = r.data || []; render(); stamp(true);
+    }).catch(function () { stamp(false); });
+  }
+  function every() { clearTimeout(S.timer); S.timer = setTimeout(function () { (document.hidden ? Promise.resolve() : load()).then(every, every); }, REFRESH_MS); }
+
+  $("list").addEventListener("click", function (e) {
+    var head = e.target.closest(".head"); if (!head) return;
+    var card = head.parentNode, p = card.getAttribute("data-p");
+    S.open[p] = !S.open[p]; card.classList.toggle("open", S.open[p]);
+  });
+  $("views").addEventListener("click", function (e) {
+    var b = e.target.closest(".chip"); if (!b) return;
+    S.view = b.getAttribute("data-view");
+    [].forEach.call($("views").children, function (c) { c.classList.toggle("on", c === b); });
+    render();
+  });
+  $("hours").addEventListener("click", function (e) {
+    var b = e.target.closest(".chip"); if (!b) return;
+    S.hours = Number(b.getAttribute("data-h"));
+    [].forEach.call($("hours").children, function (c) { c.classList.toggle("on", c === b); });
+    load();
+  });
+  $("q").addEventListener("input", function () { S.q = this.value; render(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+
+  function DEMO() {
+    var m = function (min) { return new Date(Date.now() - min * 60000).toISOString(); };
+    return [
+      { phone10: "6125550101", name: "Sample Lead", at: m(12), dir: "in", body: "Yes I am", who: "them", status: "", detail: "" },
+      { phone10: "6125550101", name: "Sample Lead", at: m(130), dir: "out", body: "Hi this is Emily with Two Hour Maids, thanks for your request! Are you looking for a house cleaning?", who: "lead bot", status: "sent", detail: "" },
+      { phone10: "6125550102", name: "Sample Customer", at: m(30), dir: "draft", body: "Hi! Your clean is Tuesday at 9 AM.", who: "Emily", status: "waiting for your OK", detail: "sms-inbound" },
+      { phone10: "6125550102", name: "Sample Customer", at: m(31), dir: "in", body: "What time is my clean?", who: "them", status: "", detail: "" },
+      { phone10: "6125550103", name: null, at: m(40), dir: "out", body: "We have Thursday at 10 AM or Friday at 1 PM. Which works?", who: "Emily", status: "sent", detail: "sms-inbound" },
+      { phone10: "6125550103", name: null, at: m(41), dir: "in", body: "Do you have anything this week?", who: "them", status: "", detail: "" }
+    ];
+  }
+
+  if (demo) { load(); }
+  else if (!window.supabase) { stamp(false); $("list").innerHTML = '<div class="empty">Could not load. Check your connection and reload.</div>'; }
+  else {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (s) {
+      if (!s.data || !s.data.session) { stamp(false); $("list").innerHTML = '<div class="empty">Sign in on the <a href="manager.html">manager page</a> first, then come back.</div>'; return; }
+      load().then(every, every);
+    });
+  }
+</script>
+</body>
+</html>
