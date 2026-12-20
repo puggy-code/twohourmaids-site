@@ -107,7 +107,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
   var TERRAINS = ["pasture", "fields", "forest", "hills", "mountains"];
   var TILT = 0.6, S = 1, CHUNK = 30;                       // hex radius in world units; vertical squash for the 3D look
 
-  var sb = null, projects = [], comps = [], tiles = [], islands = [], picked = null, filter = "", text = "", stamp = { p: null, l: null };
+  var sb = null, projects = [], comps = [], tiles = [], islands = [], picked = null, filter = "", text = "", stamp = { p: null, l: null }, town = { pulse: null, fin: null, fc: null };
   var cam = { x: 0, y: 0, z: 30 }, touched = false;   // until Jack moves the map, each load shows all of it
   var cv = document.getElementById("map"), cx = cv.getContext("2d");
   function $(id) { return document.getElementById(id); }
@@ -140,6 +140,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
     var order = { done: 0, active: 1, waiting_jack: 2, parked: 3 };
     var ps = projects.slice().sort(function (a, b) { return (order[a.status] - order[b.status]) || String(b.updated_at).localeCompare(String(a.updated_at)); });
     var groups = [{ key: "projects", name: "Projects", items: ps.map(function (p) { return { kind: "project", key: "p:" + p.slug, p: p, status: p.status, updated: p.updated_at }; }) }];
+    var tg = townItems(); if (tg.length) groups.push({ key: "town", name: "Two Hour Maids town", items: tg });
     var bySys = {};
     comps.forEach(function (c) {
       var sys = c.system || "other", area = c.area || "general";
@@ -176,15 +177,15 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
         }
         pos = best;
       }
-      var isl = { key: g.key, name: g.name, x: pos[0], y: pos[1], rad: rad, count: g.key === "projects" ? g.items.length : g.items.reduce(function (n, it) { return n + it.a.list.length; }, 0), top: Infinity };
+      var isl = { key: g.key, name: g.name, x: pos[0], y: pos[1], rad: rad, count: g.key === "projects" || g.key === "town" ? g.items.length : g.items.reduce(function (n, it) { return n + it.a.list.length; }, 0), top: Infinity };
       islands.push(isl);
       var occupied = {}; cells.forEach(function (c) { occupied[c[0] + "," + c[1]] = 1; });
       g.items.forEach(function (it, i) {
         var c = cells[i], xy = hexXY(c[0], c[1]);
         var nb = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]].filter(function (d) { return !occupied[(c[0] + d[0]) + "," + (c[1] + d[1])]; }).length;
         it.x = pos[0] + xy[0]; it.y = pos[1] + xy[1]; it.edge = nb > 0; it.island = isl; it.seed = hash(it.key);
-        it.terrain = terrainOf(it); it.label = it.kind === "project" ? it.p.name : (SYSTEM_NAME[it.a.sys] || it.a.sys) + ": " + it.a.area + (it.a.part ? " (" + it.a.part + ")" : "");
-        it.find = (it.label + " " + (it.kind === "project" ? (it.p.slug + " " + (it.p.goal || "") + " " + (it.p.next_action || "")) : it.a.list.map(function (c) { return c.name + " " + c.slug; }).join(" "))).toLowerCase();
+        it.terrain = terrainOf(it); it.label = it.kind === "town" ? it.lbl : it.kind === "project" ? it.p.name : (SYSTEM_NAME[it.a.sys] || it.a.sys) + ": " + it.a.area + (it.a.part ? " (" + it.a.part + ")" : "");
+        it.find = (it.label + " " + (it.kind === "town" ? "town business today money booked crew" : it.kind === "project" ? (it.p.slug + " " + (it.p.goal || "") + " " + (it.p.next_action || "")) : it.a.list.map(function (c) { return c.name + " " + c.slug; }).join(" "))).toLowerCase();
         isl.top = Math.min(isl.top, it.y);
         tiles.push(it);
       });
@@ -197,11 +198,30 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
     if (picked) showCard(picked);
   }
   function terrainOf(it) {
+    if (it.kind === "town") return { hall: "pasture", crew: "meadow", bank: "hills", week: "fields" }[it.tk];
     if (it.kind === "project") return { done: "pasture", active: "fields", waiting_jack: "meadow", parked: "forest" }[it.status] || "pasture";
     var a = it.a;
     if (a.sys === "hardware" || a.sys === "atlas") return "mountains";
     if (a.sys === "vendor") return "hills";
     return TERRAINS[hash(a.sys + "/" + a.area) % TERRAINS.length];
+  }
+
+  // ---- The town: the business today (company_pulse), this month's money and the weeks booked ahead (owner only) ----
+  function money(c) { return "$" + Math.round((Number(c) || 0) / 100).toLocaleString(); }
+  function shortDay(d) { var x = new Date(String(d).slice(0, 10) + "T12:00:00"); return isNaN(x) ? String(d) : x.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }); }
+  function townItems() {
+    var out = [], pl = town.pulse;
+    if (pl) {
+      var crews = pl.crews || [], visits = 0, done = 0;
+      crews.forEach(function (c) { visits += c.jobs_total || 0; done += c.jobs_done || 0; });
+      out.push({ kind: "town", tk: "hall", key: "t:hall", lbl: "Town hall: " + shortDay(pl.today), d: { today: pl.today, crews: crews, visits: visits, done: done, feed: pl.feed || [] }, updated: (pl.feed && pl.feed[0] && pl.feed[0].at) || null });
+      crews.forEach(function (c) { out.push({ kind: "town", tk: "crew", key: "t:crew:" + c.crew, lbl: "Crew: " + c.crew, d: c, updated: null }); });
+    }
+    if (town.fin && town.fin.month_to_date) out.push({ kind: "town", tk: "bank", key: "t:bank", lbl: "Bank: this month", d: town.fin.month_to_date, updated: null });
+    if (town.fc && town.fc.booked_by_week) town.fc.booked_by_week.slice(0, 6).forEach(function (w) {
+      out.push({ kind: "town", tk: "week", key: "t:week:" + w.week_start, lbl: "Booked: week of " + shortDay(w.week_start), d: w, updated: null });
+    });
+    return out;
   }
 
   // ---- Camera ----
@@ -314,7 +334,21 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
     } else if (t.terrain === "pasture" || t.terrain === "meadow") {
       if (!(t.kind === "project")) for (i = 0; i < 3; i++) sheep(p[0] + (rr() - 0.5) * r * 0.9, p[1] + (rr() - 0.3) * r * 0.5, r * 0.11);
     }
-    if (t.kind === "project") {
+    if (t.kind === "town") {
+      var d = t.d, k;
+      if (t.tk === "hall") { city(p[0], p[1] + r * 0.12, r * 0.55); }
+      else if (t.tk === "crew") {
+        var hs = [[-0.42, 0.22], [0.4, 0.24], [-0.4, -0.12], [0.38, -0.1], [-0.05, 0.42], [0.02, -0.28]];
+        for (k = 0; k < Math.min(6, d.jobs_done || 0); k++) house(p[0] + hs[k][0] * r, p[1] + hs[k][1] * r, r * 0.22);
+        if ((d.jobs_done || 0) < (d.jobs_total || 0)) crane(p[0] + r * 0.05, p[1] + r * 0.05, r * 0.65);
+      } else if (t.tk === "bank") {
+        var coins = Math.max(1, Math.min(12, Math.ceil(Math.log2((d.revenue_cents || 0) / 10000 + 1)) * 2));
+        for (k = 0; k < coins; k++) coin(p[0] + ((k % 3) - 1) * r * 0.28, p[1] + r * 0.2 - Math.floor(k / 3) * r * 0.09, r * 0.13);
+      } else if (t.tk === "week") {
+        var sv = Math.max(0, Math.min(6, Math.ceil((d.cents || 0) / 50000)));
+        for (k = 0; k < sv; k++) sheaf(p[0] + ((k % 3) - 1) * r * 0.36, p[1] + (Math.floor(k / 3) - 0.3) * r * 0.32, r * 0.2);
+      }
+    } else if (t.kind === "project") {
       if (t.status === "done") city(p[0], p[1] + r * 0.12, r * 0.42);
       else if (t.status === "active") { house(p[0] - r * 0.1, p[1] + r * 0.15, r * 0.32); crane(p[0] + r * 0.3, p[1] + r * 0.12, r * 0.7); }
       else if (t.status === "waiting_jack") { house(p[0] - r * 0.12, p[1] + r * 0.15, r * 0.32); flag(p[0] + r * 0.28, p[1] + r * 0.18, r * 0.75); }
@@ -325,6 +359,16 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
       for (i = 0; i < n && i < spots.length; i++) house(p[0] + spots[i][0] * r, p[1] + spots[i][1] * r, r * 0.2);
       if (a.building) crane(p[0] + r * 0.05, p[1] - r * 0.02, r * 0.6);
     }
+  }
+  function coin(x, y, s) {
+    cx.fillStyle = "#b8860b"; cx.beginPath(); cx.ellipse(x, y + s * 0.18, s, s * 0.45, 0, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = "#FFD23F"; cx.beginPath(); cx.ellipse(x, y, s, s * 0.45, 0, 0, Math.PI * 2); cx.fill();
+    cx.strokeStyle = "#b8860b"; cx.lineWidth = 1; cx.stroke();
+  }
+  function sheaf(x, y, s) {
+    cx.strokeStyle = "#b88a14"; cx.lineWidth = Math.max(1, s / 7);
+    for (var i = -2; i <= 2; i++) { cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + i * s * 0.22, y - s); cx.stroke(); }
+    cx.fillStyle = "#8a5a2f"; cx.fillRect(x - s * 0.22, y - s * 0.45, s * 0.44, s * 0.1);
   }
   function tree(x, y, s) {
     cx.fillStyle = "#6b4423"; cx.fillRect(x - s * 0.09, y - s * 0.3, s * 0.18, s * 0.35);
@@ -385,7 +429,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
   }
   function legend() {
     $("legend").innerHTML = "<span>City: project built</span><span>Crane: being built</span><span>Yellow flag: your turn</span><span>Forest: resting</span>" +
-      "<span>Star: changed or launched today</span><span>Other islands: every part of the business, more houses = more pieces live</span>";
+      "<span>Star: changed or launched today</span><span>Town: crews today, coins = money this month, wheat = weeks booked</span><span>Other islands: every part of the business, more houses = more pieces live</span>";
   }
   function stamped() {
     var t = stamp.p || stamp.l; if (!t) return;
@@ -393,7 +437,25 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
   }
   function showCard(t) {
     var h = '<button class="x" aria-label="Close">&times;</button>';
-    if (t.kind === "project") {
+    if (t.kind === "town") {
+      var d = t.d;
+      h += '<p class="k">Two Hour Maids town</p><h2>' + esc(t.lbl) + "</h2>";
+      if (t.tk === "hall") {
+        h += "<p><b>" + d.visits + "</b> visits today, <b>" + d.done + "</b> done, " + d.crews.length + " crew" + (d.crews.length === 1 ? "" : "s") + " out.</p>" +
+          (d.feed.length ? '<p class="k">Last 24 hours</p><ul>' + d.feed.slice(0, 10).map(function (f) {
+            return "<li>" + esc(String(f.kind).replace(/_/g, " ")) + (f.detail ? ": " + esc(f.detail) : "") + (f.who ? ' <span class="k">' + esc(f.who) + "</span>" : "") +
+              ' <span class="k">' + esc(new Date(f.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })) + "</span></li>";
+          }).join("") + "</ul>" : '<p class="k">A quiet day so far.</p>') + '<a class="go" href="owner.html">Open owner page</a>';
+      } else if (t.tk === "crew") {
+        h += "<p><b>" + esc(d.jobs_done || 0) + "</b> of " + esc(d.jobs_total || 0) + " visits done. Now: " + esc(String(d.status || "").replace(/_/g, " ")) + (d.area ? ' <span class="k">' + esc(d.area) + "</span>" : "") + "</p>" +
+          ((d.members || []).length ? '<p class="k">' + esc(d.members.join(", ")) + "</p>" : "");
+      } else if (t.tk === "bank") {
+        h += "<p><b>" + money(d.revenue_cents) + "</b> from " + esc(d.jobs || 0) + " finished visits since " + esc(shortDay(d.start)) + ".</p>" +
+          (d.labor_cents != null ? '<p class="k">Crew pay ' + money(d.labor_cents) + "</p>" : "") + '<a class="go" href="money-desk.html">Open money desk</a>';
+      } else {
+        h += "<p><b>" + money(d.cents) + "</b> booked for the week of " + esc(shortDay(d.week_start)) + ".</p>";
+      }
+    } else if (t.kind === "project") {
       var p = t.p;
       h += '<p class="k">Projects island</p><h2>' + esc(p.name) + '</h2><p><span class="pill ' + esc(p.status) + '">' + esc(LABEL[p.status] || p.status) + "</span></p>" +
         (p.next_action ? "<p><b>Next:</b> " + esc(p.next_action) + "</p>" : "") + (p.goal ? '<p class="k">' + esc(p.goal) + "</p>" : "") +
@@ -480,8 +542,15 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
     return rpc("library_index").then(function (d) { comps = (d && d.components) || []; stamp.l = new Date(); stamped(); build(); })
       .catch(function () { /* the projects island still shows */ });
   }
+  function loadTown() {
+    function soft(name, args) { return rpc(name, args).then(function (d) { return d; }, function () { return null; }); }
+    return Promise.all([soft("company_pulse", { p_hours: 24 }), soft("finance_dashboard"), soft("finance_forecast_inputs")]).then(function (r) {
+      town = { pulse: r[0], fin: r[1], fc: r[2] }; build();
+    });
+  }
   function start() {
-    size(); loadProjects(); loadLibrary();
+    size(); loadProjects(); loadLibrary(); loadTown();
+    setInterval(function () { if (!document.hidden) loadTown(); }, PROJECT_EVERY);
     setInterval(function () { if (!document.hidden) loadProjects(); }, PROJECT_EVERY);
     setInterval(function () { if (!document.hidden) loadLibrary(); }, LIBRARY_EVERY);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && stamp.p && Date.now() - stamp.p > PROJECT_EVERY) loadProjects(); });
@@ -490,6 +559,10 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
   function demo(name) {
     var rr = rnd(name === "projects_board" ? 11 : 23);
     if (window.__islandDemo && window.__islandDemo[name]) return window.__islandDemo[name];
+    if (name === "company_pulse") return { today: new Date().toISOString().slice(0, 10), crews: [{ crew: "Blue crew", status: "in_progress", area: "55311", jobs_total: 3, jobs_done: 1, members: ["Sample", "Helper"] },
+      { crew: "Gold crew", status: "completed", area: "55369", jobs_total: 2, jobs_done: 2, members: ["Sample"] }], feed: [{ at: new Date().toISOString(), kind: "room_done", detail: "Kitchen", who: "Sample" }] };
+    if (name === "finance_dashboard") return { month_to_date: { start: new Date().toISOString().slice(0, 8) + "01", revenue_cents: 612300, jobs: 30, labor_cents: 240000 } };
+    if (name === "finance_forecast_inputs") return { booked_by_week: [0, 1, 2, 3].map(function (k) { return { week_start: new Date(Date.now() + k * 7 * 86400000).toISOString().slice(0, 10), cents: Math.round(250000 * (1 - k * 0.2)) }; }) };
     if (name === "projects_board") {
       var st = ["done", "active", "waiting_jack", "waiting_jack", "parked", "done"], out = [];
       for (var i = 0; i < 120; i++) out.push({ slug: "sample-" + i, name: "Sample project " + (i + 1), status: st[Math.floor(rr() * st.length)], next_action: "Sample next step", goal: "Sample goal.",
