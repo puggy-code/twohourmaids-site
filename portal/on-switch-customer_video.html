@@ -20,7 +20,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Customer vid
 </ol>
 <h4>Buy</h4>
 <ol>
-<li><span class="tag va">VA</span> Nothing to buy. If an editing or caption app is needed, ask Jack first (any paid tool is his tap).</li>
+<li><span class="tag jack">Jack</span> Nothing to buy: not priced yet. If an editing or caption app is ever needed, he approves it first (pay, Privacy.com card).</li>
 </ol>
 <h4>Switch on</h4>
 <ol>
@@ -28,26 +28,20 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Customer vid
 <li><span class="tag jack">Jack</span> Turn <code>customer_video</code> ON in Channel Control (twohourmaids.com/portal/channels.html).</li>
 </ol>
 <h2>1. Jack, the day you flip the switch</h2>
-<ol><li><span class="tag jack">Jack</span> Approve publishing the unlisted video pages (the site is locked; deploy is his OK).</li><li><span class="tag jack">Jack</span> Turn <code>customer_video</code> OFF (approve).</li></ol>
+<ol><li><span class="tag jack">Jack</span> Pick how the four videos get made; nobody films at customer homes (approve; questions.md 1).</li><li><span class="tag jack">Jack</span> Approve publishing the pages at twohourmaids.com/videos (Jack 2026-12-20 picked this host; deploy is his OK).</li><li><span class="tag jack">Jack</span> Turn <code>customer_video</code> OFF (approve).</li></ol>
 <h2>2. The plan in short</h2>
-<h3>Budget</h3><table><tr><th>Month</th><th>Cash</th><th>Hours</th></tr><tr><td>1</td><td>$0</td><td>crew 2 h filming, VA 6 h editing + pages</td></tr><tr><td>2</td><td>$0</td><td>VA 1 h a week</td></tr><tr><td>3</td><td>$0</td><td>VA 1 h a week + 3 h re-film</td></tr></table>
+<h3>Budget</h3><table><tr><th>Month</th><th>Cash</th><th>Hours</th></tr><tr><td>1</td><td>$0</td><td>VA 6 h pages + checks (no filming)</td></tr><tr><td>2</td><td>$0</td><td>VA 1 h a week</td></tr><tr><td>3</td><td>$0</td><td>VA 1 h a week</td></tr></table>
 <p>Cap: $0 cash; any paid tool is Jack's tap.</p>
 <h3>Success rule</h3><p>Video click rate 20%+ of delivered emails, and one-time to recurring conversion up at least 3 points over the 60 days before, by day 90. Weekly scorecard in Channel Control from <code>log_channel_week</code>.</p>
 <h3>Stop rule</h3><p>Any spam complaint, or unsubscribe rate over 2% in a month: pause and tell Jack. Click rate under 5% after 40 delivered emails: stop, log why, switch OFF. Capacity gate: when the schedule is full, keep V1 and V2 but hold V3a (do not push recurring sign-ups the crew cannot serve).</p>
-<h3>Offer</h3><p>OFFER: Jack to set</p>
-<p>These emails carry no price and no discount by design (bundle F rule). Options for Jack:</p>
-<ol>
-<li>No offer: the recurring-plan video explains how the plan works and links to booking. (Suggested.)</li>
-<li>"Reply to this email and we will set up your recurring day" as the only ask in V3a.</li>
-<li>A standard published recurring offer Jack names.</li>
-</ol>
+<h3>Offer</h3><p>OFFER: approved by Jack 2026-12-20 (chat): the only ask, in V3a, is "Reply and we will set up your recurring day". No price, no discount in any of these emails.</p>
 <h2 id="runbook">3. VA runbook, A to Z</h2><h2>Runbook: Customer video emails</h2>
 <p>Tags: <span class="tag va">VA</span> assistant, <span class="tag field">Field</span> in person, <span class="tag jack">Jack</span> only Jack, <span class="tag mac">Mac</span> automated. Nothing sends until switch <code>customer_video</code> is ON, the messaging kill-switch allows email, and Jack approved the words and thumbnails.</p>
 <h3>Account setup</h3>
 <ol>
-<li><span class="tag field">Field</span> Film the four videos on one real job with the customer's written OK for their home; team only, no Jack on camera.</li>
-<li><span class="tag va">VA</span> Edit each under 60 s, burn in captions, export MP4, and take one still per video for its thumbnail.</li>
-<li><span class="tag jack">Jack</span> Approve publishing the unlisted video pages (the site is locked; deploy is his OK).</li>
+<li><span class="tag jack">Jack</span> Pick how the four videos get made; nobody films at customer homes (approve; questions.md 1).</li>
+<li><span class="tag va">VA</span> Check each video is under 60 s with captions, and take one still per video for its thumbnail.</li>
+<li><span class="tag jack">Jack</span> Approve publishing the pages at twohourmaids.com/videos (Jack 2026-12-20 picked this host; deploy is his OK).</li>
 <li><span class="tag mac">Mac</span> <code>bos_cust_video.py</code> shadow run lists who would get which email; VA checks names and days for 2 weeks.</li>
 </ol>
 <h3>Launch</h3>
@@ -91,13 +85,10 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Customer vid
 <li>Alt text for each: "Play video: &lt;title&gt;, &lt;length&gt;".</li>
 </ul>
 <h2>6. Open questions for Jack</h2><h2>Questions for Jack: Customer video emails</h2>
+<p>Answered 2026-12-20 (Jack in chat): nobody films at customer homes (the photo report is what the customer gets from the job); host on twohourmaids.com/videos; the day-21 ask is "Reply and we will set up your recurring day"; this is part of the customer_video_sequence package; FOS cards seed 4080: yes, apply.</p>
 <h3>Open questions</h3>
 <ol>
-<li>Who films: the crew on a normal job (about 2 paid hours), with a customer who agrees in writing? (Suggested: yes, a recurring customer's home.)</li>
-<li>Hosting: unlisted pages on twohourmaids.com/videos (the videos page is parked; these would be unlisted and team-only), or unlisted YouTube? (Suggested: unlisted site pages.)</li>
-<li>V3a ask: no offer, or "reply and we will set up your recurring day"? (Suggested: the reply line, no discount.)</li>
-<li>Overlap: keep <code>customer_video</code> as its own switch, or fold it into <code>customer_video_sequence</code>? (Suggested: keep separate; it is the part that can go live first.)</li>
-<li>FOS task cards CVID-01 to CVID-05 are in a franchise-os seed PR, not applied. Apply when you OK it?</li>
+<li>These emails need four short videos, and nobody will film at customer homes. Should Video Studio make them from photos and text (no filming), or skip the video emails and keep only the photo report? (Suggested: Video Studio, no filming.)</li>
 </ol>
 <h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/customer_video/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/customer_video/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/customer_video/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/customer_video/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/customer_video/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/customer_video/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/customer_video/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/customer_video/questions.md">questions.md</a></p>
 </main></body></html>
