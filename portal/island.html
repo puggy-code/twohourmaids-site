@@ -107,7 +107,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
   var TERRAINS = ["pasture", "fields", "forest", "hills", "mountains"];
   var TILT = 0.6, S = 1, CHUNK = 30;                       // hex radius in world units; vertical squash for the 3D look
 
-  var sb = null, projects = [], comps = [], tiles = [], islands = [], picked = null, filter = "", text = "", stamp = { p: null, l: null }, town = { pulse: null, fin: null, fc: null };
+  var sb = null, projects = [], comps = [], tiles = [], islands = [], picked = null, filter = "", text = "", stamp = { p: null, l: null }, town = { pulse: null, fin: null, fc: null, days: null };
   var cam = { x: 0, y: 0, z: 30 }, touched = false;   // until Jack moves the map, each load shows all of it
   var cv = document.getElementById("map"), cx = cv.getContext("2d");
   function $(id) { return document.getElementById(id); }
@@ -198,7 +198,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
     if (picked) showCard(picked);
   }
   function terrainOf(it) {
-    if (it.kind === "town") return { hall: "pasture", crew: "meadow", bank: "hills", week: "fields" }[it.tk];
+    if (it.kind === "town") return { hall: "pasture", crew: "meadow", day: "meadow", bank: "hills", week: "fields" }[it.tk];
     if (it.kind === "project") return { done: "pasture", active: "fields", waiting_jack: "meadow", parked: "forest" }[it.status] || "pasture";
     var a = it.a;
     if (a.sys === "hardware" || a.sys === "atlas") return "mountains";
@@ -217,6 +217,9 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
       out.push({ kind: "town", tk: "hall", key: "t:hall", lbl: "Town hall: " + shortDay(pl.today), d: { today: pl.today, crews: crews, visits: visits, done: done, feed: pl.feed || [] }, updated: (pl.feed && pl.feed[0] && pl.feed[0].at) || null });
       crews.forEach(function (c) { out.push({ kind: "town", tk: "crew", key: "t:crew:" + c.crew, lbl: "Crew: " + c.crew, d: c, updated: null }); });
     }
+    if (town.days) town.days.forEach(function (dy) {
+      out.push({ kind: "town", tk: "day", key: "t:day:" + dy.day, lbl: "Visits: " + shortDay(dy.day), d: dy, updated: null });
+    });
     if (town.fin && town.fin.month_to_date) out.push({ kind: "town", tk: "bank", key: "t:bank", lbl: "Bank: this month", d: town.fin.month_to_date, updated: null });
     if (town.fc && town.fc.booked_by_week) town.fc.booked_by_week.slice(0, 6).forEach(function (w) {
       out.push({ kind: "town", tk: "week", key: "t:week:" + w.week_start, lbl: "Booked: week of " + shortDay(w.week_start), d: w, updated: null });
@@ -341,6 +344,10 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
         var hs = [[-0.42, 0.22], [0.4, 0.24], [-0.4, -0.12], [0.38, -0.1], [-0.05, 0.42], [0.02, -0.28]];
         for (k = 0; k < Math.min(6, d.jobs_done || 0); k++) house(p[0] + hs[k][0] * r, p[1] + hs[k][1] * r, r * 0.22);
         if ((d.jobs_done || 0) < (d.jobs_total || 0)) crane(p[0] + r * 0.05, p[1] + r * 0.05, r * 0.65);
+      } else if (t.tk === "day") {
+        var spots = [[-0.42, 0.22], [0.4, 0.24], [-0.4, -0.12], [0.38, -0.1], [-0.05, 0.42], [0.02, -0.28]];
+        for (k = 0; k < Math.min(6, d.visits); k++) house(p[0] + spots[k][0] * r, p[1] + spots[k][1] * r, r * 0.22);
+        if (d.visits > 6) city(p[0], p[1] + r * 0.05, r * 0.3);
       } else if (t.tk === "bank") {
         var coins = Math.max(1, Math.min(12, Math.ceil(Math.log2((d.revenue_cents || 0) / 10000 + 1)) * 2));
         for (k = 0; k < coins; k++) coin(p[0] + ((k % 3) - 1) * r * 0.28, p[1] + r * 0.2 - Math.floor(k / 3) * r * 0.09, r * 0.13);
@@ -429,7 +436,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
   }
   function legend() {
     $("legend").innerHTML = "<span>City: project built</span><span>Crane: being built</span><span>Yellow flag: your turn</span><span>Forest: resting</span>" +
-      "<span>Star: changed or launched today</span><span>Town: crews today, coins = money this month, wheat = weeks booked</span><span>Other islands: every part of the business, more houses = more pieces live</span>";
+      "<span>Star: changed or launched today</span><span>Town: crews today, houses = visits each day ahead, coins = money this month, wheat = weeks booked</span><span>Other islands: every part of the business, more houses = more pieces live</span>";
   }
   function stamped() {
     var t = stamp.p || stamp.l; if (!t) return;
@@ -452,6 +459,10 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
       } else if (t.tk === "bank") {
         h += "<p><b>" + money(d.revenue_cents) + "</b> from " + esc(d.jobs || 0) + " finished visits since " + esc(shortDay(d.start)) + ".</p>" +
           (d.labor_cents != null ? '<p class="k">Crew pay ' + money(d.labor_cents) + "</p>" : "") + '<a class="go" href="money-desk.html">Open money desk</a>';
+      } else if (t.tk === "day") {
+        h += "<p><b>" + d.visits + "</b> visit" + (d.visits === 1 ? "" : "s") + " booked for " + esc(shortDay(d.day)) + ".</p>" +
+          (d.visits ? '<p class="k">' + d.recurring + " recurring, " + d.one_time + " one-time" + (d.cents != null ? ", " + money(d.cents) + " booked" : "") + "</p>" : '<p class="k">An open day.</p>') +
+          '<a class="go" href="manager.html">Open schedule</a>';
       } else {
         h += "<p><b>" + money(d.cents) + "</b> booked for the week of " + esc(shortDay(d.week_start)) + ".</p>";
       }
@@ -542,10 +553,23 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
     return rpc("library_index").then(function (d) { comps = (d && d.components) || []; stamp.l = new Date(); stamped(); build(); })
       .catch(function () { /* the projects island still shows */ });
   }
+  // Visits per day for the next 7 days: week_report (managers' read) asked once per day.
+  function ymd(x) { return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); }
+  function nextDays(soft) {
+    var now = new Date(), days = [];
+    for (var k = 1; k <= 7; k++) days.push(ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + k)));
+    return Promise.all(days.map(function (dd) { return soft("week_report", { p_start: dd, p_end: dd }); })).then(function (rs) {
+      if (!rs.some(Boolean)) return null;
+      return days.map(function (dd, i) {
+        var w = rs[i] || {};
+        return { day: dd, visits: Number(w.bookings) || 0, recurring: Number(w.recurring_bookings) || 0, one_time: Number(w.one_time_bookings) || 0, cents: w.total_cents, known: !!rs[i] };
+      });
+    });
+  }
   function loadTown() {
     function soft(name, args) { return rpc(name, args).then(function (d) { return d; }, function () { return null; }); }
-    return Promise.all([soft("company_pulse", { p_hours: 24 }), soft("finance_dashboard"), soft("finance_forecast_inputs")]).then(function (r) {
-      town = { pulse: r[0], fin: r[1], fc: r[2] }; build();
+    return Promise.all([soft("company_pulse", { p_hours: 24 }), soft("finance_dashboard"), soft("finance_forecast_inputs"), nextDays(soft)]).then(function (r) {
+      town = { pulse: r[0], fin: r[1], fc: r[2], days: r[3] }; build();
     });
   }
   function start() {
@@ -561,6 +585,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
     if (window.__islandDemo && window.__islandDemo[name]) return window.__islandDemo[name];
     if (name === "company_pulse") return { today: new Date().toISOString().slice(0, 10), crews: [{ crew: "Blue crew", status: "in_progress", area: "55311", jobs_total: 3, jobs_done: 1, members: ["Sample", "Helper"] },
       { crew: "Gold crew", status: "completed", area: "55369", jobs_total: 2, jobs_done: 2, members: ["Sample"] }], feed: [{ at: new Date().toISOString(), kind: "room_done", detail: "Kitchen", who: "Sample" }] };
+    if (name === "week_report") { var nb = Math.floor(Math.random() * 8), rc = Math.floor(nb * 0.7); return { bookings: nb, recurring_bookings: rc, one_time_bookings: nb - rc, total_cents: nb * 18900 }; }
     if (name === "finance_dashboard") return { month_to_date: { start: new Date().toISOString().slice(0, 8) + "01", revenue_cents: 612300, jobs: 30, labor_cents: 240000 } };
     if (name === "finance_forecast_inputs") return { booked_by_week: [0, 1, 2, 3].map(function (k) { return { week_start: new Date(Date.now() + k * 7 * 86400000).toISOString().slice(0, 10), cents: Math.round(250000 * (1 - k * 0.2)) }; }) };
     if (name === "projects_board") {
