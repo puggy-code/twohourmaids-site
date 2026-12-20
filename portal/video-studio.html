@@ -115,6 +115,7 @@ kbd{font:600 11px ui-monospace,monospace;background:#eef1f7;border-radius:4px;pa
 .sheet .cells button:hover{outline:2px solid #ffef00;outline-offset:-2px}
 .seekt{all:unset;cursor:pointer;text-decoration:underline;font-weight:700}
 .nbox{display:flex;gap:6px;margin:6px 0}.nbox input{flex:1;min-width:0}
+.ms{margin:6px 0;font-size:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .nlist{font-size:12px;margin:4px 0 0;padding:0;list-style:none}.nlist li{padding:2px 0}.nlist li.done{color:var(--mut);text-decoration:line-through}
 .notesbar{margin:6px 0 0;padding:8px 12px;border-radius:8px;background:#fff7e0;font-size:13px;line-height:1.6}.notesbar .nrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ruler .nt{position:absolute;top:0;width:3px;height:100%;background:#e8590c;border-radius:2px;pointer-events:none}
@@ -127,6 +128,7 @@ kbd{font:600 11px ui-monospace,monospace;background:#eef1f7;border-radius:4px;pa
 <script src="studio-ship.js"></script>
 <script src="studio-sound.js"></script>
 <script src="studio-worker.js"></script>
+<script src="studio-measure.js"></script>
 </head><body>
 <header>
  <div class="hrow"><h1>Video Studio</h1>
@@ -894,12 +896,12 @@ function variantHtml(links) {
   if (!gs.length) return "";
   const st = { queued: "Waiting for the Mac", running: "Working", done: "Done", failed: "Did not work" };
   return `<h2>Versions side by side</h2>` + gs.map(g => `<div class="vg"><h3>${esc(g.main ? g.main.name : g.mainKey)} &middot; round ${g.round}</h3>
-    <p class="help">${g.picked ? `Picked: <b>${esc(g.picked.label || g.picked.name)}</b>. ` : ""}Watch each, then Pick the one for the website, or Tweak to open it in Edit and change it.</p>
+    <p class="help">${g.picked ? `Picked: <b>${esc(g.picked.label || g.picked.name)}</b>. ` : ""}Watch each, then Pick the one for the website, or Tweak to open it in Edit and change it.</p>${rankHtml(g)}
     <div class="vgrid">${g.items.map(i => { const r = i.render, on = g.picked && r && g.picked.render === r.id;
       return `<div class="panel ${on ? "picked" : ""}"><b>${esc(i.letter)}: ${esc(i.label)}</b> ${r ? `<span class="pill ${r.status}">${st[r.status] || r.status}</span>` : `<span class="pill">Not rendered</span>`}${on ? ` <span class="pill done">Picked</span>` : ""}
         <div class="why">${esc(i.why || "")}${r && r.seconds ? " &middot; " + fmt(+r.seconds) : ""}</div>
         ${r && r.status === "done" && links[r.path] ? `<video controls preload="metadata" data-rid="${esc(r.id)}" src="${esc(links[r.path])}"></video>` : ""}
-        ${r ? shipHtml(r, links) + qaHtml(r, links) + notesHtml(r) : ""}
+        ${r ? shipHtml(r, links) + measureHtml(r) + qaHtml(r, links) + notesHtml(r) : ""}
         ${r && r.error ? `<div style="font-size:12px;color:var(--red)">${esc(r.error)}</div>` : ""}
         <button class="btn sm pri" data-vpick="${esc(r ? r.id : "")}" data-vl="${esc(i.letter + ": " + i.label)}" ${r && r.status === "done" && g.main ? "" : "disabled"}>${on ? "Picked" : "Pick this one"}</button>
         <button class="btn sm" data-vtweak="${esc(i.key)}">Tweak</button></div>`; }).join("")}</div></div>`).join("") + `<h2>Every render</h2>`;
@@ -948,6 +950,31 @@ async function addRenderNote(rid, panel) {
     setStatus(`Note saved at ${fmt(n.t)} on ${e.name}. Press Tweak (or open that edit) to see it on the timeline.`);
   } catch (x) { e.edit.notes = before; setStatus("Could not save the note: " + x.message); }
 }
+// On the website (web/studio-measure.js, plan item 7): plays, how far people watched and book clicks per render, from studio_video_measure()
+// (migration 4195). Nothing is counted until a render is placed on a page with the embed code.
+let MEASURE = {};
+async function loadMeasure() {
+  MEASURE = {};
+  if (B.mode !== "db") return;
+  try { MEASURE = StudioMeasure.summary(await rpc("studio_video_measure", {})); } catch (e) { MEASURE = {}; }
+}
+function measureHtml(r) {
+  if (r.status !== "done") return "";
+  const m = MEASURE[r.id];
+  return `<div class="ms"><b>On the website:</b> ${m && m.plays ? esc(m.text) + (m.placements.length ? " &middot; " + esc(m.placements.join(", ")) : "") : "not placed yet (no plays counted)"}
+    <button class="btn sm" data-embed="${esc(r.id)}" title="Copies the video tag and counting script for the website session. Swap in the web copy's address.">Copy embed code</button></div>`;
+}
+function rankHtml(g) {
+  const items = g.items.filter(i => i.render).map(i => ({ id: i.render.id, label: i.letter, stats: MEASURE[i.render.id] }));
+  const r = StudioMeasure.rank(items, 30);
+  return r.text ? `<p class="help"><b>By bookings:</b> ${esc(r.text)}</p>` : "";
+}
+async function copyEmbed(rid) {
+  const r = RENDERS.find(x => x.id === rid); if (!r) return;
+  const code = StudioMeasure.snippet(r.id, { placement: "how-it-works" });
+  try { await navigator.clipboard.writeText(code); setStatus("Embed code copied. Put the render's web copy address in src; plays and book clicks then show here."); }
+  catch (e) { prompt("Copy the embed code:", code); }
+}
 // Is the Mac there? (web/studio-worker.js, plan item 6): the video worker's last check-in, from mac_report('studio') (migration 4194).
 async function workerStatus() {
   if (B.mode !== "db") return null;
@@ -960,18 +987,20 @@ function pollRenders() { clearTimeout(pollT); if (RENDERS.some(r => r.status ===
 async function drawRenders() {
   const links = {};
   if (B.mode === "db") { const paths = RENDERS.filter(r => r.path).map(r => r.path).concat(RENDERS.filter(r => r.qa && r.qa.sheet).map(r => r.qa.sheet)).concat(RENDERS.flatMap(shipPaths)); if (paths.length) { const r = await B.sb.storage.from("studio").createSignedUrls(paths, 7200); (r.data || []).forEach(x => links[x.path] = x.signedUrl); } }
+  await loadMeasure();
   const vh = variantHtml(links), wk = await workerStatus();
   $("main").innerHTML = `<h2>Renders</h2>${wk ? `<div class="wk ${wk.state}" id="wkstat">${esc(wk.text)}</div>` : ""}${vh}<p class="help">Each render is the real video file, made on the Mac from the full-quality clips. While the Mac works on one it says Working.</p>
    <div class="rl">${RENDERS.map(r => `<div class="panel"><b>${esc(r.name || r.edit)}</b> <span class="pill ${r.status}">${{ queued: "Waiting for the Mac", running: "Working", done: "Done", failed: "Did not work" }[r.status] || r.status}</span>
      <div style="font-size:12px;color:var(--mut)">Asked ${new Date(r.at).toLocaleString()}${r.seconds ? " &middot; " + fmt(+r.seconds) : ""}</div>
      ${r.status === "done" && links[r.path] ? `<video controls preload="metadata" data-rid="${esc(r.id)}" src="${esc(links[r.path])}"></video><a class="btn sm" href="${esc(links[r.path])}" download>Download</a>` : ""}
-     ${shipHtml(r, links)}${qaHtml(r, links)}${notesHtml(r)}
+     ${shipHtml(r, links)}${measureHtml(r)}${qaHtml(r, links)}${notesHtml(r)}
      ${r.error ? `<div style="font-size:12px;color:var(--red)">${esc(r.error)}</div>` : ""}</div>`).join("") || `<div class="empty">No renders yet. In Edit, press Render this video.</div>`}</div>`;
   $("main").onclick = e => {
     const p = e.target.closest("[data-vpick]"), t = e.target.closest("[data-vtweak]"), sk = e.target.closest("[data-qseek]"), na = e.target.closest("[data-nadd]");
     if (p && !p.disabled) pickRender(p.dataset.vpick, p.dataset.vl);
     if (sk) { const v = sk.closest(".panel") && sk.closest(".panel").querySelector("video") || renderVideo(sk.dataset.rid); if (v) { v.currentTime = +sk.dataset.qseek; v.scrollIntoView({ block: "nearest" }); } }
     if (na) addRenderNote(na.dataset.nadd, na.closest(".panel"));
+    const em = e.target.closest("[data-embed]"); if (em) copyEmbed(em.dataset.embed);
     if (t) { const x = EDITS.find(y => y.key === t.dataset.vtweak); if (x) { cur = fix(clone(x)); sel = null; station = "edit"; draw(); } }
   };
   $("main").onkeydown = e => { const i = e.target.closest && e.target.closest("[data-ntext]"); if (i && e.key === "Enter") { e.preventDefault(); addRenderNote(i.dataset.ntext, i.closest(".panel")); } };
