@@ -117,129 +117,105 @@
   details.more > summary::after { content: '\203A'; color: var(--muted); font-size: 20px; line-height: 1; } details.more[open] > summary::after { transform: rotate(90deg); }
   details.more > summary .hint { flex: 1; text-align: right; font-weight: 400; font-size: 13px; color: var(--muted); }
   details.more .card { background: transparent; border: 0; box-shadow: none; padding: 8px 0 0; margin: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  /* 2026-12-11 (Jack: "Make this look like the website"): the website's look inside the portal. Team photo under navy at the top, white
-     cards like the site, Poppins headings, teal section labels, yellow main buttons with navy text. Colors and type only; layout and every action unchanged. */
+  /* 2026-12-20 portal cleanup (Jack: "cleaned up for design ... remove the vibe coded blue half circle things"). One plain layer replaces the
+     2026-12-11 / 12-12 / 12-15 layers: a flat cobalt band at the top (no photo, no fade), white cards with a thin border (no colored top edge,
+     no glow), cobalt Poppins titles, yellow only on the main button of a card, plain line icons. Brand: cobalt #004AAD, yellow #FFED00. */
   @font-face{font-family:Poppins;font-style:normal;font-weight:700;font-display:swap;src:url(/assets/fonts/poppins-700-latin.woff2) format("woff2")}
   @font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(/assets/fonts/inter-latin.woff2) format("woff2")}
-  body:not(.signin) { --brand: #0a2f51; --ink: #0a2f51; --muted: #5b6573; --card: #fff; --line: #e2e8ef; --bg: #f2f6fa;
-    font-family: Inter, -apple-system, "Segoe UI", Arial, sans-serif; color: #333; background: #f2f6fa; position: relative; }
-  body:not(.signin)::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 340px; z-index: 0; pointer-events: none;
-    background: linear-gradient(rgba(10,47,81,.8), rgba(10,47,81,.8)), url('/assets/photos/hero-team-800.webp') center 40% / cover no-repeat;
-    -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
-  @media (min-width: 800px) { body:not(.signin)::before { background-image: linear-gradient(rgba(10,47,81,.8), rgba(10,47,81,.8)), url('/assets/photos/hero-team-1920.webp'); } }
+  @font-face{font-family:"League Spartan";font-style:normal;font-weight:700 800;font-display:swap;src:url(/assets/fonts/league-spartan-700.woff) format("woff")}
+  body:not(.signin) { --brand: #004aad; --ink: #17263a; --muted: #4d5b6b; --line: #e1e7ef; --card: #fff; --bg: #f4f6f9; --ok: #17803d; --err: #b42318;
+    font-family: Inter, -apple-system, "Segoe UI", Arial, sans-serif; color: var(--ink); background: #f4f6f9; position: relative; padding-top: 0; }
+  body:not(.signin)::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 132px; background: #004aad; z-index: 0; pointer-events: none; }
   body:not(.signin) > * { position: relative; z-index: 1; }
-  body:not(.signin) .card, body:not(.signin) .mgroup, body:not(.signin) details.more { background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(10,47,81,.12);
-    -webkit-backdrop-filter: none; backdrop-filter: none; }
-  body:not(.signin) .mgroup details.more, body:not(.signin) details.more .card { box-shadow: none; border-left: 0; border-right: 0; border-bottom: 0; }
-  body:not(.signin) details.more .card { border: 0; }
-  body:not(.signin) .hero { background: transparent; border: 0; box-shadow: none; }
-  body:not(.signin) .hero h1 { font: 700 30px/1.15 Poppins, "Segoe UI", Arial, sans-serif; text-transform: uppercase; color: #fff; }
-  body:not(.signin) .hero .brand { color: #ffed00; letter-spacing: 3px; font-weight: 700; }
-  body:not(.signin) h1, body:not(.signin) .big, body:not(.signin) .next .when, body:not(.signin) .next b.when { font-family: Poppins, "Segoe UI", Arial, sans-serif; color: #0a2f51; }
+  body:not(.signin) .wrap { padding-top: 20px; }
+  body:not(.signin) .card, body:not(.signin) .mgroup { background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 18px; margin: 0 0 12px; }
+  body:not(.signin) details.more { background: #fff; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body:not(.signin) details.more .card { border: 0; padding: 8px 0 0; margin: 0; }
+  body:not(.signin) .hero { background: transparent; border: 0; color: #fff; padding: 2px 2px 22px; margin: 0; }
+  body:not(.signin) .hero .brand { color: #ffed00; font: 600 13px/1.3 Inter, -apple-system, Arial, sans-serif; letter-spacing: 0; text-transform: none; margin: 0 0 2px; }
+  body:not(.signin) .hero h1 { font: 700 28px/1.15 Poppins, "Segoe UI", Arial, sans-serif; color: #fff; margin: 0; }
+  /* The one accent (Jack 2026-12-20: "place one of the yellow slanted [labels] on there ... just one"): the Meta landing pages' town label
+     (site/pages.cjs .mt-town: yellow, cobalt type, tilted 3 degrees, a darker yellow edge underneath). Only here, nowhere else on the page. */
+  body:not(.signin) .hero .brand.tilt { display: inline-block; background: #ffed00; color: #004aad; font: 800 15px/1.05 "League Spartan", Poppins, Inter, sans-serif;
+    text-transform: uppercase; letter-spacing: .02em; padding: 7px 12px 6px; border-radius: 8px; transform: rotate(-3deg); box-shadow: 0 4px 0 #d9c900; margin: 0 0 12px; }
+  body:not(.signin) h1, body:not(.signin) .big, body:not(.signin) .next .when { font-family: Poppins, "Segoe UI", Arial, sans-serif; color: var(--ink); }
   body:not(.signin) .hero h1 { color: #fff; }
-  body:not(.signin) h2, body:not(.signin) .sec, body:not(.signin) .brand { color: #0e7490; letter-spacing: 2px; font-weight: 700; }
-  body:not(.signin) .sec { color: #0a2f51; }
-  body:not(.signin) a { color: #0b69a8; }
-  body:not(.signin) .btn, body:not(.signin) button { background: #ffed00; color: #0a2f51; font-family: Poppins, "Segoe UI", Arial, sans-serif; font-weight: 700; border-radius: 14px; }
-  body:not(.signin) .btn:hover, body:not(.signin) button:hover { background: #ffe100; }
-  body:not(.signin) .btn.alt, body:not(.signin) button.alt, body:not(.signin) .ghost { background: #fff; color: #0a2f51; border: 2px solid #0a2f51; }
-  body:not(.signin) .chip, body:not(.signin) .seg button { background: rgba(10,47,81,.07); color: #0a2f51; font-family: Inter, Arial, sans-serif; border-radius: 999px; }
-  body:not(.signin) .chip.on, body:not(.signin) .seg button.on { background: #fff; border-color: #0a2f51; }
-  body:not(.signin) .textus .ic { background: #0a2f51; }
-  body:not(.signin) textarea, body:not(.signin) select, body:not(.signin) input:not([type=checkbox]):not([type=file]):not([type=radio]) { background: #fff; border: 1px solid #b9c6d4; }
-  body:not(.signin) .bar { background: rgba(10,47,81,.12); } body:not(.signin) .bar > i { background: #0a2f51; }
-  body:not(.signin) ul.ready li::before { color: #0e7490; }
-  body:not(.signin) .ring { background: conic-gradient(#ffed00 calc(var(--p) * 1%), rgba(10,47,81,.1) 0); }
-  body:not(.signin) .ring b { color: #0a2f51; font-family: Poppins, Arial, sans-serif; }
-  /* Customize your next clean (2026-12-11) */
-  body:not(.signin) #ask h2 { font: 700 22px/1.2 Poppins, "Segoe UI", Arial, sans-serif; color: #0a2f51; letter-spacing: 0; text-transform: none; }
-  .cz-lead { margin: 0 0 12px; }
-  .cz-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; gap: 8px; margin: 0 0 10px; }
-  .cz[open] { order: 9; }
-  .cz { background: #f2f6fa; border-radius: 14px; padding: 10px 8px; }
-  .cz > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: #0a2f51; position: relative; }
-  .cz > summary::-webkit-details-marker { display: none; }
-  .cz > summary svg { width: 34px; height: 34px; padding: 6px; border-radius: 50%; background: #0a2f51; color: #ffed00; }
-  .cz > summary b { font: 700 13px/1.25 Poppins, "Segoe UI", Arial, sans-serif; }
-  .cz .i { position: absolute; top: -2px; right: 0; width: 18px; height: 18px; border-radius: 50%; background: #0e7490; color: #fff; font: 700 11px/18px Georgia, serif; font-style: italic; }
-  .cz[open] { grid-column: 1 / -1; background: #fff; border: 2px solid #0a2f51; }
-  .cz[open] > summary { flex-direction: row; justify-content: flex-start; }
-  .cz[open] .i { position: static; margin-left: auto; }
-  .cz p { margin: 8px 2px 2px; color: #333; font-size: 14px; }
-  .cz-soon { display: flex; gap: 10px; align-items: center; background: #0a2f51; color: #fff; border-radius: 14px; padding: 10px 12px; margin: 0 0 14px; }
-  .cz-soon svg { flex: none; color: #ffed00; }
-  .cz-soon b { display: block; color: #ffed00; font: 700 14px/1.3 Poppins, "Segoe UI", Arial, sans-serif; } .cz-soon span { font-size: 13px; line-height: 1.4; }
-  body:not(.signin) .cz-photo { display: inline-flex; align-items: center; gap: 6px; }
-  .cz-photo svg { width: 20px; height: 20px; }
-  @media (max-width: 360px) { .cz-tiles { grid-template-columns: 1fr; } }
-  /* 2026-12-12 (Jack: the Meta landing page and the clean/facility reports' look, "a pop of color", one style for the whole franchise).
-     docs/DESIGN-STYLE.md: royal blue hero with a yellow kicker and underline, royal-blue Poppins section titles, yellow pill buttons with blue
-     text, yellow check circles, blue-outlined next clean, a yellow "coming soon" band. Colors, type and shapes only; layout and actions unchanged. */
-  body:not(.signin) { --brand: #0047ab; --ink: #1f3347; --muted: #4a5b6c; --line: #e3eaf4; --bg: #eef4fd; --ok: #178a43; color: #1f3347; background: #f4f6fa; }
-  body:not(.signin)::before { height: 360px; background: linear-gradient(rgba(0,71,171,.88), rgba(0,71,171,.88)), url('/assets/photos/hero-team-800.webp') center 40% / cover no-repeat;
-    -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
-  @media (min-width: 800px) { body:not(.signin)::before { background-image: linear-gradient(rgba(0,71,171,.88), rgba(0,71,171,.88)), url('/assets/photos/hero-team-1920.webp'); } }
-  body:not(.signin) .hero .brand { color: #ffe600; font: 700 13px/1.3 Poppins, "Segoe UI", Arial, sans-serif; letter-spacing: 3px; }
-  body:not(.signin) .hero h1 { font: 800 34px/1.05 Poppins, "Segoe UI", Arial, sans-serif; letter-spacing: 0; margin: 2px 0 10px; }
-  body:not(.signin) .hero h1::after { content: ""; display: block; width: 56px; height: 5px; border-radius: 3px; background: #ffe600; margin-top: 12px; }
-  body:not(.signin) .hero p:not(.brand) { color: #fff; font-size: 17px; }
-  body:not(.signin) .card, body:not(.signin) .mgroup, body:not(.signin) details.more { border: 0; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,71,171,.14); }
-  body:not(.signin) details.more .card, body:not(.signin) .mgroup details.more { box-shadow: none; border-radius: 0; }
-  body:not(.signin) .mgroup details.more { border-top: 1px solid var(--line); }
-  body:not(.signin) h2 { font: 800 20px/1.2 Poppins, "Segoe UI", Arial, sans-serif; color: #0047ab; letter-spacing: 0; text-transform: none; }
-  body:not(.signin) #ask h2 { font: 800 22px/1.2 Poppins, "Segoe UI", Arial, sans-serif; color: #0047ab; }
-  body:not(.signin) .sec { font: 800 13px/1.3 Poppins, "Segoe UI", Arial, sans-serif; color: #0047ab; letter-spacing: 2px; }
-  body:not(.signin) h1, body:not(.signin) .big, body:not(.signin) .next .when, body:not(.signin) .next b.when, body:not(.signin) .ring b { color: #0047ab; }
-  body:not(.signin) .hero h1 { color: #fff; }
-  body:not(.signin) a { color: #0047ab; }
-  body:not(.signin) .btn, body:not(.signin) button { background: #ffe600; color: #0047ab; border-radius: 999px; min-height: 48px; padding: 12px 22px; }
-  body:not(.signin) .btn:hover, body:not(.signin) button:hover { background: #ffd900; }
-  body:not(.signin) .btn.alt, body:not(.signin) button.alt, body:not(.signin) .ghost { background: #fff; color: #0047ab; border: 2px solid #0047ab; border-radius: 999px; }
-  body:not(.signin) .tipbox .btn, body:not(.signin) .co-btns .btn { min-height: 40px; padding: 8px 14px; }
-  body:not(.signin) .chip, body:not(.signin) .seg button { background: #eef4fd; color: #0047ab; min-height: 0; padding: 7px 14px; font-weight: 700; }
-  body:not(.signin) .chip.on, body:not(.signin) .seg button.on { background: #0047ab; color: #ffe600; border-color: #0047ab; }
-  /* 4010: "Just this visit" / "This and every visit after" above the open times (house style chips, pill time buttons). */
+  body:not(.signin) h2 { font: 700 18px/1.25 Poppins, "Segoe UI", Arial, sans-serif; color: #004aad; letter-spacing: 0; text-transform: none; margin: 0 0 10px; }
+  body:not(.signin) h3 { font-size: 15px; color: var(--ink); }
+  body:not(.signin) .sec { display: none; }
+  body:not(.signin) a { color: #004aad; }
+  body:not(.signin) .sub { line-height: 1.4; }
+  /* Buttons: cobalt by default, yellow for the one main action of a card, white with a cobalt edge for the rest. */
+  body:not(.signin) .btn, body:not(.signin) button { background: #004aad; color: #fff; font: 600 15px/1.2 Inter, -apple-system, Arial, sans-serif; border: 0; border-radius: 10px; min-height: 44px; padding: 11px 18px; }
+  body:not(.signin) .btn:hover, body:not(.signin) button:hover { background: #003a8a; }
+  body:not(.signin) .btn.main, body:not(.signin) button.main, body:not(.signin) .sb-go { background: #ffed00; color: #00337a; font-weight: 700; }
+  body:not(.signin) .btn.main:hover, body:not(.signin) button.main:hover, body:not(.signin) .sb-go:hover { background: #f5e200; }
+  body:not(.signin) .btn.alt, body:not(.signin) button.alt, body:not(.signin) .ghost { background: #fff; color: #004aad; border: 1.5px solid #b8c7dc; border-radius: 10px; }
+  body:not(.signin) .btn.alt:hover, body:not(.signin) button.alt:hover, body:not(.signin) .ghost:hover { border-color: #004aad; background: #fff; }
+  body:not(.signin) button.link { background: none; border: 0; color: #004aad; padding: 0; min-height: 0; font-weight: 600; text-decoration: underline; }
+  body:not(.signin) .tipbox .btn, body:not(.signin) .co-btns .btn { min-height: 38px; padding: 7px 14px; }
+  body:not(.signin) .chip, body:not(.signin) .seg button { background: #fff; color: #004aad; border: 1.5px solid #c9d5e6; border-radius: 8px; min-height: 0; padding: 6px 12px; font: 600 14px/1.3 Inter, -apple-system, Arial, sans-serif; }
+  body:not(.signin) .chip.on, body:not(.signin) .seg button.on { background: #004aad; color: #fff; border-color: #004aad; }
   .mv-scope { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 8px; } .mv-scope .chip { min-height: 40px; }
   .mv-times { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  body:not(.signin) textarea, body:not(.signin) select, body:not(.signin) input:not([type=checkbox]):not([type=file]):not([type=radio]) { border: 1.5px solid #b9c6d4; border-radius: 12px; font-size: 16px; }
-  body:not(.signin) textarea:focus, body:not(.signin) select:focus, body:not(.signin) input:focus { border-color: #148fd6; outline: none; box-shadow: 0 0 0 3px rgba(56,182,255,.3); }
-  body:not(.signin) .pinrow input, body:not(.signin) #pin input { font: 700 26px/1.2 Poppins, "Segoe UI", Arial, sans-serif; color: #0047ab; letter-spacing: 12px; text-align: center; padding: 12px; border: 2px solid #0047ab; }
-  body:not(.signin) .textus .ic { background: #0047ab; color: #ffe600; }
-  body:not(.signin) .bar { background: #eef4fd; } body:not(.signin) .bar > i { background: #0047ab; }
-  body:not(.signin) .ring { background: conic-gradient(#ffe600 calc(var(--p) * 1%), #eef4fd 0); }
-  body:not(.signin) .next { border: 2px solid #0047ab; box-shadow: none; }
-  body:not(.signin) ul.ready li { padding: 4px 0 4px 32px; }
-  body:not(.signin) ul.ready li::before { content: '\2713'; left: 0; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: #ffe600; color: #0047ab; font-size: 13px; line-height: 22px; text-align: center; }
-  body:not(.signin) .badge { background: #ffe600; color: #0047ab; font-family: Poppins, "Segoe UI", Arial, sans-serif; }
-  body:not(.signin) .dot { border-color: #0047ab; } body:not(.signin) .dot.on { background: #ffe600; border-color: #0047ab; }
-  body:not(.signin) table.rep td:first-child { color: #0047ab; }
-  body:not(.signin) details.more > summary { color: #1f3347; font: 600 16px/1.3 Inter, -apple-system, "Segoe UI", Arial, sans-serif; }
-  body:not(.signin) details.more > summary::after { color: #0047ab; }
-  body:not(.signin) details.inner > summary { color: #0047ab; }
-  body:not(.signin) .msg.customer { background: #eef4fd; }
-  body:not(.signin) .cz { background: #eef4fd; }
-  body:not(.signin) .cz > summary { color: #0047ab; }
-  body:not(.signin) .cz > summary svg { width: 44px; height: 44px; padding: 9px; background: #0047ab; color: #ffe600; }
-  body:not(.signin) .cz .i { background: #ffe600; color: #0047ab; }
-  body:not(.signin) .cz[open] { background: #fff; border-color: #0047ab; }
-  body:not(.signin) .cz p { color: #1f3347; }
-  body:not(.signin) .cz-soon { background: #ffe600; color: #0a2f51; }
-  body:not(.signin) .cz-soon svg { color: #0047ab; }
-  body:not(.signin) .cz-soon b { color: #0047ab; font-weight: 800; }
-  body:not(.signin) .cz-soon span { display: block; line-height: 1.4; }
-  body:not(.signin) .cz-photo { color: #0047ab; }
-  /* 2026-12-15 (Jack: "less text, more blue, break it up"): blue section bands and tinted key cards. Colors and spacing only. */
-  body:not(.signin) .card:not(.hero) { border-top: 5px solid #0047ab; }
-  body:not(.signin) .card:not(.hero) > h2:first-child { color: #0047ab; }
-  body:not(.signin) .card.next, body:not(.signin) #live { background: #eaf2ff; border-color: #c9dcfb; border-top-color: #0047ab; }
-  body:not(.signin) .mgroup { padding: 0 0 4px; overflow: hidden; border-top: 0; }
-  body:not(.signin) .mgroup > h2 { background: #0047ab; color: #fff; margin: 0 0 2px; padding: 12px 16px; font-size: 18px; }
-  body:not(.signin) .mgroup details.more { padding: 12px 16px; }
-  body:not(.signin) details.more > summary { font-weight: 600; }
-  body:not(.signin) details.more > summary::after { color: #0047ab; }
-  body:not(.signin) .sub { line-height: 1.4; }
-  body:not(.signin) .card { margin-bottom: 16px; }
-  body:not(.signin) .card.next .chip { background: #fff; }
+  body:not(.signin) textarea, body:not(.signin) select, body:not(.signin) input:not([type=checkbox]):not([type=file]):not([type=radio]) { background: #fff; border: 1.5px solid #c3cfdd; border-radius: 10px; font-size: 16px; }
+  body:not(.signin) textarea:focus, body:not(.signin) select:focus, body:not(.signin) input:focus { border-color: #004aad; outline: none; box-shadow: 0 0 0 3px rgba(0,74,173,.18); }
+  body:not(.signin) .pinrow input { font: 700 24px/1.2 Poppins, "Segoe UI", Arial, sans-serif; color: #004aad; letter-spacing: 10px; text-align: center; padding: 10px; border: 1.5px solid #c3cfdd; }
+  body:not(.signin) .tag { background: #eef2f8; color: var(--muted); border-radius: 6px; }
+  body:not(.signin) .tag.good { background: #e3f4e8; color: #17803d; } body:not(.signin) .tag.warn { background: #fff7cc; color: #6b5200; } body:not(.signin) .tag.blue { background: #e6eefa; color: #004aad; }
+  body:not(.signin) .bar { background: #e6eefa; } body:not(.signin) .bar > i { background: #004aad; }
+  body:not(.signin) .badge { background: #fff7cc; color: #00337a; border-radius: 6px; }
+  body:not(.signin) .dot { border-color: #004aad; width: 22px; height: 22px; } body:not(.signin) .dot.on { background: #004aad; }
+  body:not(.signin) table.rep td:first-child { color: var(--muted); }
+  body:not(.signin) ul.ready li { padding: 3px 0 3px 22px; }
+  body:not(.signin) ul.ready li::before { color: #004aad; }
+  body:not(.signin) .msg.customer { background: #eef3fb; }
+  body:not(.signin) details.inner > summary { color: #004aad; font-weight: 600; }
+  /* Money first (2026-12-20): a balance or a missing card sits right under the greeting. */
+  body:not(.signin) #money { border-color: #004aad; border-width: 1.5px; }
+  body:not(.signin) #money .big { font-size: 28px; color: var(--ink); margin: 0 0 2px; }
+  body:not(.signin) #money .money-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  body:not(.signin) #money .money-row + .money-row { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+  body:not(.signin) #money p { margin: 0; }
+  body:not(.signin) #money .money-row > .btn, body:not(.signin) #money .money-row > button { flex: none; white-space: nowrap; }
+  /* The next clean: one thin cobalt edge, no tint. */
+  body:not(.signin) .card.next { border-color: #004aad; border-width: 1.5px; }
+  body:not(.signin) .next .when { font-size: 19px; }
+  /* Book a clean: price row in plain type, days and times as outlined buttons. */
+  body:not(.signin) #selfbook { border: 1px solid var(--line); }
+  body:not(.signin) .sb-price { background: #f4f6f9; color: var(--ink); border-radius: 10px; padding: 10px 14px; }
+  body:not(.signin) .sb-price small { color: var(--muted); } body:not(.signin) .sb-num { font: 700 22px Poppins, Arial, sans-serif; color: var(--ink); }
+  body:not(.signin) .sb-day { background: #fff; color: var(--muted); border: 1.5px solid #c9d5e6; border-radius: 10px; min-height: 0; padding: 6px 0; font: 600 13px Inter, Arial, sans-serif; }
+  body:not(.signin) .sb-day b { color: var(--ink); font: 700 18px Poppins, Arial, sans-serif; }
+  body:not(.signin) .sb-day.on { background: #004aad; border-color: #004aad; color: #fff; } body:not(.signin) .sb-day.on b { color: #fff; }
+  body:not(.signin) .sb-slot { background: #fff; color: #004aad; border: 1.5px solid #c9d5e6; border-radius: 10px; font: 700 16px Poppins, Arial, sans-serif; min-height: 44px; padding: 10px 4px; }
+  body:not(.signin) .sb-slot.on { background: #004aad; border-color: #004aad; color: #fff; }
+  body:not(.signin) .sb-go { min-height: 50px; border-radius: 10px; font-size: 17px; }
+  body:not(.signin) .sb-check { width: 44px; height: 44px; background: #e3f4e8; color: #17803d; font-size: 22px; }
+  body:not(.signin) .sb-done h3 { font: 700 20px Poppins, Arial, sans-serif; color: var(--ink); }
+  /* Requests: three plain rows with a line icon, no circles or "i" badges. */
+  .cz-lead { margin: 0 0 10px; }
+  .cz-tiles { display: grid; grid-template-columns: 1fr; gap: 0; margin: 0; }
+  .cz { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+  .cz > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; color: var(--ink); }
+  .cz > summary::-webkit-details-marker { display: none; }
+  .cz > summary::after { content: '\203A'; margin-left: auto; color: #004aad; font-size: 20px; line-height: 1; } .cz[open] > summary::after { transform: rotate(90deg); }
+  .cz > summary svg { flex: none; width: 22px; height: 22px; color: #004aad; }
+  .cz > summary b { font: 600 15px/1.3 Inter, -apple-system, Arial, sans-serif; }
+  .cz .i { display: none; }
+  .cz p { margin: 6px 0 2px 32px; color: var(--muted); font-size: 14px; }
+  body:not(.signin) .cz-photo { display: inline-flex; align-items: center; gap: 6px; }
+  .cz-photo svg { width: 20px; height: 20px; }
+  /* The rows under More: four boxes with a plain title, rows split by thin lines. */
+  body:not(.signin) .mgroup { padding: 4px 16px; }
+  body:not(.signin) .mgroup > h2 { font-size: 15px; color: var(--muted); margin: 12px 0 2px; }
+  body:not(.signin) .mgroup details.more { border-top: 1px solid var(--line); padding: 12px 0; margin: 0; }
+  body:not(.signin) .mgroup > h2 + details.more { border-top: 0; }
+  body:not(.signin) details.more > summary { color: var(--ink); font: 500 16px/1.3 Inter, -apple-system, "Segoe UI", Arial, sans-serif; }
+  body:not(.signin) details.more > summary::after { color: #004aad; }
+  body:not(.signin) details.more > summary .hint { color: var(--muted); }
+  body:not(.signin) .so-text { white-space: pre-line; color: var(--ink); margin: 0 0 8px; }
+  body:not(.signin) details.more > summary .hint.due { color: #17263a; font-weight: 600; }
 </style>
 
 </head>
@@ -248,6 +224,7 @@
 <script>
   // Demo mode (?demo=1, for walkthroughs and screenshots): fake data, every call answered here, nothing reaches the server.
   // &svc=checklist shows a Checklist Clean customer (extras on); the default is a Two Hour Clean customer (no extras).
+  // &nocard=1 shows a customer with no card on file; &owed=<cents>&due=<cents> shows a balance (portal cleanup 2026-12-20).
   if (new URLSearchParams(location.search).get('demo') === '1') (function () {
     function ymdOf(n) { return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2); }
     var ymd = ymdOf(new Date()), plus = function (d) { return ymdOf(new Date(Date.now() + d * 86400000)); };
@@ -256,15 +233,15 @@
     var DETAILS = { full_name: 'Jane Demo', phone: '(•••) •••-0199', email: 'j•••@example.com', address: '123 Lake St, Minneapolis', zip: '55408', entry_method: 'lockbox', access_notes: 'Side door, lockbox on the fence', key_location: '', parking_notes: 'Driveway is fine', alarm_notes: '', gate_code_saved: true, alarm_code_saved: false, language: 'en' };
     var PORTAL = {
       extras: { loyalty: { filled: 3, earned: false, give_codes: [] }, referrals: [], free_clean_credit: false, notify: { reminders: 'text', on_the_way: 'text', reports: 'email', offers: 'off' }, pets: [{ id: 'p1', name: 'Biscuit', kind: 'dog', where_during: 'Backyard', temperament: 'friendly' }], key_tags: [], free_skips: { left: 1, total: 1 }, tips: ['Pick up clutter and dishes', 'Put pets in a crate or a closed room', 'Leave entry info (key, code or lockbox)'] },
-      ready: { team: [{ first_name: 'Tatiana', fun_facts: ['Loves gardening', 'Has two cats', 'Makes great tamales'], video_url: null, cleans: 212, avg_rating: 4.9, background_checked: true, insured: true }, { first_name: 'Maria', fun_facts: [], video_url: null, cleans: 87, avg_rating: null, background_checked: true, insured: true }], next_clean: { date: ymd, service: svc, two_hour: !checklist }, plan: [{ room: 'Kitchen', items: ['Counters', 'Sink', 'Outside of appliances'] }], video_url: null, notes: [] },
+      ready: { team: [{ first_name: 'Tatiana', fun_facts: ['Loves gardening', 'Has two cats', 'Makes great tamales'], video_url: null, cleans: 212, avg_rating: 4.9, background_checked: true, insured: true }, { first_name: 'Maria', fun_facts: [], video_url: null, cleans: 87, avg_rating: null, background_checked: true, insured: true }], next_clean: { date: ymd, service: svc, two_hour: !checklist }, plan: [{ room: 'Kitchen', items: ['Counters', 'Sink', 'Outside of appliances'] }], video_url: null, notes: [], standing_orders: 'Shoes off at the door, please.\nUnscented products in the nursery.\nSkip the home office unless asked.' },
       // A 3 bed, 2 bath home: the Checklist Clean every 2 weeks is $282 (housePrice, rotationPricing.ts); the Two Hour Clean is $189.
       cleaning_plans: [{ id: 's1', label: svc, frequency: 'biweekly', time: '09:00:00', status: 'active', paused_until: null, can_pause: true, can_pick_time: false, pause_min_date: ymd, pause_max_date: plus(56), restart_due: false }], org: { name: 'Two Hour Maids' },
-      customer: { first_name: 'Jane', texts_on: false, contact_pref: 'text', photos_opt_out: false }, has_card: true, saved_card: null,
+      customer: { first_name: 'Jane', texts_on: false, contact_pref: 'text', photos_opt_out: false }, has_card: q.get('nocard') !== '1', saved_card: null,
       current: [{ id: 'j1', can_move: false, date: ymd, time: '09:00:00', status: phase === 'arrived' ? 'in_progress' : 'on_the_way', service: svc, two_hour: !checklist, crew: ['Tatiana', 'Maria'], progress: { done: 3, total: 7 }, report_token: null, tip_options_cents: null },
         { id: 'j2', can_move: true, date: plus(14), time: '09:00:00', status: 'scheduled', service: svc, two_hour: !checklist, fresh_linens: false, crew: ['Tatiana', 'Maria'], progress: null, report_token: null, tip_options_cents: null }],
       past: [{ id: 'j0', date: plus(-14), time: '09:00:00', status: 'completed', service: svc, crew: ['Tatiana', 'Maria'], report_token: 'demo', tip_options_cents: [1000, 2000, 3000] },
         { id: 'j00', date: plus(-28), time: '09:00:00', status: 'completed', service: svc, crew: ['Tatiana', 'Maria'], report_token: 'demo', tip_options_cents: null }],
-      two_hour: !checklist, max_requests: 2, photos: [], documents: [], balance: { owed_cents: 0, due_now_cents: 0 }, plans: [], invoices: [],
+      two_hour: !checklist, max_requests: 2, photos: [], documents: [], balance: { owed_cents: Number(q.get('owed')) || 0, due_now_cents: Number(q.get('due')) || 0 }, plans: [], invoices: [],
       messages: [{ from: 'customer', kind: 'message', body: 'Can you use the unscented spray in the nursery?', at: plus(-10) }, { from: 'staff', kind: 'message', body: 'Yes, noted for every clean.', at: plus(-10) }]
     };
     var PRICES = checklist ? { weekly: 21900, biweekly: 21900, every_4_weeks: 23000 } : { biweekly: 18900, every_4_weeks: 20000 };
@@ -305,7 +282,7 @@
   // The line shown in place of extras when every coming clean is a Two Hour Clean.
   window.twoHourRuleLine = function (maxRequests) {
     var n = maxRequests > 0 ? maxRequests : 2;
-    return 'The Two Hour Clean takes no extras. It takes up to ' + n + ' special requests a visit: add them under Anything you want done.';
+    return 'No extras on a Two Hour Clean. Up to ' + n + ' special requests a visit: add them under Customize your next clean.';
   };
 </script>
 <script id="account-remember">
@@ -350,6 +327,8 @@
   function safeUrl(u) { return /^https:\/\//i.test(String(u || '')) ? u : ''; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(c) { var d = c / 100; return '$' + d.toLocaleString('en-US', { minimumFractionDigits: c % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 }); }
+  // The one line under a balance (portal cleanup 2026-12-20). Same facts as before: the total owed, and how much of it is due now.
+  function balanceLine(owed, due) { return owed > 0 ? (due >= owed ? 'Due now.' : due > 0 ? money(due) + ' of this is due now. The rest is not due yet.' : 'Nothing is due yet.') : 'All paid up. Thank you!'; }
   function day(d) { return d ? new Date(d.length > 10 ? d : d + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : ''; }
   function shortDay(d) { return d ? new Date(d.length > 10 ? d : d + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' }) : ''; }
   function todayYmd() { var n = new Date(); return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2); }
@@ -362,7 +341,7 @@
 
   // A folded row at the bottom (pm-portal.html's details.more). The content stays in the page, so the loaders below fill it while closed.
   // The folded rows under More, in four titled boxes. Rows the page did not draw (no Perks yet, say) are skipped; an empty box is not shown.
-  var MORE_GROUPS = [['Your home', ['home', 'needs', 'extra', 'choices', 'openings', 'explore']], ['Billing and perks', ['billing', 'perks', 'request', 'agreements']],
+  var MORE_GROUPS = [['Your home', ['orders', 'home', 'needs', 'extra', 'choices', 'openings', 'explore']], ['Billing and perks', ['billing', 'perks', 'request', 'agreements']],
     ['Messages and privacy', ['texts', 'notify', 'callpref', 'photopref', 'photoshare']], ['About you', ['details', 'household', 'occasions']]];
   function groupMore() {
     var sec = document.getElementById('more-sec'); if (!sec) return;
@@ -391,7 +370,7 @@
   // The next clean's three big buttons (Jack 2026-12-01): Change day/time, Skip this one, Book another. Same handlers as the small links.
   var BOOK_URL = 'https://www.twohourmaids.com/book-now';
   function bigMoveHtml(j) {
-    return '<div class="bigbtns">' + (j.can_move ? '<button type="button" data-move="' + esc(j.id) + '">Change day/time</button><button type="button" class="btn alt" data-cancel="' + esc(j.id) + '">Skip this one</button>' : '') +
+    return '<div class="bigbtns">' + (j.can_move ? '<button type="button" class="alt" data-move="' + esc(j.id) + '">Change day/time</button><button type="button" class="btn alt" data-cancel="' + esc(j.id) + '">Skip this one</button>' : '') +
       '<a class="btn alt" href="' + BOOK_URL + '">Book another</a></div>' + (j.can_move ? '' : '<p class="sub">Under 48 hours away: message us to change it.</p>') + linensHtml(j) + '<div id="mv-' + esc(j.id) + '"></div>';
   }
   // Fresh linens (Jack 2026-12-08): the crew makes every bed and changes the sheets only when asked. One tap asks for this visit
@@ -401,8 +380,8 @@
     // Owner choices (3310): an optional line about the sheets the owner picked (customer-portal fresh_linens_note).
     var note = j.fresh_linens_note ? ' <span class="sub">' + esc(j.fresh_linens_note) + '</span>' : '';
     return (j.fresh_linens
-      ? '<div class="sub ok" id="ln-' + esc(j.id) + '">Fresh linens: your team will put fresh sheets on the beds.</div>'
-      : '<div class="sub" id="ln-' + esc(j.id) + '"><a href="#" data-linens="' + esc(j.id) + '">Add fresh linens</a> (we put fresh sheets on the beds; otherwise we make the beds as they are)</div>') + note;
+      ? '<div class="sub ok" id="ln-' + esc(j.id) + '">Fresh sheets: your team will change the beds.</div>'
+      : '<div class="sub" id="ln-' + esc(j.id) + '"><a href="#" data-linens="' + esc(j.id) + '">Add fresh sheets</a> (otherwise we make the beds as they are)</div>') + note;
   }
   function moveHtml(j) {
     return j.can_move ? '<div class="sub"><a href="#" data-move="' + esc(j.id) + '">Change date</a> · <a href="#" data-cancel="' + esc(j.id) + '">Skip or cancel</a></div>' + linensHtml(j) + '<div id="mv-' + esc(j.id) + '"></div>' : '';
@@ -475,9 +454,17 @@
     var sms = 'sms:' + TEXT_NUMBER.replace(/[^0-9]/g, '');
 
     // 1. Hero, on the gradient.
-    var h = '<div class="card hero"><p class="brand">' + esc(d.org.name) + '</p><h1>Hi ' + esc(d.customer.first_name) + '</h1><p>Your cleans and your team, all in one place.</p></div>';
-    h += '<div id="pin-slot"></div>';
-    h += '<div class="card next" id="selfbook"><h2>Book a clean</h2><div id="sb-body"><p class="sub">Finding open times...</p></div></div>';
+    var h = '<div class="card hero"><p class="brand tilt">' + esc(d.org.name) + '</p><h1>Hi ' + esc(d.customer.first_name) + '</h1></div>';
+    // Money first (portal cleanup 2026-12-20): a balance or a missing card goes right under the greeting, not under Billing at the bottom.
+    var owed = d.balance.owed_cents, due = d.balance.due_now_cents;
+    var openInv = d.invoices.filter(function (i) { return i.status === 'open'; });
+    if (owed > 0 || !d.has_card) {
+      h += '<div class="card" id="money">';
+      if (owed > 0) h += '<div class="money-row"><div><div class="big">' + esc(money(owed)) + '</div><p class="sub">' + esc(balanceLine(owed, due)) + '</p></div>' +
+        (openInv.length === 1 && openInv[0].pay_url ? '<a class="btn main" href="' + esc(openInv[0].pay_url) + '" target="_blank" rel="noopener">Pay</a>' : '<button type="button" class="alt" onclick="openTo(\'billing\')">See bill</button>') + '</div>';
+      if (!d.has_card) h += '<div class="money-row" id="card"><div><b>Add a card</b><p class="sub">For one-tap paying and tips. Stripe stores it; we never see the number. Nothing is charged now.</p></div><button type="button" class="main" onclick="addCardClick(this)">Add a card</button></div>';
+      h += '</div>';
+    }
     if (qs.get('card') === 'added') h += '<div class="card"><p class="ok" style="margin:0">Thank you, your card is saved.</p></div>';
     if (qs.get('tip') === 'thanks') h += '<div class="card"><p class="ok" style="margin:0">Thank you! Your tip goes to your team.</p></div>';
 
@@ -485,22 +472,18 @@
     // Was: 5. Anything you want done? One box: a message to us, the next-visit list (the punch list, with a photo), or a last-minute idea for
     // today's team (0602, shown only while it is open). Same server actions as before: message, punch_add, idea_chat / idea_submit.
     h += '<div class="card" id="ask"><h2>Customize your next clean</h2>' +
-      '<p class="sub cz-lead">Snap a photo. We handle it next visit.</p>' +
       '<div class="cz-tiles">' +
-      '<details class="cz"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>Special requests</b><span class="i" aria-hidden="true">i</span></summary><p>Take a photo of any spot you want done, pick the room and send it. Your team does it on your next visit and shows you an after photo. The Two Hour Clean includes up to ' + (window.MAX_REQUESTS || 2) + ' special requests a visit.</p></details>' +
-      '<details class="cz" id="cz-bounty" style="display:none"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.1 0 2.8 6 1.4 6 4.3 0 1.2-1.3 2.1-3 2.1-1.4 0-2.6-.6-3.1-1.6M12 6.5v11"/></svg><b>Bounties</b><span class="i" aria-hidden="true">i</span></summary><p>Want something extra done? Add a $1 to $3 bounty to a request. Your team earns it when it is done, and you can hold it until you OK the after photo. 100% goes to the people who clean your home. Bounties show up below on the cleans that offer them.</p></details>' +
-      '<details class="cz"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18M12 9v11M12 9c-1-3-5-4-5-1.5S12 9 12 9zm0 0c1-3 5-4 5-1.5S12 9 12 9z"/></svg><b>Earn rewards</b><span class="i" aria-hidden="true">i</span></summary><p>Buy Six, Gift One: after your 6th cleaning, you get one free cleaning to gift to a friend. Your progress is under Perks, further down this page.</p></details>' +
-      '</div>' +
+      '<details class="cz" id="cz-bounty" style="display:none"><summary><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.1 0 2.8 6 1.4 6 4.3 0 1.2-1.3 2.1-3 2.1-1.4 0-2.6-.6-3.1-1.6M12 6.5v11"/></svg><b>Bounties</b><span class="i" aria-hidden="true">i</span></summary><p>Add $1 to $3 to a request. Your team earns it when it is done; you can hold it until you OK the after photo. 100% goes to them.</p></details>' +
       '</div>' +
       '<div class="seg" role="group" aria-label="Who it is for"><button type="button" class="on" data-mode="punch">Special request</button><button type="button" data-mode="msg">Message us</button><button type="button" data-mode="idea" id="mode-idea" hidden>Today\'s team</button></div>' +
       '<p class="sub" id="askhint"></p><div id="ichat"></div>' +
       '<textarea id="asktext" maxlength="1000" placeholder="Tell us here. We read every one."></textarea>' +
       '<div id="punchopts" hidden><p class="sub" id="pcounter" aria-live="polite">0 / 240</p><select id="proom" aria-label="Which room"><option value="">Which room? (optional)</option><option>Kitchen</option><option>Bathroom</option><option>Bedroom</option><option>Living room</option><option>Entry</option><option>Laundry</option><option>Other</option></select>' +
       // Room notes (Jack 2026-12-18): with a room picked, the customer chooses a one-time or a recurring problem area.
-      '<fieldset id="prepeat" hidden style="border:0;padding:0;margin:8px 0"><legend class="sub">Is this a one-time thing or a problem area every clean?</legend><label class="sub"><input type="radio" name="prepeat" value="once"> One time (next clean only)</label><br><label class="sub"><input type="radio" name="prepeat" value="every"> Every clean (a recurring problem area)</label></fieldset>' +
+      '<fieldset id="prepeat" hidden style="border:0;padding:0;margin:8px 0"><legend class="sub">Once, or every clean?</legend><label class="sub"><input type="radio" name="prepeat" value="once"> Next clean only</label><br><label class="sub"><input type="radio" name="prepeat" value="every"> Every clean</label></fieldset>' +
       '<label id="ptiedwrap" class="sub" style="display:none"><input type="checkbox" id="ptied"> Tie my tip to this item (needs a photo)</label>' +
       '<div id="pbwrap" style="display:none"><label class="sub" for="pbounty">Bounty for the team (optional)</label><select id="pbounty"><option value="0">No bounty</option><option value="100">$1</option><option value="200">$2</option><option value="300">$3</option></select><select id="prelease" aria-label="When the bounty is paid"><option value="after_ok">Hold it until I OK the after photo</option><option value="when_done">Give it once they mark it done</option></select></div></div>' +
-      '<div class="btns"><label class="ghost cz-photo" id="askphotowrap"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Take a photo<input type="file" id="askphoto" accept="image/*" hidden></label><button type="button" id="asksend">Send</button> <span id="asknote" class="sub" role="status"></span></div>' +
+      '<div class="btns"><label class="ghost cz-photo" id="askphotowrap"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> Take a photo<input type="file" id="askphoto" accept="image/*" hidden></label><button type="button" class="main" id="asksend">Send</button> <span id="asknote" class="sub" role="status"></span></div>' +
       '<p class="sub textline">Or text <a href="' + sms + '">' + TEXT_NUMBER + '</a></p>' +
       '<div id="tiptie" hidden><h3>Your tip tied to results</h3><div id="tipbody"></div></div>' +
       '<details class="inner" id="punch"><summary>Your next-visit list <span id="pcount"></span></summary><p class="sub" id="pbn" style="margin-top:6px"></p><div id="plist"></div></details>' +
@@ -523,13 +506,13 @@
         (nx.report_token && (nx.status === 'in_progress' || nx.status === 'on_the_way') ? '<div class="sub"><a href="report.html?t=' + esc(nx.report_token) + '&live=1">Watch live</a></div>' : '') + bigMoveHtml(nx);
     } else if (nc) h += '<b class="when">' + esc(day(nc.date)) + '</b><div class="sub">' + esc(nc.service || 'Cleaning') + '</div>';
     else h += '<p style="margin:0">Nothing scheduled right now.</p><div class="bigbtns"><a class="btn" href="' + BOOK_URL + '">Book a clean</a></div>';
-    if (ex.tips && ex.tips.length) h += '<ul class="ready">' + ex.tips.slice(0, 3).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    if (ex.tips && ex.tips.length) h += '<details class="inner" id="getready"><summary>Before we arrive</summary><ul class="ready">' + ex.tips.slice(0, 3).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>';
     h += '<div class="chips">' +
       '<button type="button" class="chip" data-panel="p-plan">Our cleaning plan</button>' +
       ((rd.team && rd.team.length) || crewNames.length ? '<button type="button" class="chip" data-panel="p-team">Meet your team</button>' : '') +
       (safeUrl(rd.video_url) ? '<a class="chip" href="' + esc(rd.video_url) + '" target="_blank" rel="noopener">Watch how we clean</a>' : '') +
-      '<a class="chip" href="#home">Add a house note</a></div>' +
-      '<div class="panel" id="p-plan">' + (rd.plan && rd.plan.length ? rd.plan.map(function (r) { return '<div class="room"><b>' + esc(r.room) + '</b><ul>' + r.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></div>'; }).join('') : '<p>Your cleaning plan will appear here once your clean is scheduled.</p>') + '</div>' +
+      '</div>' +
+      '<div class="panel" id="p-plan">' + (rd.plan && rd.plan.length ? rd.plan.map(function (r) { return '<div class="room"><b>' + esc(r.room) + '</b><ul>' + r.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul></div>'; }).join('') : '<p>Shows here once a clean is booked.</p>') + '</div>' +
       '<div class="panel" id="p-team">' + (rd.team && rd.team.length ? rd.team.map(function (m) { return '<div class="room"><b>' + esc(m.first_name) + '</b>' + (m.video_url ? '<video controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin:8px 0" src="' + esc(m.video_url) + '"></video>' : '') + (m.fun_facts && m.fun_facts.length ? '<ul>' + m.fun_facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '<p class="sub">' + (m.insured ? 'Insured' : '') + (m.cleans ? ' &nbsp; ' + m.cleans + ' cleans' : '') + (m.avg_rating ? ' &nbsp; ★ ' + m.avg_rating : '') + '</p></div>'; }).join('') : '<p>' + (crewNames.length ? 'Your team on this clean: <b>' + esc(crewNames.join(', ')) + '</b>.' : '') + '</p>') + '</div>';
     var later = d.current.slice(1);
     if (later.length || (ex.free_skips && ex.free_skips.total != null && ex.free_skips.left != null)) {
@@ -538,9 +521,10 @@
         (later.length ? later.map(jobRow).join('') : '<p class="sub">Nothing else scheduled yet.</p>') + '</details>';
     }
     h += '</div>';
+    h += '<div class="card" id="selfbook"><h2>Book a clean</h2><div id="sb-body"><p class="sub">Finding open times...</p></div></div>';
 
     // 4. Cleaning reports: date | clean | report, tips on the ones that take one; photos folded underneath.
-    h += '<div class="card" id="reports"><h2>Cleaning reports</h2>' + (d.past.length ? '<table class="rep">' + d.past.map(function (j) {
+    if (d.past.length || d.photos.length) h += '<div class="card" id="reports"><h2>Cleaning reports</h2>' + (d.past.length ? '<table class="rep">' + d.past.map(function (j) {
       var st2 = STATUS[j.status] || [j.status, ''];
       var tip = tipHtml(j);
       return '<tr' + (tip ? ' class="hastip"' : '') + '><td>' + esc(shortDay(j.date)) + '</td><td>' + esc(j.service || 'Cleaning') + '</td><td class="r">' +
@@ -554,7 +538,7 @@
     h += '<div class="card" id="plan"><h2>Your plan</h2>' + (plans.length ? plans.map(function (p) {
       var body = '';
       if (p.status === 'paused' && p.can_pick_time) {
-        body = '<p>' + (p.restart_due ? 'Your plan is paused. Welcome back! Pick a new time below to start again.' : 'Paused until ' + esc(day(p.paused_until)) + '. Pick your new time whenever you are ready; times start on that date.') + '</p>' +
+        body = '<p>' + (p.restart_due ? 'Your plan is paused. Pick a new time to start again.' : 'Paused until ' + esc(day(p.paused_until)) + '. Pick a new time any time; times start that day.') + '</p>' +
           '<button class="btn" data-rs="' + esc(p.id) + '">Pick a new time</button> <a href="#" data-pz="' + esc(p.id) + '">Change the restart date</a>';
       } else if (p.status === 'paused') {
         body = '<p>Paused' + (p.paused_until ? ' until ' + esc(day(p.paused_until)) : '') + '. Message us below to change it.</p>';
@@ -582,15 +566,17 @@
     h += '</div>';
 
     // 7. Extras on a coming Checklist Clean (0933), filled by loadPlanBits. The Two Hour Clean takes no extras: the rule line instead.
-    h += '<div class="card" id="addextras"><h2>Fridge, oven, cabinets and blinds</h2><p class="sub" id="xintro">Up to 48 hours before. Added to that clean\'s price (plus tax) and charged the usual way.</p><div id="xtra-slot"></div></div>';
+    h += '<div class="card" id="addextras" style="display:none"><h2>Fridge, oven, cabinets and blinds</h2><p class="sub" id="xintro">Up to 48 hours before. Added to that clean\'s price (plus tax) and charged the usual way.</p><div id="xtra-slot"></div></div>';
 
     // 8. Everything else, folded.
     h += '<div class="sec" id="more-sec">More</div>';
+    // Standing orders (Jack 2026-12-20): the office's standing orders for this home, read-only (customer-portal ready.standing_orders).
+    if (rd.standing_orders) h += fold('orders', 'Your standing orders', '<div class="card" id="orders"><p class="so-text">' + esc(rd.standing_orders) + '</p><p class="sub">Want a change? Send us a message.</p></div>');
     h += fold('details', 'Your details', '<div class="card" id="details"><div id="details-slot"><p class="sub">Loading...</p></div></div>');
     // About your home (2026-10-16): staff read it before every clean. Pets (0529) and key tag numbers (0531, number only).
     h += fold('home', 'Home and pets', '<div class="card" id="home"><p class="sub">Read before every clean.</p>' +
       (rd.notes && rd.notes.length ? '<div class="sub" style="margin-bottom:8px">You have shared:</div>' + rd.notes.map(function (n) { return '<div class="msg customer" id="hn-' + esc(n.id) + '">' + esc(n.body) + '<span class="sub">' + esc(day(n.at)) + (n.id ? ' · <a href="#" data-hnedit="' + esc(n.id) + '">Edit</a> · <a href="#" data-hnrm="' + esc(n.id) + '">Remove</a>' : '') + '</span></div>'; }).join('') : '') +
-      '<textarea id="ntext" maxlength="1000" placeholder="For example: we have a friendly dog, please skip the baby\'s room."></textarea><button id="nsend">Add to my house notes</button> <span id="nnote"></span>' +
+      '<textarea id="ntext" maxlength="1000" placeholder="Friendly dog. Please skip the baby\'s room."></textarea><button id="nsend">Add to my house notes</button> <span id="nnote"></span>' +
       '<h3>Your pets</h3>' + (ex.pets && ex.pets.length ? ex.pets.map(function (p) { return '<div class="row"><div><b>' + esc(p.name) + '</b><div class="sub">' + esc(p.kind) + (p.where_during ? ' · ' + esc(p.where_during) : '') + (p.temperament === 'crate' ? ' · keep crated' : '') + '</div></div><button class="btn alt" data-petrm="' + esc(p.id) + '">Remove</button></div>'; }).join('') : '<p class="sub">No pets on file.</p>') +
       '<div class="pair"><input id="pname" maxlength="40" placeholder="Pet name" aria-label="Pet name"><select id="pkind" aria-label="Kind of pet"><option value="dog">Dog</option><option value="cat">Cat</option><option value="other">Other</option></select></div>' +
       '<input id="pwhere" maxlength="120" placeholder="Where they will be during the clean" aria-label="Where they will be during the clean"><label class="sub"><input type="checkbox" id="pcrate"> Keep crated</label> <button id="petadd" class="btn alt">Add pet</button> <span id="petnote" class="sub"></span>' +
@@ -603,19 +589,17 @@
     h += fold('household', 'Household phones', '<div class="card" id="household"><p class="sub">Add up to 2 more phones. We text each a code.</p><div id="hh-slot"></div></div>');
     h += fold('agreements', 'Agreements and documents', '<div class="card" id="agreements"><div id="agreements-slot"><p>Loading...</p></div>' +
       '<div id="documents"><h3>Documents</h3>' + (d.documents.length ? d.documents.map(function (x) { return '<div class="row"><div><b>' + esc(x.title) + '</b><div class="sub">' + esc(KIND[x.kind] || 'Document') + ' · ' + esc(day(x.date)) + '</div></div><a class="btn alt" href="' + esc(x.url) + '" target="_blank" rel="noopener">Open</a></div>'; }).join('') + '<p class="sub" style="margin-top:8px">Links open for an hour; reload the page for fresh ones.</p>' : '<p class="sub">Agreements, quotes and receipts will appear here.</p>') + '</div>' +
-      '<div id="upload"><h3>Send us a file</h3><p class="sub">A floor plan, a lease, a photo of a spot that needs care. PDF or photo, up to 8 MB. It is kept with your documents.</p><input type="file" id="ufile" accept="application/pdf,image/jpeg,image/png,image/heic,image/webp"> <button id="usend">Send</button> <span id="unote"></span></div></div>');
+      '<div id="upload"><h3>Send us a file</h3><p class="sub">PDF or photo, up to 8 MB. Kept with your documents.</p><input type="file" id="ufile" accept="application/pdf,image/jpeg,image/png,image/heic,image/webp"> <button id="usend">Send</button> <span id="unote"></span></div></div>');
 
-    var owed = d.balance.owed_cents, due = d.balance.due_now_cents;
-    var bill = '<div class="card" id="billing">';
-    if (!d.has_card) bill += '<div id="card"><h3 style="margin-top:0">Add a card</h3><p>Keep a card on file so paying and tipping take one tap. It is saved securely by Stripe; we never see the number, and nothing is charged now.</p><button class="btn" onclick="addCardClick(this)">Add a card</button></div><h3>Balance</h3>';
-    bill += '<div class="big">' + esc(money(owed)) + '</div><p>' + (owed > 0 ? 'Total balance owed' + (due > 0 ? ', ' + esc(money(due)) + ' of it is invoiced and due now.' : '. Nothing is due right now.') : 'You are all paid up. Thank you!') + '</p>';
+    var bill = '<div class="card" id="billing"><h3 style="margin-top:0">Balance</h3>';
+    bill += '<div class="big">' + esc(money(owed)) + '</div><p>' + esc(balanceLine(owed, due)) + '</p>';
     d.plans.forEach(function (p) {
       bill += '<h2 style="margin-top:16px">' + esc(p.title) + '</h2><div class="row"><span>Agreed price</span><b>' + esc(money(p.contract_cents)) + '</b></div>';
       p.change_orders.forEach(function (c) { bill += '<div class="row"><span>Change: ' + esc(c.description) + (c.status === 'proposed' ? ' (waiting for your OK)' : '') + '</span><b>' + (c.amount_cents < 0 ? '-' : '+') + esc(money(Math.abs(c.amount_cents))) + '</b></div>'; if (c.status === 'proposed') bill += '<div class="co-btns"><button class="btn" data-co="' + esc(c.id) + '" data-d="approved">Approve this change</button><button class="btn alt" data-co="' + esc(c.id) + '" data-d="declined">No thanks</button></div>'; });
       bill += '<div class="row"><span>Total</span><b>' + esc(money(p.total_cents)) + '</b></div><div class="row"><span>Paid so far</span><b>' + esc(money(p.paid_cents)) + '</b></div><div class="row"><span><b>Still to pay</b></span><b>' + esc(money(p.balance_cents)) + '</b></div>';
       bill += '<p class="sub" style="margin-top:8px">Payment schedule</p>' + p.milestones.map(function (m) { var s = STATE[m.state]; return '<div class="row"><span>' + esc(m.label) + '</span><span><b>' + esc(money(m.amount_cents)) + '</b> <span class="tag ' + s[1] + '">' + s[0] + '</span></span></div>'; }).join('');
     });
-    var open = d.invoices.filter(function (i) { return i.status === 'open'; });
+    var open = openInv;
     if (open.length) bill += '<h2 style="margin-top:16px">Invoices to pay</h2>' + open.map(function (i) { return '<div class="row"><div><b>' + esc(i.description) + '</b><div class="sub">' + esc(money(i.amount_cents)) + (i.due_date ? ' · due ' + esc(day(i.due_date)) : '') + '</div></div>' + (i.pay_url ? '<a class="btn" href="' + esc(i.pay_url) + '" target="_blank" rel="noopener">Pay</a>' : '') + '</div>'; }).join('');
     var paid = d.invoices.filter(function (i) { return i.status === 'paid'; });
     if (paid.length) bill += '<h2 style="margin-top:16px">Payment history</h2>' + paid.map(function (i) { return '<div class="row"><div><b>' + esc(i.description) + '</b><div class="sub">Paid ' + esc(day((i.paid_at || '').slice(0, 10))) + '</div></div><b>' + esc(money(i.amount_cents)) + '</b></div>'; }).join('');
@@ -623,11 +607,11 @@
     var rc = d.receipts || [];
     if (rc.length) bill += '<h2 style="margin-top:16px">Receipts</h2>' + rc.map(function (r, i) { return '<div class="row"><div><b>' + esc(r.title) + '</b><div class="sub">' + esc(day(r.date)) + (r.tip_cents ? ' · tip ' + esc(money(r.tip_cents)) : '') + (r.balance_cents ? ' · ' + esc(money(r.balance_cents)) + ' still due' : ' · paid') + '</div></div><span><b>' + esc(money(r.paid_cents + r.tip_cents)) + '</b> <button class="btn alt" data-receipt="' + i + '">Print</button></span></div>'; }).join('');
     bill += '</div>';
-    h += fold('billing', 'Billing', bill, owed > 0 ? esc(money(owed)) + ' owed' : !d.has_card ? 'Add a card' : 'Paid up');
+    h += fold('billing', 'Billing', bill, owed > 0 ? esc(money(owed)) + ' owed' : !d.has_card ? 'No card yet' : 'Paid up');
 
     h += fold('request', 'Requests', '<div class="card" id="request"><p class="sub">Book again, change a date, add something.</p>' +
       '<select id="rtype" aria-label="What kind of request">' + Object.keys(REQ).map(function (k) { return '<option value="' + k + '">' + esc(REQ[k]) + '</option>'; }).join('') + '</select>' +
-      '<textarea id="rtext" placeholder="What would you like? Dates that work are helpful."></textarea><button id="rsend">Send request</button> <span id="rnote"></span></div>');
+      '<textarea id="rtext" placeholder="What would you like? Include dates that work."></textarea><button id="rsend">Send request</button> <span id="rnote"></span></div>');
 
     // Perks (cus-0173, 0221-0244): Buy Six dots, give codes shared from the customer's own phone, referral status, free-clean credit.
     var ly = ex.loyalty || null;
@@ -657,7 +641,7 @@
     h += fold('photopref', 'Photo privacy', '<div class="card" id="photopref"><p>' + (d.customer.photos_opt_out ? 'Your team does not take before and after photos in your home.' : 'Your team takes before and after photos for your report. Faces, mail and screens are kept out or blurred.') +
       '</p><button id="photobtn" data-on="' + (d.customer.photos_opt_out ? 'false' : 'true') + '">' + (d.customer.photos_opt_out ? 'Take photos again' : 'No photos, please') + '</button> <span id="photonote"></span></div>', d.customer.photos_opt_out ? 'No photos' : '');
     var ps = d.customer.photo_share;
-    h += fold('photoshare', 'Can we share photos of your clean?', '<div class="card" id="photoshare"><p>We\'d like to post before and after photos of the rooms we clean. Never faces, names, your address or anything personal. Say yes and get $5 off your next clean. You can change your mind any time on this page.</p>' +
+    h += fold('photoshare', 'Can we share photos of your clean?', '<div class="card" id="photoshare"><p>Can we post before and after photos of rooms we clean? Never faces, names, your address or anything personal. Say yes for $5 off your next clean. Change your mind any time here.</p>' +
       '<button id="psyes"' + (ps === true ? ' disabled' : '') + '>Yes, share them</button> <button id="psno" class="btn alt"' + (ps === false ? ' disabled' : '') + '>No thanks</button> <span id="psnote" class="sub"></span></div>', ps === true ? 'Yes' : ps === false ? 'No' : '');
     // Call instead of text (0564): for customers who do not use text.
     h += fold('callpref', 'Calls or texts', '<div class="card" id="callpref"><p>' + (d.customer.contact_pref === 'call' ? 'We call you instead of texting (reminders, on the way, reports). Calls are between 9 AM and 7 PM.' : 'We text you about your cleans. Don\'t use text? We can call you instead.') +
@@ -668,6 +652,7 @@
       '<label class="sub" for="ohh">Pets, kids and anything the team should know</label><textarea id="ohh" maxlength="300" placeholder="Biscuit the beagle, Maya (6) and Leo (3)"></textarea><button id="osave">Save</button> <span id="onote"></span></div>');
 
     h += fold('explore', 'Explore your home', '<div class="card" id="explore"><p class="sub">See what we can do in your time.</p><a class="btn alt" href="explore.html">Open the home explorer</a></div>');
+    h += '<div id="pin-slot"></div>';
     root.innerHTML = h;
     groupMore();
     selfBook();
@@ -783,7 +768,7 @@
       var box = document.getElementById('asktext'), btn = document.getElementById('asksend'), note = document.getElementById('asknote'), hint = document.getElementById('askhint');
       var photo = document.getElementById('askphoto'), photoWrap = document.getElementById('askphotowrap'), chat = document.getElementById('ichat'), opts = document.getElementById('punchopts');
       if (!box) return;
-      var MODE = 'msg', HINT = { msg: 'A question, a change, anything. We reply here.', punch: 'We do it next visit and send an after photo.', idea: 'Tell your team today. We may ask a quick question so they get it exactly right.' };
+      var MODE = 'msg', HINT = { msg: 'A question, a change, anything. We reply here.', punch: 'We do it next visit and send an after photo.', idea: 'Tell your team today. We may ask one quick question.' };
       var PH = { msg: 'Tell us here. We read every one.', punch: 'The stove top has burned-on spots', idea: 'Could you also wipe the inside of the microwave?' };
       var IDEA = { state: 'none', idea: '', answers: [], pendingQ: null, bullet: null };
       function setMode(m) {
@@ -837,7 +822,7 @@
             return '<div class="row"><div><b>' + esc(it.room || 'Item') + '</b> ' + (it.recurring ? '<span class="sub">every clean</span> ' : '') + (it.bounty_cents ? '<span class="sub">bounty $' + (it.bounty_cents / 100) + '</span>' : '') + '<div class="sub">' + esc(it.bullet || it.note || '') + '</div><div class="sub">' + esc(STAT[it.status] || it.status) + (it.declined_reason ? ': ' + esc(it.declined_reason) : '') + '</div>' +
               (it.before_url ? '<img src="' + esc(it.before_url) + '" alt="Before" style="width:90px;border-radius:8px;margin:4px 6px 0 0">' : '') + (it.after_url ? '<img src="' + esc(it.after_url) + '" alt="After" style="width:90px;border-radius:8px;margin-top:4px">' : '') + '</div>' +
               (it.status === 'done' ? '<div><button class="btn" data-pc="' + esc(it.id) + '">Looks good</button></div>' : (it.status === 'open' || it.status === 'assigned' ? '<div><a href="#" data-px="' + esc(it.id) + '">Remove</a>' + (it.recurring ? '<br><a href="#" data-ps="' + esc(it.id) + '">Stop repeating</a>' : '') + '</div>' : '')) + '</div>';
-          }).join('') : '<p class="sub">Nothing yet. Pick Next visit above to add something.</p>';
+          }).join('') : '<p class="sub">Nothing yet.</p>';
           // An after photo waiting for a "Looks good": open the list so it is seen.
           if (items.some(function (it) { return it.status === 'done'; })) document.getElementById('punch').open = true;
           Array.prototype.forEach.call(list.querySelectorAll('[data-pc]'), function (b) { b.onclick = function () { b.disabled = true; aPost({ action: 'punch_confirm', id: b.getAttribute('data-pc') }).then(loadPunch); }; });
@@ -859,7 +844,7 @@
             : res.j && res.j.error === 'two_hour_no_extras' ? 'The Two Hour Clean has no extras or bounties.'
             : res.j && res.j.error === 'note_too_long' ? 'Keep it to 240 characters.'
             : res.j && res.j.error === 'recurring_no_bounty' ? 'An every-clean problem area cannot have a bounty or a tied tip.'
-            : res.j && res.j.error === 'detailing_only' ? (res.j.message || 'Fridge, oven, cabinet, blind and other detailing work is only part of our Four Hour Home Detailing. Want to book one?') : 'That did not save. Please try again.'); }
+            : res.j && res.j.error === 'detailing_only' ? (res.j.message || 'Fridge, oven, cabinets and blinds come only with our Four Hour Home Detailing. Want to book one?') : 'That did not save. Please try again.'); }
           window.__punchIfTime = !!res.j.if_time; // a Two Hour Clean does requests if there is time (Jack 2026-12-13)
           if (res.j.upload && f) { var fd = new FormData(); fd.append('cacheControl', '3600'); fd.append('', f); return fetch(res.j.upload.url, { method: 'PUT', body: fd }); }
         }).then(function () { box.value = ''; photo.value = ''; countLeft(); if (rp) rp.checked = false; note.className = 'ok'; note.textContent = window.__punchIfTime ? 'Sent to your team. They will do it if there is time in your two hours.' : 'Added. Your team will see it on the next visit.'; btn.disabled = false; loadPunch(); })
@@ -1023,8 +1008,8 @@
     for (var zi = 0; zi < pzl.length; zi++) pzl[zi].onclick = function (ev) {
       ev.preventDefault();
       var id = this.getAttribute('data-pz'), box = document.getElementById('pz-' + id);
-      box.innerHTML = '<p class="sub">Pausing gives up your regular time, so someone else can book it. Visits more than 48 hours away are cancelled with no fee (a prepaid one is refunded in full). ' +
-        'A visit less than 48 hours away stays on; we will be in touch about it. When you come back, you pick an open time here. Nothing restarts by itself.</p>' +
+      box.innerHTML = '<p class="sub">Pausing frees your regular time for someone else. Visits more than 48 hours away are cancelled with no fee (a prepaid one is refunded in full). ' +
+        'A visit under 48 hours away stays on; we will be in touch about it. To come back, pick an open time here. Nothing restarts by itself.</p>' +
         '<label class="sub" for="pzd-' + esc(id) + '">Come back on or after</label><input type="date" id="pzd-' + esc(id) + '" min="' + esc(box.getAttribute('data-min')) + '" max="' + esc(box.getAttribute('data-max')) + '"> ' +
         '<button class="btn" id="pzy-' + esc(id) + '">Pause my cleanings</button> <span id="pzn-' + esc(id) + '"></span>';
       document.getElementById('pzy-' + id).onclick = function () {
@@ -1070,7 +1055,7 @@
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
           if (!res.ok) { box.className = 'sub err'; box.textContent = res.j.error === 'two_hour_requests_full' ? 'This Two Hour Clean already has its 2 special requests. Message us below to swap one.' : 'That did not save. Please message us below.'; return; }
-          box.className = 'sub ok'; box.textContent = 'Fresh linens: your team will put fresh sheets on the beds.';
+          box.className = 'sub ok'; box.textContent = 'Fresh sheets: your team will change the beds.';
         }).catch(function () { box.className = 'sub err'; box.textContent = 'That did not save. Please try again.'; });
     };
     var cnl = document.querySelectorAll('[data-cancel]');
@@ -1160,25 +1145,25 @@
       var j = res.j || {};
       if (!res.ok) {
         if (j.error === 'self_book_off') { card.style.display = 'none'; return; }
-        box.innerHTML = '<p class="sub">Call or text us at (763) 230-6795 and we will book your next clean.</p>'; return;
+        box.innerHTML = '<p class="sub">Call or text (763) 230-6795 to book.</p>'; return;
       }
       var opts = j.options || [];
-      if (!opts.length) { box.innerHTML = '<p class="sub">No open times in the next four weeks. Text us at (763) 230-6795 and we will find one.</p>'; return; }
+      if (!opts.length) { box.innerHTML = '<p class="sub">No open times in the next 4 weeks. Text (763) 230-6795 and we will find one.</p>'; return; }
       var days = []; opts.forEach(function (o) { if (days.indexOf(o.date) < 0) days.push(o.date); });
       var sel = { date: days[0], slot: null };
       function draw() {
         var h = '<div class="sb-price"><span><b>Your price</b><br><small>' + esc(j.service_label || 'Cleaning') + ', plus tax</small></span><b class="sb-num">' + money(j.price_cents) + '</b></div>';
         h += '<div class="sb-days">' + days.map(function (d) { return '<button type="button" class="sb-day' + (d === sel.date ? ' on' : '') + '" data-d="' + d + '">' + dayName(d) + '<b>' + dayNum(d) + '</b></button>'; }).join('') + '</div>';
         h += '<div class="sb-slots">' + opts.filter(function (o) { return o.date === sel.date; }).map(function (o) { return '<button type="button" class="sb-slot' + (o.slot === sel.slot ? ' on' : '') + '" data-s="' + o.slot + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
-        if (!j.has_card) h += '<p class="sub">Add a card first (it is charged after the clean, never before). <button type="button" class="alt" id="sb-card">Add a card</button></p>';
+        if (!j.has_card) h += '<p class="sub">Add a card to book. It is charged after the clean, never before.</p><button type="button" class="main" id="sb-card">Add a card</button>';
         else {
           h += '<label class="sub" for="sb-note" style="display:block;margin-top:10px">Anything we should know? (optional)</label><textarea id="sb-note" rows="2" maxlength="500" style="width:100%"></textarea>';
-          h += '<button type="button" id="sb-go" class="sb-go"' + (sel.slot ? '' : ' disabled') + '>' + (sel.slot ? 'Book ' + esc(dayName(sel.date)) + ' ' + dayNum(sel.date) + ' at ' + esc((opts.filter(function (o) { return o.date === sel.date && o.slot === sel.slot; })[0] || {}).label || '') : 'Pick a time') + '</button><p class="sub" id="sb-msg" aria-live="polite"></p>';
+          h += '<button type="button" id="sb-go" class="sb-go main"' + (sel.slot ? '' : ' disabled') + '>' + (sel.slot ? 'Book ' + esc(dayName(sel.date)) + ' ' + dayNum(sel.date) + ' at ' + esc((opts.filter(function (o) { return o.date === sel.date && o.slot === sel.slot; })[0] || {}).label || '') : 'Pick a time') + '</button><p class="sub" id="sb-msg" aria-live="polite"></p>';
         }
         box.innerHTML = h;
         box.querySelectorAll('.sb-day').forEach(function (b) { b.onclick = function () { sel.date = b.getAttribute('data-d'); sel.slot = null; draw(); }; });
         box.querySelectorAll('.sb-slot').forEach(function (b) { b.onclick = function () { sel.slot = b.getAttribute('data-s'); var n = document.getElementById('sb-note'); var keep = n ? n.value : ''; draw(); var n2 = document.getElementById('sb-note'); if (n2) n2.value = keep; }; });
-        var cb = document.getElementById('sb-card'); if (cb) cb.onclick = function () { var c = document.getElementById('card'); if (c) c.scrollIntoView({ behavior: 'smooth' }); };
+        var cb = document.getElementById('sb-card'); if (cb) cb.onclick = function () { window.addCardClick(cb); };
         var go = document.getElementById('sb-go');
         if (go) go.onclick = function () {
           if (!sel.slot) return; go.disabled = true; go.textContent = 'Booking...';
@@ -1204,7 +1189,7 @@
     fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'pin_has' }) })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (!j || (j.has_pin && new URLSearchParams(location.search).get('pin') !== 'new')) return;
-        slot.innerHTML = '<div class="card" id="pin"><h2>' + (j.has_pin ? 'Pick a new PIN' : 'Pick a 4-digit PIN') + '</h2><p class="sub">For a faster sign-in next time.</p>' +
+        slot.innerHTML = '<div class="card" id="pin"><h2>' + (j.has_pin ? 'Pick a new PIN' : 'Set a sign-in PIN') + '</h2><p class="sub">4 numbers, for a faster sign-in next time.</p>' +
           '<div class="pinrow"><input id="pinin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••" aria-label="New 4-digit PIN"><button type="button" id="pinsave">Save my PIN</button><span id="pinnote" class="sub" role="status"></span></div></div>';
         var inp = document.getElementById('pinin'), note = document.getElementById('pinnote');
         inp.oninput = function () { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); };
@@ -1525,9 +1510,9 @@
       var el = document.getElementById('xtra-slot'); if (!el) return;
       // Jack 2026-12-13: no paid extras on a Checklist or Two Hour Clean. Detailing is only part of the Four Hour Home Detailing.
       if (o && o.detailing_only) {
-        var xc0 = document.getElementById('addextras'); if (xc0) xc0.style.display = '';
-        var in0 = document.getElementById('xintro'); if (in0) in0.hidden = true;
-        el.innerHTML = '<p class="sub">Fridge, oven, cabinets, blinds and other detailing are part of our Four Hour Home Detailing. Anything else you want done, send it in "Anything you want done?" above.</p>';
+        // Portal cleanup 2026-12-20 (Jack: "less visual clutter"): nothing to add here, so the box stays hidden. A request that asks for
+        // detailing still gets the detailing_only answer under Customize your next clean.
+        var xc0 = document.getElementById('addextras'); if (xc0) xc0.style.display = 'none';
         return;
       }
       // The Two Hour Clean takes no extras (Jack, 2026-11-01): never offer one on it, whatever the list says. Only Checklist Cleans are offered.
