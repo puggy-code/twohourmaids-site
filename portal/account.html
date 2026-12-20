@@ -244,7 +244,7 @@
       two_hour: !checklist, max_requests: 2, photos: [], documents: [], balance: { owed_cents: Number(q.get('owed')) || 0, due_now_cents: Number(q.get('due')) || 0 }, plans: [], invoices: [],
       messages: [{ from: 'customer', kind: 'message', body: 'Can you use the unscented spray in the nursery?', at: plus(-10) }, { from: 'staff', kind: 'message', body: 'Yes, noted for every clean.', at: plus(-10) }]
     };
-    var PRICES = checklist ? { weekly: 21900, biweekly: 21900, every_4_weeks: 23000 } : { biweekly: 18900, every_4_weeks: 20000 };
+    var PRICES = checklist ? { weekly: 22800, biweekly: 22800, every_4_weeks: 23900 } : { biweekly: 18900, every_4_weeks: 20000 };
     var TRIP = phase === 'arrived' ? { phase: 'arrived', rooms_done: 3, rooms_total: 7 } : phase === 'leaving' ? { phase: 'on_the_way', driver: 'Tatiana', eta_min: null, position: null, dest: { lat: 44.948, lng: -93.29 }, waiting: 'leaving' }
       : { phase: 'on_the_way', driver: 'Tatiana', eta_min: 12, position: { lat: 44.975, lng: -93.262 }, dest: { lat: 44.948, lng: -93.29 }, waiting: null };
     var real = window.fetch.bind(window);

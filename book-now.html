@@ -1937,7 +1937,7 @@ var SVC = {
   checklist: { name: 'The Checklist Clean', short: 'Checklist', sub: 'Every room, every visit', base: { monthly: 200, biweekly: 189, once: 222 }, best: 'Our most complete clean' },
   four_hour: { name: 'Four Hour Home Detailing', short: '4 Hour', sub: 'Your list, ranked', price: { monthly: 385, biweekly: 385, once: 385 }, best: 'Our highest level of clean' },
 };
-var BED_ADD = { 0: 0, 1: 0, 2: 10, 3: 20, 4: 30, 5: 40, 6: 50 };
+var BED_ADD = { 0: 0, 1: 0, 2: 10, 3: 29, 4: 39, 5: 49, 6: 59 }; // 3+ bd +$9 (Jack 2026-12-20, 4212)
 var BATH_ADD = { '1': 0, '1.5': 5, '2': 10, '2.5': 15, '3': 20, '3.5': 25, '4': 35, '4.5': 45, '5': 55, '5.5': 65, '6': 90, '6.5': 110, '7': 130, '7.5': 195 };
 var FORM_SVC = { two_hour: 'two_hour', checklist: 'works', four_hour: 'four_hour' };
 var FORM_FREQ = { once: 'one_time', biweekly: 'every_other_week', monthly: 'every_4_weeks' };
@@ -4216,10 +4216,10 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       { value: "0", label: "0 (Studio)", addOnCents: 0 },
       { value: "1", label: "1", addOnCents: 0 },
       { value: "2", label: "2", addOnCents: 1000 },
-      { value: "3", label: "3", addOnCents: 2000 },
-      { value: "4", label: "4", addOnCents: 3000 },
-      { value: "5", label: "5", addOnCents: 4000 },
-      { value: "6", label: "6+", addOnCents: 5000 }
+      { value: "3", label: "3", addOnCents: 2900 },
+      { value: "4", label: "4", addOnCents: 3900 },
+      { value: "5", label: "5", addOnCents: 4900 },
+      { value: "6", label: "6+", addOnCents: 5900 } // 3+ bd +$9 (Jack 2026-12-20, 4212); live values come from price_book
     ],
     BATHROOM_OPTIONS: [
       { value: "1",   addOnCents: 0 },
