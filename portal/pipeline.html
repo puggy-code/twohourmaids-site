@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Franchise OS Pipeline · Two Hour Maids</title>
+<!-- Franchise OS Pipeline (module agent-projects, migration 4197; Claude for Jack, 2026-12-20). Jack's year-end list of the pillars of Franchise OS,
+     grouped by section, each with its goal, what done looks like, its stage and next action. Owner and managers read it; only the owner (hq_admin)
+     can Mark finished or Reopen (pipeline_set_status, logged append-only). Items are agent_projects rows with slugs fosp-*; agents move them with
+     bridge-os team/bos_projects.py. ?demo=1 shows sample data. Nothing here sends anything. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; font-size: 14px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 2px; } h2 { font-size: 15px; margin: 14px 0 6px; } .sub { color: #5E6776; margin: 0 0 12px; }
+  a { color: #1F4FD8; }
+  .card { background: #fff; border: 1px solid #e3e7ee; border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eef1f5; vertical-align: top; }
+  th { font-size: 12px; color: #5E6776; font-weight: 600; } tr.p { cursor: pointer; } tr.p:hover { background: #f5f7fa; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: #eef1f5; color: #334; white-space: nowrap; }
+  .waiting_jack { background: var(--sky-warn-bg, #FCF1DE); color: var(--sky-warn, #A4600A); } .active { background: var(--sky-accent-soft, #E8EFFC); color: var(--sky-accent-text, #1A45BE); } .done { background: var(--sky-good-bg, #EAF7EF); color: var(--sky-good, #1E7A46); } .parked { background: #eef1f5; color: #5E6776; }
+  .n { color: #5E6776; } .num { text-align: right; } .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+  button { font: inherit; border-radius: 8px; padding: 5px 10px; border: 1px solid #c9d1dc; background: #fff; cursor: pointer; } button.on { background: #1F4FD8; color: #fff; border-color: #1F4FD8; }
+  input[type=search] { font: inherit; padding: 6px 10px; border: 1px solid #c9d1dc; border-radius: 8px; min-width: 240px; }
+  pre { white-space: pre-wrap; font: inherit; background: #f5f7fa; border-radius: 8px; padding: 10px 12px; margin: 4px 0 0; }
+  ul { margin: 4px 0; padding-left: 18px; } li { margin: 3px 0; } .q { color: #5E6776; font-size: 12px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .hide-sm { display: none; } }
+</style>
+<!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
+<style id="fos-sky">
+/*
+ * Franchise OS "Puggy sky" look for the manager and owner web pages (redesign 2026-12-08, Jack: "the Mercury bank app ... the sky blue
+ * look of Go High Level ... clean macOS-style tiles and text blocks, exactly how the front page looks").
+ * The same tokens as the app (src/lib/theme.ts `sky`): a pale sky page, white cards with a thin sky line and a soft shadow, the accent
+ * blue #1F4FD8 for things you tap, dark ink text, one type scale (13 / 15 / 18 / 28). Linked AFTER each page's own <style>, so it wins
+ * over a page's element rules but not over its class rules. Customer pages and the locked pages do not link it.
+ */
+:root {
+  --sky-accent: #1F4FD8; --sky-accent-text: #1A45BE; --sky-accent-soft: #E8EFFC;
+  --sky-ink: #10151F; --sky-ink2: #525A69; --sky-ink3: #5E6776;
+  --sky-line: #D3E0F6; --sky-line-strong: #C9D8F5; --sky-hair: #E8EEF8; --sky-tile: #EEF3FB; --sky-page: #E9EFF7;
+  --sky-good: #1E7A46; --sky-good-bg: #EAF7EF; --sky-warn: #A4600A; --sky-warn-bg: #FCF1DE; --sky-bad: #B42318; --sky-bad-bg: #FCEBE9;
+  --sky-shadow: 0 3px 10px rgba(17, 24, 39, .05);
+  --sky-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* The variable names several pages already use, pointed at the sky tokens. */
+  --brand: var(--sky-accent); --ink: var(--sky-ink); --muted: var(--sky-ink3); --line: var(--sky-line); --bg: var(--sky-page);
+}
+html { background: #F1F2F5; }
+body {
+  font-family: var(--sky-font); color: var(--sky-ink); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(900px 420px at 88% -40px, rgba(153, 199, 255, .38), transparent 70%),
+    linear-gradient(180deg, #D9E7FA 0%, #E9EFF7 420px, #F1F2F5 100%) no-repeat;
+  background-color: #F1F2F5; min-height: 100vh;
+}
+main { padding-top: 32px; padding-bottom: 64px; }
+h1 { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.4px; color: var(--sky-ink); margin-bottom: 4px; }
+h2 { font-size: 18px; line-height: 24px; font-weight: 600; color: var(--sky-ink); }
+h3 { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--sky-ink); }
+a { color: var(--sky-accent); text-decoration: none; } a:hover { text-decoration: underline; }
+body * { text-transform: none !important; }
+small, .note, .sub, .muted, .meta, .hint { color: var(--sky-ink3); }
+
+/* Cards and tiles: white, a thin sky line, a soft shadow, 16pt corners. */
+section, .card, .panel, .box { background: #fff; border: 1px solid var(--sky-line); border-radius: 16px; box-shadow: var(--sky-shadow); }
+section { padding: 16px 20px; }
+section section, section .card, .card .card, .card section { box-shadow: none; }
+/* A section that only holds a grid of cards (the owner portal's pane) stays open, so cards never sit inside a card. */
+#pane { background: none; border: 0; box-shadow: none; padding: 0; }
+.tile { background: linear-gradient(180deg, #EEF3FB, #F8FAFE); border: 1px solid var(--sky-line); border-radius: 14px; box-shadow: none; }
+
+/* Buttons: white with a sky line; the chosen one and the main action in the accent. */
+button { font-family: inherit; font-size: 14px; font-weight: 600; color: var(--sky-ink); background: #fff; border: 1px solid var(--sky-line-strong);
+  border-radius: 10px; padding: 8px 14px; cursor: pointer; transition: background .12s, border-color .12s; }
+button:hover:not(:disabled) { background: #F4F8FE; border-color: #B9CDF2; }
+button.on, button.primary, button[aria-current="page"], button[aria-selected="true"], button[type="submit"] {
+  background: var(--sky-accent); border-color: var(--sky-accent); color: #fff; }
+button.on:hover, button.primary:hover, button[aria-current="page"]:hover, button[type="submit"]:hover:not(:disabled) { background: #1A45BE; border-color: #1A45BE; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid rgba(31, 79, 216, .45); outline-offset: 2px; }
+
+/* Fields */
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="search"], input[type="date"], input[type="tel"],
+input:not([type]), select, textarea {
+  font-family: inherit; font-size: 15px; color: var(--sky-ink); background: #fff; border: 1px solid var(--sky-line); border-radius: 10px; padding: 8px 12px; }
+input::placeholder, textarea::placeholder { color: #8A93A1; }
+label { color: var(--sky-ink2); }
+
+/* Tables: quiet header in small gray, hairline rows, numbers that line up. */
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { background: transparent; color: var(--sky-ink3); font-size: 13px; font-weight: 500; letter-spacing: 0; text-align: left; border-bottom: 1px solid var(--sky-line); padding: 8px 10px; }
+td { border-bottom: 1px solid var(--sky-hair); padding: 9px 10px; font-size: 14px; }
+tr:last-child td { border-bottom: 0; }
+
+/* Tabs / pill nav */
+nav { background: transparent; }
+nav button { border-radius: 999px; }
+nav button[aria-current="page"], nav button.on { background: var(--sky-accent); border-color: var(--sky-accent); color: #fff; }
+nav button[aria-current="page"] b { color: #fff; }
+
+details > summary { cursor: pointer; color: var(--sky-ink2); }
+pre, code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
+hr { border: 0; border-top: 1px solid var(--sky-line); }
+
+@media (max-width: 600px) {
+  main { padding-left: 16px !important; padding-right: 16px !important; padding-top: 20px; }
+  h1 { font-size: 24px; line-height: 30px; }
+  /* A wide table scrolls inside its card instead of squeezing every column. */
+  section, .card { overflow-x: auto; }
+  section table, .card table { min-width: 560px; }
+}
+</style>
+<!-- fos-sky: end -->
+<style>
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
+  .bar button { font: inherit; border: 1px solid var(--sky-line, #d6e0f0); background: #fff; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .bar button.on { background: var(--sky-accent, #1F4FD8); border-color: var(--sky-accent, #1F4FD8); color: #fff; }
+  .meter { height: 8px; background: #eef1f5; border-radius: 999px; overflow: hidden; margin: 6px 0 14px; }
+  .meter > i { display: block; height: 100%; background: var(--sky-good, #1E7A46); }
+  .item { border-top: 1px solid #eef1f5; } .item:first-of-type { border-top: 0; }
+  .item > summary { list-style: none; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: baseline; padding: 9px 2px; color: inherit; }
+  .item > summary::-webkit-details-marker { display: none; }
+  .item .num { color: #5E6776; font-variant-numeric: tabular-nums; } .item .nm { font-weight: 600; } .item .na { color: #5E6776; font-size: 13px; }
+  .item.locked .nm { color: #5E6776; }
+  .body { padding: 2px 2px 12px 46px; } .body p { margin: 4px 0; }
+  .act { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .act button { font: inherit; font-weight: 600; border-radius: 8px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--sky-accent, #1F4FD8); background: var(--sky-accent, #1F4FD8); color: #fff; }
+  .act button.ghost { background: #fff; color: var(--sky-accent-text, #1A45BE); }
+  .act input { font: inherit; flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--sky-line, #d6e0f0); border-radius: 8px; }
+  .msg { font-size: 13px; color: #5E6776; }
+  @media (max-width: 600px) { .body { padding-left: 2px; } .item > summary { grid-template-columns: 28px 1fr; } .item > summary .pill { grid-column: 2; justify-self: start; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Franchise OS Pipeline</h1>
+  <p class="sub"><a href="projects.html">Projects</a> &nbsp;|&nbsp; <a href="library.html">Library</a></p>
+  <p class="sub">Each item moves through five stages: it exists, the blueprints are built, the design matches what Jack meant, the details are locked with Jack, and the customer and staff sweep is done. Jack marks it finished, and then it is locked.</p>
+  <div id="view" class="card">Loading...</div>
+</main>
+<script>
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var DEMO = new URLSearchParams(location.search).get("demo") === "1";
+  var LABEL = { waiting_jack: "Waiting on Jack", active: "Active", done: "Locked", parked: "Later" };
+  var VIEWS = [["all", "All"], ["Lock by Dec 31", "Lock by Dec 31"], ["Ready in January", "January"], ["Q1 2027+", "Q1 and later"], ["waiting_jack", "Waiting on Jack"], ["done", "Locked"]];
+  var sb = null, items = [], view = "all", open = {};
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function pill(s) { return '<span class="pill ' + esc(s) + '">' + esc(LABEL[s] || s) + "</span>"; }
+  function rpc(name, args) {
+    if (DEMO) return Promise.resolve(demo(name, args));
+    return sb.rpc(name, args || {}).then(function (r) { if (r.error) throw r.error; return r.data; });
+  }
+
+  // Goal text the loader writes: "Franchise OS Pipeline #7 · Apps + portals · Lock by Dec 31\n<goal>\nDone when: ...\nStage: ..."
+  function parse(p) {
+    var lines = String(p.goal || "").split("\n"), head = (lines[0] || "").split(" · ");
+    var it = { slug: p.slug, status: p.status, next_action: p.next_action, updated_at: p.updated_at,
+      n: parseInt((head[0] || "").replace(/\D/g, ""), 10) || 0, pillar: head[1] || "Other", horizon: head[2] || "",
+      name: String(p.name || "").replace(/^Pipeline \d+ · /, ""), goal: "", done_when: "", stage: "" };
+    lines.slice(1).forEach(function (l) {
+      if (l.indexOf("Done when: ") === 0) it.done_when = l.slice(11);
+      else if (l.indexOf("Stage: ") === 0) it.stage = l.slice(7);
+      else it.goal += (it.goal ? " " : "") + l;
+    });
+    return it;
+  }
+
+  function shows(it) {
+    if (view === "all") return true;
+    if (view === "done" || view === "waiting_jack") return it.status === view;
+    return it.horizon === view && it.status !== "done";
+  }
+
+  function render() {
+    var locked = items.filter(function (i) { return i.status === "done"; }).length;
+    var h = "<b>" + locked + " of " + items.length + " locked</b>" + '<div class="meter"><i style="width:' + (items.length ? Math.round(100 * locked / items.length) : 0) + '%"></i></div>';
+    h += '<div class="bar">' + VIEWS.map(function (v) { return '<button data-v="' + esc(v[0]) + '" class="' + (view === v[0] ? "on" : "") + '">' + esc(v[1]) + "</button>"; }).join("") + "</div>";
+    var groups = [], by = {};
+    items.filter(shows).forEach(function (i) { if (!by[i.pillar]) { by[i.pillar] = []; groups.push(i.pillar); } by[i.pillar].push(i); });
+    if (!groups.length) h += '<p class="n">Nothing here.</p>';
+    groups.forEach(function (g) {
+      h += "<h2>" + esc(g) + "</h2>";
+      by[g].forEach(function (i) {
+        h += '<details class="item' + (i.status === "done" ? " locked" : "") + '" data-s="' + esc(i.slug) + '"' + (open[i.slug] ? " open" : "") + ">" +
+          '<summary><span class="num">' + i.n + '</span><span><span class="nm">' + esc(i.name) + '</span><br><span class="na">' + esc(i.next_action || "") + "</span></span>" + pill(i.status) + "</summary>" +
+          '<div class="body"><p>' + esc(i.goal) + "</p>" + (i.done_when ? "<p><b>Done when:</b> " + esc(i.done_when) + "</p>" : "") +
+          (i.stage ? "<p><b>Stage:</b> " + esc(i.stage) + "</p>" : "") + "<p><b>Timing:</b> " + esc(i.horizon) + "</p>" +
+          '<p class="msg" id="h-' + esc(i.slug) + '"></p>' +
+          '<div class="act"><input placeholder="Note (optional)" id="n-' + esc(i.slug) + '">' +
+          (i.status === "done" ? '<button class="ghost" data-go="0">Reopen</button>' : '<button data-go="1">Mark finished</button>') + "</div>" +
+          '<p class="msg" id="m-' + esc(i.slug) + '"></p></div></details>';
+      });
+    });
+    $("view").innerHTML = h;
+  }
+
+  function handoff(slug) {
+    var el = $("h-" + slug); if (!el || el.getAttribute("data-done")) return;
+    el.setAttribute("data-done", "1");
+    rpc("project_detail", { p_slug: slug }).then(function (d) {
+      var t = d && d.handoff && d.handoff.text; if (t) el.innerHTML = "<b>Latest note for the next agent:</b> " + esc(t);
+    }).catch(function () {});
+  }
+
+  function setStatus(slug, done) {
+    var m = $("m-" + slug), note = ($("n-" + slug) || {}).value || "";
+    m.textContent = done ? "Locking..." : "Reopening...";
+    rpc("pipeline_set_status", { p_slug: slug, p_done: done, p_note: note }).then(load).catch(function (e) {
+      m.textContent = /owner only/.test(e && e.message || "") ? "Only Jack's sign-in can change this." : "That did not go through. Reload and try again.";
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-v")) { view = b.getAttribute("data-v"); render(); return; }
+    var d = b.closest("details"); if (d && b.hasAttribute("data-go")) setStatus(d.getAttribute("data-s"), b.getAttribute("data-go") === "1");
+  });
+  document.addEventListener("toggle", function (e) {
+    var d = e.target; if (!d.classList || !d.classList.contains("item")) return;
+    var s = d.getAttribute("data-s"); open[s] = d.open; if (d.open) handoff(s);
+  }, true);
+
+  function load() {
+    return rpc("projects_board").then(function (rows) {
+      items = (rows || []).filter(function (p) { return /^fosp-/.test(p.slug); }).map(parse).sort(function (a, b) { return a.n - b.n; });
+      render();
+    }).catch(function () { $("view").textContent = "Could not load. Check your connection and reload."; });
+  }
+
+  function demo(name, args) {
+    if (name === "pipeline_set_status") { DEMO_ROWS.forEach(function (r) { if (r.slug === args.p_slug) { r.status = args.p_done ? "done" : "active"; r.next_action = args.p_done ? "Locked. Jack marked it finished." : "Reopened by Jack."; } }); return {}; }
+    if (name === "project_detail") return { handoff: { text: "Sample handoff for the next agent." } };
+    return DEMO_ROWS;
+  }
+  var DEMO_ROWS = [
+    { slug: "fosp-01-website-lock", name: "Pipeline 01 · Website lock", status: "active", next_action: "Stage 1: confirm it exists and what is built",
+      goal: "Franchise OS Pipeline #1 · Website + search · Lock by Dec 31\nBest and final twohourmaids.com.\nDone when: Final design locked.\nStage: 0 of 5, not yet assessed." },
+    { slug: "fosp-06-app-dry-run", name: "Pipeline 06 · App dry run (Jack)", status: "waiting_jack", next_action: "Jack: do the dry run",
+      goal: "Franchise OS Pipeline #6 · Apps + portals · Lock by Dec 31\nJack runs the app end to end.\nDone when: Jack's notes closed.\nStage: 0 of 5, not yet assessed." },
+    { slug: "fosp-35-rollup-acquisition", name: "Pipeline 35 · Integration + acquisition sequence", status: "parked", next_action: "Stage 1: confirm it exists and what is built",
+      goal: "Franchise OS Pipeline #35 · Growth + roll-up · Q1 2027+\nNational roll-up.\nDone when: Playbook ready.\nStage: 0 of 5, not yet assessed." }];
+
+  if (DEMO) load();
+  else if (!window.supabase) $("view").textContent = "Could not load. Check your connection and reload.";
+  else {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    sb.auth.getSession().then(function (s) {
+      if (s.data && s.data.session) return load();
+      $("view").innerHTML = 'Sign in on the <a href="manager.html">manager page</a> first, then come back.';
+    });
+  }
+</script>
+</body>
+</html>
