@@ -108,7 +108,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
   var TILT = 0.6, S = 1, CHUNK = 30;                       // hex radius in world units; vertical squash for the 3D look
 
   var sb = null, projects = [], comps = [], tiles = [], islands = [], picked = null, filter = "", text = "", stamp = { p: null, l: null };
-  var cam = { x: 0, y: 0, z: 30 }, fitted = false;
+  var cam = { x: 0, y: 0, z: 30 }, touched = false;   // until Jack moves the map, each load shows all of it
   var cv = document.getElementById("map"), cx = cv.getContext("2d");
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -192,7 +192,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
     tiles.sort(function (a, b) { return a.y - b.y || a.x - b.x; });
     picked = keepPick ? tiles.filter(function (t) { return t.key === keepPick; })[0] || null : null;
     stats(); legend();
-    if (!fitted && tiles.length) { fit(); fitted = true; }
+    if (!touched && tiles.length) fit();
     draw();
     if (picked) showCard(picked);
   }
@@ -414,6 +414,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
   // ---- Input: drag to move, wheel or pinch to zoom, tap a tile to open it ----
   var ptrs = {}, moved = 0, pinch = null;
   function zoomAt(sx, sy, f) {
+    touched = true;
     var w = toWorld(sx, sy); cam.z = Math.max(2.5, Math.min(140, cam.z * f));
     var w2 = toWorld(sx, sy); cam.x += w[0] - w2[0]; cam.y += w[1] - w2[1]; draw();
   }
@@ -427,7 +428,7 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
       moved += 10;
     } else {
       var dx = e.clientX - ptrs[e.pointerId][0], dy = e.clientY - ptrs[e.pointerId][1];
-      moved += Math.abs(dx) + Math.abs(dy); cam.x -= dx / cam.z; cam.y -= dy / (TILT * cam.z); draw();
+      moved += Math.abs(dx) + Math.abs(dy); touched = true; cam.x -= dx / cam.z; cam.y -= dy / (TILT * cam.z); draw();
     }
     ptrs[e.pointerId] = [e.clientX, e.clientY];
   });
@@ -446,14 +447,14 @@ h1 { margin: 0; font-size: 20px; line-height: 26px; color: var(--blue); letter-s
   }
   $("zin").onclick = function () { zoomAt(innerWidth / 2, innerHeight / 2, 1.4); };
   $("zout").onclick = function () { zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.4); };
-  $("zfit").onclick = function () { fit(); draw(); };
+  $("zfit").onclick = function () { touched = false; fit(); draw(); };
   $("q").oninput = function () {
     text = $("q").value.trim().toLowerCase(); draw();
   };
   $("q").onkeydown = function (e) {
     if (e.key !== "Enter" || !text) return;
     var hit = tiles.filter(match)[0]; if (!hit) return;
-    cam.x = hit.x; cam.y = hit.y; cam.z = Math.max(cam.z, 40); picked = hit; draw(); showCard(hit);
+    touched = true; cam.x = hit.x; cam.y = hit.y; cam.z = Math.max(cam.z, 40); picked = hit; draw(); showCard(hit);
   };
   window.addEventListener("resize", function () { size(); draw(); });
   window.addEventListener("keydown", function (e) { if (e.key === "Escape") { picked = null; $("card").style.display = "none"; draw(); } });
