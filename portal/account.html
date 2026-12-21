@@ -217,7 +217,11 @@
   /* Jack's second round of cross-outs (2026-12-20): hidden for every customer, not deleted. The rows and fields stay in the page, so
      "Save my details" still sends the access notes and language already on file, and nothing on the server changes. Customers can still
      opt out of texts by replying STOP, and ask for no photos, no sharing, or other changes by message. */
-  .x-hide, #f-extra, #f-openings, #f-explore, #f-request, #f-perks, #f-texts, #f-notify, #f-photopref, #f-photoshare, #f-occasions, #upload { display: none !important; }
+  .x-hide, #f-extra, #f-openings, #f-explore, #f-request, #f-perks, #f-texts, #f-notify, #f-photopref, #f-photoshare, #f-occasions, #upload,
+  #ask .seg [data-mode="msg"], #ask .seg [data-mode="idea"], #askhint, #f-choices, #f-billing > summary { display: none !important; }
+  /* Jack 2026-12-20, third round: Billing sits open under its box title, with no row title or "owed" hint of its own. */
+  .onfile { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 0 10px; }
+  .onfile[hidden], #details-slot input[hidden] { display: none !important; }
   .signout-row { text-align: center; margin: 4px 0 28px; font-size: 14px; }
   body:not(.signin) .so-text { white-space: pre-line; color: var(--ink); margin: 0 0 8px; }
   body:not(.signin) details.more > summary .hint.due { color: #17263a; font-weight: 600; }
@@ -470,7 +474,7 @@
       h += '<div class="card" id="money">';
       if (owed > 0) h += '<div class="money-row"><div><div class="big">' + esc(money(owed)) + '</div><p class="sub">' + esc(balanceLine(owed, due)) + '</p></div>' +
         (openInv.length === 1 && openInv[0].pay_url ? '<a class="btn main" href="' + esc(openInv[0].pay_url) + '" target="_blank" rel="noopener">Pay</a>' : '<button type="button" class="alt" onclick="openTo(\'billing\')">See bill</button>') + '</div>';
-      if (!d.has_card) h += '<div class="money-row" id="card"><div><b>Add a card</b><p class="sub">For one-tap paying and tips. Stripe stores it; we never see the number. Nothing is charged now.</p></div><button type="button" class="main" onclick="addCardClick(this)">Add a card</button></div>';
+      if (!d.has_card) h += '<div class="money-row" id="card"><div><b>Add a card</b></div><button type="button" class="main" onclick="addCardClick(this)">Add a card</button></div>';
       h += '</div>';
     }
     if (qs.get('card') === 'added') h += '<div class="card"><p class="ok" style="margin:0">Thank you, your card is saved.</p></div>';
@@ -579,7 +583,7 @@
     if (rd.standing_orders) h += fold('orders', 'Your standing orders', '<div class="card" id="orders"><p class="so-text">' + esc(rd.standing_orders) + '</p></div>');
     h += fold('details', 'Your details', '<div class="card" id="details"><div id="details-slot"><p class="sub">Loading...</p></div></div>');
     // About your home (2026-10-16): staff read it before every clean. Pets (0529) and key tag numbers (0531, number only).
-    h += fold('home', 'Home and pets', '<div class="card" id="home"><p class="sub">Read before every clean.</p>' +
+    h += fold('home', 'Home and pets', '<div class="card" id="home">' +
       (rd.notes && rd.notes.length ? '<div class="sub" style="margin-bottom:8px">You have shared:</div>' + rd.notes.map(function (n) { return '<div class="msg customer" id="hn-' + esc(n.id) + '">' + esc(n.body) + '<span class="sub">' + esc(day(n.at)) + (n.id ? ' · <a href="#" data-hnedit="' + esc(n.id) + '">Edit</a> · <a href="#" data-hnrm="' + esc(n.id) + '">Remove</a>' : '') + '</span></div>'; }).join('') : '') +
       '<div class="x-hide"><textarea id="ntext" maxlength="1000" placeholder="Friendly dog. Please skip the baby\'s room."></textarea><button id="nsend">Add to my house notes</button> <span id="nnote"></span></div>' +
       '<h3>Your pets</h3>' + (ex.pets && ex.pets.length ? ex.pets.map(function (p) { return '<div class="row"><div><b>' + esc(p.name) + '</b><div class="sub">' + esc(p.kind) + (p.where_during ? ' · ' + esc(p.where_during) : '') + (p.temperament === 'crate' ? ' · keep crated' : '') + '</div></div><button class="btn alt" data-petrm="' + esc(p.id) + '">Remove</button></div>'; }).join('') : '<p class="sub">No pets on file.</p>') +
@@ -649,7 +653,7 @@
     h += fold('photoshare', 'Can we share photos of your clean?', '<div class="card" id="photoshare"><p>Can we post before and after photos of rooms we clean? Never faces, names, your address or anything personal. Say yes for $5 off your next clean. Change your mind any time here.</p>' +
       '<button id="psyes"' + (ps === true ? ' disabled' : '') + '>Yes, share them</button> <button id="psno" class="btn alt"' + (ps === false ? ' disabled' : '') + '>No thanks</button> <span id="psnote" class="sub"></span></div>', ps === true ? 'Yes' : ps === false ? 'No' : '');
     // Call instead of text (0564): for customers who do not use text.
-    h += fold('callpref', 'Calls or texts', '<div class="card" id="callpref"><p>' + (d.customer.contact_pref === 'call' ? 'We call you instead of texting (reminders, on the way, reports). Calls are between 9 AM and 7 PM.' : 'We text you about your cleans. Don\'t use text? We can call you instead.') +
+    h += fold('callpref', 'Calls or texts', '<div class="card" id="callpref"><p>' + (d.customer.contact_pref === 'call' ? 'We call you instead of texting (reminders, on the way, reports). Calls are between 9 AM and 7 PM.' : 'Don\'t use text? We can call you instead.') +
       '</p><button id="cpref" data-pref="' + (d.customer.contact_pref === 'call' ? 'text' : 'call') + '">' + (d.customer.contact_pref === 'call' ? 'Switch back to texts' : 'Call me instead') + '</button> <span id="cprefnote"></span></div>', d.customer.contact_pref === 'call' ? 'Calls' : 'Texts');
     h += fold('occasions', 'About you', '<div class="card" id="occasions"><p class="sub">Optional: birthdays, kids, names.</p>' +
       '<label class="sub">Birthday (month and day)</label><div class="pair"><select id="obm" aria-label="Birthday month"><option value="">Month</option>' + ['January','February','March','April','May','June','July','August','September','October','November','December'].map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + '</option>'; }).join('') + '</select> <select id="obd" aria-label="Birthday day"><option value="">Day</option>' + Array.apply(null, Array(31)).map(function (_, i) { return '<option value="' + (i + 1) + '">' + (i + 1) + '</option>'; }).join('') + '</select></div>' +
@@ -662,6 +666,7 @@
     // Agreements and documents shows only when there is a document now or an agreement once they load (renderAgreements).
     if (!d.documents.length) { var fag = document.getElementById('f-agreements'); if (fag) fag.style.display = 'none'; }
     groupMore();
+    var fb = document.getElementById('f-billing'); if (fb) fb.open = true;
     selfBook();
     var rr = document.getElementById('rotreq');
     if (rr) rr.addEventListener('click', function () {
@@ -1441,14 +1446,20 @@
   (function () {
     var ENTRY = [['', 'Choose one'], ['key', 'A key we hold or you leave'], ['lockbox', 'Lockbox'], ['code', 'Door or garage code'], ['home', 'Someone is home'], ['concierge', 'Front desk or concierge']];
     function cp(body) { body.t = token; return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }); }
+    // Phone and email (Jack 2026-12-20): show what is on file and a Change button; the box opens only to change it.
+    function onFile(id, label, shown, attrs) {
+      if (!shown) return field(id, label, '', attrs);
+      return '<label class="sub" for="' + id + '">' + label + '</label><div class="onfile" id="' + id + '-row"><span>' + esc(shown) + '</span><button type="button" class="btn alt" data-chg="' + id + '">Change</button></div>' +
+        '<input id="' + id + '" hidden ' + attrs + '>';
+    }
     function field(id, label, value, attrs) { return '<label class="sub" for="' + id + '">' + label + '</label><input id="' + id + '" value="' + esc(value || '') + '" ' + (attrs || '') + '>'; }
     function area(id, label, value) { return '<label class="sub" for="' + id + '">' + label + '</label><textarea id="' + id + '" maxlength="500" rows="2">' + esc(value || '') + '</textarea>'; }
     var ERR = { bad_name: 'Please type your full name.', bad_phone: 'That phone number does not look right.', bad_email: 'That email does not look right.', bad_code: 'Codes can use numbers, letters, # and *.', bad_entry: 'Please choose how we get in.', slow_down: 'Too many changes for now. Try again in an hour.' };
     function draw(dt) {
       var el = document.getElementById('details-slot'); if (!el) return;
       el.innerHTML = field('dname', 'Name', dt.full_name, 'maxlength="120" autocomplete="name"') +
-        field('dphone', 'Phone' + (dt.phone ? ' (on file: ' + esc(dt.phone) + ')' : ''), '', 'type="tel" maxlength="20" autocomplete="tel" placeholder="Only to change it"') +
-        field('demail', 'Email' + (dt.email ? ' (on file: ' + esc(dt.email) + ')' : ''), '', 'type="email" maxlength="200" autocomplete="email" placeholder="Only to change it"') +
+        onFile('dphone', 'Phone', dt.phone, 'type="tel" maxlength="20" autocomplete="tel"') +
+        onFile('demail', 'Email', dt.email, 'type="email" maxlength="200" autocomplete="email"') +
         field('daddr', 'Address', dt.address, 'maxlength="200" autocomplete="street-address"') +
         '<div class="x-hide"><h3>Getting in</h3><label class="sub" for="dentry">How we get in</label><select id="dentry">' + ENTRY.map(function (o) { return '<option value="' + o[0] + '"' + ((dt.entry_method || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
         area('daccess', 'Access notes (which door, lockbox spot)', dt.access_notes) + area('dkey', 'Where the key is', dt.key_location) + area('dpark', 'Parking', dt.parking_notes) + area('dalarmn', 'Alarm notes', dt.alarm_notes) +
@@ -1457,6 +1468,7 @@
         '<p class="sub">Codes are kept hidden. Only the team on your clean sees them, from the night before until the day after.</p>' +
         '<label class="sub" for="dlang">Language for texts and your team</label><select id="dlang"><option value="en"' + (dt.language === 'es' ? '' : ' selected') + '>English</option><option value="es"' + (dt.language === 'es' ? ' selected' : '') + '>Español</option></select></div>' +
         '<button id="dsave">Save my details</button> <span id="dnote" role="status"></span>';
+      Array.prototype.forEach.call(el.querySelectorAll('[data-chg]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-chg'), i = document.getElementById(id); document.getElementById(id + '-row').hidden = true; i.hidden = false; i.focus(); }; });
       document.getElementById('dsave').onclick = function () {
         var b = this, n = document.getElementById('dnote');
         var body = { action: 'details_save', full_name: v('dname'), entry_method: v('dentry'), access_notes: v('daccess'), key_location: v('dkey'), parking_notes: v('dpark'), alarm_notes: v('dalarmn'), language: v('dlang') };
