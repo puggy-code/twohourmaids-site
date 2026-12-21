@@ -103,7 +103,7 @@
   function flip(pane, opts) {
     if (S.busy) return; var to = !S.sw.is_on; S.busy = true;
     if (opts.demo) { S.sw.is_on = to; S.busy = false; say(pane, opts, "Demo: daily card " + (to ? "on" : "off") + " (nothing saved)."); return; }
-    opts.sb.rpc("set_switch", { p_key: "lead_source_watch_on", p_on: to }).then(function (res) {
+    opts.sb.rpc("set_switch", { p_key: "lead_source_watch_on", p_on: to, p_confirm: null }).then(function (res) {
       S.busy = false;
       if (res.error) return say(pane, opts, "Not changed: " + res.error.message);
       S.sw.is_on = !!res.data; say(pane, opts, "Daily card turned " + (S.sw.is_on ? "on" : "off") + ".");

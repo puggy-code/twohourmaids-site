@@ -169,13 +169,26 @@
     var msg = kind === "item"
       ? (on ? "Approve \"" + r.name + "\"?\n\nThis records your OK. A builder then finishes the go-live and marks it Live." + (r.held ? "\n\nIt still waits for the BookingKoala cutover." : "") : "Take back your OK for \"" + r.name + "\"?")
       : "Turn " + (on ? "ON" : "OFF") + " \"" + r.name + "\" for real?\n\n" + (r.what || "");
-    if (kind === "switch" && CUTOVER_KEYS[key]) {
-      var typed = window.prompt("This is a cutover hold. Changing it can let customer texts, emails or charges go out.\n\nType CUTOVER to change " + key + ".");
-      if (typed !== "CUTOVER") { inp.checked = !on; return; }
-    } else if (!window.confirm(msg)) { inp.checked = !on; return; }
-    if (opts.demo) { r.state = on ? (kind === "item" ? "approved" : "on") : "off"; render(pane, opts); return; }
+    if (opts.demo) {
+      if (!window.confirm(msg)) { inp.checked = !on; return; }
+      r.state = on ? (kind === "item" ? "approved" : "on") : "off"; render(pane, opts); return;
+    }
+    // 4173 (Jack 2026-12-16): a switch asks for the same typed word as Control Center (YES, or GO LIVE to lift a hold). The word comes from
+    // switch_confirm_word() and set_control checks it again in the database.
+    var wordCall = kind === "switch" ? opts.sb.rpc("switch_confirm_word", { p_key: key, p_on: on }) : Promise.resolve({ data: null });
+    wordCall.then(function (w) {
+      var word = w && !w.error && typeof w.data === "string" ? w.data : "", typed = "";
+      if (word) {
+        typed = window.prompt((CUTOVER_KEYS[key] ? "This is a cutover hold. " : "") + "Changing it can let customer texts, emails or charges go out.\n\nType " + word + " to turn " + (on ? "ON" : "OFF") + " " + key + ".") || "";
+        if (typed.trim().toUpperCase() !== word) { inp.checked = !on; return; }
+      } else if (!window.confirm(msg)) { inp.checked = !on; return; }
+      send(pane, opts, inp, r, kind, key, on, typed);
+    });
+  }
+
+  function send(pane, opts, inp, r, kind, key, on, typed) {
     S.busy[kind + key] = 1;
-    opts.sb.rpc("set_control", { p_kind: kind, p_key: key, p_on: on }).then(function (res) {
+    opts.sb.rpc("set_control", { p_kind: kind, p_key: key, p_on: on, p_confirm: typed || null }).then(function (res) {
       delete S.busy[kind + key];
       if (res.error) { window.alert("Could not change it: " + res.error.message); inp.checked = !on; return; }
       r.state = kind === "item" ? res.data : (on ? "on" : "off");
