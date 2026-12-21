@@ -70,6 +70,8 @@
   /* Book a clean (3917) */
   #selfbook { border: 2px solid #0047AB; }
   .sb-price { display: flex; justify-content: space-between; align-items: center; background: #FFE600; color: #0A2F51; border-radius: 16px; padding: 12px 16px; margin: 6px 0 14px; }
+  .sb-freq { display: grid; gap: 8px; margin: 6px 0 14px; } .sb-f { display: flex; justify-content: space-between; align-items: center; text-align: left; border: 2px solid #CFE0F5; background: #fff; color: #0A2F51; border-radius: 16px; padding: 10px 14px; font: inherit; cursor: pointer; }
+  .sb-f.on { border-color: #0047AB; background: #FFE600; } .sb-f b.sb-num { font-size: 20px; } .sb-f small { display: block; color: #4A5B6C; }
   .sb-price small { color: #0A2F51; font-weight: 400; } .sb-num { font: 800 26px Poppins, Arial, sans-serif; color: #0047AB; }
   .sb-days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
   body:not(.signin) .sb-day, .sb-day { flex: none; width: 62px; padding: 8px 0; border-radius: 14px; background: #EEF4FD; color: #4A5B6C; border: 0; font: 600 13px Inter, Arial, sans-serif; text-align: center; }
@@ -1187,26 +1189,38 @@
       var opts = j.options || [];
       if (!opts.length) { box.innerHTML = '<p class="sub">No open times in the next 4 weeks. Text (763) 230-6795 and we will find one.</p>'; return; }
       var days = []; opts.forEach(function (o) { if (days.indexOf(o.date) < 0) days.push(o.date); });
-      var sel = { date: days[0], slot: null };
+      // Recurring ask (3921): ?plan=1 from the text opens on every 4 weeks.
+      var plans = j.plans || [];
+      var wantPlan = new URLSearchParams(location.search).get('plan') === '1' && plans.length;
+      var sel = { date: days[0], slot: null, freq: wantPlan ? plans[0].frequency : null };
+      if (wantPlan) setTimeout(function () { card.scrollIntoView({ behavior: 'smooth' }); }, 300);
+      function freqName(f) { return f === 'biweekly' ? 'Every 2 weeks' : f === 'every_4_weeks' ? 'Every 4 weeks' : 'Just once'; }
+      function priceNow() { var p = plans.filter(function (x) { return x.frequency === sel.freq; })[0]; return p ? p.price_cents : j.price_cents; }
       function draw() {
-        var h = '<div class="sb-price"><span><b>Your price</b><br><small>' + esc(j.service_label || 'Cleaning') + ', plus tax</small></span><b class="sb-num">' + money(j.price_cents) + '</b></div>';
+        var h;
+        if (plans.length) {
+          h = '<div class="sb-freq">' + plans.concat([{ frequency: null, price_cents: j.price_cents }]).map(function (p) {
+            return '<button type="button" class="sb-f' + (p.frequency === sel.freq ? ' on' : '') + '" data-f="' + (p.frequency || '') + '"><span><b>' + freqName(p.frequency) + '</b><small>' + (p.frequency ? 'Same team, cancel anytime' : esc(j.service_label || 'Cleaning')) + '</small></span><b class="sb-num">' + money(p.price_cents) + '</b></button>';
+          }).join('') + '</div><p class="sub" style="margin-top:-6px">Plus tax. Card saved when you book, charged after each clean. Cancel anytime.</p>';
+        } else h = '<div class="sb-price"><span><b>Your price</b><br><small>' + esc(j.service_label || 'Cleaning') + ', plus tax</small></span><b class="sb-num">' + money(j.price_cents) + '</b></div>';
         h += '<div class="sb-days">' + days.map(function (d) { return '<button type="button" class="sb-day' + (d === sel.date ? ' on' : '') + '" data-d="' + d + '">' + dayName(d) + '<b>' + dayNum(d) + '</b></button>'; }).join('') + '</div>';
         h += '<div class="sb-slots">' + opts.filter(function (o) { return o.date === sel.date; }).map(function (o) { return '<button type="button" class="sb-slot' + (o.slot === sel.slot ? ' on' : '') + '" data-s="' + o.slot + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
         if (!j.has_card) h += '<button type="button" class="main" id="sb-card" style="margin-top:12px">Add a card</button>';
         else {
           h += '<label class="sub" for="sb-note" style="display:block;margin-top:10px">Anything we should know? (optional)</label><textarea id="sb-note" rows="2" maxlength="500" style="width:100%"></textarea>';
-          h += '<button type="button" id="sb-go" class="sb-go main"' + (sel.slot ? '' : ' disabled') + '>' + (sel.slot ? 'Book ' + esc(dayName(sel.date)) + ' ' + dayNum(sel.date) + ' at ' + esc((opts.filter(function (o) { return o.date === sel.date && o.slot === sel.slot; })[0] || {}).label || '') : 'Pick a time') + '</button><p class="sub" id="sb-msg" aria-live="polite"></p>';
+          h += '<button type="button" id="sb-go" class="sb-go main"' + (sel.slot ? '' : ' disabled') + '>' + (sel.slot ? (sel.freq ? 'Start ' + freqName(sel.freq).toLowerCase() + ', first ' : 'Book ') + esc(dayName(sel.date)) + ' ' + dayNum(sel.date) + ' at ' + esc((opts.filter(function (o) { return o.date === sel.date && o.slot === sel.slot; })[0] || {}).label || '') : 'Pick a time') + '</button><p class="sub" id="sb-msg" aria-live="polite"></p>';
         }
         box.innerHTML = h;
+        box.querySelectorAll('.sb-f').forEach(function (b) { b.onclick = function () { sel.freq = b.getAttribute('data-f') || null; draw(); }; });
         box.querySelectorAll('.sb-day').forEach(function (b) { b.onclick = function () { sel.date = b.getAttribute('data-d'); sel.slot = null; draw(); }; });
         box.querySelectorAll('.sb-slot').forEach(function (b) { b.onclick = function () { sel.slot = b.getAttribute('data-s'); var n = document.getElementById('sb-note'); var keep = n ? n.value : ''; draw(); var n2 = document.getElementById('sb-note'); if (n2) n2.value = keep; }; });
         var cb = document.getElementById('sb-card'); if (cb) cb.onclick = function () { window.addCardClick(cb); };
         var go = document.getElementById('sb-go');
         if (go) go.onclick = function () {
           if (!sel.slot) return; go.disabled = true; go.textContent = 'Booking...';
-          post({ action: 'book_visit', date: sel.date, slot: sel.slot, note: (document.getElementById('sb-note') || {}).value || '' }).then(function (r) {
+          post({ action: 'book_visit', date: sel.date, slot: sel.slot, frequency: sel.freq, note: (document.getElementById('sb-note') || {}).value || '' }).then(function (r) {
             if (r.ok && r.j.ok) {
-              box.innerHTML = '<div class="sb-done"><span class="sb-check">&#10003;</span><h3>You are booked!</h3><p><b>' + esc(longDay(r.j.date)) + ' at ' + esc(r.j.label) + '</b></p><p class="sub">' + (r.j.amount_due_cents ? money(r.j.amount_due_cents) + ' with tax, charged after the clean. ' : '') + 'We will text you a confirmation.</p></div>';
+              box.innerHTML = '<div class="sb-done"><span class="sb-check">&#10003;</span><h3>' + (r.j.frequency ? 'Your plan is set!' : 'You are booked!') + '</h3><p>' + (r.j.frequency ? esc(freqName(r.j.frequency)) + ', starting<br>' : '') + '<b>' + esc(longDay(r.j.date)) + ' at ' + esc(r.j.label) + '</b></p><p class="sub">' + (r.j.amount_due_cents ? money(r.j.amount_due_cents) + ' with tax, charged after the clean. ' : '') + 'We will text you a confirmation.</p></div>';
               setTimeout(function () { load && load(); }, 4000);
               return;
             }
