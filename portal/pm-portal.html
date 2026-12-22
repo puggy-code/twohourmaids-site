@@ -78,6 +78,12 @@
   .urow button { padding: 8px 0; }
   .ghost { background: transparent; color: var(--brand); border: 1px solid var(--line); }
   .cta { width: 100%; padding: 14px; font-size: 16px; }
+  .offer { display: grid; gap: 10px; } @media (min-width: 640px) { .offer { grid-template-columns: repeat(3, 1fr); } }
+  .offer .o { background: rgba(255,255,255,.75); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 6px; border-top: 4px solid var(--brand); }
+  .offer .o.star { border-top-color: #ffed00; box-shadow: 0 6px 20px rgba(0,74,173,.14); }
+  .offer .o b { font: 700 16px/1.25 Poppins, "Segoe UI", Arial, sans-serif; color: var(--ink); } .offer .o p { font-size: 14px; margin: 0; flex: 1; }
+  .offer .o .new { align-self: flex-start; background: #ffed00; color: #0a2f51; border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 800; letter-spacing: .4px; }
+  .offer .o ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); } .offer .o a.go, .offer .o button { text-align: center; text-decoration: none; background: var(--brand); color: #fff; border-radius: 999px; padding: 10px 14px; font-weight: 700; font-size: 14px; }
   details > summary { cursor: pointer; font-weight: 700; color: var(--brand); padding: 4px 0; }
   .line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .line select { flex: 1 1 190px; width: auto; }
@@ -687,6 +693,29 @@
       return '<button type="button" class="person" data-person="' + i + '">' + (safeUrl(p.photo_url) ? '<img class="av" src="' + esc(p.photo_url) + '" alt="">' : '<span class="av">' + esc(String(p.first_name).slice(0, 1)) + '</span>') + esc(p.first_name) + '</button>';
     }).join('') + '</div><div id="person-box"></div><p style="margin:10px 0 0"><a href="#note-card" id="nt-crew">Leave a note for your crew</a></p></div>';
   }
+  // Our services (Jack 2026-12-21: "we offer routine recurring cleaning, borrow a trained cleaner, and one time deep cleanings for our facilities.
+  // wrap all of that into our offerings and make it look attractive and sell it"). Each button uses a flow the portal already has.
+  function offersHtml(d) {
+    var cover = d.cover ? '<a class="go" href="pm-cover.html?t=' + encodeURIComponent(token) + '">See who is free</a>' : '<button type="button" data-offer="cover">Ask about cover</button>';
+    return '<div class="card" id="offers"><h2>Our services</h2><p>Three ways we keep your buildings clean. The same trained team, every time.</p><div class="offer">' +
+      '<div class="o"><b>Routine cleaning</b><p>Lobbies, hallways, stairwells, laundry rooms and shared restrooms on a schedule that suits you, from once a month to every weekday.</p>' +
+        '<ul><li>See your price here in seconds</li><li>A photo report after every visit</li></ul><button type="button" data-offer="routine">Price my building</button></div>' +
+      '<div class="o star"><span class="new">NEW</span><b>Borrow a trained cleaner</b><p>Your cleaner out sick, on vacation or between hires? Borrow one of ours for a week or a month. Pick the days and hours, see the price, and we cover it.</p>' +
+        '<ul><li>Already trained to our checklist</li><li>No hiring, no payroll, no gap</li></ul>' + cover + '</div>' +
+      '<div class="o"><b>One-time deep cleaning</b><p>Move-out turnovers, a building refresh before an inspection or a new season, or a top-to-bottom reset after work is done.</p>' +
+        '<ul><li>Walls, windows and baseboards if you want them</li><li>Book a turnover or ask for a quote</li></ul><button type="button" data-offer="deep">Book a deep clean</button></div>' +
+      '</div></div>';
+  }
+  function openOffer(kind) {
+    var openTo = function (el) { for (var x = el; x; x = x.parentElement) if (x.tagName === 'DETAILS') x.open = true; if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    if (kind === 'routine') { var cm = document.getElementById('cm-b'); if (cm) return openTo(cm); var bd = document.getElementById('bd-label'); if (bd) { openTo(bd); return bd.focus(); } }
+    if (kind === 'deep') { var rq = document.getElementById('rq-open'); if (rq) { openTo(rq); return rq.click(); } }
+    var nt = document.getElementById('nt-text');
+    if (!nt) return;
+    nt.value = kind === 'cover' ? 'We would like to borrow a trained cleaner. Dates and hours: ' : kind === 'routine' ? 'We would like routine cleaning for: ' : 'We would like a one-time deep clean of: ';
+    openTo(nt); nt.focus();
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-offer]'); if (b) { e.preventDefault(); openOffer(b.getAttribute('data-offer')); } });
   function render(d) {
     data = d;
     var byB = {};
@@ -706,6 +735,7 @@
       (gateOpen ? '' : termsHtml(d)) +
       nextHtml(d) +
       planHtml(d.plan) +
+      offersHtml(d) +
       noteHtml() +
       reportsHtml(d, byB) +
       more(unitNotesTitle(d.unit_notes), unitNotesHtml(d.unit_notes)) +
