@@ -51,7 +51,13 @@
     if (code) o.code = code;
     if (when) o.walkthrough_at = when;
     f.querySelector("button").disabled = true;
-    send(o).then(function () {
+    send(o).then(function (r) { return r ? r.json().catch(function () { return null; }) : null; }).then(function (j) {
+      if (!j || j.filed === false) { // nobody would see it: say so, keep what they typed
+        err.textContent = "That did not go through. Please call " + PHONE + ".";
+        err.hidden = false;
+        f.querySelector("button").disabled = false;
+        return;
+      }
       var p = document.createElement("p");
       p.textContent = stop && !v("phone") && !v("email") ? "Thanks. We will stop mailing you." : "Thanks. We will call you today.";
       box.replaceChildren(p);
