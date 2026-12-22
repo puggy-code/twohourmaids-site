@@ -303,7 +303,7 @@ const I = (x,y,w,h,src,o) => Object.assign({id:nid(),type:"img",name:"Photo",x,y
 const S = (kind,x,y,w,h,color,o) => Object.assign({id:nid(),type:"shape",name:kind[0].toUpperCase()+kind.slice(1),kind,x,y,w,h,rot:0,opacity:1,color}, o||{});
 const FINE = "*Free deep clean: in your first 90 days on a cleaning plan we deep clean every item on your Property Elevation Plan at no charge; you pay only your regular per-visit price, then your 12-month plan begins as agreed when you sign. Coffee: a $5 gift card after your walk-through is completed. Drawing: no purchase necessary; rules at twohourmaids.com/facilities/drawing. *Rewards: on a 12-month plan, earn 1.5% of each paid monthly bill in year 1, 2% in year 2 and 3% after, as a credit or a gift card.";
 function mailSide(){ return [
-  T(2.95,0.3,1.4,0.42,"Two Hour Maids\n2320 Brookridge Ave N\nGolden Valley, MN 55422",{name:"Return address",size:6.4,weight:500,color:C.text,locked:true,mail:true}),
+  T(2.95,0.3,1.4,0.42,"Two Hour Maids\n307 11th Ave S\nMinneapolis, MN 55415",{name:"Return address",size:6.4,weight:500,color:C.text,locked:true,mail:true}),
   S("stampbox",4.38,0.3,0.8,0.65,"#c8c8c3",{name:"Stamp box",locked:true,mail:true}),
   T(3.1,2.0,2.05,0.6,"{company}\n{address}\n{city}, MN {zip}",{name:"Their address",size:8.4,weight:500,color:C.text,locked:true,mail:true})]; }
 const TEMPLATES = {
