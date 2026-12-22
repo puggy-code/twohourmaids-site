@@ -1128,7 +1128,7 @@
   #bw-root.bw-quick .bw-field:has(#bw-lang), #bw-root.bw-quick .bw-field:has(#bw-contact-pref), #bw-root.bw-quick .bw-field:has(#bw-kids),
   #bw-root.bw-quick #bw-kids-box, #bw-root.bw-quick .bw-field:has(#bw-special-requests),
   #bw-root.bw-quick .bw-yard-sign, #bw-root.bw-quick .bw-pet-note, #bw-root.bw-quick .bw-photo-note, #bw-root.bw-quick .bw-notes-tools, #bw-root.bw-quick #bw-notes-found,
-  #bw-root.bw-quick #bw-n3, #bw-root.bw-quick #bw-half-wrap, #bw-root.bw-quick #bw-tip-wrap, #bw-root.bw-quick #bw-tie-wrap,
+  #bw-root.bw-quick #bw-n3, #bw-root.bw-quick #bw-half-wrap, #bw-root.bw-quick #bw-tie-wrap,
   #bw-root.bw-quick #bw-paymethod, #bw-root.bw-quick #bw-shift-note, #bw-root.bw-quick #bw-paytime { display: none !important; }
   #bw-root .bw-quick-top, #bw-root .bw-quick-pay { margin: 4px 0 18px; }
   #bw-root .bw-quick-what { margin: 0 0 12px; }
@@ -7128,7 +7128,9 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     tipOptionsEl.innerHTML = html;
     tipCustom.hidden = tipChoice !== "custom";
     var c = tipCents();
-    document.getElementById("bw-tip-note").textContent = (c > 0 ? "Tip: " + formatPrice(c) + ". " : "") + "Tips go 100% to the people who clean your home, and are charged with your visit after it is completed.";
+    document.getElementById("bw-tip-note").textContent = (c > 0 ? "Tip: " + formatPrice(c) + ". " : "") + (ownerCardNote
+      ? "Tips go 100% to the people who clean your home, and are charged after your visit is completed."
+      : "Tips go 100% to the people who clean your home, and are charged with your visit after it is completed.");
     renderOrder();
   }
   tipOptionsEl.addEventListener("click", function (e) {
@@ -8533,7 +8535,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       try { linensApply(d && d.flags && d.flags.fresh_linens); } catch (e) { /* as before */ }
       couponEngine = !!(d && d.flags && d.flags.coupon_engine === true); // C5 slice 4a (off: the page's own SPONGE list, as before)
       try {
-        if (d && d.flags && typeof d.flags.card_note === "string" && d.flags.card_note) { ownerCardNote = d.flags.card_note; ownerCardNotePlan = d.flags.card_note_plan || d.flags.card_note; renderOrder(); }
+        if (d && d.flags && typeof d.flags.card_note === "string" && d.flags.card_note) { ownerCardNote = d.flags.card_note; ownerCardNotePlan = d.flags.card_note_plan || d.flags.card_note; renderTipOptions(); }
       } catch (e) { /* the page keeps its words */ }
       try {
         rotApply(d && d.flags); updatePricing();
