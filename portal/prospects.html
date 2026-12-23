@@ -72,6 +72,7 @@
   .p-warn { background: #FDECE3; color: var(--orange); }
   .p-route { background: var(--navy); color: #fff; }
   .p-tier { background: var(--soft); color: var(--blue); }
+  .p-known { background: var(--soft); color: var(--blue); }
   button { border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 700; font-size: 15px; cursor: pointer; }
   .main { background: var(--yellow); color: var(--blue); border: 0; }
   .second { background: #fff; color: var(--blue); border: 2px solid var(--blue); }
@@ -210,7 +211,7 @@
     ["referral_partners", "Referral partners"], ["associations", "Associations"], ["cold_calling", "Cold calling"], ["property_managers", "Property managers"],
     ["commercial", "Commercial"], ["group_homes", "Group homes"], ["hoa_apartments", "HOAs + apartments"], ["packet_drops", "Packet drops"], ["events", "Events"]
   ];
-  var STAGE_WORD = { "new": "New", contacted: "Contacted", talking: "Talking", partner: "Partner", won: "Won", lost: "Lost", do_not_contact: "Do not contact" };
+  var STAGE_WORD = { "new": "New", contacted: "Contacted", talking: "Talking", partner: "Partner", won: "Won", lost: "Lost", do_not_contact: "Do not contact", customer: "Already a customer" };
   var ROUTE_ROLES = ["hq_admin", "manager"];
 
   var $ = function (id) { return document.getElementById(id); };
@@ -342,7 +343,10 @@
     var st = f.stages || {};
     $("stages").innerHTML = ["new", "contacted", "talking", "partner", "won", "lost"].map(function (k) {
       return "<span>" + esc(STAGE_WORD[k]) + " <b>" + num(st[k]) + "</b></span>";
-    }).join("") + (f.overdue ? '<span class="pill p-warn">' + num(f.overdue) + " overdue</span>" : "");
+    }).join("") +
+      // wave 2 (4364): a prospect that turned out to be a customer is kept off this list, so a customer is never cold-pitched
+      (st.customer ? '<span title="Kept off this list: a customer is never cold-pitched">Already customers <b>' + num(st.customer) + "</b></span>" : "") +
+      (f.overdue ? '<span class="pill p-warn">' + num(f.overdue) + " overdue</span>" : "");
     $("list-title").textContent = chName(S.channel) + ": today";
     $("list-updated").textContent = updatedLine();
     renderList();
@@ -371,6 +375,8 @@
     $("list").innerHTML = head + rows.map(function (r) {
       var tags = '<span class="pill p-' + esc(r.stage) + '">' + esc(STAGE_WORD[r.stage] || r.stage) + "</span>";
       if (r.tier === "A" || r.tier === "B" || r.tier === "C") tags += ' <span class="pill p-tier">Grade ' + r.tier + "</span>";
+      if (r.is_customer) tags += ' <span class="pill p-known">Already a customer</span>';
+      if (r.has_lead) tags += ' <span class="pill p-known">Open lead</span>';
       if (r.verified === false) tags += ' <span class="pill p-warn">Needs checking</span>';
       if (r.route_id) tags += ' <span class="pill p-route">On a route</span>';
       if (r.days_overdue > 0) tags += ' <span class="pill p-warn">' + num(r.days_overdue) + "d late</span>";
@@ -379,6 +385,9 @@
       // a website is only ever shown as a link when it is a plain http(s) address
       if (/^https?:\/\//i.test(r.website || "")) meta += (meta ? " · " : "") + '<a href="' + esc(r.website) + '" target="_blank" rel="noopener noreferrer">Website</a>';
       var where = [r.address, r.zip].filter(Boolean).map(esc).join(", ") + (r.sqft ? " · about " + num(r.sqft) + " sq ft" : "");
+      // wave 2 (4364): a count of customers close by (never who), and the other businesses the Mac list holds at this address
+      var near = r.customers_nearby > 0 ? num(r.customers_nearby) + (r.customers_nearby === 1 ? " customer" : " customers") + " within a quarter mile" : "";
+      var site = r.site_count > 1 ? num(r.site_count) + " businesses at this address" + (r.site_names ? ". Also here: " + esc(r.site_names) : "") : "";
       var acts = '<button class="main" type="button" data-act="log" data-id="' + esc(r.id) + '">Log what happened</button>';
       if (r.verified === false) acts += '<button class="second" type="button" data-act="verify" data-id="' + esc(r.id) + '">Verified</button>';
       if (r.stage === "talking" || r.stage === "partner") {
@@ -387,6 +396,7 @@
       }
       return '<div class="row" data-row="' + esc(r.id) + '"><div class="head"><h3>' + esc(r.name) + "</h3><div>" + tags + "</div></div>" +
         (meta ? '<div class="meta">' + meta + "</div>" : "") + (where ? '<div class="meta">' + where + "</div>" : "") +
+        (near ? '<div class="meta">' + near + "</div>" : "") + (site ? '<div class="meta">' + site + "</div>" : "") +
         (r.notes ? '<div class="meta">' + esc(r.notes) + "</div>" : "") +
         '<div class="meta">' + (r.touches ? num(r.touches) + " touches" : "Not touched yet") + (r.qr_batch ? " · packet " + esc(r.qr_batch) : "") + "</div>" +
         '<div class="acts">' + acts + '</div><div class="rowmsg"></div></div>';
@@ -502,9 +512,10 @@
     var delay = function (v) { return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(v))); }, 120); }); };
     var today = new Date().toISOString().slice(0, 10);
     var P = [
-      { id: "m1", ch: "medical_offices", tier: "A", score: 82, website: "https://example.com", sqft: 4200, name: "Maple Grove Family Dental", contact_name: null, phone: "(763) 555-0142", address: "7900 Main St N", zip: "55369", stage: "new", verified: true, qr_batch: "ckmd26", route_id: "r1", touches: 0 },
-      { id: "m2", ch: "medical_offices", tier: "B", score: 61, contact_title: "Office manager", name: "North Metro Home Health", contact_name: "Dana Olson", phone: "(763) 555-0177", address: "1200 Elm Creek Blvd", zip: "55369", stage: "talking", verified: true, qr_batch: "ckmd26", touches: 2, next_touch_on: today },
-      { id: "m3", ch: "medical_offices", name: "Eden Prairie Pediatrics", phone: "(952) 555-0190", address: "8600 Eden Rd", zip: "55344", stage: "contacted", verified: true, qr_batch: "ckmd26", touches: 1, next_touch_on: today, days_overdue: 2 },
+      { id: "m1", ch: "medical_offices", tier: "A", score: 82, website: "https://example.com", sqft: 4200, name: "Maple Grove Family Dental", contact_name: null, phone: "(763) 555-0142", address: "7900 Main St N", zip: "55369", stage: "new", verified: true, qr_batch: "ckmd26", route_id: "r1", touches: 0, customers_nearby: 3, site_count: 4, site_names: "Elm Creek Eye Care; Main Street Chiropractic; North Star Insurance" },
+      { id: "m2", ch: "medical_offices", tier: "B", score: 61, contact_title: "Office manager", name: "North Metro Home Health", contact_name: "Dana Olson", phone: "(763) 555-0177", address: "1200 Elm Creek Blvd", zip: "55369", stage: "talking", verified: true, qr_batch: "ckmd26", touches: 2, next_touch_on: today, is_customer: true },
+      { id: "m3", ch: "medical_offices", name: "Eden Prairie Pediatrics", phone: "(952) 555-0190", address: "8600 Eden Rd", zip: "55344", stage: "contacted", verified: true, qr_batch: "ckmd26", touches: 1, next_touch_on: today, days_overdue: 2, has_lead: true, customers_nearby: 1 },
+      { id: "m4", ch: "medical_offices", name: "Plymouth Smiles", phone: "(763) 555-0111", address: "3300 Fernbrook Ln N", zip: "55447", stage: "customer", verified: true, qr_batch: "ckmd26", touches: 0, is_customer: true },
       { id: "c1", ch: "churches", name: "Grace Lutheran Church", address: "4400 Lakeview Ave", zip: "55416", stage: "new", verified: false, qr_batch: "ckch26", touches: 0 },
       { id: "c2", ch: "churches", name: "St. Mark's Parish", address: "2100 Oak St", zip: "55405", stage: "new", verified: false, qr_batch: "ckch26", touches: 0 },
       { id: "s1", ch: "school_fundraisers", name: "Wayzata Central Middle School", contact_name: "PTO", address: "305 Vicksburg Ln", zip: "55447", stage: "new", verified: true, qr_batch: "cksf26", touches: 0 },
