@@ -11,7 +11,7 @@
      Turnover price check: pm_turnover_price_check() (2350), property-manager visits priced under the floor (the account's turnover minimum,
      else price_book pm_turnover_min). Statements and printable invoices are in the PM portal. Access codes: owner-only page access-codes.html.
      Sales (2026-12-14, Jack: "build the commercial desk screens after 3790"): scorecard commercial_sales_scorecard (3790), contact-again list
-     commercial_reengage_due (3790), follow-ups due commercial_followups_due + stages set_commercial_stage + funnel commercial_pipeline_summary (2099),
+     commercial_reengage_due (3790), follow-ups due commercial_followups_due + stages set_commercial_stage + funnel commercial_pipeline_summary (2099, stage saving fixed by 4278), open leads commercial_leads_list (4278),
      lead qualification set_commercial_lead_qualification (3790; only the boxes you fill change). Managers only, through the RPCs. Nothing is sent.
      Uses the manager page's sign-in (same saved session). ?demo=1 shows sample data. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
@@ -137,11 +137,14 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   <div class="card"><h2>Follow-ups due</h2><div id="fu"><div class="note">Loading…</div></div>
     <details><summary>How this works</summary><p class="note">Open leads whose follow-up date has come, or 7 days after the last touch. Change the stage here. A lost lead needs a reason. Won and lost leads leave the list.</p></details></div>
 
+  <div class="card"><h2>Open leads</h2><div id="open"><div class="note">Loading…</div></div>
+    <details><summary>How this works</summary><p class="note">Every lead not won or lost, newest first. Tap Details to fill in who cleans it now and when that contract renews; that is what puts a business on the Contact again list.</p></details></div>
+
   <div class="card"><h2>Contact again</h2><div id="re"><div class="note">Loading…</div></div>
     <details><summary>How this works</summary><p class="note">Leads whose contract with their current cleaner renews in 60 to 90 days, and bids we lost 6 to 12 months ago. Reaching out stays a person's call; nothing is drafted or sent.</p></details></div>
 
-  <div class="card" id="qcard" hidden><h2>Qualify <span id="qname"></span></h2>
-    <p class="note">Only the boxes you fill in change. Leave a box empty to keep what is there. Never put door or alarm codes here.</p>
+  <div class="card" id="qcard" hidden><h2>Details <span id="qname"></span></h2>
+    <p class="note">Shows what we know so far. Only what you change is saved. Never put door or alarm codes here.</p>
     <div class="grid2">
       <label>Type of business<select id="q_vertical"><option value=""></option><option value="office">Office</option><option value="multi_tenant_office">Multi-tenant office</option><option value="medical_dental">Medical or dental</option><option value="gym_studio">Gym or studio</option><option value="school_childcare">School or childcare</option><option value="church">Church</option><option value="industrial_warehouse">Industrial or warehouse</option><option value="auto_dealer">Car dealer</option><option value="professional_services">Professional services</option><option value="multifamily">Apartments</option><option value="construction">Construction</option><option value="retail">Retail</option><option value="other">Other</option></select></label>
       <label>Who decides<select id="q_decision_locus"><option value=""></option><option value="on_site">Someone on site</option><option value="property_manager">Property manager</option><option value="corporate">Head office</option><option value="unknown">Not sure yet</option></select></label>
@@ -186,18 +189,25 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
       "<h3>Outreach by channel</h3>" + chips(s.touches_by_channel, CHAN) + "<h3>New leads by type of business</h3>" + chips(s.new_leads_by_vertical, VERT);
   }
   function stageSelect(id, cur) { return '<select data-stage="' + esc(id) + '">' + STAGES.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === cur ? " selected" : "") + ">" + s[1] + "</option>"; }).join("") + "</select>"; }
-  function followups(rows) {
-    $("fu").innerHTML = rows.length ? "<table><tr><th>Due</th><th>Business</th><th>Stage</th><th>Next follow-up</th><th>Last touch</th><th></th></tr>" + rows.map(function (r) {
-      return "<tr><td>" + esc(r.due) + "</td><td>" + esc(r.business_name) + "</td><td>" + stageSelect(r.lead_id, r.stage || "new") + '</td><td><input type="date" data-next="' + esc(r.lead_id) + '"></td><td>' + esc(r.last_touch) +
-        '</td><td><button class="pill" data-save="' + esc(r.lead_id) + '">Save</button> <button class="pill" data-q="' + esc(r.lead_id) + '" data-name="' + esc(r.business_name) + '">Qualify</button> <span class="note" data-msg="' + esc(r.lead_id) + '"></span></td></tr>';
-    }).join("") + "</table>" : '<div class="note">No follow-ups due today.</div>';
+  function leadRows(rows, dateHead, dateKey) {
+    return "<table><tr><th>" + dateHead + "</th><th>Business</th><th>Stage</th><th>Next follow-up</th><th></th></tr>" + rows.map(function (r) {
+      return "<tr><td>" + esc(r[dateKey]) + "</td><td>" + esc(r.business_name) + "</td><td>" + stageSelect(r.lead_id, r.stage || "new") + '</td><td><input type="date" data-next="' + esc(r.lead_id) + '" value="' + esc(r.next_followup || "") + '" aria-label="Next follow-up">' +
+        '</td><td><button class="pill" data-save="' + esc(r.lead_id) + '">Save</button> <button class="pill" data-q="' + esc(r.lead_id) + '" data-name="' + esc(r.business_name) + '">Details</button> <span class="note" data-msg="' + esc(r.lead_id) + '"></span></td></tr>';
+    }).join("") + "</table>";
+  }
+  function followups(rows) { $("fu").innerHTML = rows.length ? leadRows(rows, "Due", "due") : '<div class="note">No follow-ups due today.</div>'; }
+  var known = {};
+  function openLeads(rows) {
+    known = {}; rows.forEach(function (r) { known[r.lead_id] = r.details || {}; });
+    var open = rows.filter(function (r) { return r.stage !== "lost"; });
+    $("open").innerHTML = open.length ? leadRows(open, "Came in", "came_in") : '<div class="note">No open leads.</div>';
   }
   function reengage(rows) {
     $("re").innerHTML = rows.length ? "<table><tr><th>When</th><th>Business</th><th>Why</th><th>Their cleaner</th><th>Lost because</th><th></th></tr>" + rows.map(function (r) {
       var why = r.reason === "renewal_window" ? '<span class="tag">Contract renews soon</span>' : '<span class="tag lost">Lost bid, check in</span>';
       return "<tr><td>" + esc(r.due) + "</td><td>" + esc(r.business_name) + "</td><td>" + why + "</td><td>" + n(r.current_vendor) + "</td><td>" + n(r.lost_reason) +
-        '</td><td><button class="pill" data-q="' + esc(r.lead_id) + '" data-name="' + esc(r.business_name) + '">Qualify</button></td></tr>';
-    }).join("") + "</table>" : '<div class="note">Nobody to contact again right now. Fill in renewal months when you qualify a lead and they show up here.</div>';
+        '</td><td><button class="pill" data-q="' + esc(r.lead_id) + '" data-name="' + esc(r.business_name) + '">Details</button></td></tr>';
+    }).join("") + "</table>" : '<div class="note">Nobody to contact again right now. Fill in the renewal month under Open leads, Details, and they show up here.</div>';
   }
   function pipeline(p) {
     $("pipe").innerHTML = chips(p.stages, STAGE) + '<p class="note">Won ' + n(p.won) + " · Lost " + n(p.lost) + " · Win rate " + (p.win_rate_pct == null ? "–" : esc(p.win_rate_pct) + "%") +
@@ -215,26 +225,26 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
         "</td><td class=n>" + money(r.price_cents) + "</td><td class=n>" + money(r.floor_cents) + "</td><td class=n>" + money(r.short_cents) + "</td></tr>";
     }).join("") + "</table>" : '<div class="note">Every turnover is at or above its floor.</div>';
   }
-  function fail(msg) { ["score", "fu", "re", "pipe", "turn"].forEach(function (id) { $(id).innerHTML = ""; }); $("ren").innerHTML = '<div class="note">' + msg + "</div>"; }
+  function fail(msg) { ["score", "fu", "open", "re", "pipe", "turn"].forEach(function (id) { $(id).innerHTML = ""; }); $("ren").innerHTML = '<div class="note">' + msg + "</div>"; }
   var QF = ["vertical", "decision_locus", "decision_maker_title", "building_name", "sq_ft", "current_vendor", "vendor_pain", "renewal_month", "renewal_on", "access_requirements", "lost_to"];
   var qLead = null, sb = null, demo = new URLSearchParams(location.search).get("demo") === "1";
-  function openQ(id, name) { qLead = id; $("qname").textContent = name ? "· " + name : ""; QF.forEach(function (f) { $("q_" + f).value = ""; }); $("qmsg").textContent = ""; $("qcard").hidden = false; $("qcard").scrollIntoView({ behavior: "smooth" }); }
+  function openQ(id, name) { qLead = id; $("qname").textContent = name ? "· " + name : ""; QF.forEach(function (f) { $("q_" + f).value = (known[id] || {})[f] == null ? "" : known[id][f]; }); $("qmsg").textContent = ""; $("qcard").hidden = false; $("qcard").scrollIntoView({ behavior: "smooth" }); }
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (t.dataset.q) return openQ(t.dataset.q, t.dataset.name);
     if (t.dataset.save) {
-      var id = t.dataset.save, stage = document.querySelector('[data-stage="' + id + '"]').value, next = document.querySelector('[data-next="' + id + '"]').value || null, why = null, msg = document.querySelector('[data-msg="' + id + '"]');
+      var id = t.dataset.save, row = t.closest("tr"), stage = row.querySelector("[data-stage]").value, next = row.querySelector("[data-next]").value || null, why = null, msg = row.querySelector("[data-msg]");
       if (stage === "lost") { why = prompt("Why was it lost?"); if (!why) return; }
       if (demo) { msg.textContent = "Saved (sample)"; return; }
       t.disabled = true;
-      sb.rpc("set_commercial_stage", { p_lead: id, p_stage: stage, p_next: next, p_lost_reason: why }).then(function (r) { t.disabled = false; msg.className = r.error ? "err" : "ok"; msg.textContent = r.error ? r.error.message : "Saved"; });
+      sb.rpc("set_commercial_stage", { p_lead: id, p_stage: stage, p_next: next, p_lost_reason: why }).then(function (r) { t.disabled = false; msg.className = r.error ? "err" : "ok"; msg.textContent = r.error ? r.error.message : "Saved"; if (!r.error) setTimeout(load, 900); });
     }
     if (t.dataset.d) { Array.prototype.forEach.call(document.querySelectorAll("#span button"), function (b) { b.classList.toggle("on", b === t); }); loadScore(+t.dataset.d); }
   });
   $("qclose").onclick = function () { $("qcard").hidden = true; };
   $("qsave").onclick = function () {
-    var fields = {}; QF.forEach(function (f) { var v = $("q_" + f).value.trim(); if (v !== "") fields[f] = v; });
-    if (!Object.keys(fields).length) { $("qmsg").textContent = "Fill in at least one box."; return; }
+    var fields = {}; QF.forEach(function (f) { var v = $("q_" + f).value.trim(), was = (known[qLead] || {})[f]; if (v !== (was == null ? "" : String(was))) fields[f] = v; });
+    if (!Object.keys(fields).length) { $("qmsg").textContent = "Nothing changed yet."; return; }
     if (demo) { $("qmsg").className = "ok"; $("qmsg").textContent = "Saved (sample)"; return; }
     $("qsave").disabled = true;
     sb.rpc("set_commercial_lead_qualification", { p_lead: qLead, p_fields: fields }).then(function (r) { $("qsave").disabled = false; $("qmsg").className = r.error ? "err" : "ok"; $("qmsg").textContent = r.error ? r.error.message : "Saved"; if (!r.error) load(); });
@@ -245,14 +255,15 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   function load() {
     loadScore(+(document.querySelector("#span .on") || { dataset: { d: 30 } }).dataset.d);
     Promise.all([sb.rpc("commercial_followups_due"), sb.rpc("commercial_reengage_due"), sb.rpc("commercial_pipeline_summary", { p_days: 90 }),
-      sb.rpc("commercial_renewals_due", { p_days: 90 }), sb.rpc("pm_turnover_price_check", { p_back: 60, p_ahead: 30 })]).then(function (r) {
-      show("fu", r[0], followups); show("re", r[1], reengage); show("pipe", r[2], pipeline); show("ren", r[3], renewals); show("turn", r[4], turnovers);
+      sb.rpc("commercial_renewals_due", { p_days: 90 }), sb.rpc("pm_turnover_price_check", { p_back: 60, p_ahead: 30 }), sb.rpc("commercial_leads_list")]).then(function (r) {
+      show("fu", r[0], followups); show("re", r[1], reengage); show("pipe", r[2], pipeline); show("ren", r[3], renewals); show("turn", r[4], turnovers); show("open", r[5], openLeads);
     });
   }
   if (demo) {
     scorecard({ new_leads: 14, walkthroughs_requested: 5, proposals_sent: 4, won: 2, lost: 1, win_rate_pct: 67, median_first_response_minutes: 42, active_mrr_cents: 412000, active_contracts: 6, contracts_ended: 0, renewals_next_90_days: 3,
       touches_by_channel: { email: 61, call: 38, visit: 12, linkedin: 9 }, new_leads_by_vertical: { medical_dental: 5, multi_tenant_office: 4, church: 2, unknown: 3 } });
     followups([{ lead_id: "a1", business_name: "Lakeside Dental", stage: "contacted", due: "2026-12-14", last_touch: "2026-12-07" }, { lead_id: "a2", business_name: "Northloop Offices", stage: "bid_sent", due: "2026-12-15", last_touch: "2026-12-05" }]);
+    openLeads([{ lead_id: "a3", business_name: "Cedar Pediatrics", stage: "new", came_in: "2026-12-14", details: {} }, { lead_id: "a1", business_name: "Lakeside Dental", stage: "contacted", came_in: "2026-12-01", next_followup: "2026-12-14", details: { vertical: "medical_dental", current_vendor: "BrightWay Janitorial", renewal_month: 3 } }]);
     reengage([{ lead_id: "b1", business_name: "Grace Fellowship", reason: "renewal_window", due: "2027-02-28", current_vendor: "BrightWay Janitorial", lost_reason: null },
       { lead_id: "b2", business_name: "Harbor Fitness", reason: "lost_bid_check_in", due: "2026-12-20", current_vendor: "City Clean Co", lost_reason: "Price" }]);
     pipeline({ stages: { new: 6, contacted: 4, walkthrough: 2, bid_sent: 3, won: 2, lost: 1 }, won: 2, lost: 1, win_rate_pct: 67, avg_bid_cents: 32500 });
