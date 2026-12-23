@@ -19,11 +19,11 @@
     try { seen = sessionStorage.getItem(k) === "1"; sessionStorage.setItem(k, "1"); } catch (e) {}
     if (!seen) send({ code: code, event: "scan" });
   }
-  // A postcard scan sees the form first (Jack 2026-12-22: "minimal clicks").
+  // A postcard scan sees the form first.
   var main = document.getElementById("main");
   if (code && main) {
     main.insertBefore(box, main.firstChild);
-    // Book now stays on this form, so the card code is kept.
+    // Book now keeps the card code.
     [].forEach.call(document.querySelectorAll('a[href$="/walkthrough#book"]'), function (a) { a.href = "#fac-qr"; });
   }
   var css = "#fac-qr{max-width:520px;margin:16px auto;padding:16px;border:1px solid #d6dce5;border-radius:12px;background:#fff;color:#10151e}" +
@@ -32,7 +32,7 @@
     "#fac-qr .ck{display:flex;gap:8px;font-weight:400;margin:12px 0 0}#fac-qr .ck input{width:auto;margin:0}" +
     "#fac-qr button{min-height:44px;padding:0 13px;border:1px solid #b8c1ce;border-radius:22px;background:#fff;color:#10151e;font:inherit;cursor:pointer}" +
     "#fac-qr .d{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}#fac-qr [aria-pressed=true],#fac-qr .go{background:#004aad;color:#fff}" +
-    "#fac-qr .go{width:100%;font-weight:700}#fac-qr .err{color:#a11}";
+    "#fac-qr .go{width:100%;font-weight:700}#fac-qr .err{color:#a11}body.fq .mbar,body.fq .fb-book{display:none!important}";
   var st = document.createElement("style");
   st.textContent = css;
   document.head.appendChild(st);
@@ -43,6 +43,8 @@
     '<p class="err" hidden></p><button class="go">Book my walkthrough</button>' +
     '<label class="ck"><input name="stop" type="checkbox">Please stop mailing us</label></form>' +
     '<p>We call you to set the time. Or call <a href="tel:' + TEL + '">' + PHONE + '</a>.</p>';
+  // Floating Book now buttons covered the send button.
+  if (window.IntersectionObserver) new IntersectionObserver(function (e) { document.body.classList.toggle("fq", e.pop().isIntersecting); }).observe(box);
   var day = "any day", row = box.querySelector(".d"), t = new Date();
   function chip(label, value) {
     var b = document.createElement("button");
@@ -72,7 +74,7 @@
     if (code) o.code = code;
     f.querySelector(".go").disabled = true;
     send(o).then(function (r) { return r ? r.json().catch(function () { return null; }) : null; }).then(function (j) {
-      if (!j || j.filed === false) { // nobody would see it: say so, keep what they typed
+      if (!j || j.filed === false) { // not filed: say so
         err.textContent = "That did not go through. Please call " + PHONE + ".";
         err.hidden = false;
         f.querySelector(".go").disabled = false;
