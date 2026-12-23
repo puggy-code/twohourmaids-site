@@ -130,7 +130,7 @@
         say(wmsg, r.message + (r.drawing ? " " + r.drawing : ""));
       });
     });
-    var walk = S("Book your free walk-through", [el("p", { text: "15 minutes. We photograph what we'll deep clean and give you your price in writing. Too busy? Pick video." }),
+    var walk = S("Book your walk-through", [el("p", { text: "15 minutes. We photograph what we'll deep clean and give you your price in writing. Too busy? Pick video." }),
       modes, el("p", { class: "fs-small", text: "Pick a day, then a time (Central). We confirm the same business day." }), dayRow, timeRow, wf,
       c.drawing.open ? el("p", { class: "fs-small", text: "Booking a walk-through also enters you in this week's ticket drawing.*" }) : null]);
 

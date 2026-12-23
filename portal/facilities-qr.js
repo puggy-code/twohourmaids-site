@@ -29,7 +29,7 @@
   st.textContent = css;
   document.head.appendChild(st);
   box.innerHTML =
-    '<h2>Book a free walkthrough</h2><p>Call or text <a href="tel:' + TEL + '">' + PHONE + '</a>, or leave your number and we will call you.</p>' +
+    '<h2>Book a walkthrough</h2><p>Call or text <a href="tel:' + TEL + '">' + PHONE + '</a>, or leave your number and we will call you.</p>' +
     '<form novalidate><label>Name<input name="name" maxlength="80" autocomplete="name"></label>' +
     '<label>Phone<input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>' +
     '<label>Email<input name="email" type="email" maxlength="120" autocomplete="email"></label>' +
