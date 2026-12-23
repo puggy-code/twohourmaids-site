@@ -22,7 +22,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Local coffee
 <h3>Offer</h3><p>OFFER: Jack to set</p>
 <ul>
 <li>A) Swap: they name us to office clients, we name them to ours. No money.</li>
-<li>B) We give the supplier a free walk-through quote to pass to clients.</li>
+<li>B) We give the supplier a walk-through quote to pass to clients.</li>
 <li>C) Counter cards only, no supplier swap.</li>
 </ul>
 <p>No discount or deadline is invented here. Prices come only from the price book.</p>
@@ -71,7 +71,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Local coffee
 <h3>Weekly log</h3>
 <p>Every Monday by noon the VA writes the week's spend, units, leads and bookings on the channel's FOS card, and a manager logs them through <code>log_channel_week('coffee_partners', week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html). Jack enters revenue. The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
 <h2>5. Designs</h2><h2>Designs: coffee_partners</h2>
-<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the office floor "Offices from $213.54 a visit" or a free walk-through line, never the house price) at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the office floor "Offices from $213.54 a visit" or a walk-through line, never the house price) at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
 <p>Review Hub: D392 D393 D394 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
 <table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/coffee-onepager.pdf</td><td>Supplier one-pager</td><td>8.5 x 11 in</td><td>D392</td><td>yes</td><td>kz6dr6</td></tr><tr><td>designs/coffee-counter-front.png</td><td>Counter card front</td><td>6 x 4 in</td><td>D393</td><td>yes</td><td>none</td></tr><tr><td>designs/coffee-counter-back.png</td><td>Counter card back</td><td>6 x 4 in</td><td>D394</td><td>yes</td><td>k5hcb5</td></tr></table>
 <p>Partner codes: every QR is its own tracked FOS code (<code>qr_issue(channel, piece, placement)</code>, docs/QR-CODES.md in franchise-os). The codes above were issued for the draft (placement "Draft sample, partner A"), kept in designs/codes.json. Before printing for a real partner or placement, the VA issues that placement's own code, adds it to codes.json and re-renders. One code per placement and piece; never reuse a code.</p>

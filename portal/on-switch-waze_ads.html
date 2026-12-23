@@ -21,9 +21,9 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Waze Ads (Pr
 <h3>Offer</h3><p>OFFER: Jack to set</p>
 <p>Options for Jack:</p>
 <ol>
-<li>Free walk-through with a written checklist (no price shown).</li>
-<li>Free walk-through plus "Starting at $213.54" a visit.</li>
-<li>Free walk-through plus a same-business-day reply from Emily.</li>
+<li>Walk-through with a written checklist (no price shown).</li>
+<li>Walk-through plus "Starting at $213.54" a visit.</li>
+<li>Walk-through plus a same-business-day reply from Emily.</li>
 </ol>
 <h2 id="runbook">3. VA runbook, A to Z</h2><h2>Runbook: Waze Ads (Facilities)</h2>
 <p>Tags: <span class="tag va">VA</span> assistant, <span class="tag field">Field</span> in person, <span class="tag jack">Jack</span> only Jack, <span class="tag mac">Mac</span> automated. Nothing here contacts anyone until switch <code>waze_ads</code> is ON and Jack approved the words.</p>
@@ -74,7 +74,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Waze Ads (Pr
 <h3>Weekly log</h3>
 <p>Every Monday the VA downloads the Google Ads CSV (Day, Cost, Impr., Clicks, Directions, Clicks to call), drops it in the inbox folder, and writes the week on the FOS card. A manager then logs it through <code>log_channel_week(key, week, spend_cents, units, leads, bookings, note)</code>; for example <code>log_channel_week("waze_ads", "2027-W05", 10500, 4200, 3, 0, "3 directions, 0 walk-throughs")</code>. <code>bos_waze_ads.py import</code> and <code>pending</code> do the same on the Mac. The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
 <h2>5. Designs</h2><h2>Designs: waze_ads</h2>
-<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the office floor "Offices from $213.54 a visit" or a free walk-through line, never the house price) at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the office floor "Offices from $213.54 a visit" or a walk-through line, never the house price) at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
 <p>Review Hub: D482 D483 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
 <table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/waze-pin-1200x628.png</td><td>PMax landscape image asset</td><td>1200 x 628 px</td><td>D482</td><td>yes</td><td>none</td></tr><tr><td>designs/waze-pin-1200x1200.png</td><td>PMax square image asset</td><td>1200 x 1200 px</td><td>D483</td><td>yes</td><td>none</td></tr></table>
 <h2>6. Open questions for Jack</h2><h2>Open questions for Jack: Waze Ads</h2>

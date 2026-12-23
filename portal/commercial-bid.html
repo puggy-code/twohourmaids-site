@@ -8,7 +8,7 @@
   Commercial self-serve bid (2026-10-12; COMMERCIAL-BID.md), priced by the Facilities rate card (2026-11-04; COMMERCIAL-RATE-CARD.md). Link as
   commercial-bid.html?org=two-hour-maids. A business fills a facility checklist (with its ZIP), picks how often, sees three routine-cleaning packages
   with ONE PER-VISIT PRICE each (a minimum visit, and a travel line for far buildings), chooses one and gets a proposal it can accept (quote.html).
-  A building outside the automatic range sees a free walkthrough instead of a price. Data and prices come from the commercial-bid function; the
+  A building outside the automatic range sees a walkthrough instead of a price. Data and prices come from the commercial-bid function; the
   rates, hours and margin never reach this page. Off until switched on in Admin.
 -->
 <style>
@@ -57,7 +57,7 @@
   function post(body) { body.org = ORG; return fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }); }
 
   function render() {
-    var h = '<div class="card"><h1>Commercial cleaning, priced in a minute</h1><p>Tell us about your space and how often you want it cleaned. You will see three routine-cleaning packages with a price per visit, choose one, and get a written proposal. ' + esc(meta.company) + ' confirms the price at a free walkthrough.</p></div>';
+    var h = '<div class="card"><h1>Commercial cleaning, priced in a minute</h1><p>Tell us about your space and how often you want it cleaned. You will see three routine-cleaning packages with a price per visit, choose one, and get a written proposal. ' + esc(meta.company) + ' confirms the price at a walkthrough.</p></div>';
     h += '<div class="card"><h2>1. Your facility</h2><label for="ftype">What kind of space?</label><select id="ftype">' + meta.types.map(function (t) { return '<option value="' + esc(t.value) + '"' + (t.value === f.type ? ' selected' : '') + '>' + esc(t.label) + '</option>'; }).join('') + '</select>' +
       '<div class="grid"><div><label for="fsq">About how many square feet?</label><input id="fsq" inputmode="numeric" placeholder="e.g. 5000" value="' + esc(f.sqft) + '"></div>' +
       '<div><label for="fzip">ZIP code of the building</label><input id="fzip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="e.g. 55401" value="' + esc(f.zip) + '"></div></div>' +
@@ -93,7 +93,7 @@
   }
   function allWalkthrough() { return prices.every(function (p) { return p.kind === 'walkthrough'; }); }
   function priceBlock(p) {
-    if (p.kind === 'walkthrough') return '<p style="margin:6px 0 0"><b>Free walkthrough</b><br>' + esc(p.message) + '</p>';
+    if (p.kind === 'walkthrough') return '<p style="margin:6px 0 0"><b>Walkthrough</b><br>' + esc(p.message) + '</p>';
     var h = '<div><span class="price">' + money(p.per_visit_cents) + '</span><span class="per"> a visit' + (p.tier === 'simple_office' ? ' plus tax' : '') + '</span></div>';
     var lines = [];
     if (p.tier === 'simple_office') lines.push('One flat price for a simple office, however often we come');
@@ -108,7 +108,7 @@
     var tl = [terms.start, terms.twelve_month, terms.price_lock, terms.annual_increase].filter(Boolean);
     if (tl.length) termsHtml = '<p style="margin-top:8px">' + tl.map(esc).join(' ') + '</p>';
     var intro = allWalkthrough()
-      ? '<div class="card"><h2>3. Your free walkthrough</h2><p>' + esc(prices[0].message) + '</p><ul style="margin:0;padding-left:18px;color:#3d3a4d;font-size:14px">' + ((prices[1] || {}).tasks || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>'
+      ? '<div class="card"><h2>3. Your walkthrough</h2><p>' + esc(prices[0].message) + '</p><ul style="margin:0;padding-left:18px;color:#3d3a4d;font-size:14px">' + ((prices[1] || {}).tasks || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>'
       : '<div class="card"><h2>3. ' + (prices.length === 1 ? 'Your price' : 'Choose a package') + '</h2><div class="pkgs">' + prices.map(function (p) {
         return '<div role="button" tabindex="0" aria-pressed="' + (p.key === chosen) + '" class="pkg' + (p.key === chosen ? ' on' : '') + '" data-pkg="' + p.key + '"><b style="font-size:18px">' + esc(p.label) + '</b>' + (p.key === 'standard' ? '<span class="tag">Most popular</span>' : '') +
           priceBlock(p) + '<p style="margin:6px 0 0">' + esc(p.blurb) + '</p><ul>' + p.tasks.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
@@ -117,7 +117,7 @@
       '<div class="card"><h2>4. ' + (allWalkthrough() ? 'Book your walkthrough' : 'Get your proposal') + '</h2><div class="grid"><div><label for="cb">Business name</label><input id="cb" autocomplete="organization"></div><div><label for="cn">Your name</label><input id="cn" autocomplete="name"></div>' +
       '<div><label for="cp">Phone</label><input id="cp" type="tel" autocomplete="tel"></div><div><label for="ce">Email</label><input id="ce" type="email" autocomplete="email"></div></div>' +
       '<label for="ca">Address of the space</label><input id="ca" autocomplete="street-address"><input class="hp" id="cw" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-      '<button class="btn" id="go">' + (allWalkthrough() ? 'Book my free walkthrough' : 'Get my proposal') + '</button><p id="gnote" style="margin-top:8px">We will call or text you about this ' + (allWalkthrough() ? 'walkthrough' : 'proposal and to book a free walkthrough') + '. No other marketing.</p></div>';
+      '<button class="btn" id="go">' + (allWalkthrough() ? 'Book my walkthrough' : 'Get my proposal') + '</button><p id="gnote" style="margin-top:8px">We will call or text you about this ' + (allWalkthrough() ? 'walkthrough' : 'proposal and to book a walkthrough') + '. No other marketing.</p></div>';
     var cards = el.querySelectorAll('[data-pkg]');
     for (var i = 0; i < cards.length; i++) cards[i].onclick = function () { chosen = this.getAttribute('data-pkg'); for (var k = 0; k < cards.length; k++) cards[k].className = 'pkg' + (cards[k] === this ? ' on' : ''); cards[k].setAttribute('aria-pressed', cards[k] === this ? 'true' : 'false'); }; cards[i].onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.click(); } };
     document.getElementById('go').onclick = submit;
@@ -131,16 +131,16 @@
     post({ action: 'submit', facility: facility(), frequency: freq, package: chosen, contact: c, website: val('cw') }).then(function (r) {
       if (!r.ok) { g.disabled = false; n.className = 'err'; n.textContent = r.j.error === 'slow_down' ? 'We already have your request. We will be in touch soon.' : 'That did not go through. Please try again or call us.'; return; }
       if (window.thmTrack) window.thmTrack('generate_lead', { form: 'commercial_bid' }); // pixel.js; nothing while its IDs are empty
-      if (r.j.walkthrough) { root.innerHTML = '<div class="card"><h1>Thank you!</h1><p class="ok">We will call or text you to book your free walkthrough.</p></div>'; return; }
+      if (r.j.walkthrough) { root.innerHTML = '<div class="card"><h1>Thank you!</h1><p class="ok">We will call or text you to book your walkthrough.</p></div>'; return; }
       if (r.j.quote_url) { location.href = r.j.quote_url; return; }
-      root.innerHTML = '<div class="card"><h1>Thank you!</h1><p class="ok">Your proposal is on its way. We will call or text you to book a free walkthrough.</p></div>';
+      root.innerHTML = '<div class="card"><h1>Thank you!</h1><p class="ok">Your proposal is on its way. We will call or text you to book a walkthrough.</p></div>';
     });
   }
   function val(id) { return (document.getElementById(id).value || '').trim(); }
 
   fetch(FN + '?org=' + encodeURIComponent(ORG)).then(function (r) { return r.ok ? r.json() : Promise.reject(); }).then(function (d) {
     meta = d; document.title = d.company + ': commercial cleaning bid';
-    if (!d.enabled) { root.innerHTML = '<div class="card"><h1>' + esc(d.company) + ' commercial cleaning</h1><p>Online pricing is not open yet. Please call or text us for a free walkthrough and quote.</p></div>'; return; }
+    if (!d.enabled) { root.innerHTML = '<div class="card"><h1>' + esc(d.company) + ' commercial cleaning</h1><p>Online pricing is not open yet. Please call or text us for a walkthrough and quote.</p></div>'; return; }
     render();
   }).catch(function () { root.innerHTML = '<div class="card"><p class="err">This page could not load. Please call us for a quote.</p></div>'; });
 </script>

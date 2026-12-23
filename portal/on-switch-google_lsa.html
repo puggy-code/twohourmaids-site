@@ -29,9 +29,9 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Google Local
 <h3>Offer</h3><p>OFFER: Jack to set</p>
 <p>Options for Jack to pick from (the ad itself shows only the profile fields, so the offer lives in the business description and the call script):</p>
 <ol>
-<li>Free walkthrough with a written checklist for the building, no price in the profile.</li>
-<li>"Starting at $213.54" a visit in the description, plus the free walkthrough.</li>
-<li>Same-business-day reply on every lead, named in the description, plus the free walkthrough.</li>
+<li>Walkthrough with a written checklist for the building, no price in the profile.</li>
+<li>"Starting at $213.54" a visit in the description, plus the walkthrough.</li>
+<li>Same-business-day reply on every lead, named in the description, plus the walkthrough.</li>
 </ol>
 <p>Never invent proof, discounts or deadlines. No other price appears anywhere on this channel.</p>
 <h2 id="runbook">3. VA runbook, A to Z</h2><h2>Runbook: Google Local Services Ads (Facilities, office cleaning)</h2>
@@ -106,7 +106,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Google Local
 <p>Every Monday the VA writes the prior week's spend, units, leads and bookings on the FOS card for <code>google_lsa</code> and a manager logs them through <code>log_channel_week(key, week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html; managers only until Jack opens it to the VA role). Example: <code>log_channel_week("google_lsa", "2027-W03", 7500, 2, 1, 0, "1 office call, 1 home clean declined")</code>. Put the badge status, the number of leads rated, credits received and the capacity gate result in the note. The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
 <h2>5. Designs</h2><h2>Designs: google_lsa</h2>
 <p>Drafts (v2, 2026-12-14) rendered by <code>team/bos_channel_package_designs.py</code> at the channel's exact trim size (PNG at 300 dpi; PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
-<p>v2 follows Jack's review of batch 1 (2026-12-14): header "Twin Cities house cleaning", the price line "Free walk-through. One price in writing.", more blue (#004AAD band, strap and call-to-action panel, yellow text on the blue), League Spartan, official logo, and tracked partner codes. The v1 drafts are kept in designs/v1/.</p>
+<p>v2 follows Jack's review of batch 1 (2026-12-14): header "Twin Cities house cleaning", the price line "Walk-through. One price in writing.", more blue (#004AAD band, strap and call-to-action panel, yellow text on the blue), League Spartan, official logo, and tracked partner codes. The v1 drafts are kept in designs/v1/.</p>
 <p>Review Hub: D360 D361 (ask: run/review_hub/asks/channel-packages-v2.md; hub: <a href="https://claude.ai/artifact/4YCSEh41jE75KfMCVrApvo">https://claude.ai/artifact/4YCSEh41jE75KfMCVrApvo</a>)</p>
 <table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/lsa-photo-team-1080.png</td><td>LSA profile photo: the team (no text, per Google)</td><td>1080 x 1080 px</td><td>D360</td><td>yes</td><td>none</td></tr><tr><td>designs/lsa-photo-office-1080.png</td><td>LSA profile photo: at work (no text, per Google)</td><td>1080 x 1080 px</td><td>D361</td><td>yes</td><td>none</td></tr></table>
 <p>Partner codes: every QR is its own tracked FOS code (<code>qr_issue(channel, piece, placement)</code>, docs/QR-CODES.md in franchise-os), printed under the QR. The codes above were issued for the draft (placement "Draft sample, partner A"). Before printing for a real partner, the VA issues that partner's own code (same channel and piece, placement = the partner's name), puts it in CODES in the script and re-renders. One code per partner and piece; never reuse a code.</p>
@@ -120,7 +120,7 @@ box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Google Local
 <li>Facilities business hours for the profile (days and times). The Oct page guessed Mon to Fri 8 to 6, Sat 9 to 3 for residential. Please give the real ones.</li>
 <li>Success rule: cost per booked walkthrough at or under $150 and one signed account within 8 weeks of the badge, or cost per real lead at or under $70 with 2 walkthroughs. OK, or change?</li>
 <li>When the schedule is full: pause LSA and add leads to a Facilities waitlist with an honest "booked through &lt;date&gt;" line? Suggested: pause first, waitlist only for leads already in.</li>
-<li>Offer: pick one of the three in gtm-plan.md (free walkthrough with checklist; plus "Starting at $213.54" a visit; plus same-business-day reply).</li>
+<li>Offer: pick one of the three in gtm-plan.md (walkthrough with checklist; plus "Starting at $213.54" a visit; plus same-business-day reply).</li>
 <li>Photos: the two 1080 x 1080 pieces use the crew and an office. OK to use real crew faces on Google (release on file)? Any person who must not appear?</li>
 <li>Who does the owner background check and the Secretary of State upload: you alone, or can the VA do the uploads while you finish the ID steps?</li>
 <li>Review Hub: mark the two designs Love or Keep so the profile photos are final.</li>

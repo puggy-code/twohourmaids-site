@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Office packets · Two Hour Maids</title>
+<!-- Packet tracker (Jack 2026-12-22, "build or merge 1-16"; library plan-one-fact-one-place-2026-12-22 part B; migration 4295; module packet-tracker).
+     Every office packet from picked to signed, with its scans, next step and date; follow-up drafts to copy; a same-day price from the live
+     rate card (commercial-bid, action price) kept as a DRAFT quote; the next ten buildings; results by type. Managers only, through the packet_* RPCs.
+     Nothing is sent from this page. Uses the manager page's sign-in (same saved session). ?demo=1 shows sample data. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #10151E; margin: 0; background: #f5f7fa; }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 16px; margin: 0 0 10px; } .sub { color: #5E6776; font-size: 14px; margin: 0 0 16px; }
+  .card { background: #fff; border: 1px solid #e3e7ee; border-radius: 12px; padding: 18px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eef1f5; vertical-align: top; }
+  th { color: #5E6776; font-weight: 600; font-size: 12px; } td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; } .note { color: #5E6776; font-size: 13px; }
+  .scroll { overflow-x: auto; } .pill { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid #C9D8F5; background: #fff; color: #1A45BE; cursor: pointer; }
+  .pill.main { background: #1F4FD8; color: #fff; border-color: #1F4FD8; } .pill:disabled { opacity: .5; } .err { color: #B42318; font-size: 13px; } .ok { color: #1E7A46; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; } label { font-size: 13px; color: #5E6776; display: block; }
+  input, select, textarea { font: inherit; font-size: 14px; width: 100%; box-sizing: border-box; padding: 7px 8px; border: 1px solid #C9D8F5; border-radius: 8px; margin-top: 3px; background: #fff; color: #10151E; }
+  textarea { min-height: 150px; } .due { font-weight: 600; }
+</style>
+<!-- fos-sky: start (web/fos-sky.css via scripts/apply-fos-sky.cjs; edit that file, not this block) -->
+<style id="fos-sky">
+/*
+ * Franchise OS "Puggy sky" look for the manager and owner web pages (redesign 2026-12-08, Jack: "the Mercury bank app ... the sky blue
+ * look of Go High Level ... clean macOS-style tiles and text blocks, exactly how the front page looks").
+ * The same tokens as the app (src/lib/theme.ts `sky`): a pale sky page, white cards with a thin sky line and a soft shadow, the accent
+ * blue #1F4FD8 for things you tap, dark ink text, one type scale (13 / 15 / 18 / 28). Linked AFTER each page's own <style>, so it wins
+ * over a page's element rules but not over its class rules. Customer pages and the locked pages do not link it.
+ */
+:root {
+  --sky-accent: #1F4FD8; --sky-accent-text: #1A45BE; --sky-accent-soft: #E8EFFC;
+  --sky-ink: #10151F; --sky-ink2: #525A69; --sky-ink3: #5E6776;
+  --sky-line: #D3E0F6; --sky-line-strong: #C9D8F5; --sky-hair: #E8EEF8; --sky-tile: #EEF3FB; --sky-page: #E9EFF7;
+  --sky-good: #1E7A46; --sky-good-bg: #EAF7EF; --sky-warn: #A4600A; --sky-warn-bg: #FCF1DE; --sky-bad: #B42318; --sky-bad-bg: #FCEBE9;
+  --sky-shadow: 0 3px 10px rgba(17, 24, 39, .05);
+  --sky-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* The variable names several pages already use, pointed at the sky tokens. */
+  --brand: var(--sky-accent); --ink: var(--sky-ink); --muted: var(--sky-ink3); --line: var(--sky-line); --bg: var(--sky-page);
+}
+html { background: #F1F2F5; }
+body {
+  font-family: var(--sky-font); color: var(--sky-ink); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(900px 420px at 88% -40px, rgba(153, 199, 255, .38), transparent 70%),
+    linear-gradient(180deg, #D9E7FA 0%, #E9EFF7 420px, #F1F2F5 100%) no-repeat;
+  background-color: #F1F2F5; min-height: 100vh;
+}
+main { padding-top: 32px; padding-bottom: 64px; }
+h1 { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.4px; color: var(--sky-ink); margin-bottom: 4px; }
+h2 { font-size: 18px; line-height: 24px; font-weight: 600; color: var(--sky-ink); }
+h3 { font-size: 15px; line-height: 22px; font-weight: 600; color: var(--sky-ink); }
+a { color: var(--sky-accent); text-decoration: none; } a:hover { text-decoration: underline; }
+body * { text-transform: none !important; }
+small, .note, .sub, .muted, .meta, .hint { color: var(--sky-ink3); }
+
+/* Cards and tiles: white, a thin sky line, a soft shadow, 16pt corners. */
+section, .card, .panel, .box { background: #fff; border: 1px solid var(--sky-line); border-radius: 16px; box-shadow: var(--sky-shadow); }
+section { padding: 16px 20px; }
+section section, section .card, .card .card, .card section { box-shadow: none; }
+/* A section that only holds a grid of cards (the owner portal's pane) stays open, so cards never sit inside a card. */
+#pane { background: none; border: 0; box-shadow: none; padding: 0; }
+.tile { background: linear-gradient(180deg, #EEF3FB, #F8FAFE); border: 1px solid var(--sky-line); border-radius: 14px; box-shadow: none; }
+
+/* Buttons: white with a sky line; the chosen one and the main action in the accent. */
+button { font-family: inherit; font-size: 14px; font-weight: 600; color: var(--sky-ink); background: #fff; border: 1px solid var(--sky-line-strong);
+  border-radius: 10px; padding: 8px 14px; cursor: pointer; transition: background .12s, border-color .12s; }
+button:hover:not(:disabled) { background: #F4F8FE; border-color: #B9CDF2; }
+button.on, button.primary, button[aria-current="page"], button[aria-selected="true"], button[type="submit"] {
+  background: var(--sky-accent); border-color: var(--sky-accent); color: #fff; }
+button.on:hover, button.primary:hover, button[aria-current="page"]:hover, button[type="submit"]:hover:not(:disabled) { background: #1A45BE; border-color: #1A45BE; }
+button:disabled { opacity: .5; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid rgba(31, 79, 216, .45); outline-offset: 2px; }
+
+/* Fields */
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="search"], input[type="date"], input[type="tel"],
+input:not([type]), select, textarea {
+  font-family: inherit; font-size: 15px; color: var(--sky-ink); background: #fff; border: 1px solid var(--sky-line); border-radius: 10px; padding: 8px 12px; }
+input::placeholder, textarea::placeholder { color: #8A93A1; }
+label { color: var(--sky-ink2); }
+
+/* Tables: quiet header in small gray, hairline rows, numbers that line up. */
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { background: transparent; color: var(--sky-ink3); font-size: 13px; font-weight: 500; letter-spacing: 0; text-align: left; border-bottom: 1px solid var(--sky-line); padding: 8px 10px; }
+td { border-bottom: 1px solid var(--sky-hair); padding: 9px 10px; font-size: 14px; }
+tr:last-child td { border-bottom: 0; }
+
+/* Tabs / pill nav */
+nav { background: transparent; }
+nav button { border-radius: 999px; }
+nav button[aria-current="page"], nav button.on { background: var(--sky-accent); border-color: var(--sky-accent); color: #fff; }
+nav button[aria-current="page"] b { color: #fff; }
+
+details > summary { cursor: pointer; color: var(--sky-ink2); }
+pre, code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
+hr { border: 0; border-top: 1px solid var(--sky-line); }
+
+@media (max-width: 600px) {
+  main { padding-left: 16px !important; padding-right: 16px !important; padding-top: 20px; }
+  h1 { font-size: 24px; line-height: 30px; }
+  /* A wide table scrolls inside its card instead of squeezing every column. */
+  section, .card { overflow-x: auto; }
+  section table, .card table { min-width: 560px; }
+}
+</style>
+<!-- fos-sky: end -->
+</head>
+<body>
+<main>
+  <h1>Office packets</h1>
+  <p class="sub">Every packet from drop-off to signed. Nothing is sent from this page.</p>
+  <div id="top" class="note" role="status">Loading…</div>
+  <div class="card"><h2>Do next</h2><div id="work" class="scroll"></div></div>
+  <div class="card" id="one" hidden tabindex="-1"><h2 id="oname"></h2><p class="note" id="ofacts"></p>
+    <div class="grid"><label>Who to ask for<input id="ocontact" maxlength="120"></label><label>Next step<input id="ostep" maxlength="200"></label>
+      <label>When<input id="oon" type="date"></label><label>Print cost ($)<input id="ocost" type="number" min="0" max="1000" step="0.01"></label></div>
+    <label style="margin-top:10px">Notes<textarea id="onotes" maxlength="1000" style="min-height:60px"></textarea></label>
+    <p><button class="pill main" id="osave">Save</button> <button class="pill" id="oclose">Close</button> <span id="omsg"></span></p>
+    <h2>Follow-up drafts</h2><p class="note">Read it over and make it yours before you use it. Copying does not send anything.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"><label>What to say on the phone<textarea id="dcall"></textarea><button class="pill" data-copy="dcall">Copy</button></label>
+      <label>Email<textarea id="dmail"></textarea><button class="pill" data-copy="dmail">Copy</button></label></div>
+    <h2 style="margin-top:16px">Price it</h2>
+    <div class="grid"><label>Square feet<input id="fsqft" type="number" min="100" max="500000"></label><label>Restrooms<input id="frestrooms" type="number" min="0" value="1"></label>
+      <label>Exam or private rooms<input id="foffices" type="number" min="0" value="0"></label><label>Kitchens and break rooms<input id="fkitchens" type="number" min="0" value="0"></label>
+      <label>Entrances and lobbies<input id="fentrances" type="number" min="0" value="1"></label><label>Floors<input id="ffloors" type="number" min="1" value="1"></label>
+      <label>ZIP<input id="fzip" inputmode="numeric" maxlength="5"></label>
+      <label>How often<select id="ffreq"><option value="daily">Every weekday</option><option value="3x_week">3 times a week</option><option value="2x_week">2 times a week</option><option value="weekly" selected>Once a week</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Once a month</option></select></label></div>
+    <p><button class="pill main" id="fprice">Get the price</button> <span id="fmsg"></span></p><div id="fout"></div>
+  </div>
+  <div class="card"><h2>Next buildings</h2><div id="next" class="scroll"></div><p><button class="pill" id="more">Find the next ten</button> <span id="nmsg"></span></p>
+    <details><summary>How they are picked</summary><p class="note">Medical and dental offices with a checked address, closest to the last packet, in driving order. It leaves out anyone we already contacted, anyone who said no, and customers. Finding them contacts nobody.</p></details></div>
+  <div class="card"><h2>What is working</h2><div id="score" class="scroll"></div><p class="note">A few packets are too few to judge. Wait for about 30 drop-offs of one type.</p></div>
+  <div class="card"><h2>Finished</h2><div id="done" class="scroll"></div></div>
+</main>
+<script>
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function money(c) { return "$" + (Math.round(c || 0) / 100).toFixed(2); }
+  var STAGE = { suggested: "Suggested", made: "Made", printed: "Printed", dropped: "Dropped off", called: "Called", walkthrough: "Walkthrough done", priced: "Price sent", signed: "Signed", lost: "Not now", skipped: "Skipped" };
+  var KIND = { dental: "Dental", medical: "Medical", office: "Office", apartments: "Apartments", childcare: "Childcare" };
+  var NEXT = { made: ["printed", "Printed"], printed: ["dropped", "Dropped off"], dropped: ["called", "Called"], called: ["walkthrough", "Walkthrough done"], walkthrough: ["priced", "Price sent"], priced: ["signed", "Signed"] };
+  var rows = [], cur = null, sb = null, facility = null, demo = new URLSearchParams(location.search).get("demo") === "1";
+  function day(d) { if (!d) return ""; var p = d.slice(0, 10).split("-"); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); }
+  function today() { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date()); }
+  function find(id) { return rows.filter(function (r) { return r.id === id; })[0]; }
+  function table(head, body, empty) { return body.length ? "<table><tr>" + head + "</tr>" + body.join("") + "</table>" : '<p class="note">' + empty + "</p>"; }
+  function name(r) { return "<b>" + esc(r.name) + '</b><br><span class="note">' + esc([KIND[r.kind] || r.kind, r.address, r.zip].filter(Boolean).join(" · ")) + "</span>"; }
+  function draw() {
+    var open = rows.filter(function (r) { return NEXT[r.stage]; }), t = today();
+    $("top").textContent = "";
+    $("work").innerHTML = table("<th>Building</th><th>Where it is</th><th>Next step</th><th class=n>Scans</th><th></th>", open.map(function (r) {
+      return "<tr><td>" + name(r) + "</td><td>" + STAGE[r.stage] + "</td><td>" + esc(r.next_step) + (r.next_on ? '<br><span class="' + (r.next_on <= t ? "due" : "note") + '">' + (r.next_on <= t ? "Ready now" : day(r.next_on)) + "</span>" : "") +
+        "</td><td class=n>" + (r.dropped_on ? r.scans : "–") + '</td><td><button class="pill main" data-go="' + esc(r.id) + '" data-to="' + NEXT[r.stage][0] + '">' + NEXT[r.stage][1] + '</button> <button class="pill" data-open="' + esc(r.id) + '">Open</button></td></tr>';
+    }), "No packets in progress.");
+    var sug = rows.filter(function (r) { return r.stage === "suggested"; }).sort(function (a, b) { return (a.route_order || 0) - (b.route_order || 0); });
+    $("next").innerHTML = table("<th>Stop</th><th>Building</th><th></th>", sug.map(function (r, i) {
+      return "<tr><td>" + (i + 1) + "</td><td>" + name(r) + '</td><td><button class="pill" data-go="' + esc(r.id) + '" data-to="made">Packet made</button> <button class="pill" data-go="' + esc(r.id) + '" data-to="skipped">Skip</button></td></tr>';
+    }), "None picked yet.");
+    var done = rows.filter(function (r) { return ["signed", "lost", "skipped"].indexOf(r.stage) >= 0; });
+    $("done").innerHTML = table("<th>Building</th><th>Result</th><th>When</th>", done.map(function (r) { return "<tr><td>" + name(r) + "</td><td>" + STAGE[r.stage] + "</td><td>" + day(r.closed_on) + "</td></tr>"; }), "Nothing finished yet.");
+  }
+  function score(s) {
+    $("score").innerHTML = table("<th>Type</th><th class=n>Dropped off</th><th class=n>Scanned</th><th class=n>Walkthroughs</th><th class=n>Priced</th><th class=n>Signed</th><th class=n>Print cost</th>", (s || []).map(function (r) {
+      return "<tr><td>" + esc(KIND[r.kind] || r.kind) + "</td><td class=n>" + r.dropped + "</td><td class=n>" + r.scanned + "</td><td class=n>" + r.walkthroughs + "</td><td class=n>" + r.priced + "</td><td class=n>" + r.signed + "</td><td class=n>" + money(r.print_cost_cents) + "</td></tr>";
+    }), "Results show up after the first drop-off.");
+  }
+  function drafts(r) {
+    var who = r.contact_name ? r.contact_name.split(" ")[0] : "";
+    $("dcall").value = "Hi, this is [your name] with Two Hour Maids. I dropped off a packet for " + r.name + (r.dropped_on ? " on " + day(r.dropped_on) : "") + ".\n\nWho handles the cleaning there?\n\nCould I stop by and see the space? It takes about 20 minutes, and I'll get you a price the same day. What day works for you?";
+    $("dmail").value = "Subject: Cleaning for " + r.name + "\n\nHi" + (who ? " " + who : "") + ",\n\nI left a packet at your front desk" + (r.dropped_on ? " on " + day(r.dropped_on) : "") + ". Could I come see the space? It takes about 20 minutes, and I'll send you a price the same day.\n\nWhat day works for you?\n\n[your name]\nTwo Hour Maids\n763-230-6795";
+  }
+  function openOne(id) {
+    var r = cur = find(id); if (!r) return;
+    $("one").hidden = false; $("oname").textContent = r.name; $("omsg").textContent = $("fmsg").textContent = ""; $("fout").innerHTML = ""; facility = null;
+    $("ofacts").textContent = [STAGE[r.stage], r.address, r.phone, r.dropped_on ? r.scans + (r.scans === 1 ? " scan" : " scans") + " since " + day(r.dropped_on) : "", r.quote_id ? "Draft price saved" : ""].filter(Boolean).join(" · ");
+    $("ocontact").value = r.contact_name || ""; $("ostep").value = r.next_step || ""; $("oon").value = r.next_on || ""; $("ocost").value = r.print_cost_cents ? (r.print_cost_cents / 100).toFixed(2) : ""; $("onotes").value = r.notes || ""; $("fzip").value = r.zip || "";
+    drafts(r); $("one").scrollIntoView({ behavior: "smooth", block: "start" }); $("one").focus({ preventScroll: true });
+  }
+  function say(id, good, text) { $(id).className = good ? "ok" : "err"; $(id).textContent = text; }
+  function rpc(fn, args) { return demo ? Promise.resolve({ data: 0 }) : sb.rpc(fn, args); }
+  function load() {
+    if (demo) return Promise.resolve();
+    return Promise.all([sb.rpc("packet_board"), sb.rpc("packet_scoreboard")]).then(function (r) {
+      if (r[0].error) { $("top").textContent = "Could not load: " + r[0].error.message; return; }
+      rows = r[0].data || []; draw(); if (!r[1].error) score(r[1].data);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.open) return openOne(t.dataset.open);
+    if (t.dataset.copy) { navigator.clipboard.writeText($(t.dataset.copy).value).then(function () { t.textContent = "Copied"; }, function () { t.textContent = "Select the text and copy it"; }); return; }
+    if (t.dataset.go) {
+      t.disabled = true;
+      rpc("packet_set", { p_id: t.dataset.go, p_stage: t.dataset.to }).then(function (r) {
+        t.disabled = false; if (r.error) { $("top").textContent = "Did not save: " + r.error.message; return; }
+        if (demo) { find(t.dataset.go).stage = t.dataset.to; draw(); } else load();
+      });
+    }
+    if (t.dataset.pick != null) {
+      var q = facility.quotes[+t.dataset.pick]; t.disabled = true;
+      rpc("packet_price_save", { p_id: cur.id, p_facility: facility.f, p_frequency: facility.freq, p_package: q.key, p_per_visit_cents: q.per_visit_cents, p_monthly_cents: q.monthly_estimate_cents }).then(function (r) {
+        t.disabled = false; if (r.error) return say("fmsg", false, "Did not save: " + r.error.message);
+        say("fmsg", true, "Saved as a draft. Nothing was sent."); load();
+      });
+    }
+  });
+  $("oclose").onclick = function () { $("one").hidden = true; };
+  $("osave").onclick = function () {
+    var c = $("ocost").value; $("osave").disabled = true;
+    rpc("packet_set", { p_id: cur.id, p_next_step: $("ostep").value, p_next_on: $("oon").value || null, p_notes: $("onotes").value, p_contact: $("ocontact").value, p_print_cost_cents: c === "" ? null : Math.round(+c * 100) }).then(function (r) {
+      $("osave").disabled = false; if (r.error) return say("omsg", false, "Did not save: " + r.error.message);
+      say("omsg", true, "Saved"); load().then(function () { if (!demo) { cur = find(cur.id); drafts(cur); } });
+    });
+  };
+  $("more").onclick = function () {
+    $("more").disabled = true; say("nmsg", true, "Looking…");
+    rpc("packet_suggest", { p_n: 10 }).then(function (r) { $("more").disabled = false; if (r.error) return say("nmsg", false, "Could not look: " + r.error.message); say("nmsg", true, r.data ? "Added " + r.data + "." : "No more to add."); load(); });
+  };
+  $("fprice").onclick = function () {
+    var f = { type: cur.kind === "dental" || cur.kind === "medical" ? "medical" : "office", sqft: +$("fsqft").value, restrooms: +$("frestrooms").value, offices: +$("foffices").value, kitchens: +$("fkitchens").value, entrances: +$("fentrances").value, floors: +$("ffloors").value, conference: 0, zip: $("fzip").value.trim() }, freq = $("ffreq").value;
+    if (!f.sqft) return say("fmsg", false, "Add the square feet first."); if (!/^\d{5}$/.test(f.zip)) return say("fmsg", false, "Add the 5-digit ZIP.");
+    $("fprice").disabled = true; say("fmsg", true, "Checking the rate card…");
+    fetch(SUPABASE_URL + "/functions/v1/commercial-bid", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ org: "two-hour-maids", action: "price", frequency: freq, facility: f }) })
+      .then(function (x) { return x.json(); }).then(function (d) {
+        $("fprice").disabled = false; if (!d.ok) return say("fmsg", false, "Could not price it. Check the numbers.");
+        facility = { f: f, freq: freq, quotes: d.packages }; say("fmsg", true, "From today's rate card. Plus tax where it applies.");
+        $("fout").innerHTML = table("<th>Package</th><th class=n>Each visit</th><th class=n>About a month</th><th></th>", d.packages.map(function (q, i) {
+          return "<tr><td>" + esc(q.label) + "</td>" + (q.kind === "price" ? "<td class=n>" + money(q.per_visit_cents) + "</td><td class=n>" + money(q.monthly_estimate_cents) + '</td><td><button class="pill" data-pick="' + i + '">Save as draft</button></td>' : "<td colspan=3>" + esc("This one needs a price from you, not the calculator.") + "</td>") + "</tr>";
+        }), "");
+      }).catch(function () { $("fprice").disabled = false; say("fmsg", false, "Could not reach the price calculator."); });
+  };
+  if (demo) {
+    rows = [{ id: "a", kind: "dental", name: "Lakeside Dental", address: "100 Lake St", zip: "55408", stage: "dropped", next_step: "Call them", next_on: "2026-12-22", dropped_on: "2026-12-18", scans: 2, route_order: 1 },
+      { id: "b", kind: "medical", name: "Northloop Eye Clinic", address: "20 Washington Ave N", zip: "55401", stage: "made", next_step: "Print it", next_on: "2026-12-22", scans: 0, route_order: 2 },
+      { id: "c", kind: "dental", name: "Cedar Smiles", address: "44 Cedar Ave", zip: "55454", stage: "suggested", scans: 0, route_order: 3 }];
+    draw(); score([{ kind: "dental", dropped: 1, scanned: 1, walkthroughs: 0, priced: 0, signed: 0, print_cost_cents: 450 }]);
+  } else if (!window.supabase) { $("top").textContent = "Could not load. Check your connection and reload."; }
+  else {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
+    function bothSessions() { return sb.auth.getSession().then(function (s) { if (s.data && s.data.session) return s; var cc = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } }); return cc.auth.getSession().then(function (t) { if (t.data && t.data.session) sb = cc; return t; }); }); } // the manager page or Channel Control sign-in
+    bothSessions().then(function (s) {
+      if (!s.data || !s.data.session) { $("top").innerHTML = 'Sign in on the <a href="manager.html">manager page</a> first, then come back.'; return; }
+      load();
+    });
+  }
+</script>
+</body>
+</html>

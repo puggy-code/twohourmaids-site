@@ -9,7 +9,7 @@
   Property manager onboarding (Jack, 2026-11-04; PM-ONBOARDING.md). A manager fills this in themselves: company and people, buildings, turnovers, common areas, billing,
   their documents, the agreements. The pm-onboarding function (JSON) keeps the draft as they go (a draft token in this browser lets them come back), makes the account at
   the end, sends the welcome email with our documents, and gives them their own portal link. Brand: "Facilities by Two Hour Maids" (from the function, never hard-coded
-  here except as the fallback while loading). Common areas are priced like a commercial job (the instant bid) or offered a free walkthrough; turnovers by unit size.
+  here except as the fallback while loading). Common areas are priced like a commercial job (the instant bid) or offered a walkthrough; turnovers by unit size.
   It does nothing until the owner switches it on in the app. Link it as pm-onboarding.html?org=two-hour-maids. Goes to the separate public web repo with the other pages.
 -->
 <style>
@@ -338,7 +338,7 @@
   function priceKey(b) { return [b.common_area_sqft, b.common_bathrooms, b.floors, JSON.stringify(b.common_service)].join("|"); }
   function s4() {
     var d = data, body = h("div");
-    put(body, h("div", { class: "note" }, h("b", { text: "Common areas are priced like a commercial job. " }), "Free walkthrough, one price per visit, and plain terms:", h("ul", { class: "plain" }, cfg.common.terms.map(function (t) { return h("li", { text: t }); }))));
+    put(body, h("div", { class: "note" }, h("b", { text: "Common areas are priced like a commercial job. " }), "Walkthrough, one price per visit, and plain terms:", h("ul", { class: "plain" }, cfg.common.terms.map(function (t) { return h("li", { text: t }); }))));
     d.buildings.forEach(function (b, i) {
       var box = h("div", { class: "bld" }, h("b", { text: b.label || b.address || "Building " + (i + 1) }));
       var want = h("input", { type: "checkbox", checked: !!b.common_service });
@@ -373,9 +373,9 @@
             put(box, h("div", { class: "pkgs" }, h("div", { class: "pkg on" }, h("span", { class: "price", text: money(p.r.per_visit_cents) + " per visit" }), h("b", { text: "Common areas, " + p.r.frequency_label }),
               h("small", { text: (p.r.drive_fee_cents ? "Includes " + money(p.r.drive_fee_cents) + " " + String(p.r.drive_label || "travel and logistics fee").toLowerCase() + ". " : "") + "Before sales tax. Minimum " + money(p.r.minimum_cents) + " per visit." }), h("br"),
               h("small", { text: "About " + money(p.r.monthly_estimate_cents) + " a month at " + p.r.frequency_label + ", billed per visit on your monthly statement." }))),
-              h("p", { class: "steps", text: "This is an estimate from what you told us. We confirm your price at a free walkthrough." }));
+              h("p", { class: "steps", text: "This is an estimate from what you told us. We confirm your price at a walkthrough." }));
           } else {
-            put(box, h("div", { class: "note" }, h("b", { text: "We will price this at a free walkthrough. " }), "We visit, make your building's checklist, and send you one price per visit. We will be in touch after you finish."));
+            put(box, h("div", { class: "note" }, h("b", { text: "We will price this at a walkthrough. " }), "We visit, make your building's checklist, and send you one price per visit. We will be in touch after you finish."));
           }
         }
       }
@@ -618,7 +618,7 @@
     if (j.emailed && j.email) kids.push(h("p", { class: "steps", text: "We also emailed it to " + j.email + "." }));
     if (j.payment_line) kids.push(h("div", { class: "note", text: "Payment on file: " + j.payment_line + ". Nothing has been charged or debited: we send you a statement first, once a month." }));
     if (j.common_walkthroughs) kids.push(h("div", { class: "note", text: "We will be in touch to set up your free common-area walkthrough." }));
-    if (j.common_bids) kids.push(h("div", { class: "note", text: "Your common-area proposal is on its way. We confirm the price at a free walkthrough." }));
+    if (j.common_bids) kids.push(h("div", { class: "note", text: "Your common-area proposal is on its way. We confirm the price at a walkthrough." }));
     app.replaceChildren(h("div", { class: "card done" }, kids));
     scrollTop();
   }

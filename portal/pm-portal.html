@@ -240,7 +240,7 @@
   function hostHtml(h, byB) {
     if (!h) return '';
     var drafts = (h.drafts || []).map(function (x) {
-      return '<div class="row"><div><div class="unit">' + esc(byB[x.building_id] || 'Listing') + '</div><div class="sub">Checkout ' + esc(pretty(x.checkout_date)) + ' &middot; clean at 11:40 AM</div></div>' +
+      return '<div class="row"><div><div class="unit">' + esc(byB[x.building_id] || 'Listing') + '</div><div class="sub">Checkout ' + esc(pretty(x.checkout_date)) + ' &middot; clean at 12:00 PM</div></div>' +
         (x.status === 'draft' ? '<span><button data-draft="' + esc(x.id) + '" data-yes="1">Confirm</button> <button class="alt" data-draft="' + esc(x.id) + '" data-yes="0">Skip</button></span>' : '<span class="tag booked">Confirmed</span>') + '</div>';
     }).join('');
     var lists = (h.listings || []).map(function (l) {
@@ -821,9 +821,9 @@
         t.disabled = false;
         if (!res || !res.ok) { cmMsg.className = 'err'; cmMsg.textContent = ({ pick_something: 'Pick at least one area or restroom.', bad_bathrooms: 'Enter how many shared restrooms.', bad_frequency: 'Pick how often.' })[res && res.j && res.j.error] || ERR.server_error; return; }
         var j = res.j, line = j.kind === 'price' ? j.line : j.text;
-        if (!send) { cmMsg.className = 'ok'; cmMsg.textContent = line; document.getElementById('cm-send').hidden = false; document.getElementById('cm-send').textContent = j.kind === 'price' ? 'Send me this proposal' : 'Ask for the free walkthrough'; return; }
+        if (!send) { cmMsg.className = 'ok'; cmMsg.textContent = line; document.getElementById('cm-send').hidden = false; document.getElementById('cm-send').textContent = j.kind === 'price' ? 'Send me this proposal' : 'Ask for the walkthrough'; return; }
         cmMsg.className = 'ok';
-        cmMsg.innerHTML = j.quote_url ? 'Sent. <a href="' + esc(j.quote_url) + '">Open your proposal</a> to read it and accept it by typing your name.' : 'Sent. We will call you to set up a free walkthrough.';
+        cmMsg.innerHTML = j.quote_url ? 'Sent. <a href="' + esc(j.quote_url) + '">Open your proposal</a> to read it and accept it by typing your name.' : 'Sent. We will call you to set up a walkthrough.';
         document.getElementById('cm-send').hidden = true;
       }).catch(function () { t.disabled = false; cmMsg.className = 'err'; cmMsg.textContent = ERR.server_error; });
     }
