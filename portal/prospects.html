@@ -17,6 +17,9 @@
                                    HIDDEN with rate 0 until Jack sets the pay. Field work is OFFERED to 1099 agents, never assigned:
                                    this page never claims a route for anyone and never picks an agent.
     prospect_routes(ch)            (3906, not applied yet) the routes the channel's prospects sit on; the page says so until it is live.
+    prospect_push_last()           (4294) when the Mac's nightly push last updated the list. Until 4294 is live the line stays blank.
+  Best first (4294, 2026-12-22): the worklist now comes graded. New prospects are listed grade A, then B, then C (the Mac's own
+  grade), and a row shows its grade, the contact's title, the website and the building size when the Mac knows them.
   It sends nothing (no text, email or call), spends nothing, prices nothing and turns no switch on.
   Everything goes through RPCs with the publishable anon key and the signed-in staff session. No service_role key, ever.
   ?demo=1 runs on sample data in this browser only (nothing is saved). ?demo=1&role=va shows the VA view.
@@ -68,6 +71,7 @@
   .p-partner, .p-won { background: #E3F4EA; color: var(--green); }
   .p-warn { background: #FDECE3; color: var(--orange); }
   .p-route { background: var(--navy); color: #fff; }
+  .p-tier { background: var(--soft); color: var(--blue); }
   button { border-radius: 999px; min-height: 44px; padding: 0 18px; font-weight: 700; font-size: 15px; cursor: pointer; }
   .main { background: var(--yellow); color: var(--blue); border: 0; }
   .second { background: #fff; color: var(--blue); border: 2px solid var(--blue); }
@@ -128,6 +132,7 @@
       <div class="head" style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
         <h2 id="list-title">Today</h2><span class="muted" id="list-count"></span>
       </div>
+      <div class="muted" id="list-updated" style="margin:-2px 0 8px"></div>
       <div class="stages" id="stages"></div>
       <div class="chips" id="stage-filter" aria-label="Stage">
         <button class="chip on" data-stage="all" type="button">All</button>
@@ -239,7 +244,8 @@
       convert: function (id, partner) { return sb.rpc("prospect_convert", { p_id: id, p_partner: !!partner }).then(ok); },
       verify: function (ids) { return sb.rpc("prospect_set_verified", { p_ids: ids, p_ok: true }).then(ok); },
       routeWork: function (ch, max, stops) { return sb.rpc("prospect_route_work", { p_channel: ch, p_max_routes: max, p_stops: stops }).then(ok); },
-      routes: function (ch) { return sb.rpc("prospect_routes", { p_channel: ch }).then(ok); }
+      routes: function (ch) { return sb.rpc("prospect_routes", { p_channel: ch }).then(ok); },
+      pushLast: function () { return sb.rpc("prospect_push_last").then(ok); }
     };
   } else {
     api = demoApi(params.get("role") || "hq_admin");
@@ -277,6 +283,23 @@
     })).then(renderChannels);
   }
 
+  // When the Mac's nightly push last updated the list (4294). Asked once; blank when the answer is not there yet.
+  function loadPush() {
+    if (S.pushAsked) return Promise.resolve();
+    S.pushAsked = true;
+    return api.pushLast().then(function (p) { S.push = p; }).catch(function () { S.push = null; });
+  }
+
+  function updatedLine() {
+    var ok = S.push && S.push.last_ok;
+    if (!ok || !ok.ran_at) return "";
+    var when = new Date(ok.ran_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
+    var bits = ["List updated " + when];
+    if (ok.added) bits.push(num(ok.added) + " new");
+    if (ok.total) bits.push(num(ok.total) + " prospects in all");
+    return bits.join(" · ");
+  }
+
   function pick(ch) {
     S.channel = ch; S.routes = null; S.routesMissing = false;
     renderChannels();
@@ -285,7 +308,8 @@
       api.worklist(ch).then(function (r) { S.rows = r || []; }),
       api.week(ch).then(function (w) { S.week = w; }).catch(function () { S.week = null; }),
       api.funnel(ch).then(function (f) { S.funnels[ch] = f; }).catch(function () {}),
-      loadRoutes(ch)
+      loadRoutes(ch),
+      loadPush()
     ]).then(render).catch(function (e) { $("list").innerHTML = '<div class="err">' + esc(niceErr(e)) + "</div>"; });
   }
 
@@ -320,6 +344,7 @@
       return "<span>" + esc(STAGE_WORD[k]) + " <b>" + num(st[k]) + "</b></span>";
     }).join("") + (f.overdue ? '<span class="pill p-warn">' + num(f.overdue) + " overdue</span>" : "");
     $("list-title").textContent = chName(S.channel) + ": today";
+    $("list-updated").textContent = updatedLine();
     renderList();
     renderRoutes();
   }
@@ -345,11 +370,15 @@
     }
     $("list").innerHTML = head + rows.map(function (r) {
       var tags = '<span class="pill p-' + esc(r.stage) + '">' + esc(STAGE_WORD[r.stage] || r.stage) + "</span>";
+      if (r.tier === "A" || r.tier === "B" || r.tier === "C") tags += ' <span class="pill p-tier">Grade ' + r.tier + "</span>";
       if (r.verified === false) tags += ' <span class="pill p-warn">Needs checking</span>';
       if (r.route_id) tags += ' <span class="pill p-route">On a route</span>';
       if (r.days_overdue > 0) tags += ' <span class="pill p-warn">' + num(r.days_overdue) + "d late</span>";
-      var meta = [r.contact_name, r.phone, r.email].filter(Boolean).map(esc).join(" · ");
-      var where = [r.address, r.zip].filter(Boolean).map(esc).join(", ");
+      var who = r.contact_name ? r.contact_name + (r.contact_title ? ", " + r.contact_title : "") : "";
+      var meta = [who, r.phone, r.email].filter(Boolean).map(esc).join(" · ");
+      // a website is only ever shown as a link when it is a plain http(s) address
+      if (/^https?:\/\//i.test(r.website || "")) meta += (meta ? " · " : "") + '<a href="' + esc(r.website) + '" target="_blank" rel="noopener noreferrer">Website</a>';
+      var where = [r.address, r.zip].filter(Boolean).map(esc).join(", ") + (r.sqft ? " · about " + num(r.sqft) + " sq ft" : "");
       var acts = '<button class="main" type="button" data-act="log" data-id="' + esc(r.id) + '">Log what happened</button>';
       if (r.verified === false) acts += '<button class="second" type="button" data-act="verify" data-id="' + esc(r.id) + '">Verified</button>';
       if (r.stage === "talking" || r.stage === "partner") {
@@ -473,8 +502,8 @@
     var delay = function (v) { return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(v))); }, 120); }); };
     var today = new Date().toISOString().slice(0, 10);
     var P = [
-      { id: "m1", ch: "medical_offices", name: "Maple Grove Family Dental", contact_name: null, phone: "(763) 555-0142", address: "7900 Main St N", zip: "55369", stage: "new", verified: true, qr_batch: "ckmd26", route_id: "r1", touches: 0 },
-      { id: "m2", ch: "medical_offices", name: "North Metro Home Health", contact_name: "Office manager", phone: "(763) 555-0177", address: "1200 Elm Creek Blvd", zip: "55369", stage: "talking", verified: true, qr_batch: "ckmd26", touches: 2, next_touch_on: today },
+      { id: "m1", ch: "medical_offices", tier: "A", score: 82, website: "https://example.com", sqft: 4200, name: "Maple Grove Family Dental", contact_name: null, phone: "(763) 555-0142", address: "7900 Main St N", zip: "55369", stage: "new", verified: true, qr_batch: "ckmd26", route_id: "r1", touches: 0 },
+      { id: "m2", ch: "medical_offices", tier: "B", score: 61, contact_title: "Office manager", name: "North Metro Home Health", contact_name: "Dana Olson", phone: "(763) 555-0177", address: "1200 Elm Creek Blvd", zip: "55369", stage: "talking", verified: true, qr_batch: "ckmd26", touches: 2, next_touch_on: today },
       { id: "m3", ch: "medical_offices", name: "Eden Prairie Pediatrics", phone: "(952) 555-0190", address: "8600 Eden Rd", zip: "55344", stage: "contacted", verified: true, qr_batch: "ckmd26", touches: 1, next_touch_on: today, days_overdue: 2 },
       { id: "c1", ch: "churches", name: "Grace Lutheran Church", address: "4400 Lakeview Ave", zip: "55416", stage: "new", verified: false, qr_batch: "ckch26", touches: 0 },
       { id: "c2", ch: "churches", name: "St. Mark's Parish", address: "2100 Oak St", zip: "55405", stage: "new", verified: false, qr_batch: "ckch26", touches: 0 },
@@ -502,7 +531,8 @@
       convert: function (id, partner) { P.filter(function (x) { return x.id === id; })[0].stage = partner ? "partner" : "won"; return delay(); },
       verify: function (ids) { P.forEach(function (p) { if (ids.indexOf(p.id) >= 0 && !p.route_id) p.verified = true; }); return delay(ids.length); },
       routeWork: function (ch) { return delay(ch === "school_fundraisers" ? { runner: "va", routes: 0 } : { runner: "mac", routes: 0, stops: 0, hidden: true }); },
-      routes: function (ch) { return delay(R.filter(function (r) { return r.ch === ch; })); }
+      routes: function (ch) { return delay(R.filter(function (r) { return r.ch === ch; })); },
+      pushLast: function () { var at = new Date().toISOString(); return delay({ last_ok: { ran_at: at, added: 42, updated: 310, closed: 0, total: 37927 }, last: { ran_at: at, ok: true } }); }
     };
   }
 
