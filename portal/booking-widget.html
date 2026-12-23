@@ -4339,6 +4339,7 @@
     wxOnFrequency();
     updatePricing();
     updateTipUi();
+    try { renderEstimate(); } catch (e) { /* the side box follows the next redraw */ } // its price is the chosen plan's (2026-12-22)
   });
 
   promoInput.addEventListener("input", updatePricing);
@@ -4584,7 +4585,7 @@
     hold = null;
     var el = document.getElementById("bw-hold");
     if (el) el.hidden = true;
-    if (h) holdApi({ action: "release", hold_id: h.id }).catch(function () {});
+    return h ? holdApi({ action: "release", hold_id: h.id }).catch(function () {}) : null; // the release, for a caller that reloads the times after it
   }
 
   function startCountdown() {
@@ -4745,9 +4746,18 @@
   }
 
   document.getElementById("bw-back").addEventListener("click", function () {
-    releaseHold();
+    // The time this customer was holding is free again once the hold is released. The month may have loaded while it was held, which
+    // showed their own time as "Booked" after Back (Jack 2026-12-22: "fix all four booking bugs"): it shows open again right away, and
+    // the month is loaded again once the release has gone through.
+    var mine = hold && selected ? { day: selected.dateStr, slot: selected.slotKey } : null;
+    var released = releaseHold();
     stepForm.hidden = true;
     stepCalendar.hidden = false;
+    if (!mine) return;
+    var month = availabilityCache[availKey(mine.day.slice(0, 7))];
+    if (month && !month.__failed && month[mine.day] && month[mine.day][mine.slot] !== true) { month[mine.day][mine.slot] = true; renderGrid(); }
+    var again = function () { delete availabilityCache[availKey(mine.day.slice(0, 7))]; loadMonth(viewYear, viewMonth); };
+    if (released) released.then(again, again);
   });
 
   // ---------- submit booking ----------
@@ -5697,6 +5707,9 @@
     var price = card ? (card.querySelector(".bw-opt-price") || {}).textContent || "" : "";
     var per = card ? (card.querySelector(".bw-opt-per") || {}).textContent || "" : "";
     if (card && svc === "works" && selectedFrequency !== "one_time") { price = wholeDollars(formatPrice(worksBaseCents(selectedFrequency))); per = "a visit, " + String(FREQ_SHORT[selectedFrequency] || "").toLowerCase(); }
+    // The Two Hour Clean too: its card is only redrawn while the list of cleans is on screen, so its price could be an earlier plan's
+    // ("monthly $200" beside "$189 every 2 weeks" on the details step; Jack 2026-12-22: "fix all four booking bugs"). The card's own sum.
+    if (card && svc === "two_hour" && twoHourPrice(selectedFrequency) != null) { price = wholeDollars(formatPrice(twoHourPrice(selectedFrequency))); per = selectedFrequency !== "one_time" ? "a visit, " + String(FREQ_SHORT[selectedFrequency] || "").toLowerCase() : "one-time price"; }
     if (!price) price = wholeDollars(svc === "two_hour" ? formatPrice(twoHourOneTimeCents()) : (LEVELS_PRICED ? "By level" : document.getElementById("bw-gate-price-works").textContent));
     el.querySelector(".bw-est-tag").textContent = sentZip ? "Your clean" : "Suggested for your home";
     document.getElementById("bw-est-name").textContent = svc === "two_hour" ? "Two Hour Clean" : svc === "four_hour" ? "4-Hr Home Detailing" : "The Checklist Clean";

@@ -1966,6 +1966,12 @@ function el(tag, attrs, html) { var e = document.createElement(tag); for (var k 
 
 function Widget(root) {
   var s = { beds: 2, baths: 1, svc: 'two_hour', freq: 'biweekly', day: 0, time: 0, zip: '' };
+  // A link that names the clean (/book-now?service=checklist: the site's Checklist Clean buttons, /llms.txt) opens this sentence on that
+  // clean. It used to open on the Two Hour Clean whatever the link said (Jack 2026-12-22: "fix all four booking bugs"). The names the
+  // booking form below takes, except the Four Hour ones (four_hour, detailing), which stay on the Two Hour Clean for now: for a
+  // first-time visitor the form answers Book for that clean with a phone check on a card this page hides, so nothing would show.
+  var linkSvc = { two_hour: 'two_hour', checklist: 'checklist', checklist_clean: 'checklist', works: 'checklist' }[String(new URLSearchParams(location.search).get('service') || '').toLowerCase()];
+  if (linkSvc && SVC[linkSvc]) s.svc = linkSvc;
   var all = function (sel) { return root.querySelectorAll(sel); };
   root.tw = { s: s, render: function () { render(); } }; // the ZIP calendar below reads and sets this state
   // The Two Hour Clean is sized for up to 4 bedrooms and 2.5 baths (_shared/intake.ts fitsTwoHour). Jack 2026-12-14: a bigger home may
@@ -2415,7 +2421,9 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
       var phone = (box.querySelector('.dc-phone').value || '').replace(/\D/g, '');
       if (phone.length !== 10 && !(phone.length === 11 && phone[0] === '1')) { msg.textContent = 'Please type a 10-digit phone number.'; return; }
       send.disabled = true; msg.textContent = 'Sending…';
-      post({ action: 'detail_call', org_slug: ORG, phone: phone, name: box.querySelector('.dc-name').value || '', home: homeTxt(s), zip: c.zip || '' })
+      // Sent to booking-availability (FN above). It called a post() that this block never had, so nothing was sent and the button stayed
+      // on "Sending" (Jack 2026-12-22: "fix all four booking bugs").
+      fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'detail_call', org_slug: ORG, phone: phone, name: box.querySelector('.dc-name').value || '', home: homeTxt(s), zip: c.zip || '' }) })
         .then(function (r) { return r.json(); })
         .then(function (d) { if (d && d.ok) { dcSent = true; renderTimes(); } else { send.disabled = false; msg.textContent = d && d.error === 'bad_phone' ? 'Please type a 10-digit phone number.' : 'That did not go through. Please call (763) 230-6795.'; } })
         .catch(function () { send.disabled = false; msg.textContent = 'That did not go through. Please call (763) 230-6795.'; });
@@ -7297,6 +7305,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     wxOnFrequency();
     updatePricing();
     updateTipUi();
+    try { renderEstimate(); } catch (e) { /* the side box follows the next redraw */ } // its price is the chosen plan's (2026-12-22)
   });
 
   promoInput.addEventListener("input", updatePricing);
@@ -7542,7 +7551,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     hold = null;
     var el = document.getElementById("bw-hold");
     if (el) el.hidden = true;
-    if (h) holdApi({ action: "release", hold_id: h.id }).catch(function () {});
+    return h ? holdApi({ action: "release", hold_id: h.id }).catch(function () {}) : null; // the release, for a caller that reloads the times after it
   }
 
   function startCountdown() {
@@ -7703,9 +7712,18 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   }
 
   document.getElementById("bw-back").addEventListener("click", function () {
-    releaseHold();
+    // The time this customer was holding is free again once the hold is released. The month may have loaded while it was held, which
+    // showed their own time as "Booked" after Back (Jack 2026-12-22: "fix all four booking bugs"): it shows open again right away, and
+    // the month is loaded again once the release has gone through.
+    var mine = hold && selected ? { day: selected.dateStr, slot: selected.slotKey } : null;
+    var released = releaseHold();
     stepForm.hidden = true;
     stepCalendar.hidden = false;
+    if (!mine) return;
+    var month = availabilityCache[availKey(mine.day.slice(0, 7))];
+    if (month && !month.__failed && month[mine.day] && month[mine.day][mine.slot] !== true) { month[mine.day][mine.slot] = true; renderGrid(); }
+    var again = function () { delete availabilityCache[availKey(mine.day.slice(0, 7))]; loadMonth(viewYear, viewMonth); };
+    if (released) released.then(again, again);
   });
 
   // ---------- submit booking ----------
@@ -8655,6 +8673,9 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var price = card ? (card.querySelector(".bw-opt-price") || {}).textContent || "" : "";
     var per = card ? (card.querySelector(".bw-opt-per") || {}).textContent || "" : "";
     if (card && svc === "works" && selectedFrequency !== "one_time") { price = wholeDollars(formatPrice(worksBaseCents(selectedFrequency))); per = "a visit, " + String(FREQ_SHORT[selectedFrequency] || "").toLowerCase(); }
+    // The Two Hour Clean too: its card is only redrawn while the list of cleans is on screen, so its price could be an earlier plan's
+    // ("monthly $200" beside "$189 every 2 weeks" on the details step; Jack 2026-12-22: "fix all four booking bugs"). The card's own sum.
+    if (card && svc === "two_hour" && twoHourPrice(selectedFrequency) != null) { price = wholeDollars(formatPrice(twoHourPrice(selectedFrequency))); per = selectedFrequency !== "one_time" ? "a visit, " + String(FREQ_SHORT[selectedFrequency] || "").toLowerCase() : "one-time price"; }
     if (!price) price = wholeDollars(svc === "two_hour" ? formatPrice(twoHourOneTimeCents()) : (LEVELS_PRICED ? "By level" : document.getElementById("bw-gate-price-works").textContent));
     el.querySelector(".bw-est-tag").textContent = sentZip ? "Your clean" : "Suggested for your home";
     document.getElementById("bw-est-name").textContent = svc === "two_hour" ? "Two Hour Clean" : svc === "four_hour" ? "4-Hr Home Detailing" : "The Checklist Clean";
