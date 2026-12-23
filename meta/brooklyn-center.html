@@ -166,6 +166,7 @@ html body #main>section.sec.mt-go{padding:8px 0 28px!important;background:#004aa
 .mt-send{margin-top:12px;min-height:64px;border:0;border-radius:14px;background:#004aad;color:#ffed00;font-weight:700;font-size:26px;cursor:pointer}
 .mt-send:disabled{opacity:.6}.mt-form .hp{position:absolute;left:-9999px;width:1px;height:1px}
 .mt-said{margin:6px 0 0;font-weight:700;color:#004aad;text-align:center}.mt-said:empty{display:none}
+.mt-note{margin:8px 0 0;font-size:15px;line-height:1.4;color:#004aad;text-align:center}.mt-note[hidden]{display:none}
 .mt-done{background:#fff;border-radius:18px;padding:24px 16px;margin:16px 0 0;text-align:center}.mt-done[hidden]{display:none}
 .mt-done h2{color:#004aad;font-size:32px;line-height:1.1;margin:0 0 8px}.mt-done p{color:#004aad;margin:0 0 14px}
 .mt-done .mt-giant{min-height:18vh;font-size:clamp(40px,11vw,72px);text-decoration:none;border-color:#004aad}
@@ -208,6 +209,7 @@ body .mt-hero{padding-bottom:4px}.masthead:has(.mt-hero) .curve{height:0}html bo
     <label for="mt-city">City</label><input id="mt-city" name="city" autocomplete="address-level2" maxlength="40" value="Brooklyn Center">
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button type="submit" class="mt-send" id="mt-send">Next</button>
+    <p class="mt-note" id="mt-note" hidden>If we miss you, we may send you one text. Message and data rates may apply. Reply STOP to opt out.</p>
     <p class="mt-said" role="status" aria-live="polite"></p>
   </form>
   <div class="mt-done" id="mt-done" hidden>
@@ -252,6 +254,7 @@ body .mt-hero{padding-bottom:4px}.masthead:has(.mt-hero) .curve{height:0}html bo
   for (var i = 0; i < picks.length; i++) picks[i].addEventListener('click', function () {
     pref = this.getAttribute('data-pref');
     h.textContent = HEAD[pref]; send.textContent = BTN[pref]; said.textContent = ''; send.disabled = false; f.hidden = false; done.hidden = true;
+    document.getElementById('mt-note').hidden = pref !== 'call';   // the one missed-call text (bridge-os bos_town_retry)
     if (window.thmTrack) window.thmTrack('select_content', { content_type: 'town_page_button', item_id: pref });
     f.scrollIntoView({ block: 'center', behavior: 'smooth' });
     document.getElementById('mt-name').focus({ preventScroll: true });
