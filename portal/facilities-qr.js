@@ -19,47 +19,67 @@
     try { seen = sessionStorage.getItem(k) === "1"; sessionStorage.setItem(k, "1"); } catch (e) {}
     if (!seen) send({ code: code, event: "scan" });
   }
-  var css = "#fac-qr{max-width:560px;margin:16px auto;padding:16px;border:1px solid #d6dce5;border-radius:12px;background:#fff;font:16px/1.4 system-ui,sans-serif;color:#10151e}" +
-    "#fac-qr h2{font-size:20px;margin:0 0 6px}#fac-qr p{margin:0 0 12px}#fac-qr label{display:block;margin:0 0 10px;font-weight:600}" +
-    "#fac-qr input,#fac-qr textarea{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #b8c1ce;border-radius:8px;font:inherit}" +
-    "#fac-qr .ck{display:flex;gap:8px;align-items:center;font-weight:400}#fac-qr .ck input{width:auto;margin:0}" +
-    "#fac-qr button{width:100%;min-height:48px;border:0;border-radius:10px;background:#004aad;color:#fff;font:inherit;font-weight:700;cursor:pointer}" +
-    "#fac-qr .err{color:#a11;font-weight:600}";
+  // A postcard scan sees the form first (Jack 2026-12-22: "minimal clicks").
+  var main = document.getElementById("main");
+  if (code && main) {
+    main.insertBefore(box, main.firstChild);
+    // Book now stays on this form, so the card code is kept.
+    [].forEach.call(document.querySelectorAll('a[href$="/walkthrough#book"]'), function (a) { a.href = "#fac-qr"; });
+  }
+  var css = "#fac-qr{max-width:520px;margin:16px auto;padding:16px;border:1px solid #d6dce5;border-radius:12px;background:#fff;color:#10151e}" +
+    "#fac-qr h2{font-size:22px;margin:0 0 10px}#fac-qr label{display:block;margin:0 0 10px;font-weight:600}" +
+    "#fac-qr input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px;border:1px solid #b8c1ce;border-radius:8px;font:inherit}" +
+    "#fac-qr .ck{display:flex;gap:8px;font-weight:400;margin:12px 0 0}#fac-qr .ck input{width:auto;margin:0}" +
+    "#fac-qr button{min-height:44px;padding:0 13px;border:1px solid #b8c1ce;border-radius:22px;background:#fff;color:#10151e;font:inherit;cursor:pointer}" +
+    "#fac-qr .d{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}#fac-qr [aria-pressed=true],#fac-qr .go{background:#004aad;color:#fff}" +
+    "#fac-qr .go{width:100%;font-weight:700}#fac-qr .err{color:#a11}";
   var st = document.createElement("style");
   st.textContent = css;
   document.head.appendChild(st);
   box.innerHTML =
-    '<h2>Book a walkthrough</h2><p>Call or text <a href="tel:' + TEL + '">' + PHONE + '</a>, or leave your number and we will call you.</p>' +
-    '<form novalidate><label>Name<input name="name" maxlength="80" autocomplete="name"></label>' +
+    '<h2>Book a walkthrough</h2><form novalidate><div class="d" role="group" aria-label="Best day"></div>' +
+    '<label>Your name<input name="name" maxlength="80" autocomplete="name"></label>' +
     '<label>Phone<input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>' +
-    '<label>Email<input name="email" type="email" maxlength="120" autocomplete="email"></label>' +
-    '<label>What do you need cleaned?<textarea name="need" rows="3" maxlength="500"></textarea></label>' +
-    '<label>Walkthrough time (optional)<input name="when" type="datetime-local"></label>' +
-    '<label class="ck"><input name="stop" type="checkbox">Please stop mailing us</label>' +
-    '<p class="err" hidden></p><button type="submit">Send</button></form>';
+    '<p class="err" hidden></p><button class="go">Book my walkthrough</button>' +
+    '<label class="ck"><input name="stop" type="checkbox">Please stop mailing us</label></form>' +
+    '<p>We call you to set the time. Or call <a href="tel:' + TEL + '">' + PHONE + '</a>.</p>';
+  var day = "any day", row = box.querySelector(".d"), t = new Date();
+  function chip(label, value) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = label;
+    b.setAttribute("aria-pressed", String(value === day));
+    b.onclick = function () { day = value; [].forEach.call(row.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); }); };
+    row.appendChild(b);
+  }
+  chip("Any day", day);
+  while (row.children.length < 6) {
+    t.setDate(t.getDate() + 1);
+    var md = t.getMonth() + 1 + "/" + t.getDate();
+    if (t.getDay() % 6 && md !== "12/25" && md !== "1/1") chip(t.toLocaleDateString("en-US", { weekday: "short" }) + " " + md, t.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
+  }
   var f = box.querySelector("form"), err = box.querySelector(".err");
   f.addEventListener("submit", function (e) {
     e.preventDefault();
     var v = function (n) { return (f.elements[n].value || "").trim(); };
-    var stop = f.elements.stop.checked, when = v("when");
-    if (!v("phone") && !v("email") && !stop) {
-      err.textContent = "Please add a phone number or an email.";
+    var stop = f.elements.stop.checked, phone = v("phone");
+    if (phone.replace(/\D/g, "").length < 10 && !(stop && !phone)) {
+      err.textContent = "Please add your phone number.";
       err.hidden = false;
       return;
     }
-    var o = { event: when ? "walkthrough" : "form", name: v("name"), phone: v("phone"), email: v("email"), need: v("need"), stop_mail: stop };
+    var o = { event: "form", name: v("name"), phone: phone, stop_mail: stop };
+    if (phone) o.need = "a walkthrough, " + day;
     if (code) o.code = code;
-    if (when) o.walkthrough_at = when;
-    f.querySelector("button").disabled = true;
+    f.querySelector(".go").disabled = true;
     send(o).then(function (r) { return r ? r.json().catch(function () { return null; }) : null; }).then(function (j) {
       if (!j || j.filed === false) { // nobody would see it: say so, keep what they typed
         err.textContent = "That did not go through. Please call " + PHONE + ".";
         err.hidden = false;
-        f.querySelector("button").disabled = false;
+        f.querySelector(".go").disabled = false;
         return;
       }
       var p = document.createElement("p");
-      p.textContent = stop && !v("phone") && !v("email") ? "Thanks. We will stop mailing you." : "Thanks. We will call you today.";
+      p.textContent = stop && !phone ? "Thanks. We will stop mailing you." : "Thank you! We will call you to set the time.";
       box.replaceChildren(p);
     });
   });
