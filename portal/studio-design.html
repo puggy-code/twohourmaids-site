@@ -24,6 +24,8 @@ button{cursor:pointer}
 .top input.name:focus{outline:0;border-color:var(--yel);background:rgba(255,255,255,.2)}
 .top .fmt{font-size:12px;opacity:.85;white-space:nowrap}
 .top .sp{flex:1}
+/* Narrow window: the top bar scrolls on its own, so Download stays reachable and the page does not run off the screen. */
+@media screen and (max-width:1200px){.top{min-width:0;overflow-x:auto}.top>*{flex-shrink:0}.app{grid-template-columns:76px 300px minmax(0,1fr)}}
 .tb{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:999px;padding:7px 13px;font-weight:600;font-size:13px;white-space:nowrap}
 .tb:hover{background:rgba(255,255,255,.26)}.tb:disabled{opacity:.4;cursor:default}
 .tb.main{background:var(--yel);color:var(--blue);font-family:Poppins;font-weight:700}

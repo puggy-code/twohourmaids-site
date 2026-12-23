@@ -10,7 +10,10 @@ li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{backgro
 .tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
 .note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
 .barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
-box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Business-client referrals ($100): On switch</h1><p>On-switch checklist &middot; key client_referrals_b2b &middot; Two Hour Maids marketing</p></header><main>
+box-sizing:border-box;margin:8px 0}
+/* A wide table or a long link scrolls or wraps inside the page; the page itself never runs off the screen. */
+@media screen{main{overflow-x:auto}p code,li code{overflow-wrap:anywhere}}
+@media screen and (max-width:900px){main table{display:block;overflow-x:auto}}</style></head><body><header><h1>Business-client referrals ($100): On switch</h1><p>On-switch checklist &middot; key client_referrals_b2b &middot; Two Hour Maids marketing</p></header><main>
 <p class="note">Channel Control switch <code>client_referrals_b2b</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
 <h2>1. Jack, the day you flip the switch</h2>
 <ol><li><span class="tag jack">Jack</span> Confirm the $100 credit rule is still right and approve the ask wording on the Jack Queue.</li><li><span class="tag jack">Jack</span> Send the ask yourself, one client at a time, from the approved wording.</li><li><span class="tag jack">Jack</span> Add "Referral thank-you (Business): -$100.00" to the referring client's next invoice.</li><li><span class="tag jack">Jack</span> Read the log; stop asks for any client who says no.</li><li><span class="tag jack">Jack</span> Switch <code>client_referrals_b2b</code> OFF in Channel Control.</li></ol>

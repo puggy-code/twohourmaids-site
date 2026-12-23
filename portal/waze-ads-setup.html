@@ -26,6 +26,7 @@
   ol.steps li:first-child { border-top:0; }
   ol.steps li::before { content:counter(s); font-weight:700; color:var(--blue); }
   ol.steps li label { display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
+  ol.steps li label > span { min-width:0; overflow-wrap:anywhere; }
   ol.steps li input { margin-top:4px; width:18px; height:18px; flex:none; }
   ol.steps li.done span { color:var(--soft); text-decoration:line-through; }
   .meta { color:var(--soft); font-size:13px; }

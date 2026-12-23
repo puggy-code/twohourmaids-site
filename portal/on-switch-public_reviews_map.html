@@ -10,7 +10,10 @@ li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{backgro
 .tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
 .note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
 .barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
-box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Public cleans map + reviews widget: On switch</h1><p>On-switch checklist &middot; key public_reviews_map &middot; Two Hour Maids marketing</p></header><main>
+box-sizing:border-box;margin:8px 0}
+/* A wide table or a long link scrolls or wraps inside the page; the page itself never runs off the screen. */
+@media screen{main{overflow-x:auto}p code,li code{overflow-wrap:anywhere}}
+@media screen and (max-width:900px){main table{display:block;overflow-x:auto}}</style></head><body><header><h1>Public cleans map + reviews widget: On switch</h1><p>On-switch checklist &middot; key public_reviews_map &middot; Two Hour Maids marketing</p></header><main>
 <p class="note">Channel Control switch <code>public_reviews_map</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
 <h2>1. Jack, the day you flip the switch</h2>
 <ol><li><b><span class="tag jack">Jack</span></b> Answers questions.md 1 to 3 on the Jack Queue.</li><li><b><span class="tag jack">Jack</span></b> OKs held migration 1602 and the two org switches (<code>public_map_enabled</code>, <code>public_cleans_map_enabled</code>) by approving on the Jack Queue.</li><li><b><span class="tag jack">Jack</span></b> Turns the <code>public_reviews_map</code> row ON in Channel Control after he sees the page on his phone.</li><li><b><span class="tag jack">Jack</span></b> Turns the row OFF in Channel Control. A builder turns both org switches off. The VA confirms the page shows the closed state and logs why.</li></ol>

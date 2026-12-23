@@ -10,7 +10,10 @@ li{margin:3px 0}code{background:#f3f4f6;padding:0 3px;font-size:12px}pre{backgro
 .tag.mac{background:#eee}.off{display:inline-block;background:#fff;color:#004AAD;font-weight:700;padding:1px 8px;border-radius:3px}
 .note{font-size:13px;color:#555}.bar{display:inline-block;height:9px;background:#004AAD;vertical-align:middle}
 .barbg{display:inline-block;width:80px;height:9px;background:#e5e7eb;vertical-align:middle}input{font-size:14px;padding:6px;width:100%;
-box-sizing:border-box;margin:8px 0}</style></head><body><header><h1>Medical, dental + home health: On switch</h1><p>On-switch checklist &middot; key medical_offices &middot; Two Hour Maids marketing</p></header><main>
+box-sizing:border-box;margin:8px 0}
+/* A wide table or a long link scrolls or wraps inside the page; the page itself never runs off the screen. */
+@media screen{main{overflow-x:auto}p code,li code{overflow-wrap:anywhere}}
+@media screen and (max-width:900px){main table{display:block;overflow-x:auto}}</style></head><body><header><h1>Medical, dental + home health: On switch</h1><p>On-switch checklist &middot; key medical_offices &middot; Two Hour Maids marketing</p></header><main>
 <p class="note">Channel Control switch <code>medical_offices</code> is <b>OFF</b> until Jack turns it on. Nothing on this page has been started: no sign-ups, no spend, no messages. Package status: draft, updated 2026-12-15.</p>
 <h2>1. Jack, the day you flip the switch</h2>
 <ol><li><span class="tag jack">Jack</span> Pick the offer in questions.md and mark the designs (D371-D373) Love or Keep on the Review Hub.</li><li><span class="tag jack">Jack</span> Approve and pay for bloodborne-pathogens training for the crew (provider in questions.md); sign the confidentiality form template.</li><li><span class="tag jack">Jack</span> Approve the print run (30 cards + 30 one-pagers) on the Approve card.</li><li><span class="tag jack">Jack</span> Turn <code>medical_offices</code> ON in Channel Control (this also lets the Mac <code>leadflow_medical</code> list job run).</li><li><span class="tag jack">Jack</span> Send the written price after each walk-through (floor $213.54 a visit; 2-3 visits a week, not nightly).</li><li><span class="tag va">VA</span> If the stop rule in gtm-plan.md trips, write why on the card; <span class="tag jack">Jack</span> turns the switch OFF.</li></ol>
