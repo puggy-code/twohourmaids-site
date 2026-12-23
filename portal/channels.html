@@ -1251,7 +1251,7 @@
     }).join("") + "</div>" : '<div class="card empty">No changes yet. Every move of a switch, slider or dial shows up here.</div>';
   }
 
-  try { var t = localStorage.getItem("chc-tab"); if (t && document.querySelector('[data-tab="' + t + '"]')) setTimeout(function () { document.querySelector('[data-tab="' + t + '"]').click(); }, 0); } catch (e) { /* private window */ }
+  try { var t = new URLSearchParams(location.search).get("tab") || localStorage.getItem("chc-tab"); if (/^[a-z]+$/.test(t || "") && document.querySelector('[data-tab="' + t + '"]')) setTimeout(function () { document.querySelector('[data-tab="' + t + '"]').click(); }, 0); } catch (e) { /* private window */ }
   start();
 })();
 </script>
