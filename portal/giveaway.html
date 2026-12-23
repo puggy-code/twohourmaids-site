@@ -64,11 +64,15 @@
   function say(t, ok) { $('status').innerHTML = '<div class="msg ' + (ok ? 'ok' : 'bad') + '"></div>'; $('status').firstChild.textContent = t; }
   function day(s) { return new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }); }
   if (!slug) { say('This link is missing the giveaway name.'); $('form').style.display = 'none'; return; }
-  fetch('giveaway-rules/' + slug + '.html').then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) {
+  fetch('giveaway-rules/' + (slug.indexOf('event-') === 0 ? 'event-drawing' : slug) + '.html')   // every event drawing (4299) shares one rules page
+    .then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) {
     if (h) $('rules').innerHTML = h; fp();
   });
   var info = null;
-  function fp() { var s = document.querySelector('[data-fp]'); if (s && info && info.fingerprint) s.textContent = info.fingerprint; }
+  function fp() { var s = document.querySelector('[data-fp]'); if (s && info && info.fingerprint) s.textContent = info.fingerprint;
+    if (!info) return;
+    var fill = { opens: day(info.opens_on), closes: day(info.closes_on), draw: day(info.draw_on), value: '$' + info.arv, link: location.origin + location.pathname + '?g=' + slug };
+    Object.keys(fill).forEach(function (k) { document.querySelectorAll('#rules [data-' + k + ']').forEach(function (e) { e.textContent = fill[k]; }); }); }
   fetch(FN + '?g=' + encodeURIComponent(slug)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     if (!d || !d.slug || !d.opens_on) { say('This giveaway is not open right now.'); $('form').style.display = 'none'; return; }
     info = d; fp();
