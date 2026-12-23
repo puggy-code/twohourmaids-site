@@ -822,6 +822,8 @@
         <span>Card</span>
         <div id="bw-card-element" class="bw-card-element"></div>
       </label>
+      <!-- Jack 2026-12-23, his exact words, right under the card box. -->
+      <p class="bw-card-note bw-card-stripe-note" id="bw-card-stripe-note">Your card is saved securely by Stripe. Nothing is charged until after your clean.</p>
 
       <!--
         Stored-credential disclosure. Card network rules require the cardholder to have
@@ -1215,9 +1217,10 @@
     // shows a narrower window next to the time.
     // Availability is counted per team on the server (slot_board, migration 0274): a time is open while any team is free for it.
     SLOTS: [
-      { key: "0900", label: "9:00 AM",  appointmentType: "Morning",   window: "8:40–9:20 AM" },
-      { key: "1200", label: "12:00 PM", appointmentType: "Midday",    window: "11:40 AM–12:20 PM" },
-      { key: "1430", label: "2:40 PM",  appointmentType: "Afternoon", window: "2:20–3:00 PM" }
+      // Jack 2026-12-23: a 30-minute arrival window on the time buttons, matching "We arrive in a 30 minute window" (display; slots.ts unchanged).
+      { key: "0900", label: "9:00 AM",  appointmentType: "Morning",   window: "8:45–9:15 AM" },
+      { key: "1200", label: "12:00 PM", appointmentType: "Midday",    window: "11:45 AM–12:15 PM" },
+      { key: "1430", label: "2:40 PM",  appointmentType: "Afternoon", window: "2:25–2:55 PM" }
     ],
 
     // How long a picked time is held while the customer fills in details and pays (Jack: "a countdown timer from 10 minutes").
@@ -5477,9 +5480,28 @@
     var email = document.getElementById("bw-email").value.trim();
     var msg = !name ? "Please add your name." : phone.length < 10 ? "Please add a 10-digit phone number."
       : email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "That email does not look right." : !addr ? "Please add the address of the home we clean." : "";
-    if (msg) { formError.textContent = msg; formError.hidden = false; return false; }
+    if (msg) { formError.textContent = msg; formError.hidden = false; markMissing(!name ? "bw-name" : phone.length < 10 ? "bw-phone" : null); return false; }
+    markMissing(null);
     return heardOk();
   }
+  // Jack 2026-12-23: when the name or phone is missing, Book scrolls to that field and highlights it (the message alone sat out of view by
+  // the button). The highlight goes once they type in it.
+  function markMissing(id) {
+    ["bw-name", "bw-phone"].forEach(function (k) {
+      var el = document.getElementById(k); if (!el) return;
+      var on = k === id;
+      el.classList.toggle("bw-missing", on);
+      if (on) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid");
+    });
+    if (!id) return;
+    var f = document.getElementById(id);
+    try { f.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { f.scrollIntoView(); }
+    setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }, 350);
+  }
+  ["bw-name", "bw-phone"].forEach(function (k) {
+    var el = document.getElementById(k);
+    if (el) el.addEventListener("input", function () { el.classList.remove("bw-missing"); el.removeAttribute("aria-invalid"); });
+  });
   // "Explore your home" (2026-10-22): a link to the room-by-room explorer, and a way back with the home size already filled in (?beds=3&baths=2).
   (function () {
     var holder = document.getElementById("bw-step-services");
@@ -7736,6 +7758,9 @@
   #bw-root .bw-ret-in::placeholder { color: #9aa8bf; }
   #bw-root .bw-ret-in:focus { border-bottom-color: #1f5fd1; }
   #bw-root .bw-ret-code { width: calc(7ch + 18px); letter-spacing: 3px; }
+  /* Jack 2026-12-23: a missing name or phone on Book is highlighted (royal blue edge, yellow glow; house style) and scrolled to. */
+  #bw-root input.bw-missing { border-color: #0047AB !important; box-shadow: 0 0 0 4px #FFE600 !important; }
+  #bw-root .bw-card-stripe-note { margin-top: 6px; font-weight: 600; color: #0a2f51; }
   #bw-root .bw-ret-go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #0a2f51; color: #fff; font: 700 1.0625rem Poppins, var(--mac-font); cursor: pointer; }
 </style>
 <!-- Measurement (Meta, Google Analytics 4, Google Ads, Clarity; every ID empty = off), the notice, "No thanks" and the booking's first

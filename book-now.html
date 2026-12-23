@@ -1584,6 +1584,9 @@
   #bw-root .bw-ret-in::placeholder { color: #9aa8bf; }
   #bw-root .bw-ret-in:focus { border-bottom-color: #1f5fd1; }
   #bw-root .bw-ret-code { width: calc(7ch + 18px); letter-spacing: 3px; }
+  /* Jack 2026-12-23: a missing name or phone on Book is highlighted (royal blue edge, yellow glow; house style) and scrolled to. */
+  #bw-root input.bw-missing { border-color: #0047AB !important; box-shadow: 0 0 0 4px #FFE600 !important; }
+  #bw-root .bw-card-stripe-note { margin-top: 6px; font-weight: 600; color: #0a2f51; }
   #bw-root .bw-ret-go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #0a2f51; color: #fff; font: 700 1.0625rem Poppins, var(--mac-font); cursor: pointer; }
 </style>
 <style>
@@ -1972,8 +1975,17 @@ function Widget(root) {
   // first-time visitor the form answers Book for that clean with a phone check on a card this page hides, so nothing would show.
   var linkSvc = { two_hour: 'two_hour', checklist: 'checklist', checklist_clean: 'checklist', works: 'checklist' }[String(new URLSearchParams(location.search).get('service') || '').toLowerCase()];
   if (linkSvc && SVC[linkSvc]) s.svc = linkSvc;
+  // Jack 2026-12-23: a time tapped on the home page (/book-now?date=YYYY-MM-DD&time=0900|1200|1430, the same link the booking form reads)
+  // opens this sentence on that day and time once the ZIP's open times are in, if it is still open. Read now: the form tidies the
+  // address later.
+  var linkWhen = (function () {
+    var q = new URLSearchParams(location.search), d = String(q.get('date') || ''), t = String(q.get('time') || '').replace(':', '');
+    t = ({ '1140': '1200', '1440': '1430' })[t] || t;
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) && /^(0900|1200|1430)$/.test(t) ? { day: d, slot: t } : null;
+  })();
   var all = function (sel) { return root.querySelectorAll(sel); };
-  root.tw = { s: s, render: function () { render(); } }; // the ZIP calendar below reads and sets this state
+  var linkZip = String(new URLSearchParams(location.search).get('zip') || '').replace(/\D/g, '').slice(0, 5);
+  root.tw = { s: s, render: function () { render(); }, linkWhen: linkWhen, linkZip: linkZip.length === 5 ? linkZip : '' }; // the ZIP calendar below reads and sets this state
   // The Two Hour Clean is sized for up to 4 bedrooms and 2.5 baths (_shared/intake.ts fitsTwoHour). Jack 2026-12-14: a bigger home may
   // still book it, after a friendly warning ("they should be able to book that two hour clean but it should come with a warning ... make it
   // professional and good hearted"). Was: moved to the Checklist Clean with a note the phone bar hid.
@@ -2198,9 +2210,11 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
   var FN = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/booking-availability', ORG = 'two-hour-maids';
   // The three start times and their arrival windows (web/booking-widget.html CONFIG.SLOTS = supabase/functions/_shared/slots.ts).
   var SLOTS = [
-    { key: '0900', label: '9:00 AM', window: '8:40–9:20 AM' },
-    { key: '1200', label: '12:00 PM', window: '11:40 AM–12:20 PM' },
-    { key: '1430', label: '2:40 PM', window: '2:20–3:00 PM' }
+    // Jack 2026-12-23: "arrival window is 30 minutes": the buttons show 15 minutes either way, to match the form's "We arrive in a 30
+    // minute window". Display only: the server's own windows (_shared/slots.ts) are unchanged.
+    { key: '0900', label: '9:00 AM', window: '8:45–9:15 AM' },
+    { key: '1200', label: '12:00 PM', window: '11:45 AM–12:15 PM' },
+    { key: '1430', label: '2:40 PM', window: '2:25–2:55 PM' }
   ];
   var NO_WEEK_BOX = true;
   var MAX_DAYS_AHEAD = 42, TWO_TIME_OVER_MIN = 230; // _shared/bookingWindow.ts, _shared/slots.ts (Jack 2026-12-14: only a Four Hour clean takes two times)
@@ -2440,11 +2454,11 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     if (s.svc === 'four_hour') bits.push('Four Hour Home Detailing starts at 9:00 and uses the 12:00 time too.');
     else if (twoTimes()) bits.push('A ' + esc(name) + ' this long needs two times in a row, so 2:40 cannot start one.');
     if (EVERY[s.freq] && c.day && c.slot) bits.push('Repeats ' + FREQ[s.freq].toLowerCase() + ' on ' + parseD(c.day).toLocaleDateString('en-US', { weekday: 'long' }) + 's at ' + slotLabel(c.slot) + ' (dashed days).');
-    return bits.join(' ') || 'Each time is a 40-minute arrival window.';
+    return bits.join(' ') || 'Each time is a 30-minute arrival window.';
   }
 
   // ---- keep the pick valid after any change (clean, home, how often, week): if it no longer fits, move to the first open one in the
-  // week, a "team nearby" time first.
+  // week (the earliest one; Jack 2026-12-23).
   function fit() {
     var lost = false;
     if (c.day && !(c.slot && startTier(c.day, c.slot))) {
@@ -2452,11 +2466,14 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
       if (os.length) c.slot = os[0].slot.key; else { lost = true; c.day = null; c.slot = null; }
     }
     if (!c.day) {
-      var rg = rangeNow(), best = null, ok = null;
-      for (var d = parseD(rg[0]); fmt(d) <= rg[1]; d.setDate(d.getDate() + 1)) {
-        openStarts(fmt(d)).forEach(function (x) { var p = { day: fmt(d), slot: x.slot.key }; if (x.tier === 'best' && !best) best = p; if (!ok) ok = p; });
+      var rg = rangeNow(), ok = null;
+      for (var d = parseD(rg[0]); !ok && fmt(d) <= rg[1]; d.setDate(d.getDate() + 1)) {
+        openStarts(fmt(d)).forEach(function (x) { if (!ok) ok = { day: fmt(d), slot: x.slot.key }; });
       }
-      var got = best || ok;
+      // Jack 2026-12-23: open on the EARLIEST open time, not the first "team nearby" day (that dot still shows on its day). A time tapped on
+      // the home page wins while it is open; it is used once.
+      var got = ok, lw = root.tw.linkWhen;
+      if (lw && c.key) { root.tw.linkWhen = null; if (!lost && startTier(lw.day, lw.slot)) got = { day: lw.day, slot: lw.slot }; }
       if (got) { c.day = got.day; c.slot = got.slot; c.view = got.day.slice(0, 7); }
       if (lost && got) toast('That time does not fit a ' + SVC[s.svc].name.replace(/^The /, '') + ' ' + FREQ[s.freq].toLowerCase() + ', so we moved you to ' + whenTxt(c.day, c.slot) + '.');
     }
@@ -2496,6 +2513,9 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
   $('tw2-zip').addEventListener('change', zipSync);
   $('tw2-calwrap').addEventListener('click', function () { if (!c.zip) { if ($('tw2-zip').value.replace(/\D/g, '').length === 5) zipSync(); else $('tw2-zip').focus(); } }); // a tap on the locked calendar reads the ZIP in the box
   $('tw2-zip').addEventListener('blur', zipSync);
+  // The link's ZIP (/book-now?zip=..., the home page's time buttons) goes in this box too, so its times load and the tapped time shows here
+  // (Jack 2026-12-23). The box was left empty before: the sentence then read "Tomorrow at 9:00 AM" beside a hold on the tapped time.
+  if (root.tw.linkZip && !$('tw2-zip').value) $('tw2-zip').value = root.tw.linkZip;
   window.addEventListener('load', zipSync); window.addEventListener('pageshow', zipSync); setTimeout(zipSync, 0);
   function openCal() {
     $('tw2-zmsg').innerHTML = '<b>' + esc(c.city) + '</b> · ' + (c.near ? 'Dark dots are times a team is already working near you.' : 'Green dots are open times. Pick a day, then a time.');
@@ -3810,6 +3830,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
         <span>Card</span>
         <div id="bw-card-element" class="bw-card-element"></div>
       </label>
+      
+      <p class="bw-card-note bw-card-stripe-note" id="bw-card-stripe-note">Your card is saved securely by Stripe. Nothing is charged until after your clean.</p>
 
       
       <p class="bw-card-note" id="bw-card-save-note">
@@ -4181,9 +4203,10 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     // shows a narrower window next to the time.
     // Availability is counted per team on the server (slot_board, migration 0274): a time is open while any team is free for it.
     SLOTS: [
-      { key: "0900", label: "9:00 AM",  appointmentType: "Morning",   window: "8:40–9:20 AM" },
-      { key: "1200", label: "12:00 PM", appointmentType: "Midday",    window: "11:40 AM–12:20 PM" },
-      { key: "1430", label: "2:40 PM",  appointmentType: "Afternoon", window: "2:20–3:00 PM" }
+      // Jack 2026-12-23: a 30-minute arrival window on the time buttons, matching "We arrive in a 30 minute window" (display; slots.ts unchanged).
+      { key: "0900", label: "9:00 AM",  appointmentType: "Morning",   window: "8:45–9:15 AM" },
+      { key: "1200", label: "12:00 PM", appointmentType: "Midday",    window: "11:45 AM–12:15 PM" },
+      { key: "1430", label: "2:40 PM",  appointmentType: "Afternoon", window: "2:25–2:55 PM" }
     ],
 
     // How long a picked time is held while the customer fills in details and pays (Jack: "a countdown timer from 10 minutes").
@@ -8443,9 +8466,28 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var email = document.getElementById("bw-email").value.trim();
     var msg = !name ? "Please add your name." : phone.length < 10 ? "Please add a 10-digit phone number."
       : email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? "That email does not look right." : !addr ? "Please add the address of the home we clean." : "";
-    if (msg) { formError.textContent = msg; formError.hidden = false; return false; }
+    if (msg) { formError.textContent = msg; formError.hidden = false; markMissing(!name ? "bw-name" : phone.length < 10 ? "bw-phone" : null); return false; }
+    markMissing(null);
     return heardOk();
   }
+  // Jack 2026-12-23: when the name or phone is missing, Book scrolls to that field and highlights it (the message alone sat out of view by
+  // the button). The highlight goes once they type in it.
+  function markMissing(id) {
+    ["bw-name", "bw-phone"].forEach(function (k) {
+      var el = document.getElementById(k); if (!el) return;
+      var on = k === id;
+      el.classList.toggle("bw-missing", on);
+      if (on) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid");
+    });
+    if (!id) return;
+    var f = document.getElementById(id);
+    try { f.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { f.scrollIntoView(); }
+    setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } }, 350);
+  }
+  ["bw-name", "bw-phone"].forEach(function (k) {
+    var el = document.getElementById(k);
+    if (el) el.addEventListener("input", function () { el.classList.remove("bw-missing"); el.removeAttribute("aria-invalid"); });
+  });
   // "Explore your home" (2026-10-22): a link to the room-by-room explorer, and a way back with the home size already filled in (?beds=3&baths=2).
   (function () {
     var holder = document.getElementById("bw-step-services");
