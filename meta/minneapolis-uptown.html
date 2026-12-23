@@ -189,6 +189,10 @@ body .mt-hero .mt-pros{font-family:Poppins,Inter,sans-serif;font-weight:500;font
 .mt-opt:active{transform:translateY(3px);box-shadow:0 3px 0 #c9bb00}
 .mt-giant{min-height:36vh;min-height:36svh;max-height:460px;font-size:clamp(64px,19vw,128px)}
 body .mt-hero{padding-bottom:4px}.masthead:has(.mt-hero) .curve{height:0}html body #main>section.sec.mt-go{padding-top:4px!important}
+/* Jack 2026-12-22: a fourth choice, "Explore services", under Book Now. Outlined and quieter, so Book Now stays the main button. */
+.mt-explore{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:64px;margin:22px 0 0;padding:12px 16px;border:3px solid #fff;border-radius:18px;
+  background:transparent;color:#fff;font:700 24px/1.1 "League Spartan",Poppins,Inter,sans-serif;text-decoration:none}
+.mt-explore:active{background:rgba(255,255,255,.14)}.mt-explore:focus-visible{outline:4px solid #ffed00;outline-offset:3px}
 </style>
 <section class="sec mt-go" id="mt-go"><div class="wrap narrow">
   <div class="mt-point" aria-hidden="true">Tap one of these</div>
@@ -197,6 +201,7 @@ body .mt-hero{padding-bottom:4px}.masthead:has(.mt-hero) .curve{height:0}html bo
     <button type="button" class="mt-opt" data-pref="text">Get a text</button>
   </div>
   <button type="button" class="mt-giant" data-pref="book" id="mt-ready">Book Now</button>
+  <a class="mt-explore" id="mt-explore" href="/services">Explore services</a>
   <form class="mt-form" id="mt-form" data-endpoint="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/lead-capture" data-org="two-hour-maids" data-book="/book-now?service=two_hour" hidden novalidate>
     <h2 id="mt-form-h">Book your clean</h2>
     <label for="mt-name">Name</label><input id="mt-name" name="name" autocomplete="name" maxlength="60" required>
@@ -252,6 +257,9 @@ body .mt-hero{padding-bottom:4px}.masthead:has(.mt-hero) .curve{height:0}html bo
     f.scrollIntoView({ block: 'center', behavior: 'smooth' });
     document.getElementById('mt-name').focus({ preventScroll: true });
   });
+  // Explore services (Jack 2026-12-22) is a plain link to /services: no form, no request filed. The tap is only counted.
+  var ex = document.getElementById('mt-explore');
+  if (ex) ex.addEventListener('click', function () { if (window.thmTrack) window.thmTrack('select_content', { content_type: 'town_page_button', item_id: 'explore' }); });
   var go = function () { var c = String(f.elements.city.value || '').trim(); location.href = f.getAttribute('data-book') + (c ? '&city=' + encodeURIComponent(c) : ''); };
   f.addEventListener('submit', function (e) {
     e.preventDefault();
