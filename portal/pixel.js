@@ -29,9 +29,9 @@
 */
 (function () {
   var META_PIXEL_ID = '912074998356857'; // THM Pixel 1 (Jack, 2026-11-12); empty = off
-  var GA4_ID = '';              // 'G-XXXXXXXXXX'; empty = off
-  var GADS_ID = '';             // 'AW-XXXXXXXXXX'; empty = off
-  var GADS_PURCHASE_LABEL = ''; // the label of the "Booking" conversion in Google Ads; empty = no conversion sent
+  var GA4_ID = 'G-LEGMSN6GP9'; // Two Hour Maids > twohourmaids.com (Jack, 2026-12-22); empty = off
+  var GADS_ID = 'AW-17619979113'; // Google Ads 913-109-4613 (Jack, 2026-12-22); empty = off
+  var GADS_PURCHASE_LABEL = 'X4u4CKOry9IdEOmW7tFB'; // the label of the "Booking" conversion in Google Ads; empty = no conversion sent
   var CLARITY_ID = '';          // Clarity project ID; empty = off
   var UET_ID = '';              // Microsoft Advertising UET tag ID (digits); empty = off. Booking -> custom event book_complete (2026-12-14, channel bundle B)
   var MODE = 'policy'; // 'policy' = load with no notice; the privacy policy says so and has the off button (Jack, 2026-11-21: "No banner,
