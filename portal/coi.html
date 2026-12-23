@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Certificate of insurance request · Facilities by Two Hour Maids</title>
+<!-- COI request page (guerrilla pick 2, rows #2235/#2236; migration 4275). Listed in site/portal-pages.txt, so it publishes at
+     twohourmaids.com/portal/coi.html. Jack 2026-12-22 (question card): it goes on, as written, once the certificate and the signed
+     W-9 are on file. Until organizations.coi_requests_on is ON, coi_request_submit() answers "off" and this page says so. Sends
+     nothing: a request only lands for the office. -->
+<style>
+  body { margin: 0; font: 16px/1.45 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #10151e; background: #f2f6fa; }
+  .wrap { max-width: 620px; margin: 0 auto; background: #fff; min-height: 100vh; }
+  header { background: #0a2f51; color: #fff; padding: 22px 24px; border-bottom: 5px solid #ffed00; }
+  header h1 { margin: 0; font-size: 22px; } header p { margin: 6px 0 0; opacity: .9; }
+  form { padding: 18px 24px 28px; } label { display: block; margin: 0 0 12px; font-weight: 600; }
+  input, textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 10px; border: 1px solid #b8c1ce; border-radius: 8px; font: inherit; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; } .ck { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+  .ck input { width: auto; margin: 0; } button { width: 100%; min-height: 48px; border: 0; border-radius: 10px; background: #0a2f51; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .msg { padding: 12px; border-radius: 8px; background: #fff7cc; margin: 0 0 12px; } .muted { color: #5b6573; font-size: 14px; }
+</style>
+</head>
+<body><div class="wrap">
+<header><h1>Need our certificate of insurance?</h1><p>Tell us who the certificate is for. We send it the same business day, usually within minutes.</p></header>
+<form id="f" novalidate>
+  <p class="msg" id="msg" hidden></p>
+  <label>Certificate holder (exact legal name)<input name="holder_name" maxlength="160" required></label>
+  <label>Holder mailing address<input name="holder_address" maxlength="300" required></label>
+  <label>Address we clean, if different<input name="site_address" maxlength="300"></label>
+  <label>Your name<input name="requester_name" maxlength="120" autocomplete="name" required></label>
+  <label>Email to send it to<input name="requester_email" type="email" maxlength="200" autocomplete="email" required></label>
+  <label>Phone (optional)<input name="requester_phone" type="tel" maxlength="30" autocomplete="tel"></label>
+  <p style="font-weight:600;margin:4px 0 6px">Does your contract ask for any of these?</p>
+  <label class="ck"><input type="checkbox" name="needs_ai">Name the holder as additional insured</label>
+  <label class="ck"><input type="checkbox" name="needs_wos">Waiver of subrogation</label>
+  <label class="ck"><input type="checkbox" name="needs_pnc">Primary and non-contributory</label>
+  <label>Limits your contract requires (optional)<input name="limits" maxlength="200" placeholder="e.g. $1M per occurrence / $2M aggregate"></label>
+  <button type="submit">Request certificate</button>
+  <p class="muted">Questions? Call or text (763) 230-6795.</p>
+</form></div>
+<script>
+(function () {
+  var SUPABASE_URL = 'https://isbhlmihbibdnajvicrj.supabase.co';
+  var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0';
+  var f = document.getElementById('f'), msg = document.getElementById('msg');
+  function say(t) { msg.textContent = t; msg.hidden = false; msg.scrollIntoView({ block: 'center' }); }
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p = {};
+    Array.prototype.forEach.call(f.elements, function (el) {
+      if (!el.name) return;
+      p[el.name] = el.type === 'checkbox' ? (el.checked ? 'yes' : 'no') : el.value.trim();
+    });
+    if (!p.holder_name || !p.holder_address || !p.requester_name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.requester_email)) {
+      return say('Please fill in the holder, the address, your name and a working email.');
+    }
+    fetch(SUPABASE_URL + '/rest/v1/rpc/coi_request_submit', { method: 'POST', headers: { 'content-type': 'application/json', apikey: ANON, authorization: 'Bearer ' + ANON },
+      body: JSON.stringify({ p_org_slug: 'two-hour-maids', p: p }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (r && r.ok) { f.reset(); return say('Got it. Your certificate is on its way to ' + p.requester_email + '.'); }
+        if (r && r.error === 'off') return say('Online requests are not open yet. Call or text (763) 230-6795 and we will send it today.');
+        if (r && r.error === 'fields') return say('Something in the form did not look right. Please check the fields.');
+        say('That did not go through. Call or text (763) 230-6795 and we will send it today.');
+      })
+      .catch(function () { say('That did not go through. Call or text (763) 230-6795 and we will send it today.'); });
+  });
+})();
+</script>
+</body>
+</html>
