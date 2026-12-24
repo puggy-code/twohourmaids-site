@@ -7,9 +7,13 @@
 <title>Emily live · Two Hour Maids</title>
 <!-- Emily live (Jack 2026-12-20: "can we get a live feed or something of like all the conversations that she's having?").
      Read only: every text to and from the people Emily is talking to, grouped by person, newest first, refreshed every 20 seconds.
-     Shows what waits on a person: no reply yet, a text held or failed, a reply waiting for Jack's OK. This page sends nothing and has
-     no buttons that change anything. Data: emily_conversation_feed() (migration 4092, owner and managers only). Uses the manager page's
-     sign-in. ?demo=1 shows sample data. House style: docs/DESIGN-STYLE.md. -->
+     Shows what waits on a person: no reply yet, a text held or failed, a reply waiting for Jack's OK. This page sends nothing.
+     2026-12-24 (Jack: "Add all of them"): the waiting list on top (who, what they need, how long, why), a daily score with a name beside
+     each miss, his Mac's and his own texts in the same thread, and the reason under a text that got no reply.
+     The one button, Done, takes a person off the waiting list after he answered another way; it texts nobody.
+     Data: emily_conversation_feed(), emily_live_board(), emily_wait_done() (migrations 4092 and 4401, owner and managers only). Until 4401
+     is applied the page works as before, without the list and the score. Uses the manager page's sign-in.
+     ?demo=1 shows made-up people. House style: docs/DESIGN-STYLE.md. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
@@ -61,6 +65,28 @@
   .msg.held { background: #FDEBDD; color: var(--ink); margin-left: auto; }
   .meta { display: block; font-size: 12px; margin-top: 4px; opacity: .8; }
   .msg.out .meta { color: #DCE7F8; opacity: 1; }
+  .why { font-size: 13px; color: var(--muted); margin: -2px 0 8px 4px; }
+  .sec { font: 700 21px/1.2 Poppins, sans-serif; color: var(--blue); margin: 10px 0 10px; }
+  .wait { background: #fff; border: 2px solid var(--blue); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
+  .wait .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .wait .long { font: 700 16px/1.2 Poppins, sans-serif; color: var(--orange); white-space: nowrap; }
+  .wait .needs { font-size: 16px; font-weight: 600; margin: 6px 0 4px; overflow-wrap: anywhere; }
+  .wait .quote { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+  .wait .acts { display: flex; gap: 10px; margin-top: 12px; }
+  .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--blue); background: #fff; color: var(--blue);
+    font: 700 15px Poppins, sans-serif; text-decoration: none; cursor: pointer; }
+  .btn:focus-visible, .chip:focus-visible, .day:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(56,182,255,.6); }
+  .btn[disabled] { opacity: .5; }
+  .clear { background: var(--soft); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; color: var(--ink); }
+  .score { background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,71,171,.14); padding: 14px 16px; margin-bottom: 18px; }
+  .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+  .nums b { display: block; font: 700 22px/1.15 Poppins, sans-serif; color: var(--blue); } .nums span { font-size: 13px; color: var(--muted); }
+  .miss { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; font-size: 14px; }
+  .miss div { margin: 6px 0; overflow-wrap: anywhere; } .miss b { color: var(--blue); }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; }
+  .day { border: 0; background: var(--soft2); border-radius: 12px; min-height: 52px; padding: 6px 2px; font: 600 13px/1.25 Inter, sans-serif; color: var(--ink); cursor: pointer; }
+  .day.on { background: var(--blue); color: var(--yellow); }
+  @media (max-width: 360px) { .nums { grid-template-columns: repeat(2, 1fr); } }
   .empty { text-align: center; padding: 30px 10px; color: var(--muted); }
   a { color: var(--blue); }
 </style>
@@ -70,7 +96,7 @@
   <p class="kicker">Emily live</p>
   <h1>Every conversation</h1>
   <div class="bar"></div>
-  <p>Texts to and from everyone Emily is talking to, newest first. This page only shows; it never sends.</p>
+  <p>Who is waiting, how Emily did, and every text with everyone she talks to. This page never sends a text.</p>
   <div class="live"><i class="dot" id="dot"></i><span id="stamp">Loading…</span></div>
 </div></header>
 <div class="band"><div class="wrap">
@@ -80,6 +106,13 @@
   <div><b id="n-held">0</b><span>held or failed</span></div>
 </div></div>
 <main>
+  <section id="board" hidden>
+    <h2 class="sec" id="wait-title">Waiting for an answer</h2>
+    <div id="waits"></div>
+    <h2 class="sec" id="score-title">Today's score</h2>
+    <div class="score" id="score"></div>
+    <h2 class="sec">All conversations</h2>
+  </section>
   <div class="chips" id="views">
     <button class="chip on" data-view="all">All</button>
     <button class="chip" data-view="need">No reply yet</button>
@@ -96,7 +129,7 @@
   <input class="search" id="q" type="search" placeholder="Search a name, number or word" autocomplete="off">
   <div id="list"><div class="empty">Loading…</div></div>
   <p class="note">"No reply yet" means the newest text is theirs, it is more than 3 minutes old, and it is not STOP or a heart or thumbs-up reaction. Texts that arrive between
-    8 PM and 8 AM wait for the morning. Replies to existing customers wait for your OK in Inbox before they send.</p>
+    8 PM and 8 AM wait for the morning. A dashed text waits for your OK in Inbox. Done takes a person off the waiting list; it texts nobody.</p>
 </main>
 <script>
   var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
@@ -104,8 +137,9 @@
   var REFRESH_MS = 20000, WAIT_MS = 3 * 60 * 1000;
   var STOP_RE = /^\s*(stop|stopall|unsubscribe|cancel|end|quit)\s*[.!]*\s*$/i;
   var TAPBACK_RE = /^(Loved|Liked|Disliked|Laughed at|Emphasized|Questioned|Reacted .{1,8} to) [“"]/;   // an iPhone reaction needs no answer
+  var NO_NEED_RE = /no reply needed|^Nothing to answer|^They said|^You took this chat|^Marked done/;   // the 10-minute check's own words
   var sb = null, demo = new URLSearchParams(location.search).get("demo") === "1";
-  var S = { hours: 72, view: "all", q: "", rows: [], open: {}, timer: null };
+  var S = { hours: 72, view: "all", q: "", rows: [], open: {}, timer: null, board: null, day: 0 };
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function fmtPhone(p) { return /^\d{10}$/.test(p || "") ? "(" + p.slice(0, 3) + ") " + p.slice(3, 6) + "-" + p.slice(6) : (p || ""); }
@@ -135,18 +169,51 @@
       t.drafts = t.msgs.filter(function (m) { return m.dir === "draft"; }).length;
       // A reply drafted after their text is waiting for your OK, not missing.
       var drafted = last && t.msgs.some(function (m) { return m.dir === "draft" && Date.parse(m.at) >= Date.parse(last.at); });
-      t.need = !!(last && last.dir === "in" && !t.stopped && !drafted && !TAPBACK_RE.test(last.body || "") && Date.now() - Date.parse(last.at) > WAIT_MS);
+      t.need = !!(last && last.dir === "in" && !t.stopped && !drafted && !TAPBACK_RE.test(last.body || "") && !NO_NEED_RE.test(last.detail || "") && Date.now() - Date.parse(last.at) > WAIT_MS);
       t.night = t.need && quietHour(last.at);
       t.held = t.msgs.filter(function (m) { return m.dir === "out" && (m.status === "held" || m.status === "failed"); }).length;
       t.pending = t.msgs.filter(function (m) { return m.dir === "out" && (m.status === "pending" || m.status === "sending"); }).length;
       return t;
     });
   }
+  function forHow(iso) {
+    var min = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    return min < 60 ? min + " min" : min < 48 * 60 ? Math.floor(min / 60) + " hr" + (min < 600 && min % 60 ? " " + (min % 60) + " min" : "") : Math.floor(min / 1440) + " days";
+  }
+  function secs(n) { return n == null ? "–" : n < 90 ? n + " sec" : n < 5400 ? Math.round(n / 60) + " min" : Math.round(n / 3600) + " hr"; }
+  function dayName(d, i) { return i === 0 ? "Today" : new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" }); }
+  // The waiting list and the score. Null (4401 not applied yet, or the 10-minute check is off) keeps the page as it was.
+  function renderBoard() {
+    var b = S.board;
+    $("board").hidden = !(b && b.on);
+    if (!b || !b.on) return;
+    var w = b.waiting || [];
+    $("wait-title").textContent = w.length ? w.length + (w.length === 1 ? " person is" : " people are") + " waiting" : "Nobody is waiting";
+    $("waits").innerHTML = w.length ? w.map(function (x) {
+      return '<div class="wait" data-id="' + esc(x.id) + '"><div class="top"><div class="name">' + esc(x.name || fmtPhone(x.phone10)) + '</div><div class="long">' + esc(forHow(x.asked_at)) + "</div></div>" +
+        '<div class="needs">' + esc(x.need) + "</div>" +
+        (x.words && x.words !== x.need ? '<div class="quote">They wrote: “' + esc(x.words) + "”</div>" : "") +
+        '<div class="tags"><span class="tag need">' + esc(x.why) + "</span>" +
+        (x.due_at ? '<span class="tag">Answer by ' + esc(fmtWhen(x.due_at)) + "</span>" : "") +
+        (x.second_try ? '<span class="tag">Emily tried again</span>' : "") + (x.told_you_at ? '<span class="tag">Texted you ' + esc(fmtWhen(x.told_you_at)) + "</span>" : "") + "</div>" +
+        '<div class="acts"><a class="btn" href="sms:+1' + esc(x.phone10) + '">Text</a><a class="btn" href="tel:+1' + esc(x.phone10) + '">Call</a><button class="btn" data-done="' + esc(x.id) + '">Done</button></div></div>';
+    }).join("") : '<div class="clear">Everyone who texted Emily has a true answer.</div>';
+    var days = b.score || [], d = days[S.day] || days[0];
+    if (!d) { $("score").innerHTML = ""; return; }
+    $("score-title").textContent = S.day === 0 ? "Today's score" : new Date(d.day + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
+    var miss = d.misses || [];
+    $("score").innerHTML = '<div class="nums"><div><b>' + Number(d.texts_in || 0) + "</b><span>texts in</span></div><div><b>" + Number(d.answered || 0) + " of " + Number(d.needed_answer || 0) + "</b><span>truly answered</span></div><div><b>" +
+      esc(secs(d.avg_wait_secs)) + "</b><span>average wait</span></div><div><b>" + Number(d.bookings || 0) + "</b><span>booked</span></div></div>" +
+      '<div class="miss">' + (miss.length ? miss.map(function (m) { return "<div><b>" + esc(m.name) + ":</b> " + esc(m.need) + ". " + esc(m.why) + " (" + esc(m.now) + ").</div>"; }).join("") : "<div>No misses.</div>") + "</div>" +
+      '<div class="days">' + days.slice().reverse().map(function (x, k) { var i = days.length - 1 - k;
+        return '<button class="day' + (i === S.day ? " on" : "") + '" data-day="' + i + '" aria-label="' + esc(dayName(x.day, i)) + ", " + (x.misses || []).length + ' missed">' + esc(dayName(x.day, i)) + "<br>" + ((x.misses || []).length ? (x.misses || []).length + " missed" : Number(x.needed_answer || 0) ? "all" : "–") + "</button>"; }).join("") + "</div>";
+  }
   function msgHtml(m) {
     var cls = m.dir === "in" ? "in" : m.dir === "draft" ? "draft" : (m.status === "held" || m.status === "failed") ? "held" : "out";
     var who = m.dir === "in" ? "Them" : m.who;
     var st = m.dir === "draft" ? "waiting for your OK in Inbox" : m.dir === "out" && m.status !== "sent" ? m.status + (m.detail ? " (" + m.detail + ")" : "") : "";
-    return '<div class="msg ' + cls + '">' + esc(m.body || "(no text)") + '<span class="meta">' + esc(who) + " · " + esc(fmtWhen(m.at)) + (st ? " · " + esc(st) : "") + "</span></div>";
+    return '<div class="msg ' + cls + '">' + esc(m.body || "(no text)") + '<span class="meta">' + esc(who) + " · " + esc(fmtWhen(m.at)) + (st ? " · " + esc(st) : "") + "</span></div>" +
+      (m.dir === "in" && m.detail ? '<div class="why">' + esc(m.detail) + "</div>" : "");   // why this text got no reply
   }
   function render() {
     var all = threads(S.rows), q = S.q.toLowerCase().replace(/[^\w ]/g, "");
@@ -172,6 +239,7 @@
       if (t.held) tags.push('<span class="tag held">' + t.held + " held or failed</span>");
       if (t.pending) tags.push('<span class="tag">' + t.pending + " sending</span>");
       if (t.stopped) tags.push('<span class="tag bad">Said STOP</span>');
+      if (t.last && t.last.dir === "in" && t.last.detail && !t.stopped) tags.push('<span class="tag">' + esc(t.last.detail) + "</span>");
       if (!tags.length && t.last && t.last.dir !== "in") tags.push('<span class="tag ok">Answered</span>');
       var lastLine = t.last ? (t.last.dir === "in" ? "" : t.last.who + ": ") + (t.last.body || "") : "";
       return '<div class="card' + (t.need || t.held ? " need" : "") + (S.open[t.phone] ? " open" : "") + '" data-p="' + esc(t.phone) + '">' +
@@ -187,7 +255,8 @@
     $("stamp").textContent = ok ? "Live · updated " + new Date().toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", second: "2-digit" }) : "Not updating. Check your connection.";
   }
   function load() {
-    if (demo) { S.rows = DEMO(); render(); stamp(true); return Promise.resolve(); }
+    if (demo) { S.rows = DEMO(); if (!S.board) S.board = DEMO_BOARD(); renderBoard(); render(); stamp(true); return Promise.resolve(); }
+    sb.rpc("emily_live_board").then(function (r) { S.board = r.error ? null : r.data; renderBoard(); }).catch(function () {});
     return sb.rpc("emily_conversation_feed", { p_hours: S.hours }).then(function (r) {
       if (r.error) {
         stamp(false);
@@ -203,6 +272,15 @@
     var head = e.target.closest(".head"); if (!head) return;
     var card = head.parentNode, p = card.getAttribute("data-p");
     S.open[p] = !S.open[p]; card.classList.toggle("open", S.open[p]);
+  });
+  $("score").addEventListener("click", function (e) { var b = e.target.closest(".day"); if (b) { S.day = Number(b.getAttribute("data-day")); renderBoard(); } });
+  $("waits").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-done]"); if (!b) return;
+    if (b.textContent !== "Sure?") { b.textContent = "Sure?"; setTimeout(function () { b.textContent = "Done"; }, 4000); return; }
+    var id = b.getAttribute("data-done"), off = function () { S.board.waiting = S.board.waiting.filter(function (x) { return x.id !== id; }); renderBoard(); };
+    b.disabled = true;
+    if (demo) { off(); return; }
+    sb.rpc("emily_wait_done", { p_id: id }).then(function (r) { if (r.error) { b.disabled = false; b.textContent = "Try again"; } else off(); });
   });
   $("views").addEventListener("click", function (e) {
     var b = e.target.closest(".chip"); if (!b) return;
@@ -222,13 +300,25 @@
   function DEMO() {
     var m = function (min) { return new Date(Date.now() - min * 60000).toISOString(); };
     return [
-      { phone10: "6125550101", name: "Sample Lead", at: m(12), dir: "in", body: "Yes I am", who: "them", status: "", detail: "" },
+      { phone10: "6125550101", name: "Sample Lead", at: m(12), dir: "in", body: "YES", who: "them", status: "", detail: "No reply went out" },
+      { phone10: "6125550101", name: "Sample Lead", at: m(13), dir: "out", body: "Should I save you a spot this month? Reply YES and I'll send open times.", who: "Your Mac", status: "sent", detail: "" },
       { phone10: "6125550101", name: "Sample Lead", at: m(130), dir: "out", body: "Hi this is Emily with Two Hour Maids, thanks for your request! Are you looking for a house cleaning?", who: "lead bot", status: "sent", detail: "" },
       { phone10: "6125550102", name: "Sample Customer", at: m(30), dir: "draft", body: "Hi! Your clean is Tuesday at 9 AM.", who: "Emily", status: "waiting for your OK", detail: "sms-inbound" },
       { phone10: "6125550102", name: "Sample Customer", at: m(31), dir: "in", body: "What time is my clean?", who: "them", status: "", detail: "" },
       { phone10: "6125550103", name: null, at: m(40), dir: "out", body: "We have Thursday at 10 AM or Friday at 1 PM. Which works?", who: "Emily", status: "sent", detail: "sms-inbound" },
       { phone10: "6125550103", name: null, at: m(41), dir: "in", body: "Do you have anything this week?", who: "them", status: "", detail: "" }
     ];
+  }
+
+  function DEMO_BOARD() {
+    var m = function (min) { return new Date(Date.now() - min * 60000).toISOString(); };
+    var day = function (n) { return new Date(Date.now() - n * 86400000).toLocaleDateString("en-CA", { timeZone: "America/Chicago" }); };
+    var d = function (n, i, a, k, w, b, misses) { return { day: day(n), texts_in: i, needed_answer: a, answered: k, avg_wait_secs: w, bookings: b, misses: misses || [] }; };
+    return { on: true, waiting: [
+      { id: "1", phone10: "6125550102", name: "Sample Customer", need: "a second cleaning on January 6 at 9 AM", words: "Please book a cleaning for me on 1/6/2027 at 9am.", asked_at: m(134), why: "Emily passed it to you", due_at: m(-60), told_you_at: m(124), second_try: null },
+      { id: "2", phone10: "6125550101", name: "Sample Lead", need: "open times for a first cleaning", words: "YES", asked_at: m(12), why: "No reply went out", due_at: null, told_you_at: m(2), second_try: "x" }],
+      score: [d(0, 9, 5, 3, 41, 1, [{ name: "Sample Customer", need: "a second cleaning on January 6 at 9 AM", why: "Emily passed it to you", now: "still waiting" }, { name: "Sample Lead", need: "open times for a first cleaning", why: "No reply went out", now: "still waiting" }]),
+        d(1, 14, 8, 7, 66, 2, [{ name: "Sample Neighbor", need: "whether $189 covers four rooms", why: "Emily's reply is held", now: "answered late" }]), d(2, 7, 4, 4, 22, 0), d(3, 0, 0, 0, null, 0), d(4, 3, 2, 2, 18, 1), d(5, 11, 6, 6, 35, 1), d(6, 6, 3, 3, 29, 0)] };
   }
 
   if (demo) { load(); }
