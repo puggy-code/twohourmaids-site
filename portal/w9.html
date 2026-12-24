@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://isbhlmihbibdnajvicrj.supabase.co; base-uri 'none'; form-action 'none'">
+<title>Formulario W-9 / Form W-9</title>
+<!--
+  A contractor's W-9 on their phone (Jack 2026-12-24; PEOPLE-ONBOARDING.md section 5b). Spanish or English, one language at a time. Opened only by a one-person link made in the app
+  (Contractors, "Ask for a W-9"): w9.html#t=<token>. The function contractor-w9 makes the PDF and saves it encrypted in the HR vault.
+  THE TAX ID: typed here, sent once, cleared from the page. It is never put in localStorage, in the address, or in a saved draft, so the form is filled in one sitting. No analytics, no pixel, no outside
+  fonts or scripts on this page (the Content-Security-Policy above refuses them): do not add any.
+  The certification words are the official ones (Form W-9 and W-9(SP), Rev. March 2024) and are the same as in supabase/functions/_shared/w9.ts, which prints them (w9Form.test.ts compares them).
+  Do not reword them, and do not tie the signature to any other agreement: the IRS does not allow it. The signature stays the last step.
+-->
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2F51; --sky: #38B6FF; --ink: #1F3347; --muted: #4A5B6C; --line: #E3EAF4; --soft: #EEF4FD; --ok: #178A43; --err: #B42318; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F4F6FA; color: var(--ink); font: 400 16px/1.45 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+  h1, h2, button, .kick, .num { font-family: Poppins, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+  .hero { background: var(--blue); color: #fff; padding: 18px 18px 26px; }
+  .in { max-width: 560px; margin: 0 auto; }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; }
+  .kick { color: var(--yellow); font-weight: 700; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; }
+  .hero h1 { font-size: 30px; line-height: 1.12; font-weight: 800; margin: 12px 0 10px; }
+  .hero i { display: block; width: 56px; height: 5px; background: var(--yellow); border-radius: 3px; }
+  .hero p { margin: 14px 0 0; }
+  .lang { display: flex; gap: 6px; }
+  .lang button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.7); background: transparent; color: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .lang button[aria-pressed=true] { background: #fff; color: var(--blue); }
+  main { padding: 16px 16px 60px; }
+  .card { background: #fff; border-radius: 18px; padding: 20px 18px; box-shadow: 0 10px 30px rgba(0,71,171,.10); margin: 0 0 14px; }
+  h2 { color: var(--blue); font-size: 21px; line-height: 1.2; margin: 0 0 8px; font-weight: 700; }
+  p { margin: 0 0 12px; } .muted { color: var(--muted); font-size: 15px; }
+  .dots { display: flex; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; } .dots li { width: 28px; height: 28px; border-radius: 50%; background: var(--line); color: var(--muted); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+  .dots li[aria-current] { background: var(--sky); color: var(--navy); } .dots li.done { background: var(--yellow); color: var(--blue); }
+  label.f, .q { display: block; font-weight: 600; margin: 16px 0 0; } .hint { display: block; font-weight: 400; color: var(--muted); font-size: 14px; margin-top: 2px; }
+  input[type=text], select { width: 100%; font: inherit; font-size: 17px; color: var(--ink); background: #fff; border: 1.5px solid #B9C6D4; border-radius: 12px; padding: 12px; margin: 6px 0 0; min-height: 50px; }
+  input:focus, select:focus, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--sky); outline-offset: 1px; border-color: var(--sky); }
+  .bad input, .bad select { border-color: var(--err); } .err { color: var(--err); font-size: 14px; font-weight: 600; margin: 6px 0 0; }
+  .two { display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px; }
+  .pick { display: flex; gap: 12px; align-items: flex-start; border: 1.5px solid #B9C6D4; border-radius: 14px; padding: 13px 14px; margin: 8px 0 0; cursor: pointer; }
+  .pick:has(input:checked) { border-color: var(--blue); background: var(--soft); } .pick input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--blue); } .pick b { display: block; font-weight: 600; } .pick span span { color: var(--muted); font-size: 14px; }
+  button.main, button.second { width: 100%; min-height: 52px; border-radius: 999px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 18px; padding: 10px 18px; white-space: normal; line-height: 1.2; }
+  button.main { background: var(--yellow); color: var(--blue); border: 0; } button.second { background: #fff; color: var(--blue); border: 2px solid var(--blue); margin-top: 10px; } button[disabled] { opacity: .55; cursor: default; }
+  .tin { position: relative; } .tin input { letter-spacing: 2px; font-size: 22px; padding-right: 104px; } .tin input.hide { -webkit-text-security: disc; }
+  .tin button { position: absolute; right: 6px; top: 12px; min-height: 38px; border: 0; background: var(--soft); color: var(--blue); font-weight: 600; font-size: 14px; border-radius: 999px; padding: 0 14px; cursor: pointer; }
+  dl { margin: 0; } dt { color: var(--muted); font-size: 14px; margin-top: 10px; } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .cert { border: 2px solid var(--blue); border-radius: 18px; padding: 16px; margin: 0 0 6px; font-size: 15px; } .cert ol { margin: 8px 0 0; padding-left: 22px; } .cert li { margin: 0 0 9px; } .cert li.out { text-decoration: line-through; }
+  details { margin: 14px 0 0; border-top: 1px solid var(--line); padding-top: 12px; } summary { color: var(--blue); font-weight: 600; cursor: pointer; min-height: 28px; } details ul { padding-left: 20px; margin: 8px 0; }
+  a { color: var(--blue); } .check { width: 56px; height: 56px; border-radius: 50%; background: var(--yellow); display: grid; place-items: center; margin: 0 0 12px; }
+  .safe { background: var(--soft); border-radius: 14px; padding: 12px 14px; font-size: 15px; margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript><p style="padding:20px">Activa JavaScript para abrir este formulario. / Turn on JavaScript to open this form.</p></noscript>
+<script>
+(function () {
+  "use strict";
+  var FN = "https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/contractor-w9";
+  var app = document.getElementById("app");
+  var token = (/[#&]t=([A-Za-z0-9_-]{32,64})/.exec(location.hash) || [])[1] || "";
+  var lang = /^en/i.test(navigator.language || "") ? "en" : "es";
+  var view = "loading", step = 1, errors = {}, sendErr = "", busy = false, showTin = false, info = { requester: "Two Hour Maids" };
+  var d = { us_person: null, name: "", business_name: "", classification: "individual", llc_class: "", other_class: "", foreign_partners: false, exempt_payee_code: "", fatca_code: "",
+    address: "", city: "", state: "MN", zip: "", account_numbers: "", tin_type: "ssn", tin: "", item2_crossed: false, certify: false, signature: "" };
+
+  var T = {
+    es: {
+      title: "Tu formulario W-9", intro: "{who} necesita tu W-9 para sus registros de impuestos y para tu 1099. Toma unos 5 minutos.",
+      before: "Antes de empezar", b1: "Ten a la mano tu número de Seguro Social, ITIN o EIN.", b2: "Termínalo de una vez: por seguridad, no guardamos nada hasta que lo envías.", b3: "Es gratis. Nadie te va a pedir dinero ni tu clave del banco.",
+      us_q: "Para los impuestos, ¿eres una persona de los EE. UU.?", us_yes: "Sí", us_yes_s: "Tengo la ciudadanía, o soy residente para los impuestos", us_no: "No, o no lo sé",
+      us_more: "¿Qué quiere decir esto?", us_note: "Para los impuestos, el IRS también cuenta como residente a quien reúne el requisito de la tarjeta verde o el de presencia sustancial (los días que has estado en los EE. UU.).", us_link: "Ver la explicación del IRS",
+      us_link_url: "https://www.irs.gov/es/individuals/international-taxpayers/determining-an-individuals-tax-residency-status",
+      stop_h: "No llenes este formulario todavía", stop_p: "El W-9 es solo para personas de los EE. UU. para los impuestos. Si no lo eres, se usa otro formulario. Habla con {who} antes de seguir. No se guardó nada.", back: "Atrás", next: "Siguiente",
+      s1: "Tus datos", name: "Tu nombre legal", name_h: "Como aparece en tu declaración de impuestos", biz: "Nombre del negocio (opcional)", biz_h: "Solo si es diferente a tu nombre", cls: "¿Cómo trabajas para los impuestos?",
+      individual: "Individuo/dueño único de un negocio", individual_s: "Trabajas por tu cuenta. Es lo más común.", c_corp: "Sociedad anónima de tipo C", s_corp: "Sociedad anónima de tipo S", partnership: "Sociedad colectiva", trust: "Fideicomiso/caudal hereditario", llc: "LLC", other: "Otro", all_cls: "Tengo una LLC u otro tipo de negocio",
+      llc_note: "Si eres el único dueño de la LLC y no elegiste otra clasificación, marca Individuo, pon tu nombre arriba y el nombre de la LLC como nombre del negocio.", llc_class: "Clasificación tributaria de la LLC", llc_C: "C: sociedad anónima de tipo C", llc_S: "S: sociedad anónima de tipo S", llc_P: "P: sociedad colectiva", pick: "Elige una", other_class: "¿Cuál?",
+      foreign: "Tiene socios, propietarios o beneficiarios extranjeros (línea 3b)", addr: "Dirección", addr_h: "Aquí te llegará el 1099. Número, calle y apartamento.", city: "Ciudad", state: "Estado", zip: "Código postal",
+      more: "Más opciones (casi nadie las usa)", exempt: "Código de beneficiario exento", exempt_h: "Aplica solo a ciertas entidades, no a individuos", fatca: "Código de exención de FATCA", acct: "Número de cuenta con nosotros",
+      s2: "Tu número de impuestos", tin_q: "¿Qué número vas a usar?", ssn: "Seguro Social (SSN) o ITIN", ssn_s: "Si trabajas a tu nombre", ein: "EIN", ein_s: "El número de un negocio", tin: "Escribe el número", show: "Mostrar", hide: "Ocultar",
+      tin_safe: "Tu número va solo dentro del formulario, que se guarda con cifrado. No lo mandes por mensaje a nadie.", no_tin: "¿No tienes número?", no_tin_p: "No envíes este formulario todavía. Habla con {who}.",
+      s3: "Revisa y firma", r_name: "Nombre", r_biz: "Negocio", r_cls: "Clasificación", r_addr: "Dirección", r_tin: "Número", edit: "Corregir algo", cert_h: "Certificación", def: "Definición de persona de los EE. UU.",
+      cross: "Tachar la partida 2", cross_h: "Solo si el IRS te avisó que ahora estás sujeto a la retención adicional", sign: "Firma: escribe tu nombre completo", sign_h: "Igual que arriba: {name}. Escribir tu nombre aquí es tu firma electrónica.", send: "Firmar y enviar", sending: "Enviando…",
+      done_h: "Listo, recibimos tu W-9", done_p: "Se guardó con cifrado. {who} puede abrirlo para preparar tu 1099. Ya puedes cerrar esta página.", done_end: "Tu número termina en {last4}.", done_copy: "Si quieres una copia, pídesela a {who}.",
+      used_h: "Este W-9 ya se envió", used_p: "No tienes que hacer nada más. Si algo está mal, pide un enlace nuevo a {who}.", exp_h: "Este enlace ya venció", exp_p: "Pide uno nuevo a {who}.", bad_h: "Este enlace no funciona", bad_p: "Abre el enlace completo del mensaje, o pide uno nuevo a {who}.", closed_h: "El formulario no está disponible ahora", closed_p: "Inténtalo más tarde o avísale a {who}.", loading: "Abriendo…", retry: "Intentar otra vez", net_h: "No hay conexión",
+      official: "Este es un formulario sustitutivo del W-9(SP) del IRS.", official_l: "Ver el formulario oficial", official_url: "https://www.irs.gov/pub/irs-pdf/fw9sp.pdf",
+      e_us_person: "Elige una respuesta.", e_name: "Escribe tu nombre legal (sin números).", e_business_name: "Escribe solo el nombre, sin números de impuestos.", e_llc_class: "Elige la clasificación de la LLC.", e_other_class: "Escribe cuál.", e_exempt_payee_code: "Es un número del 1 al 13, o déjalo vacío.", e_fatca_code: "Es una letra de la A a la M, o déjalo vacío.",
+      e_address: "Escribe tu dirección.", e_city: "Escribe tu ciudad.", e_state: "Elige tu estado.", e_zip: "Escribe los 5 números.", e_tin: "Revisa el número: son 9 dígitos.", e_certify: "Marca la casilla para certificar.", e_signature: "Escribe tu nombre y apellido como aparecen arriba.", e_send: "No se envió. Revisa tu conexión e inténtalo otra vez."
+    },
+    en: {
+      title: "Your Form W-9", intro: "{who} needs your W-9 for its tax records and for your 1099. It takes about 5 minutes.",
+      before: "Before you start", b1: "Have your Social Security number, ITIN or EIN with you.", b2: "Finish in one go: to keep you safe, nothing is saved until you send it.", b3: "It is free. Nobody will ask you for money or your bank password.",
+      us_q: "For taxes, are you a U.S. person?", us_yes: "Yes", us_yes_s: "I am a citizen, or a resident for taxes", us_no: "No, or I do not know",
+      us_more: "What does this mean?", us_note: "For taxes, the IRS also counts as a resident anyone who meets the green card test or the substantial presence test (the days you have been in the U.S.).", us_link: "See the IRS explanation",
+      us_link_url: "https://www.irs.gov/individuals/international-taxpayers/determining-an-individuals-tax-residency-status",
+      stop_h: "Do not fill out this form yet", stop_p: "The W-9 is only for U.S. persons for taxes. If you are not one, there is a different form. Talk to {who} before you go on. Nothing was saved.", back: "Back", next: "Next",
+      s1: "Your details", name: "Your legal name", name_h: "As shown on your tax return", biz: "Business name (optional)", biz_h: "Only if it is different from your name", cls: "How do you work for taxes?",
+      individual: "Individual/sole proprietor", individual_s: "You work for yourself. This is the most common.", c_corp: "C corporation", s_corp: "S corporation", partnership: "Partnership", trust: "Trust/estate", llc: "LLC", other: "Other", all_cls: "I have an LLC or another kind of business",
+      llc_note: "If you are the only owner of the LLC and did not choose another classification, pick Individual, put your own name above and the LLC as the business name.", llc_class: "Tax classification of the LLC", llc_C: "C: C corporation", llc_S: "S: S corporation", llc_P: "P: Partnership", pick: "Choose one", other_class: "Which one?",
+      foreign: "Has foreign partners, owners, or beneficiaries (line 3b)", addr: "Address", addr_h: "Your 1099 goes here. Number, street and apartment.", city: "City", state: "State", zip: "ZIP code",
+      more: "More options (hardly anyone uses these)", exempt: "Exempt payee code", exempt_h: "Applies only to certain entities, not individuals", fatca: "FATCA exemption code", acct: "Account number with us",
+      s2: "Your tax number", tin_q: "Which number will you use?", ssn: "Social Security (SSN) or ITIN", ssn_s: "If you work in your own name", ein: "EIN", ein_s: "A business's number", tin: "Type the number", show: "Show", hide: "Hide",
+      tin_safe: "Your number goes only inside the form, which is saved encrypted. Do not text it to anyone.", no_tin: "No number?", no_tin_p: "Do not send this form yet. Talk to {who}.",
+      s3: "Check and sign", r_name: "Name", r_biz: "Business", r_cls: "Classification", r_addr: "Address", r_tin: "Number", edit: "Fix something", cert_h: "Certification", def: "Definition of a U.S. person",
+      cross: "Cross out item 2", cross_h: "Only if the IRS told you that you are currently subject to backup withholding", sign: "Signature: type your full name", sign_h: "Same as above: {name}. Typing your name here is your electronic signature.", send: "Sign and send", sending: "Sending…",
+      done_h: "Done, we have your W-9", done_p: "It was saved encrypted. {who} can open it to prepare your 1099. You can close this page.", done_end: "Your number ends in {last4}.", done_copy: "If you want a copy, ask {who}.",
+      used_h: "This W-9 was already sent", used_p: "There is nothing more to do. If something is wrong, ask {who} for a new link.", exp_h: "This link has expired", exp_p: "Ask {who} for a new one.", bad_h: "This link does not work", bad_p: "Open the whole link from the message, or ask {who} for a new one.", closed_h: "The form is not available right now", closed_p: "Try later or tell {who}.", loading: "Opening…", retry: "Try again", net_h: "No connection",
+      official: "This is a substitute for IRS Form W-9.", official_l: "See the official form", official_url: "https://www.irs.gov/pub/irs-pdf/fw9.pdf",
+      e_us_person: "Choose an answer.", e_name: "Type your legal name (no numbers).", e_business_name: "Type only the name, no tax numbers.", e_llc_class: "Choose the LLC's classification.", e_other_class: "Type which one.", e_exempt_payee_code: "It is a number from 1 to 13, or leave it blank.", e_fatca_code: "It is a letter from A to M, or leave it blank.",
+      e_address: "Type your address.", e_city: "Type your city.", e_state: "Choose your state.", e_zip: "Type the 5 digits.", e_tin: "Check the number: it has 9 digits.", e_certify: "Tick the box to certify.", e_signature: "Type your first and last name as shown above.", e_send: "It was not sent. Check your connection and try again."
+    }
+  };
+  // The official words (Form W-9(SP) and Form W-9, Rev. March 2024). Same as _shared/w9.ts.
+  var CERT = {
+    es: { lead: "Bajo pena de perjurio, yo certifico que:", items: [
+      "El número que aparece en este formulario es mi número de identificación del contribuyente correcto (o estoy esperando que me emitan un número) y",
+      "No estoy sujeto a la retención adicional de impuestos porque (a) estoy exento de la retención adicional o (b) no he sido notificado por el Servicio de Impuestos Internos (IRS, por sus siglas en inglés) que estoy sujeto a la retención adicional de impuestos como resultado de no declarar todos los intereses o dividendos o (c) el IRS me ha notificado que ya no estoy sujeto a la retención adicional y",
+      "Soy ciudadano de los EE. UU. u otra persona de los EE. UU. (definido más adelante) y",
+      "El (Los) código(s) de la FATCA anotado(s) en este formulario (si alguno) indicando que estoy exento de declarar conforme a FATCA es el (son) correcto(s)."],
+      crossOut: "Tiene que tachar la partida 2 anteriormente si el IRS le ha notificado que usted en estos momentos está sujeto a la retención adicional porque no declaró todos los intereses y dividendos en su declaración de impuestos.",
+      tick: "Leí las declaraciones de arriba y las certifico bajo pena de perjurio.",
+      usLead: "Para propósitos tributarios federales, a usted se le considera ser una persona de los EE. UU. si es:", us: ["Un individuo que es ciudadano de los EE. UU. o extranjero residente de los EE. UU.;", "Una sociedad colectiva, sociedad anónima, compañía o asociación creada u organizada en los EE. UU. o conforme a las leyes de los EE. UU.;", "Un caudal hereditario (que no sea un caudal hereditario extranjero); o", "Un fideicomiso doméstico (como se define en la sección 301.7701-7 del Reglamento)."] },
+    en: { lead: "Under penalties of perjury, I certify that:", items: [
+      "The number shown on this form is my correct taxpayer identification number (or I am waiting for a number to be issued to me); and",
+      "I am not subject to backup withholding because (a) I am exempt from backup withholding, or (b) I have not been notified by the Internal Revenue Service (IRS) that I am subject to backup withholding as a result of a failure to report all interest or dividends, or (c) the IRS has notified me that I am no longer subject to backup withholding; and",
+      "I am a U.S. citizen or other U.S. person (defined below); and",
+      "The FATCA code(s) entered on this form (if any) indicating that I am exempt from FATCA reporting is correct."],
+      crossOut: "You must cross out item 2 above if you have been notified by the IRS that you are currently subject to backup withholding because you have failed to report all interest and dividends on your tax return.",
+      tick: "I have read the statements above and certify them under penalties of perjury.",
+      usLead: "For federal tax purposes, you are considered a U.S. person if you are:", us: ["An individual who is a U.S. citizen or U.S. resident alien;", "A partnership, corporation, company, or association created or organized in the United States or under the laws of the United States;", "An estate (other than a foreign estate); or", "A domestic trust (as defined in Regulations section 301.7701-7)."] }
+  };
+  var CLASSES = ["individual", "llc", "c_corp", "s_corp", "partnership", "trust", "other"];
+  var STATES = "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY PR VI GU AS MP AA AE AP".split(" ");
+
+  function t(k, o) { var s = T[lang][k] || k; return s.replace(/\{(\w+)\}/g, function (m, x) { return x === "who" ? info.requester : o && o[x] !== undefined ? o[x] : m; }); }
+  function h(tag, at) {
+    var el = document.createElement(tag);
+    Object.keys(at || {}).forEach(function (k) {
+      var v = at[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "text") el.textContent = v; else if (k === "class") el.className = v; else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v); else if (k === "value") el.value = v; else if (k === "checked") el.checked = true; else el.setAttribute(k, v === true ? "" : v);
+    });
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) { if (Array.isArray(c)) c.forEach(function (x) { add(el, x); }); else if (c !== null && c !== undefined && c !== false) el.appendChild(typeof c === "string" ? document.createTextNode(c) : c); }
+  function digits(s) { return String(s || "").replace(/\D/g, ""); }
+  function squash(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
+  function fmt(type, raw) { var s = digits(raw).slice(0, 9); if (type === "ein") return s.length > 2 ? s.slice(0, 2) + "-" + s.slice(2) : s; return s.length > 5 ? s.slice(0, 3) + "-" + s.slice(3, 5) + "-" + s.slice(5) : s.length > 3 ? s.slice(0, 3) + "-" + s.slice(3) : s; }
+  function ext(url, text) { return h("a", { href: url, target: "_blank", rel: "noopener noreferrer", text: text }); }
+  function post(b) {
+    b.token = token;
+    return fetch(FN, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b), cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" }).then(function (r) { return r.json(); });
+  }
+
+  // ---------- the same checks as the function (which decides) ----------
+  function tinLike(s) { return /\d{9}|\d{3}[- ]\d{2}[- ]\d{4}|\d{2}[- ]\d{7}/.test(s); }
+  function words(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean); }
+  function signOk() { var s = words(d.signature), n = words(d.name); if (d.classification !== "individual") return squash(d.signature).length > 1; return s.length > 0 && s.length >= Math.min(2, n.length) && s.every(function (w) { return n.indexOf(w) >= 0; }); }
+  function tinOk() {
+    var s = digits(d.tin); if (s.length !== 9 || /^(\d)\1{8}$/.test(s) || s === "123456789" || s === "078051120") return false;
+    if (d.tin_type === "ein") return s.slice(0, 2) !== "00";
+    var a = +s.slice(0, 3), g = +s.slice(3, 5); if (s.slice(5) === "0000" || a === 0 || a === 666) return false;
+    return a >= 900 ? (g >= 50 && g <= 65) || (g >= 70 && g <= 88) || (g >= 90 && g <= 92) || g >= 94 : g !== 0;
+  }
+  function check(n) {
+    var e = {};
+    if (n === 1) {
+      if (squash(d.name).length < 2 || tinLike(d.name)) e.name = 1; if (tinLike(d.business_name)) e.business_name = 1;
+      if (d.classification === "llc" && !d.llc_class) e.llc_class = 1; if (d.classification === "other" && squash(d.other_class).length < 2) e.other_class = 1;
+      if (squash(d.address).length < 4 || tinLike(d.address)) e.address = 1; if (squash(d.city).length < 2 || tinLike(d.city)) e.city = 1; if (STATES.indexOf(d.state) < 0) e.state = 1; if (!/^\d{5}(-\d{4})?$/.test(squash(d.zip))) e.zip = 1;
+      if (squash(d.exempt_payee_code) && !/^([1-9]|1[0-3])$/.test(squash(d.exempt_payee_code))) e.exempt_payee_code = 1; if (squash(d.fatca_code) && !/^[A-Ma-m]$/.test(squash(d.fatca_code))) e.fatca_code = 1;
+    }
+    if (n === 2 && !tinOk()) e.tin = 1;
+    if (n === 3) { if (!d.certify) e.certify = 1; if (!signOk()) e.signature = 1; }
+    return e;
+  }
+  var STEP_OF = { tin: 2, certify: 3, signature: 3 };
+
+  // ---------- pieces ----------
+  function err(k) { return errors[k] ? h("p", { class: "err", role: "alert", id: "e-" + k, text: t("e_" + k) }) : null; }
+  /** Once they start fixing a box, its red note goes away. */
+  function clear(k) { if (!errors[k]) return; delete errors[k]; var n = document.getElementById("e-" + k), i = document.getElementById("i-" + k); if (n) n.remove(); if (i) { i.removeAttribute("aria-invalid"); var b = i.closest(".bad"); if (b) b.classList.remove("bad"); } }
+  function input(k, at) { var o = { type: "text", id: "i-" + k, value: d[k], autocomplete: "off", oninput: function (e) { d[k] = e.target.value; clear(k); } }; if (errors[k]) { o["aria-invalid"] = "true"; o["aria-describedby"] = "e-" + k; } Object.keys(at || {}).forEach(function (x) { o[x] = at[x]; }); return h("input", o); }
+  function field(k, label, hint, at) { return h("div", { class: errors[k] ? "bad" : "" }, h("label", { class: "f", for: "i-" + k }, label, hint ? h("span", { class: "hint", text: hint }) : null), input(k, at), err(k)); }
+  function select(k, label, opts) { return h("div", { class: errors[k] ? "bad" : "" }, h("label", { class: "f", for: "i-" + k, text: label }), h("select", { id: "i-" + k, onchange: function (e) { d[k] = e.target.value; clear(k); } }, opts.map(function (o) { return h("option", { value: o[0], selected: d[k] === o[0], text: o[1] }); })), err(k)); }
+  function radio(group, value, label, sub, on, pick) { return h("label", { class: "pick" }, h("input", { type: "radio", name: group, value: value, checked: on, onchange: pick }), h("span", null, h("b", { text: label }), sub ? h("span", { text: sub }) : null)); }
+  function tick(k, label, sub, then) { return h("label", { class: "pick" }, h("input", { type: "checkbox", id: "i-" + k, checked: d[k], onchange: function (e) { d[k] = e.target.checked; clear(k); if (then) then(); } }), h("span", null, h("b", { text: label }), sub ? h("span", { text: sub }) : null)); }
+  function dots() { return h("ol", { class: "dots", "aria-label": t("title") }, [1, 2, 3].map(function (n) { return h("li", { class: n < step ? "done" : "", "aria-current": n === step ? "step" : null, text: String(n) }); })); }
+  function nav() { return [h("button", { class: "main", type: "button", onclick: next, text: t("next") }), h("button", { class: "second", type: "button", onclick: back, text: t("back") })]; }
+  function go(v, n) { view = v; if (n) step = n; errors = {}; sendErr = ""; render(true); }
+  function next() { errors = check(step); if (Object.keys(errors).length) { render(); focusError(); } else go("form", step + 1); }
+  function back() { if (step === 1) go("start"); else go("form", step - 1); }
+  function focusError() { var k = Object.keys(errors)[0], el = document.getElementById("i-" + k); if (el) { el.focus(); el.scrollIntoView({ block: "center" }); } }
+  function setLang(l) { lang = l; d.certify = false; render(); }  // the words they certify changed, so they tick again
+
+  // ---------- screens ----------
+  function message(head, body, extra) { return h("div", { class: "card" }, h("h2", { text: head }), h("p", { text: body }), extra); }
+  function usDefinition() { var c = CERT[lang]; return [h("p", { class: "muted", text: c.usLead }), h("ul", { class: "muted" }, c.us.map(function (x) { return h("li", { text: x }); }))]; }
+  function startView() {
+    return [h("div", { class: "card" }, h("h2", { text: t("before") }), h("ul", { style: "margin:0;padding-left:20px" }, ["b1", "b2", "b3"].map(function (k) { return h("li", { style: "margin:0 0 6px", text: t(k) }); }))),
+      h("div", { class: "card" }, h("h2", { id: "usq", text: t("us_q") }), h("div", { role: "radiogroup", "aria-labelledby": "usq" },
+          radio("us", "yes", t("us_yes"), t("us_yes_s"), d.us_person === true, function () { d.us_person = true; }), radio("us", "no", t("us_no"), "", d.us_person === false, function () { d.us_person = false; })), err("us_person"),
+        h("details", null, h("summary", { text: t("us_more") }), usDefinition(), h("p", { class: "muted", text: t("us_note") }), h("p", null, ext(t("us_link_url"), t("us_link")))),
+        h("button", { class: "main", type: "button", onclick: function () { if (d.us_person === null) { errors = { us_person: 1 }; render(); } else go(d.us_person ? "form" : "stop", 1); }, text: t("next") })),
+      h("p", { class: "muted" }, t("official") + " ", ext(t("official_url"), t("official_l")))];
+  }
+  function stepOne() {
+    return h("div", { class: "card" }, dots(), h("h2", { text: t("s1") }),
+      field("name", t("name"), t("name_h"), { maxlength: 80, autocapitalize: "words" }), field("business_name", t("biz"), t("biz_h"), { maxlength: 100 }),
+      h("p", { class: "q", id: "clsq", text: t("cls") }), h("div", { role: "radiogroup", "aria-labelledby": "clsq" }, CLASSES.slice(0, d.classification === "individual" && !d._all ? 1 : 7).map(function (c) { return radio("cls", c, t(c), c === "individual" ? t("individual_s") : "", d.classification === c, function () { d.classification = c; if (c !== "individual") d._all = true; errors = {}; render(); }); })),
+      d.classification === "individual" && !d._all ? h("button", { class: "second", type: "button", onclick: function () { d._all = true; render(); }, text: t("all_cls") }) : null,
+      d.classification === "llc" ? [h("p", { class: "safe", text: t("llc_note") }), select("llc_class", t("llc_class"), [["", t("pick")], ["C", t("llc_C")], ["S", t("llc_S")], ["P", t("llc_P")]])] : null,
+      d.classification === "other" ? field("other_class", t("other_class"), "", { maxlength: 60 }) : null,
+      ["partnership", "trust", "llc"].indexOf(d.classification) >= 0 ? tick("foreign_partners", t("foreign")) : null,
+      field("address", t("addr"), t("addr_h"), { maxlength: 120, autocomplete: "street-address" }), field("city", t("city"), "", { maxlength: 60, autocomplete: "address-level2" }),
+      h("div", { class: "two" }, select("state", t("state"), STATES.map(function (s) { return [s, s]; })), field("zip", t("zip"), "", { maxlength: 10, inputmode: "numeric", autocomplete: "postal-code" })),
+      h("details", { open: !!(errors.exempt_payee_code || errors.fatca_code || d.exempt_payee_code || d.fatca_code || d.account_numbers) }, h("summary", { text: t("more") }), field("exempt_payee_code", t("exempt"), t("exempt_h"), { maxlength: 2, inputmode: "numeric" }), field("fatca_code", t("fatca"), t("exempt_h"), { maxlength: 1, autocapitalize: "characters" }), field("account_numbers", t("acct"), "", { maxlength: 60 })), nav());
+  }
+  function stepTwo() {
+    var box = input("tin", { inputmode: "numeric", maxlength: 11, spellcheck: "false", autocorrect: "off", class: showTin ? "" : "hide", placeholder: d.tin_type === "ein" ? "00-0000000" : "000-00-0000", "data-1p-ignore": true, "data-lpignore": "true", value: fmt(d.tin_type, d.tin),
+      oninput: function (e) { d.tin = digits(e.target.value).slice(0, 9); e.target.value = fmt(d.tin_type, d.tin); clear("tin"); } });
+    return h("div", { class: "card" }, dots(), h("h2", { text: t("s2") }), h("p", { class: "q", id: "tq", text: t("tin_q") }), h("div", { role: "radiogroup", "aria-labelledby": "tq" },
+        ["ssn", "ein"].map(function (k) { return radio("tt", k, t(k), t(k + "_s"), d.tin_type === k, function () { d.tin_type = k; errors = {}; render(); }); })),
+      h("div", { class: errors.tin ? "bad" : "" }, h("label", { class: "f", for: "i-tin", text: t("tin") }), h("div", { class: "tin" }, box, h("button", { type: "button", "aria-pressed": showTin ? "true" : "false", onclick: function () { showTin = !showTin; render(); }, text: t(showTin ? "hide" : "show") })), err("tin")),
+      h("p", { class: "safe", text: t("tin_safe") }), h("details", null, h("summary", { text: t("no_tin") }), h("p", { class: "muted", text: t("no_tin_p") })), nav());
+  }
+  function stepThree() {
+    var c = CERT[lang], tail = digits(d.tin).slice(-4), cls = t(d.classification) + (d.classification === "llc" ? " (" + d.llc_class + ")" : d.classification === "other" ? ": " + d.other_class : "");
+    function dd(k, v) { return v ? [h("dt", { text: t(k) }), h("dd", { text: v })] : null; }
+    return [h("div", { class: "card" }, dots(), h("h2", { text: t("s3") }), h("dl", null, dd("r_name", squash(d.name)), dd("r_biz", squash(d.business_name)), dd("r_cls", cls), dd("r_addr", squash(d.address) + ", " + squash(d.city) + ", " + d.state + " " + squash(d.zip)),
+        h("dt", { text: t("r_tin") }), h("dd", null, showTin ? fmt(d.tin_type, d.tin) : (d.tin_type === "ein" ? "••-•••" : "•••-••-") + tail, " ", h("button", { type: "button", style: "border:0;background:none;color:#0047AB;font-weight:600;text-decoration:underline;padding:8px;cursor:pointer", onclick: function () { showTin = !showTin; render(); }, text: t(showTin ? "hide" : "show") }))),
+        h("button", { class: "second", type: "button", onclick: function () { go("form", 1); }, text: t("edit") })),
+      h("div", { class: "card" }, h("h2", { text: t("cert_h") }), h("div", { class: "cert" }, h("b", { text: c.lead }), h("ol", null, c.items.map(function (x, n) { return h("li", { class: n === 1 && d.item2_crossed ? "out" : "", text: x }); }))),
+        h("details", null, h("summary", { text: t("def") }), usDefinition()),
+        h("details", { open: d.item2_crossed }, h("summary", { text: t("cross") }), h("p", { class: "muted", text: c.crossOut }), tick("item2_crossed", t("cross"), t("cross_h"), function () { d.certify = false; render(); })),
+        h("div", { style: "margin-top:16px" }, tick("certify", c.tick)), err("certify"),
+        field("signature", t("sign"), d.classification === "individual" ? t("sign_h", { name: squash(d.name) }) : "", { maxlength: 80, autocapitalize: "words" }),
+        sendErr ? h("p", { class: "err", role: "alert", text: sendErr }) : null,
+        h("button", { class: "main", type: "button", id: "send", disabled: busy, onclick: send, text: t(busy ? "sending" : "send") }), h("button", { class: "second", type: "button", disabled: busy, onclick: back, text: t("back") }))];
+  }
+  function doneView() {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), pa = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    svg.setAttribute("width", "30"); svg.setAttribute("height", "30"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); pa.setAttribute("d", "M5 13l4 4L19 7"); pa.setAttribute("fill", "none"); pa.setAttribute("stroke", "#0047AB"); pa.setAttribute("stroke-width", "3"); pa.setAttribute("stroke-linecap", "round"); pa.setAttribute("stroke-linejoin", "round"); svg.appendChild(pa);
+    return h("div", { class: "card", role: "status" }, h("div", { class: "check" }, svg), h("h2", { text: t("done_h") }), h("p", { text: t("done_p") }), info.last4 ? h("p", { text: t("done_end", { last4: info.last4 }) }) : null, h("p", { class: "muted", text: t("done_copy") }));
+  }
+
+  function send() {
+    if (busy) return;
+    errors = check(3); if (Object.keys(errors).length) { render(); focusError(); return; }
+    busy = true; sendErr = ""; render();
+    var form = { language: lang, us_person: d.us_person === true };
+    Object.keys(d).forEach(function (k) { if (k !== "us_person" && k !== "_all") form[k] = d[k]; });
+    post({ action: "submit", form: form }).then(function (r) {
+      busy = false;
+      if (r.ok || (r.error === "done")) { info.last4 = r.last4 || ""; wipe(); go("done"); return; }
+      if (r.error === "incomplete") { errors = {}; (r.fields || []).forEach(function (k) { errors[k] = 1; }); if (errors.us_person) { go("start"); return; } step = Math.min.apply(null, Object.keys(errors).map(function (k) { return STEP_OF[k] || 1; })); render(true); focusError(); return; }
+      if (r.error === "expired" || r.error === "bad_link" || r.error === "closed") { wipe(); go(r.error); return; }
+      sendErr = t("e_send"); render();
+    }).catch(function () { busy = false; sendErr = t("e_send"); render(); });
+  }
+  function wipe() { d.tin = ""; d.signature = ""; d.certify = false; showTin = false; }
+  // Leaving the page (back, close, another address) clears the number, so the browser's saved copy of the page never holds it.
+  window.addEventListener("pagehide", function () { var hadForm = view === "form"; wipe(); if (hadForm) { step = Math.min(step, 2); render(); } });
+
+  function render(toTop) {
+    document.documentElement.lang = lang; document.title = t("title");
+    var body = view === "loading" ? message(t("loading"), "") : view === "start" ? startView() : view === "stop" ? message(t("stop_h"), t("stop_p"), h("button", { class: "second", type: "button", onclick: function () { go("start"); }, text: t("back") }))
+      : view === "form" ? (step === 1 ? stepOne() : step === 2 ? stepTwo() : stepThree()) : view === "done" ? doneView() : view === "used" ? message(t("used_h"), t("used_p")) : view === "expired" ? message(t("exp_h"), t("exp_p"))
+      : view === "closed" ? message(t("closed_h"), t("closed_p")) : view === "net" ? message(t("net_h"), "", h("button", { class: "main", type: "button", onclick: open, text: t("retry") })) : message(t("bad_h"), t("bad_p"));
+    var showIntro = view === "start" || view === "loading";
+    app.textContent = "";
+    add(app, [h("header", { class: "hero" }, h("div", { class: "in" }, h("div", { class: "bar" }, h("div", { class: "kick", text: info.requester }), h("div", { class: "lang", role: "group", "aria-label": "Idioma / Language" }, [["es", "Español"], ["en", "English"]].map(function (l) { return h("button", { type: "button", "aria-pressed": lang === l[0] ? "true" : "false", disabled: busy, onclick: function () { setLang(l[0]); }, text: l[1] }); }))),
+      h("h1", { text: t("title") }), h("i"), showIntro ? h("p", { text: t("intro") }) : null)), h("main", null, h("div", { class: "in" }, body))]);
+    if (toTop) window.scrollTo(0, 0);
+  }
+  function open() {
+    if (!token) { view = "bad_link"; render(); return; }
+    view = "loading"; render();
+    post({ action: "load" }).then(function (r) {
+      if (r.requester) info.requester = r.requester;
+      if (r.ok) { lang = r.language; if (!d.name) d.name = /\s/.test(r.name || "") ? r.name : ""; view = "start"; } // a first name alone is not a legal name: leave the box empty
+      else view = r.error === "done" ? "used" : r.error === "expired" || r.error === "closed" ? r.error : r.error === "rate_limited" ? "closed" : "bad_link";
+      render(true);
+    }).catch(function () { view = "net"; render(); });
+  }
+  open();
+})();
+</script>
+</body>
+</html>
