@@ -134,7 +134,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   var TABS = [["today", "Today"], ["rate", "Rate designs"], ["duel", "This or that"], ["questions", "Questions"], ["approvals", "Approvals"], ["decisions", "Decisions"], ["changes", "What changed"]];
   var VERDICTS = [["love", "Love", "1"], ["keep", "Keep", "2"], ["revise", "Revise", "3"], ["skip", "Skip", "4"]];
   var q = new URLSearchParams(location.search), sb = null, tab = q.get("tab") || "today";
-  var S = { items: [], changes: [], decisions: [], urls: {} };
+  var S = { items: [], changes: [], decisions: [], cold: [], urls: {} };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function $(id) { return document.getElementById(id); }
   function open(kinds) { return S.items.filter(function (i) { return kinds.indexOf(i.kind) >= 0 && !i.answer; }); }
@@ -210,8 +210,18 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     return "<h2>Today: " + (left(one) ? left(one) + " need" + (left(one) === 1 ? "s" : "") + " you" : "nothing waiting") + "</h2>" + (one.length ? grid(one) : "") +
       (week.length ? "<h2>This week: " + left(week) + "</h2>" + grid(week) : "") +
       (Object.keys(names).some(function (k) { return c[k]; }) ? "<h2>Also waiting</h2>" + tiles(c, names) : "") +
+      coldBoard() +
       (some.length ? fold("Someday: " + left(some), grid(some)) : "") +
       (oldN ? fold("Older ideas: " + oldN + ", nobody is waiting on these", tiles(o, names)) : "");
+  }
+  // Cold email by week (4372, Jack 2026-12-22): counts the Mac sends. Hidden until there is a week to show.
+  function coldBoard() {
+    if (!S.cold.length) return "";
+    var d = function (w) { return new Date(w + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
+    return "<h2>Cold email to offices</h2><p class=\"note\">" + S.cold[0].won_total + (S.cold[0].won_total === 1 ? " office" : " offices") + " won so far.</p>" +
+      '<div class="card"><table><thead><tr><th>Week of</th><th>Sent</th><th>New offices</th><th>Replies</th><th>Opted out</th><th>Bounced</th></tr></thead><tbody>' +
+      S.cold.map(function (r) { return "<tr><td>" + esc(d(r.week)) + "</td>" + ["sent", "new_offices", "replies", "opt_outs", "bounces"].map(function (k) { return "<td>" + esc(r[k]) + "</td>"; }).join("") + "</tr>"; }).join("") +
+      "</tbody></table></div>";
   }
   function rate() {
     var list = open(["design"]);
@@ -329,9 +339,9 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
   });
   function fail(m) { $("pane").innerHTML = '<p class="note">' + m + "</p>"; }
   function load() {
-    return Promise.all([sb.rpc("owner_portal_queue", { p_tab: "all" }), sb.rpc("owner_decision_queue")]).then(function (rs) {
+    return Promise.all([sb.rpc("owner_portal_queue", { p_tab: "all" }), sb.rpc("owner_decision_queue"), sb.rpc("cold_email_board")]).then(function (rs) {
       if (rs[0].error) return fail(/owner only/.test(rs[0].error.message) ? "This page is for the owner." : "Could not load: " + esc(rs[0].error.message));
-      S.items = rs[0].data.items || []; S.changes = rs[0].data.changes || []; S.decisions = rs[1].error ? [] : (rs[1].data || []); S.decisionsErr = !!rs[1].error;
+      S.items = rs[0].data.items || []; S.changes = rs[0].data.changes || []; S.decisions = rs[1].error ? [] : (rs[1].data || []); S.decisionsErr = !!rs[1].error; S.cold = rs[2].error ? [] : (rs[2].data || []);
       var paths = []; S.items.forEach(function (i) { if (i.image_path) paths.push(i.image_path); var d = i.detail || {}; if (d.a_image) paths.push(d.a_image); if (d.b_image) paths.push(d.b_image); });
       if (!paths.length) return render();
       return sb.storage.from("portal").createSignedUrls(paths, 3600).then(function (r) {
@@ -340,6 +350,7 @@ hr { border: 0; border-top: 1px solid var(--sky-line); }
     }).catch(function () { fail("Could not load. Check your connection and reload."); });
   }
   if (q.get("demo") === "1") {
+    S.cold = [{ week: "2027-01-18", sent: 312, new_offices: 134, replies: 5, opt_outs: 2, bounces: 3, won_total: 1 }, { week: "2027-01-11", sent: 178, new_offices: 178, replies: 3, opt_outs: 1, bounces: 2, won_total: 1 }];
     S.items = [
       { id: "des-D300", kind: "design", source: "design round", title: "D300 Team at your building", body: "Full-color team in front of their building drawing." },
       { id: "duel-D66-D73", kind: "duel", title: "Which would you mail?", detail: { a_label: "D66", b_label: "D73" } },
