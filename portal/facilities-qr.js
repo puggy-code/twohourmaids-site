@@ -37,10 +37,10 @@
   st.textContent = css;
   document.head.appendChild(st);
   box.innerHTML =
-    '<h2>Book a walkthrough</h2><form novalidate><div class="d" role="group" aria-label="Best day"></div>' +
+    '<h2>Book a walk-through</h2><form novalidate><div class="d" role="group" aria-label="Best day"></div>' +
     '<label>Your name<input name="name" maxlength="80" autocomplete="name"></label>' +
     '<label>Phone<input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>' +
-    '<p class="err" hidden></p><button class="go">Book my walkthrough</button>' +
+    '<p class="err" hidden></p><button class="go">Book my walk-through</button>' +
     '<label class="ck"><input name="stop" type="checkbox">Please stop mailing us</label></form>' +
     '<p>We call you to set the time. Or call <a href="tel:' + TEL + '">' + PHONE + '</a>.</p>';
   // Floating Book now buttons covered the send button.

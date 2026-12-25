@@ -81,12 +81,12 @@
           c.price.scope ? el("p", { class: "fs-small", text: "Priced for: " + c.price.scope + ". " + c.price_note }) : el("p", { class: "fs-small", text: c.price_note })])
       : S("Your price", [el("p", { text: c.price_note })]);
 
-    // 3. Jack's 90-second video (a slot until he records it)
+    // 3. A video, only when one is set (Jack 2026-12-25: no "coming soon" box)
     var v = c.video_url, player;
     if (v && /youtube\.com\/embed\/|player\.vimeo\.com\//.test(v)) player = el("iframe", { src: v, title: "Jack's 90-second video", allow: "fullscreen; picture-in-picture", loading: "lazy" });
     else if (v) player = el("video", { src: v, controls: "", preload: "none", playsinline: "", on: { play: function () { logEv("video"); } } });
     else player = null;
-    var video = S("90 seconds with Jack, the owner", [player ? el("div", { class: "fs-video" }, [player]) : el("div", { class: "fs-soon", text: "Jack's 90-second video is coming soon." })]);
+    var video = player ? S("90 seconds with Jack, the owner", [el("div", { class: "fs-video" }, [player])]) : document.createTextNode("");
 
     // 4. Why buildings switch (Jack's kept lines, 2026-11-30)
     var why = S("Why buildings switch to us", [el("ul", {}, [
@@ -130,7 +130,7 @@
         say(wmsg, r.message + (r.drawing ? " " + r.drawing : ""));
       });
     });
-    var walk = S("Book your walk-through", [el("p", { text: "15 minutes. We photograph what we'll deep clean and give you your price in writing. Too busy? Pick video." }),
+    var walk = S("Book your walk-through", [el("p", { text: "15 minutes. We photograph what we'll detail and give you your price in writing. Too busy? Pick video." }),
       modes, el("p", { class: "fs-small", text: "Pick a day, then a time (Central). We confirm the same business day." }), dayRow, timeRow, wf,
       c.drawing.open ? el("p", { class: "fs-small", text: "Booking a walk-through also enters you in this week's ticket drawing.*" }) : null]);
 
@@ -145,15 +145,15 @@
         say(pmsg, r.ok ? r.message : (r.why || "That did not go through."), !r.ok);
       });
     });
-    var packet = S("Not your call? Send it to your owner", [el("p", { text: "One PDF: your price, the free 90-day deep clean, our insurance certificate, workers' comp, W-9 and a sample photo report." }), pf]);
+    var packet = S("Not your call? Send it to your owner", [el("p", { text: "One PDF: your price, the 90-day detail, our insurance certificate, workers' comp, W-9 and a sample photo report." }), pf]);
 
     // 7. A sample Property Elevation Plan
     var plan = el("details", { on: { toggle: function () { if (plan.open) logEv("plan"); } } }, [el("summary", { text: "See a sample Property Elevation Plan for a building like yours" }),
       el("ul", {}, [["Lobby", "baseboards and corners, scuffs on walls, entry mat edges"], ["Restrooms", "grout lines, behind fixtures, vent covers, partition tops"],
         ["Halls and stairs", "handrails, stair nosings, light fixtures, door frames"], ["Break room", "inside microwave and fridge, cabinet fronts, behind appliances"],
         ["Offices", "blinds, high dusting, chair bases, switch plates"]].map(function (p) { return el("li", { text: p[0] + ": " + p[1] }); })),
-      el("p", { class: "fs-small", text: "Your real plan is photographed item by item at the walk-through, then deep cleaned free in your first 90 days.*" })]);
-    var planBox = S("Your first 90 days include a full deep clean. Free.*", [el("p", { text: "You pay only your regular per-visit price. Every item on your plan gets a before and an after photo." }), plan]);
+      el("p", { class: "fs-small", text: "Your real plan is photographed item by item at the walk-through, then detailed in your first 90 days at no extra charge.*" })]);
+    var planBox = S("Your whole property detailed in your first 90 days. No extra charge.*", [el("p", { text: "You pay only your regular per-visit price. Every item on your plan gets a before and an after photo." }), plan]);
 
     // 8. The drawing (free entry; no purchase necessary)
     var drawing = null;
@@ -179,7 +179,7 @@
       el("p", {}, [el("a", { href: "tel:" + c.backup.tel, text: "Call " + c.backup.display }), " · ",
         el("a", { href: "data:text/vcard;charset=utf-8," + encodeURIComponent(vcard), download: "two-hour-maids-backup.vcf", text: "Save to contacts", on: { click: function () { logEv("backup"); } } })])]);
 
-    var fine = el("p", { class: "fs-fine" }, ["*Free deep clean: during your first 90 days on a cleaning plan we deep clean every item on your Property Elevation Plan at no charge; you pay only your regular per-visit price, then your 12-month plan begins as agreed when you sign (",
+    var fine = el("p", { class: "fs-fine" }, ["*90-day detail: during your first 90 days on a cleaning plan we detail every item on your Property Elevation Plan at no charge; you pay only your regular per-visit price, then your 12-month plan begins as agreed when you sign (",
       el("a", { href: "/facilities/guarantee", text: "terms" }), "). Coffee: a $5 gift card after your walk-through is completed. Drawing: no purchase necessary; enter within 7 days of the date on your card (",
       el("a", { href: "/facilities/drawing", text: "official rules" }), "). Rewards: ", el("a", { href: "/facilities/rewards", text: "rewards terms" }), "."]);
 
