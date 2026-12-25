@@ -24,6 +24,10 @@
     prospect_pack_day / _now / _qr / _set / _doors   the morning pack: the day's walking route and call list, on paper or handed to Walk Day
     prospect_batches_list / _make / _ok, prospect_audience_count   one audience for mailings: a manager makes a batch, only the owner OKs it
     prospect_fresh_status / prospect_warn_answer   places that may be closed, for a person to look at, and when each row was last confirmed
+  Wave 5 (4439, 2026-12-25), hidden until the database has it:
+    prospect_find(filters, n, from)   find a place by name, person, address, phone or email, with filters; check many at once from the results
+    prospect_map(filters)             the same places on a map (Leaflet + the USGS map the other pages use)
+    prospect_one(id)                  one screen per place: details, why it ranks where it does, and its history. Its own link: #p=<id>
   It sends nothing (no text, email or call), spends nothing, prices nothing and turns no switch on.
   Everything goes through RPCs with the publishable anon key and the signed-in staff session. No service_role key, ever.
   ?demo=1 runs on sample data in this browser only (nothing is saved). ?demo=1&role=va shows the VA view.
@@ -54,6 +58,7 @@
   h2 { color: var(--blue); font-size: 21px; font-weight: 800; margin: 0 0 8px; line-height: 1.15; }
   h3 { color: var(--blue); font-size: 17px; font-weight: 700; margin: 0; line-height: 1.2; }
   .muted { color: var(--muted); font-size: 14px; }
+  main a, .sheet a { color: var(--blue); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
   .chip { border: 0; border-radius: 999px; padding: 8px 14px; background: var(--soft); color: var(--blue); font-weight: 600; font-size: 14px; cursor: pointer; min-height: 38px; }
   .chip.on { background: var(--blue); color: var(--yellow); }
@@ -73,6 +78,7 @@
   .p-contacted { background: #E6F4FF; color: #075985; }
   .p-talking { background: var(--blue); color: var(--yellow); }
   .p-partner, .p-won { background: #E3F4EA; color: var(--green); }
+  .p-lost, .p-do_not_contact, .p-customer { background: var(--soft2); color: var(--muted); }
   .p-warn { background: #FDECE3; color: var(--orange); }
   .p-route { background: var(--navy); color: #fff; }
   .p-tier { background: var(--soft); color: var(--blue); }
@@ -106,6 +112,22 @@
   .day { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; } .day input { width: auto; }
   details { margin-top: 12px; } summary { cursor: pointer; font: 600 15px Inter, sans-serif; color: var(--blue); padding: 6px 0; }
   .check { display: flex; gap: 8px; align-items: center; font: 400 15px Inter, sans-serif; } .check input { width: 20px; height: 20px; flex: none; }
+  #one:focus { outline: none; }
+  button.nm, .stops button.nm { background: none; border: 0; padding: 0; min-height: 0; font: inherit; color: inherit; text-align: left; border-radius: 4px; } button.nm:hover { text-decoration: underline; }
+  .find-q { display: flex; gap: 8px; } .find-q input { flex: 1; min-width: 0; }
+  .checks { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; } .checks .check { min-height: 40px; margin: 0; }
+  .find-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .fr { display: grid; grid-template-columns: 28px 1fr; gap: 8px; } .fr.no { grid-template-columns: 1fr; } .fr .pick { margin: 0; min-height: 44px; } .fr .pick input { width: 22px; height: 22px; }
+  .bar { position: sticky; bottom: 8px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; background: var(--navy); color: #fff; border-radius: 14px; padding: 10px 12px; margin-top: 10px; }
+  .bar button { padding: 0 14px; } #find-bar { gap: 8px; } #find-bar button { font-size: 14px; } .bar .text { background: none; border: 0; color: #fff; text-decoration: underline; padding: 0 6px; }
+  #map { height: min(60vh, 460px); border-radius: 14px; margin-top: 10px; background: #dfe6f1; z-index: 0; }
+  .dot { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--blue); color: #fff; border: 2px solid #fff; font: 700 13px Inter, sans-serif; box-shadow: 0 1px 4px rgba(10,47,81,.5); }
+  .dot.hot, .key .hot { background: var(--yellow); color: var(--blue); border-color: var(--blue); } .dot.won, .key .won { background: var(--green); } .dot.off, .key .off { background: #7A8896; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; font-size: 14px; color: var(--muted); } .key i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--blue); margin-right: 5px; vertical-align: -1px; border: 1px solid transparent; }
+  .sheet h3 { margin: 18px 0 4px; } .sheet .meta { font-size: 15px; margin-top: 4px; }
+  .why { list-style: none; margin: 6px 0 0; padding: 0; } .why li { display: grid; grid-template-columns: 1fr 84px 30px; gap: 10px; align-items: center; padding: 4px 0; font-size: 15px; }
+  .why .track { height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; } .why .track i { display: block; height: 100%; background: var(--blue); } .why b { text-align: right; }
+  .hist { list-style: none; margin: 6px 0 0; padding: 0; } .hist li { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 15px; } .hist li:first-child { border-top: 0; } .hist .muted { display: block; }
   #print { display: none; }
   @media print {
     @page { size: letter; margin: .35in; }
@@ -120,7 +142,7 @@
     #print .labels { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4pt; } #print .labels div { border: .75pt solid #000; padding: 3pt; text-align: center; break-inside: avoid; } #print .labels svg { width: .84in; height: .84in; display: block; margin: 0 auto; }
   }
   @media (min-width: 700px) { .sheet-bg { align-items: center; } .sheet { border-radius: 24px; } }
-  @media (max-width: 480px) { .band { grid-template-columns: repeat(2, 1fr); } .hero h1 { font-size: 28px; } }
+  @media (max-width: 480px) { .row .head { flex-wrap: wrap; gap: 4px 10px; } .band { grid-template-columns: repeat(2, 1fr); } .hero h1 { font-size: 28px; } }
 </style>
 </head>
 <body>
@@ -149,6 +171,42 @@
   </form>
 
   <div id="app" hidden>
+    <section class="card" id="find-card" hidden>
+      <h2>Find a place</h2>
+      <form id="find-form" role="search">
+        <div class="find-q"><input id="fq" type="search" autocomplete="off" maxlength="120" aria-label="Name, phone, email or address" placeholder="Name, phone, address"><button class="main" id="find-go" type="submit">Find</button></div>
+        <p class="muted" id="find-hint" style="margin:8px 0 0"></p>
+        <details id="find-more"><summary>Filters <span id="find-n"></span></summary>
+          <div class="two">
+            <div><label for="ff-list">List</label><select id="ff-list"><option value="">All lists</option></select></div>
+            <div><label for="ff-stage">Stage</label><select id="ff-stage"><option value="">Open places</option><option value="any">Every place, closed too</option><option value="new">New</option><option value="contacted">Contacted</option><option value="talking">Talking</option><option value="partner">Partner</option><option value="won">Won</option><option value="customer">Already a customer</option><option value="lost">Lost</option><option value="do_not_contact">Do not contact</option></select></div>
+          </div>
+          <div class="two">
+            <div><label for="ff-zip">ZIP (one or more)</label><input id="ff-zip" inputmode="numeric" maxlength="120" placeholder="55422 55427"></div>
+            <div><label for="ff-tier">Grade</label><select id="ff-tier"><option value="">Any</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></div>
+          </div>
+          <label for="ff-checked">Checked</label><select id="ff-checked"><option value="">Checked or not</option><option value="yes">Checked</option><option value="no">Needs checking</option></select>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="ff-phone"> Has a phone</label><label class="check"><input type="checkbox" id="ff-email"> Has an email</label><label class="check"><input type="checkbox" id="ff-warn"> May be closed</label>
+          </div>
+          <div class="btns"><button class="second" id="find-clear" type="button">Clear</button></div>
+        </details>
+      </form>
+      <div id="find-out" hidden>
+        <div class="find-head"><b id="find-total" aria-live="polite"></b><div class="chips" id="find-view" style="margin:0"><button class="chip on" type="button" data-view="list" aria-pressed="true">List</button><button class="chip" type="button" data-view="map" aria-pressed="false">Map</button></div></div>
+        <div id="find-area" hidden style="margin-top:8px"><button class="chip" type="button" id="find-unbox"></button></div>
+        <div id="find-msg" aria-live="polite"></div>
+        <div id="find-map" hidden>
+          <div id="map" role="application" aria-label="Map of the places found"></div>
+          <div class="key"><span><i></i>Open</span><span><i class="hot"></i>Talking or partner</span><span><i class="won"></i>Won or customer</span><span><i class="off"></i>Closed</span></div>
+          <p class="muted" id="map-note" aria-live="polite" style="margin:6px 0 0"></p>
+          <div class="btns"><button class="second" type="button" id="map-list">List what is on the map</button></div>
+        </div>
+        <div id="find-list"></div>
+        <div class="bar" id="find-bar" hidden><b id="find-picked"></b><button class="main" type="button" id="find-check">Mark as checked</button><button class="text" type="button" id="find-unpick">Clear</button></div>
+      </div>
+    </section>
+
     <section class="card" id="pack-card" hidden>
       <h2>Morning pack</h2>
       <p class="muted" id="pack-why"></p>
@@ -170,14 +228,7 @@
     </section>
 
     <section class="card" id="back-card" hidden>
-      <h2>Who is calling?</h2>
-      <p class="muted">Type their phone number or email. If they are on the list, you see who they are and what we already did.</p>
-      <form id="who-form" style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap">
-        <input id="who-q" type="text" inputmode="text" autocomplete="off" maxlength="120" aria-label="Phone number or email" placeholder="(763) 555-0142" style="flex:1 1 200px;width:auto">
-        <button class="main" id="who-go" type="submit">Look up</button>
-      </form>
-      <div id="who-out" aria-live="polite"></div>
-      <h3 style="margin:16px 0 2px">They got back to us</h3>
+      <h2>They got back to us</h2>
       <div id="back"></div>
     </section>
 
@@ -249,6 +300,10 @@
     </section>
   </div>
 </main>
+
+<div class="sheet-bg" id="one-bg" hidden style="z-index:9">
+  <div class="sheet" id="one" role="dialog" aria-modal="true" aria-labelledby="one-title" tabindex="-1"></div>
+</div>
 
 <div class="sheet-bg" id="sheet" hidden>
   <form class="sheet" id="log-form" role="dialog" aria-modal="true" aria-labelledby="log-title">
@@ -373,7 +428,10 @@
       routes: function (ch) { return sb.rpc("prospect_routes", { p_channel: ch }).then(ok); },
       pushLast: function () { return sb.rpc("prospect_push_last").then(ok); },
       back: function () { return sb.rpc("prospect_replies_recent", { p_days: 14 }).then(ok); },
-      whoIs: function (q) { return sb.rpc("prospect_who", { p_text: q }).then(ok); },
+      find: function (f, n, from) { return sb.rpc("prospect_find", { p_filters: f, p_limit: n, p_from: from }).then(ok); },
+      map: function (f) { return sb.rpc("prospect_map", { p_filters: f }).then(ok); },
+      one: function (id) { return sb.rpc("prospect_one", { p_id: id }).then(ok); },
+      uncheck: function (ids) { return sb.rpc("prospect_set_verified", { p_ids: ids, p_ok: false }).then(ok); },
       earned: function () { return sb.rpc("prospect_results", { p_weeks: 12 }).then(ok); },
       pack: function (day) { return sb.rpc("prospect_pack_day", { p_day: day || null }).then(ok); },
       packNow: function (day, kind) { return sb.rpc("prospect_pack_now", { p_day: day, p_kind: kind }).then(ok); },
@@ -409,11 +467,11 @@
         S.me = me;
         $("signin").hidden = true; $("app").hidden = false; $("who-box").hidden = false; $("who").textContent = me.full_name || "";
         $("routes-build").hidden = !canRoute(); $("routes-va").hidden = canRoute();
-        loadPack(); loadBack(); loadAudience(); loadFresh(); loadEarned();
+        loadFind(); loadPack(); loadBack(); loadAudience(); loadFresh(); loadEarned();
         return loadFunnels().then(function () {
           var first = CHANNELS.filter(function (c) { return openCount(S.funnels[c[0]]) > 0; })[0];
           return pick((first || CHANNELS[0])[0]);
-        });
+        }).then(function () { if (hashId()) showOne(hashId()); });
       });
     }).catch(function (e) { $("signin").hidden = false; show($("si-err"), niceErr(e)); });
   }
@@ -470,7 +528,7 @@
       $("back").innerHTML = rows.length ? rows.map(function (r) {
         var bits = [backLine(r.how, r.at), r.n > 1 ? num(r.n) + " times" : "", chName(r.channel_key)].filter(Boolean).map(esc).join(" · ");
         var who = [r.contact_name, r.phone, r.email].filter(Boolean).map(esc).join(" · "), sent = reachLine(r.outreach);
-        return '<div class="row"><div class="head"><h3>' + esc(r.name) + '</h3><div><span class="pill p-' + esc(r.stage) + '">' + esc(STAGE_WORD[r.stage] || r.stage) + "</span></div></div>" +
+        return '<div class="row"><div class="head"><h3>' + nameBtn(r) + '</h3><div><span class="pill p-' + esc(r.stage) + '">' + esc(STAGE_WORD[r.stage] || r.stage) + "</span></div></div>" +
           '<div class="meta"><b>' + bits + "</b></div>" + (who ? '<div class="meta">' + who + "</div>" : "") + (sent ? '<div class="meta">' + sent + "</div>" : "") +
           (r.shared_by > 3 ? '<div class="meta">' + num(r.shared_by) + " places on the list share this number, so ask which one they are.</div>" : "") +
           (r.stage === "lost" ? '<div class="meta">This one was closed. Log what happened to open it again.</div>' : "") +
@@ -521,7 +579,7 @@
       h += '<ol class="stops">' + (K.all ? list : list.slice(0, 12)).map(function (s) {
         var at = street(s.address), top = p.kind === "walk" && at !== last ? '<li class="at">' + esc(at) + "</li>" : ""; last = at;
         var line = p.kind === "walk" ? [s.address, s.contact_name, s.carried_from ? "carried over from " + dayWord(s.carried_from) : ""] : [s.phone, s.contact_name, own(WHY_WORD, s.why)];
-        return top + '<li><span class="n">' + num(s.n) + '</span><span class="' + (s.state === "open" ? "" : "done") + '"><b>' + esc(s.name) + '</b><br><span class="muted">' + line.filter(Boolean).map(esc).join(" · ") + "</span></span>" +
+        return top + '<li><span class="n">' + num(s.n) + '</span><span class="' + (s.state === "open" ? "" : "done") + '"><b>' + nameBtn(s) + '</b><br><span class="muted">' + line.filter(Boolean).map(esc).join(" · ") + "</span></span>" +
           (s.state === "open" ? '<button class="second" type="button" data-log="' + esc(s.id) + '">Log</button>' : '<span class="pill p-won">' + (s.state === "closed" ? "Closed" : "Logged") + "</span>") + "</li>";
       }).join("") + "</ol>" + (list.length > 12 ? '<button class="second" type="button" data-pk="all" style="margin-top:8px">' + (K.all ? "Show fewer" : "Show all " + num(list.length)) + "</button>" : "");
     } else h = '<p class="muted">No pack for ' + longDay(K.day) + ".</p>";
@@ -627,7 +685,7 @@
       $("fresh-why").textContent = num(f.confirmed_90) + " of " + num(f.places) + " places confirmed in the last 90 days. Of the " + num(f.best) + " grade A places, " + num(f.best_no_name) + " have no contact name and " + num(f.best_no_email) + " have no email yet.";
       $("fresh").innerHTML = (f.look || []).map(function (r) {
         var link = /^https?:\/\//i.test(r.website || "") ? ' · <a href="' + esc(r.website) + '" target="_blank" rel="noopener noreferrer">Website</a>' : "";
-        return '<div class="row"><h3>' + esc(r.name) + '</h3><div class="meta">Noticed ' + dayWord(r.warn_on) + ": " + warnWords(r.warn) + '. It stays off routes and mailings until someone looks.</div><div class="meta">' + [r.address, r.phone].filter(Boolean).map(esc).join(" · ") + link + "</div>" +
+        return '<div class="row"><h3>' + nameBtn(r) + '</h3><div class="meta">Noticed ' + dayWord(r.warn_on) + ": " + warnWords(r.warn) + '. It stays off routes and mailings until someone looks.</div><div class="meta">' + [r.address, r.phone].filter(Boolean).map(esc).join(" · ") + link + "</div>" +
           '<div class="acts"><button class="second" type="button" data-open="' + esc(r.id) + '">Still open</button><button class="second" type="button" data-closed="' + esc(r.id) + '">Closed or moved</button></div><div class="rowmsg"></div></div>';
       }).join("") || '<p class="muted">Nothing to look at.</p>';
     }).catch(function () { $("fresh-card").hidden = true; });
@@ -638,26 +696,252 @@
     api.warnAnswer(b.getAttribute(open ? "data-open" : "data-closed"), open).then(loadFresh).catch(function (e) { b.disabled = false; show(b.closest(".row").querySelector(".rowmsg"), niceErr(e)); });
   });
 
-  function whoCard(r) {
-    var hist = (r.replies || []).map(function (x) { return backLine(x.how, x.at); }).concat((r.history || []).map(function (x) {
-      var t = new Date(x.at);
-      return (KIND_WORD[x.kind] || "Logged") + (isNaN(t) ? "" : " " + t.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Chicago" })) + (x.note ? ": " + x.note : "");
-    })).filter(Boolean);
-    var sent = reachLine(r.outreach);
-    return '<div class="row"><div class="head"><h3>' + esc(r.name) + '</h3><div><span class="pill p-' + esc(r.stage) + '">' + esc(STAGE_WORD[r.stage] || r.stage) + "</span></div></div>" +
-      '<div class="meta">' + [chName(r.channel_key), r.contact_name ? r.contact_name + (r.contact_title ? ", " + r.contact_title : "") : "", r.phone, r.email].filter(Boolean).map(esc).join(" · ") + "</div>" +
-      (r.address ? '<div class="meta">' + [r.address, r.zip].filter(Boolean).map(esc).join(", ") + "</div>" : "") + (sent ? '<div class="meta">' + sent + "</div>" : "") +
-      (hist.length ? '<div class="meta">' + hist.map(esc).join("<br>") + "</div>" : '<div class="meta">No visit or call logged by a person yet</div>') + (r.notes ? '<div class="meta">' + esc(r.notes) + "</div>" : "") + "</div>";
+  // ------------------------------------------------------------------ find a place: search, filters, check many (4439)
+  // The card stays hidden until the database has it. The list and the map ask with the same filters, so they always show the same places.
+  var F = { ran: false, rows: [], total: 0, picks: {}, view: "list", box: null, asked: 0, map: null, layer: null, fit: true };
+  var OPEN = ["new", "contacted", "talking", "partner"], PAGE = 50;
+  function loadFind() {
+    return api.find({}, 1, 0).then(function (r) {
+      $("find-card").hidden = false;
+      $("find-hint").textContent = plural(r.total, "open place") + " on the list. Someone calling? Type their number.";
+      if ($("ff-list").options.length < 2) CHANNELS.forEach(function (c) { var o = document.createElement("option"); o.value = c[0]; o.textContent = c[1]; $("ff-list").appendChild(o); });
+    }).catch(function () { $("find-card").hidden = true; });
   }
-  var KIND_WORD = { call: "Called them", visit: "Visited", email: "Emailed them", meeting: "Met", letter: "Mailed a letter", packet: "Left a packet", note: "Note" };
-  $("who-form").addEventListener("submit", function (ev) {
-    ev.preventDefault();
-    var q = $("who-q").value.trim(), out = $("who-out");
-    if (q.indexOf("@") < 0 && digits(q).length < 10) { out.innerHTML = '<p class="muted">Type all 10 digits, or an email.</p>'; return; }
-    $("who-go").disabled = true;
-    api.whoIs(q).then(function (r) { out.innerHTML = (r || []).length ? r.map(whoCard).join("") : '<p class="muted">Not on the prospect list. They may be a homeowner or a new business.</p>'; })
-      .catch(function (e) { out.innerHTML = '<div class="err">' + esc(niceErr(e)) + "</div>"; }).then(function () { $("who-go").disabled = false; });
+  function filters() {
+    var f = {}, q = $("fq").value.trim(), zip = $("ff-zip").value.trim();
+    if (q) f.q = q;
+    if ($("ff-list").value) f.lists = [$("ff-list").value];
+    if ($("ff-stage").value) f.stage = $("ff-stage").value;
+    if (zip) f.zip = zip;
+    if ($("ff-tier").value) f.tier = $("ff-tier").value;
+    if ($("ff-checked").value) f.checked = $("ff-checked").value === "yes";
+    ["phone", "email", "warn"].forEach(function (k) { if ($("ff-" + k).checked) f[k] = true; });
+    return f;
+  }
+  function boxed(f, box) { if (box) f.box = box; return f; }
+  // keep = the same search again after a change, so the picks and the place on the page stay
+  function runFind(keep) {
+    var f = filters(), n = Object.keys(f).filter(function (k) { return k !== "q"; }).length, mine = ++F.asked;
+    $("find-n").textContent = n ? "(" + n + " on)" : "";
+    if (!keep) { F.picks = {}; show($("find-msg"), ""); }
+    F.ran = true; F.fit = !keep; $("find-out").hidden = false;
+    $("find-area").hidden = !F.box;
+    if (!keep) $("find-total").textContent = "Looking…";
+    var want = keep ? Math.min(Math.max(F.rows.length, PAGE), 100) : PAGE;
+    return api.find(boxed(f, F.box), want, 0).then(function (r) {
+      if (mine !== F.asked) return;
+      F.rows = r.rows || []; F.total = r.total || 0; renderFind();
+      if (F.view === "map") drawMap();
+      // a whole phone number or email that belongs to one place opens it at once: that is somebody calling
+      if (!keep && F.rows.length === 1 && f.q && (/@.+\./.test(f.q) || (/^[\d\s().+-]+$/.test(f.q) && digits(f.q).length >= 10))) goOne(F.rows[0].id, $("fq"));
+    }).catch(function (e) { if (mine !== F.asked) return; F.rows = []; F.total = 0; renderFind(); $("find-total").textContent = ""; show($("find-msg"), niceErr(e)); });
+  }
+  function canCheck(r) { return r.verified === false && !r.routed && OPEN.indexOf(r.stage) >= 0; }
+  function lookUp(r) { return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([r.name, r.address, r.zip].filter(Boolean).join(", ")); }
+  function renderFind() {
+    $("find-total").textContent = F.total ? plural(F.total, "place") + (F.rows.length < F.total ? ", best first" : "") : "";
+    $("find-list").hidden = F.view !== "list"; $("find-map").hidden = F.view !== "map";
+    document.querySelectorAll("#find-view .chip").forEach(function (x) { var on = x.getAttribute("data-view") === F.view; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+    var todo = F.rows.filter(canCheck);
+    $("find-list").innerHTML = !F.rows.length ? '<div class="empty">Nothing on the list matches that. Try one word of the name, or the street number.</div>' :
+      (todo.length > 1 ? '<label class="check" style="margin-top:10px"><input type="checkbox" id="find-all"' + (todo.every(function (r) { return F.picks[r.id]; }) ? " checked" : "") + "> Pick the " + num(todo.length) + " below that need checking</label>" : "") +
+      F.rows.map(function (r) {
+        var can = canCheck(r), who = [r.contact_name ? r.contact_name + (r.contact_title ? ", " + r.contact_title : "") : "", r.phone, r.email].filter(Boolean).map(esc).join(" · ");
+        return '<div class="row fr' + (can ? "" : " no") + '">' + (can ? '<label class="check pick"><input type="checkbox" data-pick="' + esc(r.id) + '" aria-label="Pick ' + esc(r.name) + '"' + (F.picks[r.id] ? " checked" : "") + "></label>" : "") +
+          '<div><div class="head"><h3>' + nameBtn(r) + "</h3><div>" + tagsOf(r) + "</div></div>" + '<div class="meta">' + [chName(r.channel_key), who].filter(Boolean).join(" · ") + "</div>" +
+          '<div class="meta">' + [r.address, r.zip].filter(Boolean).map(esc).join(", ") + (can ? ' · <a href="' + esc(lookUp(r)) + '" target="_blank" rel="noopener noreferrer">Look it up</a>' : "") + "</div></div></div>";
+      }).join("") + (F.rows.length < F.total ? '<div class="btns"><button class="second" type="button" id="find-next">Show ' + num(Math.min(PAGE, F.total - F.rows.length)) + " more</button></div>" : "");
+    renderPicks();
+  }
+  function renderPicks() {
+    var n = Object.keys(F.picks).length;
+    $("find-bar").hidden = !n || F.view !== "list"; $("find-picked").textContent = num(n) + " picked";
+  }
+  function clearFind() {
+    ["ff-list", "ff-stage", "ff-zip", "ff-tier", "ff-checked"].forEach(function (id) { $(id).value = ""; });
+    ["ff-phone", "ff-email", "ff-warn"].forEach(function (id) { $(id).checked = false; });
+    $("fq").value = ""; F.box = null;
+  }
+  // everything inside a small area: one building, or what the map shows
+  function showBox(box, words) { F.box = box; F.view = "list"; $("find-unbox").textContent = words + " ×"; $("find-unbox").setAttribute("aria-label", "Stop showing only: " + words); return runFind(); }
+  $("find-form").addEventListener("submit", function (ev) { ev.preventDefault(); runFind(); });
+  $("find-more").addEventListener("change", function () { runFind(); });
+  $("find-clear").addEventListener("click", function () { clearFind(); F.ran = false; F.asked++; $("find-n").textContent = ""; $("find-out").hidden = true; });
+  $("find-unbox").addEventListener("click", function () { F.box = null; runFind(); });
+  $("find-view").addEventListener("click", function (ev) { var b = ev.target.closest("[data-view]"); if (!b || b.getAttribute("data-view") === F.view) return; F.view = b.getAttribute("data-view"); renderFind(); if (F.view === "map") { F.fit = true; drawMap(); } });
+  $("find-list").addEventListener("change", function (ev) {
+    var id = ev.target.getAttribute("data-pick"), on = ev.target.checked;
+    if (id) { if (on) F.picks[id] = true; else delete F.picks[id]; }
+    else if (ev.target.id === "find-all") F.rows.filter(canCheck).forEach(function (r) { if (on) F.picks[r.id] = true; else delete F.picks[r.id]; });
+    if (ev.target.id === "find-all") document.querySelectorAll("#find-list [data-pick]").forEach(function (x) { x.checked = !!F.picks[x.getAttribute("data-pick")]; });
+    renderPicks();
   });
+  $("find-list").addEventListener("click", function (ev) {
+    if (ev.target.id !== "find-next") return;
+    var mine = F.asked; ev.target.disabled = true;
+    api.find(boxed(filters(), F.box), PAGE, F.rows.length).then(function (r) {
+      if (mine !== F.asked) return;
+      var have = {}; F.rows.forEach(function (x) { have[x.id] = true; });
+      F.rows = F.rows.concat((r.rows || []).filter(function (x) { return !have[x.id]; })); F.total = r.total || F.total; renderFind();
+    }).catch(function (e) { show($("find-msg"), niceErr(e)); ev.target.disabled = false; });
+  });
+  $("find-unpick").addEventListener("click", function () { F.picks = {}; renderFind(); });
+  $("find-check").addEventListener("click", function () {
+    var ids = Object.keys(F.picks);
+    if (ids.length > 500) return show($("find-msg"), "Up to 500 at a time.");
+    if (!confirm("Mark " + plural(ids.length, "place") + " as checked (real, open, right address)? Checked places can go on field routes and mailings.")) return;
+    $("find-check").disabled = true;
+    api.verify(ids).then(function (n) {
+      F.picks = {}; return runFind(true).then(function () {
+        show($("find-msg"), plural(n, "place") + " marked as checked. ", "ok");
+        var u = document.createElement("button"); u.type = "button"; u.className = "nm"; u.style.textDecoration = "underline"; u.textContent = "Undo";
+        u.onclick = function () { u.disabled = true; api.uncheck(ids).then(function (k) { return runFind(true).then(function () { show($("find-msg"), plural(k, "place") + " back to needs checking.", "ok"); }); }).catch(function (e) { show($("find-msg"), niceErr(e)); }); };
+        $("find-msg").appendChild(u);
+      });
+    }).catch(function (e) { show($("find-msg"), niceErr(e)); }).then(function () { $("find-check").disabled = false; });
+  });
+
+  // ------------------------------------------------------------------ the map
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve();
+    var at = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.";
+    return new Promise(function (res, rej) {
+      var c = document.createElement("link"), t = document.createElement("script");
+      c.rel = "stylesheet"; c.href = at + "css"; c.integrity = "sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb"; c.crossOrigin = "anonymous"; document.head.appendChild(c);
+      t.src = at + "js"; t.integrity = "sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO"; t.crossOrigin = "anonymous";
+      t.onload = res; t.onerror = function () { rej(new Error("The map did not load. The list still works.")); }; document.head.appendChild(t);
+    });
+  }
+  function dotClass(d) { return d.n > 1 ? (d.hot ? " hot" : "") : ["talking", "partner"].indexOf(d.stage) >= 0 ? " hot" : ["won", "customer"].indexOf(d.stage) >= 0 ? " won" : ["lost", "do_not_contact"].indexOf(d.stage) >= 0 ? " off" : ""; }
+  function viewBox() { var b = F.map.getBounds(); return [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()]; }
+  function drawMap() {
+    return loadLeaflet().then(function () {
+      var L = window.L;
+      if (!F.map) {
+        F.map = L.map("map", { scrollWheelZoom: false, minZoom: 8, maxZoom: 18 }).setView([44.98, -93.35], 10);
+        L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}", { maxZoom: 18, maxNativeZoom: 16, attribution: "Basemap: USGS The National Map" }).addTo(F.map);
+        F.layer = L.layerGroup().addTo(F.map);
+        F.map.on("moveend", function () { if (F.view === "map" && !F.fit) askMap(viewBox()); });
+      }
+      F.map.invalidateSize();
+      return askMap(F.fit ? F.box : viewBox());
+    }).catch(function (e) { $("map-note").textContent = niceErr(e); });
+  }
+  function askMap(box) {
+    var L = window.L, mine = F.asked + ":" + (F.moves = (F.moves || 0) + 1);
+    return api.map(boxed(filters(), box)).then(function (m) {
+      if (mine !== F.asked + ":" + F.moves) return;
+      if (F.fit && m.box) { F.map.fitBounds([[m.box[0], m.box[1]], [m.box[2], m.box[3]]], { padding: [30, 30], maxZoom: 16, animate: false }); }
+      F.fit = false; F.layer.clearLayers();
+      (m.dots || []).forEach(function (d) {
+        var size = d.n > 1 ? Math.min(24 + Math.round(3.5 * Math.log(d.n)), 46) : 16, say = d.n > 1 ? num(d.n) + " places" : d.name + ", " + (STAGE_WORD[d.stage] || d.stage);
+        var k = L.marker([d.la, d.lo], { title: say, alt: say, keyboard: d.n > 1 || m.dots.length <= 60, icon: L.divIcon({ className: "", iconSize: [size, size], html: '<div class="dot' + dotClass(d) + '" style="width:' + size + "px;height:" + size + 'px">' + (d.n > 1 ? num(d.n) : "") + "</div>" }) });
+        k.on("click keypress", function (ev) {
+          if (ev.type === "keypress" && ev.originalEvent && ev.originalEvent.key !== "Enter") return;
+          if (d.n === 1) return goOne(d.id);
+          // a dot no wider than a building opens as a list; a wider one zooms in
+          if ((d.box[2] - d.box[0]) < 0.0004 && (d.box[3] - d.box[1]) < 0.0006) return showBox([d.box[0] - 0.00001, d.box[1] - 0.00001, d.box[2] + 0.00001, d.box[3] + 0.00001], "In this building");
+          F.map.fitBounds([[d.box[0], d.box[1]], [d.box[2], d.box[3]]], { padding: [30, 30], maxZoom: 18 });
+        });
+        F.layer.addLayer(k);
+      });
+      var on = (m.total || 0) - (m.unmapped || 0);
+      $("map-note").textContent = on ? plural(on, "place") + " on the map. Tap a number to zoom in, a dot to open the place." + (m.unmapped ? " " + num(m.unmapped) + " more have no map point yet; they are in the list." : "") : m.unmapped ? plural(m.unmapped, "place") + " found, none with a map point yet. They are in the list." : "Nothing here matches. Move the map or change the filters.";
+    }).catch(function (e) { $("map-note").textContent = niceErr(e); });
+  }
+  $("map-list").addEventListener("click", function () { if (F.map) showBox(viewBox(), "On the map"); });
+
+  // ------------------------------------------------------------------ one screen per place
+  var O = { id: null, row: null, from: null, asked: 0 };
+  var KIND_WORD = { call: "Called them", visit: "Visited", email: "Emailed them", meeting: "Met", letter: "Mailed a letter", packet: "Left a packet", note: "Note" };
+  var RESULT_WORD = { no_answer: "no answer", left_message: "left a message", talked: "talked", interested: "interested", not_interested: "not interested", referred: "sent us to someone else", bad_info: "wrong or closed place", won: "won", do_not_contact: "asked us never to contact them again" };
+  var PLAN_WORD = { jan_cards: "In the January postcard group", jan_packets: "In the January packet group" };
+  var HELD_WORD = { walk: "On a walking route", cold_email: "Held for a cold email batch", postcard: "Held for a postcard batch", letter: "Held for a letter batch" };
+  var PIECE_WORD = { cold_email: "Cold email", postcard: "Postcard", letter: "Letter" };
+  var MAIL_WORD = { sent: "sent", left_out: "left out", draft: "planned", ok: "planned", taken: "being sent", done: "not sent", stopped: "stopped" };
+  var CLOSED_WORD = { stop_list: "On the STOP list", mac_dnc: "Do not contact, from the Mac's list", mac_lost: "Closed on the Mac's list", mac_merged: "The Mac's list has it under another name" };
+  function eventWords(e) {
+    var by = e.who ? " (" + e.who + ")" : "", res = own(RESULT_WORD, e.result);
+    switch (e.what) {
+      case "touch": return (own(KIND_WORD, e.how) || "Logged") + (res ? ": " + res : "") + by;
+      case "back": return own(HOW_WORD, e.how);
+      case "batch": return (own(PIECE_WORD, e.how) || "Mailing") + " batch, " + (own(MAIL_WORD, e.result) || "planned");
+      case "pack": return e.how === "walk" ? "On the walking route" : "On the call list";
+      case "person_check": return (e.how === "yes" ? "Checked by a person" : "Check taken back") + by;
+      case "machine_check": var p = String(e.how || "").split("+").map(function (k) { return own(PROOF_WORD, k); }).filter(Boolean); return "Checked by machine" + (p.length ? ": " + p.join(", ") : "");
+      case "closed": return own(CLOSED_WORD, e.how) || "Closed";
+      case "won": return e.how === "booked" ? "Booked after we reached them" : "Marked as won";
+      case "added": return e.how === "mac" ? "Added from the Mac's list" : "Added by a person";
+    }
+    return "";
+  }
+  function eventDay(at) { var t = new Date(at); if (isNaN(t)) return ""; var o = { month: "short", day: "numeric", timeZone: "America/Chicago" }; if (t.getFullYear() !== new Date().getFullYear()) o.year = "numeric"; return t.toLocaleDateString("en-US", o); }
+  // Each reason's share of the 100. Rounded so that the shares add up to the fit exactly.
+  function shares(why) {
+    var run = 0, before = 0;
+    return (why.has || []).filter(function (x) { return own(FIT_WORD, x.k); }).map(function (x) { run += Number(x.w); var now = Math.round(100 * run / why.top), pts = now - before; before = now; return { word: own(FIT_WORD, x.k), pts: pts }; });
+  }
+  function upper(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+  function line(t) { return t ? '<div class="meta">' + t + "</div>" : ""; }
+  function hashId() { var m = /^#p=([A-Za-z0-9-]{1,40})$/.exec(location.hash); return m ? m[1] : null; }
+  function goOne(id, from) { O.from = from || document.activeElement; if (hashId() !== id) { if (O.id) history.replaceState(history.state, "", "#p=" + id); else history.pushState({ one: 1 }, "", "#p=" + id); } return showOne(id); }
+  function closeOne() { if (history.state && history.state.one) history.back(); else { history.replaceState(null, "", location.pathname + location.search); hideOne(); } }
+  function hideOne() { O.id = null; O.row = null; O.asked++; $("one-bg").hidden = true; document.body.style.overflow = ""; if (O.from && document.contains(O.from)) O.from.focus(); O.from = null; }
+  window.addEventListener("popstate", function () { if (!S.me) return; if (hashId()) showOne(hashId()); else if (O.id) hideOne(); });
+  function showOne(id) {
+    var mine = ++O.asked, fresh = O.id !== id; O.id = id;
+    if (fresh) { $("one").innerHTML = '<h2 id="one-title">Loading…</h2>'; $("one").scrollTop = 0; }
+    $("one-bg").hidden = false; document.body.style.overflow = "hidden"; if (fresh) $("one").focus();
+    return api.one(id).then(function (r) { if (mine === O.asked) { O.row = r; renderOne(r); } })
+      .catch(function (e) { if (mine === O.asked) $("one").innerHTML = '<h2 id="one-title">Not found</h2><p class="muted">' + esc(niceErr(e)) + '</p><div class="acts"><button class="second" type="button" data-do="close">Close</button></div>'; });
+  }
+  function renderOne(r) {
+    var web = /^https?:\/\//i.test(r.website || "") ? '<a href="' + esc(r.website) + '" target="_blank" rel="noopener noreferrer">Website</a>' : "";
+    var where = [r.address, r.zip].filter(Boolean).join(", "), sent = reachLine(r.outreach), stop = r.stop || r.stage === "do_not_contact", warn = warnWords(r.warn), h = "";
+    h += '<h2 id="one-title">' + esc(r.name) + "</h2><div>" + tagsOf(r) + (r.stop && r.stage !== "do_not_contact" ? ' <span class="pill p-warn">Asked us to stop</span>' : "") + "</div>";
+    h += (stop ? line("<b>Do not call, text, email or mail this place.</b>") : "") + line(esc(chName(r.channel_key))) + line([r.contact_name ? r.contact_name + (r.contact_title ? ", " + r.contact_title : "") : "", r.phone, r.email].filter(Boolean).map(esc).concat(web || []).join(" · "));
+    h += line(esc(where) + (r.address ? ' · <a href="' + esc(lookUp(r)) + '" target="_blank" rel="noopener noreferrer">Open in Google Maps</a>' : ""));
+    h += line([r.sqft ? "About " + num(r.sqft) + " sq ft" : "", r.customers_nearby > 0 ? plural(r.customers_nearby, "customer") + " within a quarter mile" : ""].filter(Boolean).join(" · "));
+    h += r.site_count > 1 ? line(num(r.site_count) + " businesses at this address" + (r.site_names ? ". Also here: " + esc(r.site_names) : "")) : "";
+    h += line(esc(confirmLine(r.confirmed_on, r.confirmed_how))) + (warn ? line("<b>May be closed:</b> " + esc(warn) + ", noticed " + dayWord(r.warn_on)) : "");
+    h += r.no_visits ? line("No soliciting sign there: call or mail, no visits") : "";
+    h += line([own(PLAN_WORD, r.plan), r.held_for ? own(HELD_WORD, r.held_for) + " until " + dayWord(r.held_until) : ""].filter(Boolean).map(esc).join(" · "));
+    h += (r.next_touch_on && !stop ? line("Next touch " + dayWord(r.next_touch_on)) : "") + (r.notes ? line(esc(r.notes)) : "");
+    var acts = "";
+    if (!stop) {
+      acts += '<button class="main" type="button" data-do="log">Log what happened</button>';
+      if (warn) acts += '<button class="second" type="button" data-do="open">Still open</button><button class="second" type="button" data-do="closed">Closed or moved</button>';
+      if (!r.routed && OPEN.indexOf(r.stage) >= 0) acts += '<button class="second" type="button" data-do="' + (r.verified === false ? 'check">Mark as checked' : 'uncheck">Needs checking again') + "</button>";
+      if (r.stage === "talking") acts += '<button class="second" type="button" data-do="partner">Partner</button>';
+      if (r.stage === "talking" || r.stage === "partner") acts += '<button class="second" type="button" data-do="won">Won</button>';
+    }
+    if (r.lat != null && r.site_count > 1) acts += '<button class="second" type="button" data-do="site">See who else is here</button>';
+    h += '<div class="acts">' + acts + '<button class="second" type="button" data-do="close">Close</button></div><div id="one-msg" aria-live="polite"></div>';
+    if (r.why) {
+      var parts = shares(r.why), most = Math.max.apply(null, parts.map(function (x) { return x.pts; }).concat(1)), miss = (r.why.missing || []).filter(function (x) { return own(FIT_WORD, x.k); });
+      h += "<h3>Why it ranks here: fit " + num(r.why.fit) + " of 100</h3>" + (parts.length ? '<ul class="why">' + parts.map(function (x) { return "<li><span>" + esc(upper(x.word)) + '</span><span class="track"><i style="width:' + Math.round(100 * x.pts / most) + '%"></i></span><b>' + num(x.pts) + "</b></li>"; }).join("") + "</ul>" : '<p class="muted">Nothing about it counts yet: it is more than 5 miles from the crew and most details are blank.</p>');
+      if (miss.length) h += '<p class="muted">Would add to it: ' + miss.map(function (x) { return esc(own(FIT_WORD, x.k)) + " +" + num(Math.round(100 * x.w / r.why.top)); }).join(", ") + ".</p>";
+    } else if (r.tier) h += "<h3>Why it ranks here</h3><p class=\"muted\">Grade " + esc(r.tier) + (r.score ? ", " + num(r.score) + " points" : "") + " on the Mac's list.</p>";
+    h += "<h3>History</h3>" + (sent ? '<p class="muted" style="margin:4px 0 0">' + sent + "</p>" : "") + '<ul class="hist">' + (r.history || []).map(function (e) {
+      var w = eventWords(e); return w ? '<li><span class="muted">' + eventDay(e.at) + "</span><span>" + esc(w) + (e.note ? '<span class="muted">' + esc(e.note) + "</span>" : "") + "</span></li>" : ""; }).join("") + "</ul>";
+    $("one").innerHTML = h;
+  }
+  $("one-bg").addEventListener("click", function (ev) {
+    if (ev.target === $("one-bg")) return closeOne();
+    var b = ev.target.closest("[data-do]"), r = O.row; if (!b) return;
+    var what = b.getAttribute("data-do");
+    if (what === "close") return closeOne();
+    if (!r) return;
+    if (what === "log") return openLog(r.id, r, r.channel_key === "cold_calling" ? "call" : "");
+    if (what === "site") { var box = [r.lat - 0.0001, r.lng - 0.0001, r.lat + 0.0001, r.lng + 0.0001]; closeOne(); clearFind(); return showBox(box, "In this building").then(function () { $("find-card").scrollIntoView({ block: "start" }); }); }
+    if ((what === "won" || what === "partner") && !confirm("Mark " + r.name + " as " + (what === "won" ? "won" : "a partner") + "?")) return;
+    if (what === "closed" && !confirm("Mark " + r.name + " as closed or moved? It leaves the list and can be opened again later.")) return;
+    b.disabled = true;
+    ({ check: function () { return api.verify([r.id]); }, uncheck: function () { return api.uncheck([r.id]); }, open: function () { return api.warnAnswer(r.id, true); }, closed: function () { return api.warnAnswer(r.id, false); },
+      partner: function () { return api.convert(r.id, true); }, won: function () { return api.convert(r.id, false); } })[what]().then(function () { showOne(r.id); if (F.ran) runFind(true); return refresh(); })
+      .catch(function (e) { b.disabled = false; show($("one-msg"), niceErr(e)); });
+  });
+  document.addEventListener("click", function (ev) { var b = ev.target.closest("[data-one]"); if (b) goOne(b.getAttribute("data-one")); });
   $("back").addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-go]"); if (!b) return;
     S.stage = "all"; document.querySelectorAll("#stage-filter .chip").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-stage") === "all"); });
@@ -704,6 +988,19 @@
     });
   }
 
+  function nameBtn(r) { return '<button class="nm" type="button" data-one="' + esc(r.id) + '">' + esc(r.name) + "</button>"; }
+  function tagsOf(r) {
+    var tags = '<span class="pill p-' + esc(r.stage) + '">' + esc(STAGE_WORD[r.stage] || r.stage) + "</span>";
+    if (r.tier === "A" || r.tier === "B" || r.tier === "C") tags += ' <span class="pill p-tier">Grade ' + r.tier + "</span>";
+    if (r.is_customer) tags += ' <span class="pill p-known">Already a customer</span>';
+    if (r.has_lead) tags += ' <span class="pill p-known">Open lead</span>';
+    if (r.verified === false) tags += ' <span class="pill p-warn">Needs checking</span>';
+    if (r.verified !== false && r.machine_check) tags += ' <span class="pill p-known">Machine checked</span>';
+    if (r.route_id || r.routed) tags += ' <span class="pill p-route">On a route</span>';
+    if (r.warn && warnWords(r.warn)) tags += ' <span class="pill p-warn">May be closed</span>';
+    if (r.days_overdue > 0) tags += ' <span class="pill p-warn">' + num(r.days_overdue) + "d late</span>";
+    return tags;
+  }
   function renderList() {
     var rows = filtered();
     $("list-count").textContent = rows.length ? num(rows.length) + " shown" : "";
@@ -716,15 +1013,6 @@
       return;
     }
     $("list").innerHTML = head + rows.map(function (r) {
-      var tags = '<span class="pill p-' + esc(r.stage) + '">' + esc(STAGE_WORD[r.stage] || r.stage) + "</span>";
-      if (r.tier === "A" || r.tier === "B" || r.tier === "C") tags += ' <span class="pill p-tier">Grade ' + r.tier + "</span>";
-      if (r.is_customer) tags += ' <span class="pill p-known">Already a customer</span>';
-      if (r.has_lead) tags += ' <span class="pill p-known">Open lead</span>';
-      if (r.verified === false) tags += ' <span class="pill p-warn">Needs checking</span>';
-      if (r.verified !== false && r.machine_check) tags += ' <span class="pill p-known">Machine checked</span>';
-      if (r.route_id) tags += ' <span class="pill p-route">On a route</span>';
-      if (r.warn && warnWords(r.warn)) tags += ' <span class="pill p-warn">May be closed</span>';
-      if (r.days_overdue > 0) tags += ' <span class="pill p-warn">' + num(r.days_overdue) + "d late</span>";
       var who = r.contact_name ? r.contact_name + (r.contact_title ? ", " + r.contact_title : "") : "";
       var meta = [who, r.phone, r.email].filter(Boolean).map(esc).join(" · ");
       // a website is only ever shown as a link when it is a plain http(s) address
@@ -743,7 +1031,7 @@
         if (r.stage !== "partner") acts += '<button class="second" type="button" data-act="partner" data-id="' + esc(r.id) + '">Partner</button>';
         acts += '<button class="second" type="button" data-act="won" data-id="' + esc(r.id) + '">Won</button>';
       }
-      return '<div class="row" data-row="' + esc(r.id) + '"><div class="head"><h3>' + esc(r.name) + "</h3><div>" + tags + "</div></div>" +
+      return '<div class="row" data-row="' + esc(r.id) + '"><div class="head"><h3>' + nameBtn(r) + "</h3><div>" + tagsOf(r) + "</div></div>" +
         (back ? '<div class="meta"><b>' + back + "</b></div>" : "") + (meta ? '<div class="meta">' + meta + "</div>" : "") + (where ? '<div class="meta">' + where + "</div>" : "") +
         (near ? '<div class="meta">' + near + "</div>" : "") + (site ? '<div class="meta">' + site + "</div>" : "") + (checked ? '<div class="meta">' + checked + "</div>" : "") + (reach ? '<div class="meta">' + reach + "</div>" : "") + (fit ? '<div class="meta">' + fit + "</div>" : "") + (seen ? '<div class="meta">' + seen + "</div>" : "") +
         (r.notes ? '<div class="meta">' + esc(r.notes) + "</div>" : "") +
@@ -772,7 +1060,7 @@
   function rowMsg(id, msg, cls) {
     var row = document.querySelector('[data-row="' + id + '"] .rowmsg'); if (row) show(row, msg, cls);
   }
-  function refresh() { loadPack(K.day); return pick(S.channel); }
+  function refresh() { loadPack(K.day); loadFresh(); return pick(S.channel); }
 
   $("channels").addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-ch]"); if (!b) return;
@@ -814,7 +1102,7 @@
   function closeLog() { $("sheet").hidden = true; S.logFor = null; }
   $("lg-cancel").addEventListener("click", closeLog);
   $("sheet").addEventListener("click", function (ev) { if (ev.target === $("sheet")) closeLog(); });
-  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !$("sheet").hidden) closeLog(); });
+  document.addEventListener("keydown", function (ev) { if (ev.key !== "Escape") return; if (!$("sheet").hidden) closeLog(); else if (O.id) closeOne(); });
   $("lg-outcome").addEventListener("change", function () { $("lg-dnc").hidden = $("lg-outcome").value !== "do_not_contact"; });
   $("log-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
@@ -824,7 +1112,7 @@
     if (outcome === "do_not_contact" && !confirm(r.name + " will never be contacted again. This cannot be undone.")) return;
     $("lg-save").disabled = true;
     api.log(r.id, $("lg-kind").value, outcome, $("lg-note").value.trim(), $("lg-next").value, mins).then(function () {
-      closeLog(); return refresh();
+      closeLog(); if (O.id) showOne(O.id); if (F.ran) runFind(true); return refresh();
     }).catch(function (e) { show($("lg-err"), niceErr(e)); }).then(function () { $("lg-save").disabled = false; });
   });
 
@@ -879,7 +1167,22 @@
     P[0].confirmed_on = addDays(today, -4); P[0].confirmed_how = "website"; P[2].warn = "site_down"; P[2].warn_on = today;
     P[1].reply_how = "call"; P[1].reply_at = ago(3); P[1].outreach = { postcard: { n: 1, last: ago(24 * 9).slice(0, 10) }, email: { n: 2, last: ago(24 * 5).slice(0, 10) } };
     var T = 0;
-    function of(ch) { return P.filter(function (p) { return p.ch === ch; }); }
+    // more made-up places, so the search, the map and "check many" have something to show
+    var spot = [[44.985, -93.379], [44.93, -93.41], [45.07, -93.45], [44.86, -93.33], [45.02, -93.29], [44.98, -93.5]], kind = ["Dental", "Insurance", "Law Office", "Clinic", "Accounting", "Studio"];
+    for (var n = 0; n < 72; n++) P.push({ id: "x" + n, ch: ["commercial", "medical_offices", "churches"][n % 3], tier: "ABC"[n % 3], name: "Sample " + kind[n % 6] + " " + (n + 1), phone: n % 4 ? "(763) 555-0" + (200 + n) : null, email: n % 5 ? null : "hello" + n + "@example.com",
+      address: (1400 + 100 * (n % 6)) + " Example Ave Ste " + (100 + n) + ", Golden Valley", zip: "5542" + (n % 6), stage: n === 5 ? "lost" : "new", verified: n % 4 === 1, touches: 0, fit: 60 - (n % 40), fit_keys: "near_3+phone", site_count: 12, warn: n === 7 ? "site_down" : null, warn_on: n === 7 ? today : null,
+      lat: n % 9 === 8 ? null : spot[n % 6][0] + (n < 36 ? 0 : (n % 7) * 0.004), lng: n % 9 === 8 ? null : spot[n % 6][1] + (n < 36 ? 0 : (n % 5) * 0.005) });
+    P.forEach(function (p, i) { p.channel_key = p.ch; p.routed = !!p.route_id; if (i < 8) { p.lat = 45.05 + i * 0.012; p.lng = -93.42 + i * 0.015; } });
+    function demoHits(f) {
+      var w = String(f.q || "").toLowerCase().split(/\s+/).filter(Boolean), d = /^[\d\s().+-]+$/.test(f.q || "") ? digits(f.q) : "", st = f.stage || (f.q ? "any" : "open");
+      return P.filter(function (p) {
+        var hay = [p.name, p.contact_name, p.address, p.zip, p.email].join(" ").toLowerCase();
+        return (d.length >= 7 ? digits(p.phone).indexOf(d.slice(-10)) >= 0 : w.every(function (x) { return hay.indexOf(x) >= 0; })) && (!f.lists || f.lists.indexOf(p.ch) >= 0) && (st === "any" || p.stage === st || (st === "open" && OPEN.indexOf(p.stage) >= 0)) &&
+          (!f.zip || f.zip.indexOf(p.zip) >= 0) && (!f.tier || p.tier === f.tier) && (f.checked == null || p.verified === f.checked) && (!f.phone || p.phone) && (!f.email || p.email) && (!f.warn || p.warn) &&
+          (!f.box || (p.lat >= f.box[0] && p.lat <= f.box[2] && p.lng >= f.box[1] && p.lng <= f.box[3]));
+      });
+    }
+    function of(ch) { return P.filter(function (p) { return p.ch === ch && p.id[0] !== "x"; }); }
     return {
       session: function () { return delay({ user: { id: "demo" } }); },
       signIn: function () { return delay(); }, signOut: function () { return delay(); },
@@ -893,14 +1196,27 @@
         p.next_touch_on = "2099-01-01"; return delay({ stage: p.stage });
       },
       convert: function (id, partner) { P.filter(function (x) { return x.id === id; })[0].stage = partner ? "partner" : "won"; return delay(); },
-      verify: function (ids) { P.forEach(function (p) { if (ids.indexOf(p.id) >= 0 && !p.route_id) p.verified = true; }); return delay(ids.length); },
+      verify: function (ids) { P.forEach(function (p) { if (ids.indexOf(p.id) >= 0 && !p.route_id) { p.verified = true; p.checked_at = ago(0); } }); return delay(ids.length); },
       routeWork: function (ch) { return delay(ch === "school_fundraisers" ? { runner: "va", routes: 0 } : { runner: "mac", routes: 0, stops: 0, hidden: true }); },
       routes: function (ch) { return delay(R.filter(function (r) { return r.ch === ch; })); },
       pushLast: function () { var at = new Date().toISOString(); return delay({ last_ok: { ran_at: at, added: 42, updated: 310, closed: 0, total: 37927 }, last: { ran_at: at, ok: true } }); },
       back: function () { return delay({ on: true, rows: params.get("quiet") === "1" ? [] : [Object.assign({ channel_key: "medical_offices", how: "call", at: ago(3), n: 2, shared_by: 1 }, P[1]),
         Object.assign({ channel_key: "churches", how: "form", at: ago(30), n: 1, shared_by: 1 }, P[4], { stage: "talking" })] }); },
-      whoIs: function (q) { var d = digits(q).slice(-10); return delay(P.filter(function (p) { return digits(p.phone).slice(-10) === d && d; }).map(function (p) {
-        return Object.assign({ channel_key: p.ch, replies: p.reply_how ? [{ how: p.reply_how, at: p.reply_at }] : [], history: p.touches ? [{ kind: "visit", outcome: "talked", note: "Dana asked for a quote", at: ago(24 * 6) }] : [] }, p); })); },
+      find: function (f, n, from) { var hit = demoHits(f); return delay({ total: hit.length, rows: hit.slice(from, from + n) }); },
+      map: function (f) {
+        var at = {}, hit = demoHits(f), on = hit.filter(function (p) { return p.lat; });
+        on.forEach(function (p) { var k = p.lat + "," + p.lng; (at[k] = at[k] || []).push(p); });
+        var la = on.map(function (p) { return p.lat; }), lo = on.map(function (p) { return p.lng; });
+        return delay({ total: hit.length, unmapped: hit.length - on.length, box: on.length ? [Math.min.apply(null, la), Math.min.apply(null, lo), Math.max.apply(null, la), Math.max.apply(null, lo)] : null,
+          dots: Object.keys(at).map(function (k) { var g = at[k], p = g[0], d = { la: p.lat, lo: p.lng, n: g.length, hot: g.filter(function (x) { return x.stage === "talking"; }).length }; return Object.assign(d, g.length > 1 ? { box: [p.lat, p.lng, p.lat, p.lng] } : { id: p.id, name: p.name, stage: p.stage }); }) });
+      },
+      one: function (id) {
+        var p = P.filter(function (x) { return x.id === id; })[0]; if (!p) return Promise.reject(new Error("No such prospect"));
+        var w = { near_1: 25, near_3: 16, decider: 15, tier_a: 12, size_mid: 10, email: 10, phone: 7, tier_b: 6, checked: 6, website: 3 }, has = (p.fit_keys || "").split("+").filter(function (k) { return w[k]; }).sort(function (a, b) { return w[b] - w[a]; });
+        return delay(Object.assign({ stop: false, plan: p.id === "m1" ? "jan_packets" : null, why: p.fit == null ? null : { fit: has.reduce(function (n, k) { return n + w[k]; }, 0), top: 100, has: has.map(function (k) { return { k: k, w: w[k] }; }), missing: ["decider", "email", "phone", "website", "checked"].filter(function (k) { return has.indexOf(k) < 0; }).map(function (k) { return { k: k, w: w[k] }; }) },
+          history: (p.touches ? [{ what: "back", how: "call", at: ago(3) }, { what: "touch", how: "visit", result: "talked", note: "Dana asked for a quote", at: ago(24 * 6), who: "Demo" }, { what: "batch", how: "postcard", result: "sent", note: "Cards, December test", at: ago(24 * 9) }] : []).concat(p.checked_at ? [{ what: "person_check", how: p.verified ? "yes" : "no", at: p.checked_at, who: "Demo" }] : p.machine_check ? [{ what: "machine_check", how: "listing+own_site", at: ago(24 * 10) }] : [], [{ what: "added", how: "mac", at: ago(24 * 20) }]) }, p));
+      },
+      uncheck: function (ids) { P.forEach(function (p) { if (ids.indexOf(p.id) >= 0) { p.verified = false; p.checked_at = ago(0); } }); return delay(ids.length); },
       earned: function () { return delay({ weeks: 12, lists: params.get("quiet") === "1" ? [] : [
         { key: "medical_offices", name: "Medical offices", listed: 9631, reached: 640, back: 22, won: 4, revenue_cents: 341664, spend_cents: 48000, cost_per_booking_cents: 12000 },
         { key: "churches", name: "Churches", listed: 2476, reached: 120, back: 3, won: 0, revenue_cents: 0, spend_cents: 9000, cost_per_booking_cents: null }] }); },
@@ -917,7 +1233,10 @@
       batches: function () { return delay({ on: params.get("off") !== "1", can_ok: role === "hq_admin", batches: params.get("off") === "1" ? [] : [{ id: "b1", use: "cold_email", label: "January emails, week 1", status: "draft", places: 100, sent: 0, left_out: 0, back: 0, booked: 0, sample: ["Sample Dental", "Birch Title"] }, { id: "b2", use: "postcard", label: "Cards, December test", status: "done", places: 250, sent: 241, left_out: 9, back: 4, booked: 1, sample: ["Oak Accounting"] }] }); },
       batchMake: function (u, n) { return delay({ places: n }); }, batchOk: function () { return delay("ok"); }, audience: function (u) { return delay(u === "cold_email" ? 1870 : 9420); },
       fresh: function () { return delay({ places: 37927, confirmed_90: 5120, best: 4746, best_no_name: 407, best_no_email: 2811, look: params.get("quiet") === "1" ? [] : [{ id: "f1", name: "Sample Therapy Center", address: "900 Example Ave, Edina", phone: "(952) 555-0123", website: "https://example.com", warn: "site_down+state_inactive", warn_on: today }] }); },
-      warnAnswer: function () { return delay("open"); }
+      warnAnswer: function (id, open) {
+        P.forEach(function (p) { if (p.id === id) { p.warn = null; p.warn_on = null; if (open) { p.confirmed_on = today; p.confirmed_how = "person"; } else { p.stage = "lost"; } } });
+        return delay(open ? "open" : "closed");
+      }
     };
   }
 
