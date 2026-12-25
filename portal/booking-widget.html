@@ -1913,6 +1913,9 @@
     },
     book: function (p) {
       if (!p || !CONFIG.SERVICES[p.svc]) return;
+      // After "Booking confirmed" this page has nothing more to book. Book in the sentence used to hold the same time again and open the
+      // details form on top of the confirmation (booking form review 2026-12-22). Now it shows the confirmation again and does nothing else.
+      if (bookingCompleted) { if (stepDone && stepDone.scrollIntoView) stepDone.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
       var setSel = function (sel, v) {
         if (!sel || v == null || !Array.prototype.some.call(sel.options, function (o) { return o.value === String(v); })) return;
         sel.value = String(v); sel.dispatchEvent(new Event("change"));
