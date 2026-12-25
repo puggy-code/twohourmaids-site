@@ -179,7 +179,7 @@
       el("p", {}, [el("a", { href: "tel:" + c.backup.tel, text: "Call " + c.backup.display }), " · ",
         el("a", { href: "data:text/vcard;charset=utf-8," + encodeURIComponent(vcard), download: "two-hour-maids-backup.vcf", text: "Save to contacts", on: { click: function () { logEv("backup"); } } })])]);
 
-    var fine = el("p", { class: "fs-fine" }, ["*90-day detail: during your first 90 days on a cleaning plan we detail every item on your Property Elevation Plan at no charge; you pay only your regular per-visit price, then your 12-month plan begins as agreed when you sign (",
+    var fine = el("p", { class: "fs-fine" }, ["*90-day detail: during your first 90 days on a cleaning plan we detail every item on your Property Elevation Plan at no charge; you pay only your regular per-visit price. You start month to month; after the 90 days you choose to stay month to month or pick a 12-month agreement (",
       el("a", { href: "/facilities/guarantee", text: "terms" }), "). Coffee: a $5 gift card after your walk-through is completed. Drawing: no purchase necessary; enter within 7 days of the date on your card (",
       el("a", { href: "/facilities/drawing", text: "official rules" }), "). Rewards: ", el("a", { href: "/facilities/rewards", text: "rewards terms" }), "."]);
 
