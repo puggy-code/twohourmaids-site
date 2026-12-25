@@ -193,9 +193,24 @@ body .mt-hero{padding-bottom:4px}.masthead:has(.mt-hero) .curve{height:0}html bo
 .mt-explore{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:64px;margin:22px 0 0;padding:12px 16px;border:3px solid #fff;border-radius:18px;
   background:transparent;color:#fff;font:700 24px/1.1 "League Spartan",Poppins,Inter,sans-serif;text-decoration:none}
 .mt-explore:active{background:rgba(255,255,255,.14)}.mt-explore:focus-visible{outline:4px solid #ffed00;outline-offset:3px}
+/* A little soap bubble that bounces on top of Get a text. Decoration only: tap it and it jumps and blows more bubbles. Still for people who ask for less motion. */
+.mt-pals{position:relative}
+.mt-pal{position:absolute;right:4px;bottom:-17px;width:56px;height:56px;padding:0;border:0;background:none;cursor:pointer;z-index:2;-webkit-tap-highlight-color:transparent}
+.mt-pal svg{display:block;width:56px;height:56px;overflow:visible;transform-origin:50% 100%;animation:mtboing 1.5s infinite}
+.mt-pal.hop svg{animation:mthop .8s 1}
+@keyframes mtboing{0%,100%{transform:translateY(0) scale(1.1,.88);animation-timing-function:cubic-bezier(.2,.7,.4,1)}12%{transform:translateY(-6px) scale(.95,1.07)}45%{transform:translateY(-26px) scale(1);animation-timing-function:cubic-bezier(.6,0,.8,.4)}80%{transform:translateY(0) scale(1.1,.88)}90%{transform:translateY(-3px) scale(.98,1.03)}}
+@keyframes mthop{0%{transform:scale(1.2,.76)}18%{transform:translateY(-34px) scale(.92,1.12)}45%{transform:translateY(-72px) rotate(-10deg)}80%{transform:translateY(0) scale(1.18,.8)}90%{transform:translateY(-6px) scale(.97,1.04)}100%{transform:none}}
+.mt-pal i{position:absolute;left:24px;top:14px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.35);opacity:0;pointer-events:none}
+.mt-pal.hop i{animation:mtbub .9s ease-out 1}.mt-pal i:nth-of-type(1){--x:-46px;--y:-40px}.mt-pal i:nth-of-type(2){--x:-20px;--y:-66px}.mt-pal i:nth-of-type(3){--x:14px;--y:-58px}.mt-pal i:nth-of-type(4){--x:26px;--y:-26px}
+@keyframes mtbub{0%{opacity:0;transform:scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.25)}}
+@media (max-width:359px){.mt-pal,.mt-pal svg{width:40px;height:40px}.mt-pal{right:-10px}}
+@media (prefers-reduced-motion:reduce){.mt-pal svg,.mt-pal.hop svg,.mt-pal.hop i{animation:none}}
 </style>
 <section class="sec mt-go" id="mt-go"><div class="wrap narrow">
+  <div class="mt-pals">
   <div class="mt-point" aria-hidden="true">Tap one of these</div>
+  <button type="button" class="mt-pal" aria-hidden="true" tabindex="-1" onclick="var p=this;p.classList.remove('hop');void p.offsetWidth;p.classList.add('hop');setTimeout(function(){p.classList.remove('hop')},900)"><svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="28" fill="#dff1ff" stroke="#fff" stroke-width="4"/><path d="M12 26A20 20 0 0 1 25 12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="46" cy="44" r="3.4" fill="#fff"/><g fill="#004aad"><ellipse cx="23" cy="28" rx="3.2" ry="4.6"/><ellipse cx="39" cy="28" rx="3.2" ry="4.6"/></g><path d="M21 37Q31 49 41 37Z" fill="#004aad" stroke="#004aad" stroke-width="2.5" stroke-linejoin="round"/><g fill="#ffed00"><circle cx="16" cy="36" r="3.2"/><circle cx="46" cy="36" r="3.2"/></g></svg><i></i><i></i><i></i><i></i></button>
+  </div>
   <div class="mt-two">
     <button type="button" class="mt-opt" data-pref="call">Get a call</button>
     <button type="button" class="mt-opt" data-pref="text">Get a text</button>
