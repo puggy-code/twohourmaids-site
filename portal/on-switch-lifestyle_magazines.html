@@ -19,12 +19,12 @@ box-sizing:border-box;margin:8px 0}
 <ol><li><span class="tag jack">Jack</span> Pick the outlet, offer and cap on the Approve page.</li><li><span class="tag jack">Jack</span> Turn <code>lifestyle_magazines</code> ON in Channel Control (twohourmaids.com/portal/channels.html).</li><li><span class="tag jack">Jack</span> Send the inquiry emails from owner@twohourmaids.com (Advertise@StarTribune.com, sales@greenspring.com, the Mpls.St.Paul media kit form).</li><li><span class="tag jack">Jack</span> If Minnesota's Best is a yes: nominate at shopmnbest.com Jan 4-20 2027 (no vote requests to current customers).</li><li><span class="tag jack">Jack</span> Approve the proof, sign the insertion order and pay.</li><li><span class="tag jack">Jack</span> Decide buy #2 or stop, or turn the switch OFF.</li></ol>
 <h2>2. The plan in short</h2>
 <h3>Budget</h3><p>Month 1: $0 to $750 (one Star Tribune weekday print ad, or $120 Minnesota Monthly line ad, or $500 digital test). Month 2: $0 to $750. Month 3: second buy only if the success rule is met. Cap $1,500 for 90 days. VA time about 3 hours. Free: Minnesota's Best entry. Capacity gate: one crew, near full. If full, do not run ads; waitlist inbound.</p>
-<h3>Success rule</h3><p>Booked first cleans from one test cover the cost within 30 days (at the $200 line, 4 bookings cover $750 revenue, not profit), or at least 3 attributed bookings. Tied to the weekly scorecard.</p>
+<h3>Success rule</h3><p>Booked first cleans from one test cover the cost within 30 days (at the $222 line, 4 bookings cover $750 revenue, not profit), or at least 3 attributed bookings. Tied to the weekly scorecard.</p>
 <h3>Stop rule</h3><p>0 attributed bookings after one print insertion or $500 of digital: pause, log why, no second buy.</p>
 <h3>Offer</h3><p>OFFER: Jack to set</p>
 <p>Options for Jack:</p>
 <ol>
-<li>Printed line only: "Two Hour Maids cleans any home for $200", phone and QR.</li>
+<li>Printed line only: "Two Hour Maids cleans any home for $222", phone and QR.</li>
 <li>Brand ad with a short reason to call (own employees, non-toxic supplies), no price.</li>
 <li>Listing or line ad with name, phone and web address only.</li>
 </ol>
@@ -75,7 +75,7 @@ box-sizing:border-box;margin:8px 0}
 <h3>Weekly log</h3>
 <p>Every Monday the VA writes the week's spend, units, leads and bookings on the FOS card; a manager logs them with <code>log_channel_week(key, week, spend_cents, units, leads, bookings, note)</code>, for example <code>log_channel_week("lifestyle_magazines", "2027-W03", 75000, 1, 3, 1, "Star Tribune Thu ad")</code>. The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
 <h2>5. Designs</h2><h2>Designs: lifestyle_magazines</h2>
-<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $200") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $222") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
 <p>Review Hub: D426 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
 <table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/lifemag-strib-3-395x3.png</td><td>Star Tribune ROP 2 col x 3 in ad</td><td>3.395 x 3 in</td><td>D426</td><td>yes</td><td>none</td></tr></table>
 <h2>6. Open questions for Jack</h2><h2>Open questions for Jack: Lifestyle magazines</h2>
@@ -83,7 +83,7 @@ box-sizing:border-box;margin:8px 0}
 <ol>
 <li>Which first test? A) Minnesota Monthly line ad (about $120, confirm), B) Star Tribune 2 col x 3 in weekday print (about $750), C) Star Tribune digital $500 test (about 45,000 impressions). Suggested: A, then C.</li>
 <li>Minnesota's Best (free, nominations Jan 4-20 2027): enter only if votes come from new customers and friends, not a text to current customers. Enter, or skip? Suggested: skip unless you OK a plan.</li>
-<li>Offer: pick one of the three in gtm-plan.md. May the $200 line print?</li>
+<li>Offer: pick one of the three in gtm-plan.md. May the $222 line print?</li>
 <li>Budget cap for 90 days: A) $1,500 (suggested), B) $750, C) $3,000.</li>
 <li>Mpls.St.Paul: ask for the smallest unit quote only? Suggested: yes, quote only.</li>
 <li>Top Workplaces: not eligible (50+ employees). Skip. OK?</li>

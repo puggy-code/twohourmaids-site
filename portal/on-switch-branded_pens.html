@@ -23,9 +23,9 @@ box-sizing:border-box;margin:8px 0}
 <h3>Stop rule</h3><p>Stop reorders if there are fewer than 10 scans from 250 pens at 90 days. Stop when Jack says so.</p>
 <p><b>Capacity gate.</b> One crew, near full. If the next open start date is more than 3 weeks out the VA pauses new placements and tells Jack; if there is no opening for 6 weeks the channel is paused and any lead that still arrives goes to the waitlist with an honest "booked through &lt;date&gt;" reply once Jack approves that wording. Facilities work can still be offered when homes are full.</p>
 <h3>Offer</h3><p>OFFER: Jack to set</p>
-<p>Options for Jack to pick from (never an invented discount or deadline; the printed home line stays "Two Hour Maids cleans any home for $200" on home ads only):</p>
+<p>Options for Jack to pick from (never an invented discount or deadline; the printed home line stays "Two Hour Maids cleans any home for $222" on home ads only):</p>
 <ol>
-<li>Logo, web address and the $200 home line on the banner; no other offer.</li>
+<li>Logo, web address and the $222 home line on the banner; no other offer.</li>
 <li>A first-clean offer Jack sets on the banner (amount and end date), with a QR.</li>
 <li>No offer: logo and phone number only.</li>
 </ol>
@@ -75,14 +75,14 @@ box-sizing:border-box;margin:8px 0}
 <h3>Weekly log</h3>
 <p>Every Monday the VA writes the prior week's spend, units, leads and bookings on the FOS card for <code>branded_pens</code> and a manager logs them through <code>log_channel_week(key, week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html; managers only until Jack opens it to the VA role). Example: <code>log_channel_week("branded_pens", "2027-W03", 62500, 0, 0, 0, "250 pens ordered")</code>. The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
 <h2>5. Designs</h2><h2>Designs: branded_pens</h2>
-<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $200") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $222") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
 <p>Review Hub: D384 D385 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
 <table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/pen-banner-1200x628.png</td><td>Pull-out banner art for the pen vendor proof</td><td>1200 x 628 px</td><td>D384</td><td>yes</td><td>none</td></tr><tr><td>designs/pen-partner-card.png</td><td>Partner cup card</td><td>3.5 x 2 in</td><td>D385</td><td>yes</td><td>none</td></tr></table>
 <h2>6. Open questions for Jack</h2><h2>Questions for Jack: Branded pens with pull-out wrap (<code>branded_pens</code>)</h2>
 <p>Answers go on the Jack Queue.</p>
 <h3>Open questions</h3>
 <ol>
-<li>Offer on the banner: logo only, the $200 home line, or a first-clean offer you set (amount and end date)?</li>
+<li>Offer on the banner: logo only, the $222 home line, or a first-clean offer you set (amount and end date)?</li>
 <li>Quantity: 250 or 500 pens? Suggested: 250.</li>
 <li>Budget cap for the order (suggested: $700 including setup).</li>
 <li>Success rule: 25 scans or 2 bookings from 250 pens in 90 days. OK, or change?</li>

@@ -50,7 +50,7 @@ box-sizing:border-box;margin:8px 0}
 <h3>Offer</h3><p>OFFER: Jack to set</p>
 <p>Options for Jack (show-only offers need his OK before any sign prints):</p>
 <ol>
-<li>No show offer: the printed line "Two Hour Maids cleans any home for $200" and a booking on the tablet.</li>
+<li>No show offer: the printed line "Two Hour Maids cleans any home for $222" and a booking on the tablet.</li>
 <li>Book at the booth and get the first date choice (no discount).</li>
 <li>Drawing for a free clean (follow MPE's Giveaway Guidelines; Jack decides prize and value).</li>
 </ol>
@@ -103,7 +103,7 @@ box-sizing:border-box;margin:8px 0}
 <h3>Weekly log</h3>
 <p>Every Monday during and after a show the VA writes the week's spend, units, leads and bookings on the FOS card; a manager logs them with <code>log_channel_week(key, week, spend_cents, units, leads, bookings, note)</code>, for example <code>log_channel_week("home_shows", "2027-W08", 296800, 44, 120, 9, "Home + Garden Show")</code>. Cost per booked clean is read 60 days after each show. The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
 <h2>5. Designs</h2><h2>Designs: home_shows</h2>
-<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $200") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $222") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
 <p>Review Hub: D421 D422 D423 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
 <table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/homeshow-flyer-letter.pdf</td><td>Booth flyer one-pager</td><td>8.5 x 11 in</td><td>D421</td><td>yes</td><td>7s99c6</td></tr><tr><td>designs/homeshow-handout-front.png</td><td>Booth handout card front</td><td>6 x 4 in</td><td>D422</td><td>yes</td><td>none</td></tr><tr><td>designs/homeshow-handout-back.png</td><td>Booth handout card back</td><td>6 x 4 in</td><td>D423</td><td>yes</td><td>mh7buq</td></tr></table>
 <p>Partner codes: every QR is its own tracked FOS code (<code>qr_issue(channel, piece, placement)</code>, docs/QR-CODES.md in franchise-os). The codes above were issued for the draft (placement "Draft sample, partner A"), kept in designs/codes.json. Before printing for a real partner or placement, the VA issues that placement's own code, adds it to codes.json and re-renders. One code per placement and piece; never reuse a code.</p>
@@ -117,7 +117,7 @@ box-sizing:border-box;margin:8px 0}
 <li>Direct sell: OK to book cleanings on a tablet at the booth (the $200 direct sell fee, and a Concession license at the State Fair)?</li>
 <li>State Fair: OK to submit the free application now (kept 3 years)?</li>
 <li>Parade of Homes: ask Housing First for the 2027 rate card and member rule? Suggested: yes, inquiry only.</li>
-<li>The booth-kit.md still says "$189". Confirm it is replaced by the $200 line on all booth pieces.</li>
+<li>The booth-kit.md still says "$189". Confirm it is replaced by the $222 line on all booth pieces.</li>
 <li>When the schedule is full: waitlist show leads and book only what the crew can add in 4 weeks? Suggested: yes.</li>
 </ol>
 <h2>Package files</h2><p class="note"><a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/home_shows/README.md">README.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/home_shows/research.md">research.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/home_shows/gtm-plan.md">gtm-plan.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/home_shows/designs.md">designs.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/home_shows/tracking.md">tracking.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/home_shows/runbook.md">runbook.md</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/home_shows/tasks.json">tasks.json</a> &middot; <a href="https://github.com/puggy-code/bridge-os/blob/main/specs/channels/home_shows/questions.md">questions.md</a></p>

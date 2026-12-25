@@ -23,9 +23,9 @@ box-sizing:border-box;margin:8px 0}
 <h3>Stop rule</h3><p>Stop a board after 2 removals or 0 scans in 8 weeks. Stop the channel when 60 boards give 0 bookings.</p>
 <p><b>Capacity gate.</b> One crew, near full. If the next open start date is more than 3 weeks out the VA pauses new placements and tells Jack; if there is no opening for 6 weeks the channel is paused and any lead that still arrives goes to the waitlist with an honest "booked through &lt;date&gt;" reply once Jack approves that wording. Facilities work can still be offered when homes are full.</p>
 <h3>Offer</h3><p>OFFER: Jack to set</p>
-<p>Options for Jack to pick from (never an invented discount or deadline; the printed home line stays "Two Hour Maids cleans any home for $200" on home ads only):</p>
+<p>Options for Jack to pick from (never an invented discount or deadline; the printed home line stays "Two Hour Maids cleans any home for $222" on home ads only):</p>
 <ol>
-<li>Card with the $200 home line and the QR only.</li>
+<li>Card with the $222 home line and the QR only.</li>
 <li>A first-clean offer Jack sets (amount and end date).</li>
 <li>A free add-on Jack names, end date he sets.</li>
 </ol>
@@ -75,7 +75,7 @@ box-sizing:border-box;margin:8px 0}
 <h3>Weekly log</h3>
 <p>Every Monday the VA writes the prior week's spend, units, leads and bookings on the FOS card for <code>community_boards</code> and a manager logs them through <code>log_channel_week(key, week, spend_cents, units, leads, bookings, note)</code> (the This week log on twohourmaids.com/portal/channels.html; managers only until Jack opens it to the VA role). Example: <code>log_channel_week("community_boards", "2027-W03", 3000, 10, 0, 0, "10 boards placed")</code>. The weekly scorecard (<code>team/bos_channel_scorecard.py</code>) reads it.</p>
 <h2>5. Designs</h2><h2>Designs: community_boards</h2>
-<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $200") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
+<p>Drafts (2026-12-15) rendered by <code>team/bos_channel_package_designs_b3.py</code> in the 2026 house style of <code>team/bos_channel_package_designs.py</code> (header "Twin Cities house cleaning", blue band and strap, League Spartan, official logo, the price line "Two Hour Maids cleans any home for $222") at the channel's exact size (PNG at 300 dpi, PDF pages at the trim size). Nothing prints, mails or posts until Jack marks the design Love or Keep on the Review Hub and taps Approve. The dashed box is the offer slot: it reads "Redeem offer goes here" until Jack picks an offer.</p>
 <p>Review Hub: D396 D397 (ask: run/review_hub/asks/channel-packages-b3.md)</p>
 <table><tr><th>file</th><th>piece</th><th>size</th><th>design id</th><th>team clear of overlays</th><th>partner code</th></tr><tr><td>designs/board-card-front.png</td><td>Community board card</td><td>4 x 6 in</td><td>D396</td><td>yes</td><td>none</td></tr><tr><td>designs/board-card-back.png</td><td>Back with how it works and QR</td><td>4 x 6 in</td><td>D397</td><td>yes</td><td>cfrx4a</td></tr></table>
 <p>Partner codes: every QR is its own tracked FOS code (<code>qr_issue(channel, piece, placement)</code>, docs/QR-CODES.md in franchise-os). The codes above were issued for the draft (placement "Draft sample, partner A"), kept in designs/codes.json. Before printing for a real partner or placement, the VA issues that placement's own code, adds it to codes.json and re-renders. One code per placement and piece; never reuse a code.</p>
