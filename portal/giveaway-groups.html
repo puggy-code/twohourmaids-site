@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Giveaway groups · Two Hour Maids</title>
+<!-- Giveaway groups (giveaways module, migration 4367; Claude for Jack 2026-12-22, build item 4). Rexie, managers and Jack: which Facebook
+     groups were asked, what the admin said, when it was posted, and entries per group. RPCs only: giveaway_board(), giveaway_group_save().
+     The page only copies text; it never posts, messages, texts or emails. The post words match bridge-os team/bos_organic.py group_post().
+     ?demo=1 runs on sample data and saves nothing. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --blue:#004AAD; --yellow:#FFED00; --ink:#1F3347; --muted:#4A5B6C; --line:#DCE4EE; --soft:#F4F6FA; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0; background:var(--soft); color:var(--ink); font:16px/1.45 Inter,system-ui,sans-serif; }
+  .wrap { max-width:900px; margin:0 auto; padding:0 16px; }
+  header { background:var(--blue); color:#fff; padding:18px 0; } header .wrap { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+  h1 { margin:0; font-size:24px; } h2 { font-size:19px; margin:0 0 4px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin:14px 0; }
+  .muted { color:var(--muted); font-size:14px; } .err { color:#8A3B00; font-weight:600; }
+  .head { display:flex; justify-content:space-between; gap:12px; align-items:baseline; } .head b { white-space:nowrap; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin:10px 0; }
+  label { font-size:14px; font-weight:600; display:block; }
+  input,select { width:100%; margin-top:3px; padding:10px; font:inherit; border:1px solid #AEBBCB; border-radius:8px; background:#fff; color:var(--ink); }
+  button,.link { font:inherit; font-weight:600; min-height:44px; padding:9px 14px; border-radius:8px; border:1px solid var(--blue); background:#fff; color:var(--blue); cursor:pointer; text-decoration:none; display:inline-block; }
+  button.go { background:var(--blue); color:#fff; } button:disabled { opacity:.45; cursor:default; }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; align-items:center; } header button { background:transparent; color:#fff; border-color:#fff; }
+  form#in { max-width:380px; margin:60px auto; }
+</style>
+</head>
+<body>
+<form id="in" class="card" hidden novalidate>
+  <h1>Giveaway groups</h1><p class="muted">Sign in with your app phone number and PIN.</p>
+  <label>Phone<input id="phone" type="tel" autocomplete="tel"></label><br>
+  <label>PIN<input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password"></label>
+  <p class="err" id="inerr" role="alert"></p><button class="go" type="submit">Sign in</button>
+</form>
+<div id="app" hidden>
+  <header><div class="wrap"><h1>Giveaway groups</h1><button id="out" type="button">Sign out</button></div></header>
+  <main class="wrap">
+    <p class="muted" id="demo" hidden>Sample data. Nothing is saved.</p>
+    <label id="pickl" class="card">Giveaway<select id="pick"></select></label>
+    <section class="card" id="top"></section><div id="rows"></div>
+  </main>
+</div>
+<script>
+(function () {
+  'use strict';
+  var URL_ = 'https://isbhlmihbibdnajvicrj.supabase.co', ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0';   // the public key every portal page uses
+  var DEMO = new URLSearchParams(location.search).get('demo') === '1', $ = function (i) { return document.getElementById(i); };
+  var sb = null, board = [], cur = null;
+  function el(t, props, kids) { var n = document.createElement(t); Object.keys(props || {}).forEach(function (k) { if (k in n) n[k] = props[k]; else n.setAttribute(k, props[k]); }); (kids || []).forEach(function (c) { n.append(c); }); return n; }
+  function day(s) { return new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }); }
+  function today() { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' }); }
+  function link(g, slot) { return 'https://www.twohourmaids.com/portal/giveaway.html?g=' + g.slug + '&utm_source=fb_ticket_giveaway&utm_medium=organic&utm_campaign=gw-' + g.slug + '&utm_content=' + slot; }
+  function askText(g) { return "Hi, this is Jack with Two Hour Maids in Golden Valley. We're giving away " + g.prize + ' to people in the Twin Cities, free to enter, no purchase and no sharing required. Would it be OK to post it once in your group? Happy to follow any rules you have, and we can donate a second prize to the group if you\'d like to run it yourselves.'; }
+  function postText(g, slot) { return 'Giveaway for our neighbors: ' + g.prize + '.\n\nWe clean homes around the Twin Cities and want to say thanks to the people in this group. Free to enter, no purchase, no sharing or tagging needed. One entry per person, Minnesota residents 18+. Enter by ' + day(g.closes_on) + ': ' + link(g, slot) + '\n\nWinner drawn at random on ' + day(g.draw_on) + ". Official rules are on the entry page. This giveaway is not sponsored or run by Facebook.\n\nPosted with the admins' OK."; }
+  function copy(btn, text) { navigator.clipboard.writeText(text).then(function () { btn.textContent = 'Copied'; }, function () { window.prompt('Copy this text:', text); }); }
+  function save(id, p) {
+    if (DEMO) { cur.groups.forEach(function (r) { if (r.id === id) Object.assign(r, p); }); return Promise.resolve(); }
+    return sb.rpc('giveaway_group_save', { p_id: id, p: p }).then(function (r) { if (r.error) throw r.error; });
+  }
+  function load() {
+    if (DEMO) return Promise.resolve(board.length ? board : [{ slug: '2027-01-wild-tickets', prize: '2 tickets to a Minnesota Wild home game at Grand Casino Arena (a February 2027 weeknight game)', opens_on: '2027-01-04', closes_on: '2027-01-24', draw_on: '2027-01-30', status: 'open', entries: 14, price_asks: 3,
+      groups: ['Golden Valley', 'St. Louis Park', 'Edina'].map(function (t, i) { return { id: 'd' + i, slot: 'fb-group-0' + (i + 1), town: t, group_name: i ? '' : 'Sample neighbors group', group_url: '', asked_on: i ? null : '2027-01-02', admin_said: i ? '' : 'yes', posted_on: null, notes: '', entries: i ? 0 : 14 }; }) }]);
+    return sb.rpc('giveaway_board').then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  }
+  function rowCard(r) {
+    var err = el('p', { className: 'err' }), yes = r.admin_said === 'yes', t = today(), open = t >= cur.opens_on && t <= cur.closes_on;
+    function field(label, key, type) {
+      var i = el('input', { type: type || 'text', value: r[key] || '' });
+      i.addEventListener('change', function () { put({ [key]: i.value }); });
+      return el('label', {}, [label, i]);
+    }
+    function put(p) { err.textContent = ''; return save(r.id, p).then(refresh, function (e) { err.textContent = e.message || 'That did not save. Please try again.'; }); }
+    var said = el('select'); [['', 'No answer yet'], ['yes', 'Yes'], ['no', 'No']].forEach(function (o) { said.append(el('option', { value: o[0], textContent: o[1] })); });
+    said.value = r.admin_said; said.addEventListener('change', function () { put({ admin_said: said.value }); });
+    var ask = el('button', { type: 'button', textContent: 'Copy message to admin' }); ask.onclick = function () { copy(ask, askText(cur)); };
+    var post = el('button', { type: 'button', textContent: "Copy this group's post", disabled: !yes }); post.onclick = function () { copy(post, postText(cur, r.slot)); };
+    var askd = el('button', { type: 'button', textContent: 'Asked today', hidden: !!r.asked_on }); askd.onclick = function () { put({ asked_on: t }); };
+    var posted = el('button', { type: 'button', className: 'go', textContent: 'Posted today', hidden: !yes || !!r.posted_on, disabled: !open }); posted.onclick = function () { put({ posted_on: t }); };
+    var find = el('a', { className: 'link', target: '_blank', rel: 'noopener', href: 'https://www.facebook.com/search/groups/?q=' + encodeURIComponent(r.town + ' community'), textContent: 'Find a group' });
+    return el('section', { className: 'card' }, [
+      el('div', { className: 'head' }, [el('h2', { textContent: Number(r.slot.slice(-2)) + '. ' + (r.group_name || r.town) }), el('b', { textContent: r.entries + (r.entries === 1 ? ' entry' : ' entries') })]),
+      el('p', { className: 'muted', textContent: r.posted_on ? 'Posted ' + day(r.posted_on) : yes ? (open ? 'Admin said yes. Ready to post.' : 'Admin said yes. Posting opens ' + day(cur.opens_on) + '.') : r.admin_said === 'no' ? 'Admin said no. Pick another group.' : r.asked_on ? 'Asked ' + day(r.asked_on) + '. Waiting for the admin.' : 'Not asked yet.' }),
+      el('div', { className: 'grid' }, [field('Group name', 'group_name'), field('Group link', 'group_url', 'url'), el('label', {}, ['Admin said', said]), field('Notes', 'notes')]),
+      el('div', { className: 'acts' }, [find, ask, askd, post, posted]), err]);
+  }
+  function draw() {
+    if (!cur) { $('top').textContent = 'No ticket giveaways yet.'; $('rows').replaceChildren(); return; }
+    var g = cur, yes = g.groups.filter(function (r) { return r.admin_said === 'yes'; }).length, posted = g.groups.filter(function (r) { return r.posted_on; }).length;
+    $('top').replaceChildren(el('h2', { textContent: g.prize }), el('p', { className: 'muted', textContent: 'Entries ' + day(g.opens_on) + ' to ' + day(g.closes_on) + '. Winner drawn ' + day(g.draw_on) + '.' }),
+      el('p', { textContent: yes + ' said yes, ' + posted + ' posted, ' + g.entries + ' entries, ' + g.price_asks + ' asked for a price.' }),
+      el('p', { className: 'muted', textContent: 'Ask the admin first. One post per group. Skip Buy Nothing groups.' }));
+    $('rows').replaceChildren.apply($('rows'), g.groups.map(rowCard));
+  }
+  function refresh() {
+    return load().then(function (b) {
+      board = b; var slug = cur && cur.slug; cur = b.filter(function (g) { return g.slug === slug; })[0] || b[0] || null;
+      $('pick').replaceChildren.apply($('pick'), b.map(function (g) { return el('option', { value: g.slug, textContent: day(g.opens_on) + ': ' + g.prize }); }));
+      if (cur) $('pick').value = cur.slug; $('pickl').hidden = b.length < 2; draw();
+    });
+  }
+  function start() { $('in').hidden = true; $('app').hidden = false; $('demo').hidden = !DEMO; $('out').hidden = DEMO;
+    refresh().catch(function (e) { $('top').textContent = /not allowed/i.test(e.message || '') ? 'This page is for the office. Your sign-in does not open it.' : 'Could not load the groups. Please try again in a minute.'; }); }
+  $('pick').addEventListener('change', function () { cur = board.filter(function (g) { return g.slug === $('pick').value; })[0]; draw(); });
+  if (DEMO) return start();
+  sb = window.supabase.createClient(URL_, ANON, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'tdm-channel-control' } });
+  $('out').onclick = function () { sb.auth.signOut().then(function () { location.reload(); }); };
+  $('in').addEventListener('submit', function (e) {
+    e.preventDefault(); var d = $('phone').value.replace(/\D/g, ''); if (d.length === 10) d = '1' + d; $('inerr').textContent = '';
+    sb.auth.signInWithPassword({ email: d + '@staff.franchise-os.local', password: 'pin-' + $('pin').value }).then(function (r) { if (r.error) $('inerr').textContent = 'Phone number or PIN is incorrect.'; else start(); });
+  });
+  sb.auth.getSession().then(function (r) { if (r.data.session) start(); else $('in').hidden = false; });
+})();
+</script>
+</body>
+</html>
