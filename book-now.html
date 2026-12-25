@@ -4386,6 +4386,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   // Owner choices (3310): the card note the owner picked (A or B), sent only while website charge-at-booking is ON (card_at_booking_website_on).
   // null = the page keeps "Nothing is charged today ...". The plan consent line below is NOT changed here (it needs its own approved words).
   var ownerCardNote = null, ownerCardNotePlan = null;
+  var ownerFirstClean = false; // first-clean prepay (4279): the first clean is taken as they book, later cleans after each visit
 
   var selectedService = "two_hour";
   // Monthly is the default (56; Jack 2026-10-27 cus-0007: "Monthly first (default), then 2 weeks, weekly, one-time").
@@ -7217,8 +7218,10 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       // Charge at booking (Jack 2026-12-12: "change it to charge at booking"): while website charge-at-booking is ON (ownerCardNote is
       // set, 3310) the plan agreement says the first visit is charged now and each later visit before it, matching the card note.
       // OFF (today): the words below are unchanged.
-      document.getElementById("bw-recurring-consent-text").textContent = recurring && ownerCardNote
+      document.getElementById("bw-recurring-consent-text").textContent = recurring && ownerCardNote && !ownerFirstClean
         ? "Yes, save my card and charge " + today + " now for this visit, then " + each + tipNote + " before each later visit, " + every + ". I can cancel my plan anytime."
+        : recurring && ownerFirstClean
+        ? "Yes, save my card and charge " + today + " for this visit (when I book if it is my first clean, otherwise after it is completed), then " + each + tipNote + " " + planWhen + ", " + every + ". I can cancel my plan anytime."
         : recurring
         ? (today === each && !tipNote
             ? "Yes, save my card and charge " + each + " " + planWhen + ", " + every + ". Nothing is charged today. I can cancel my plan anytime."
@@ -8004,6 +8007,9 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       recurring_consent: selectedFrequency !== "one_time" && document.getElementById("bw-recurring-consent").checked === true,
       recurring_consent_text: selectedFrequency !== "one_time" ? document.getElementById("bw-recurring-consent-text").textContent : null,
       pay_method: bankOffered() ? payMethod : "card",
+      // First-clean prepay (4279): the page showed the first-clean line with these words. The server takes it then only with this.
+      charge_at_booking_agreed: !!ownerCardNote && ownerFirstClean,
+      charge_at_booking_text: ownerCardNote && ownerFirstClean ? (selectedFrequency !== "one_time" ? ownerCardNotePlan : ownerCardNote) : null,
       // J3 (0676): "add the card fee I save by paying by bank to my crew's tip", and the amount shown (the server never charges more).
       bank_fee_tip: bankTipCents() > 0,
       bank_fee_tip_shown_cents: bankTipCents(),
@@ -8741,7 +8747,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   function tieTipCents() { var on = document.getElementById("bw-tie-on"); return on && on.checked ? tieCents : 0; }
   (function () {
     var wrap = document.getElementById("bw-tie-wrap");
-    fetch(CONFIG.AVAILABILITY_URL + "?flags=1&org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG)).then(function (r) { return r.json(); }).then(function (d) {
+    fetch(CONFIG.AVAILABILITY_URL + "?flags=1&org_slug=" + encodeURIComponent(CONFIG.ORG_SLUG) + (/[?&]prepay=test(&|$)/.test(location.search) ? "&prepay=test" : "")).then(function (r) { return r.json(); }).then(function (d) {
       // Pay by bank: offer "add the card fee you save to your crew's tip" (0676) only when the business has it on.
       bankFeeTipOn = !!(d && d.flags && d.flags.bank_fee_tip);
       try { if (d && d.flags && d.flags.call_me) document.getElementById("bw-callme").hidden = false; } catch (e) { /* the button stays hidden */ }
@@ -8752,7 +8758,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       try { linensApply(d && d.flags && d.flags.fresh_linens); } catch (e) { /* as before */ }
       couponEngine = !!(d && d.flags && d.flags.coupon_engine === true); // C5 slice 4a (off: the page's own SPONGE list, as before)
       try {
-        if (d && d.flags && typeof d.flags.card_note === "string" && d.flags.card_note) { ownerCardNote = d.flags.card_note; ownerCardNotePlan = d.flags.card_note_plan || d.flags.card_note; renderTipOptions(); }
+        if (d && d.flags && typeof d.flags.card_note === "string" && d.flags.card_note) { ownerCardNote = d.flags.card_note; ownerCardNotePlan = d.flags.card_note_plan || d.flags.card_note; ownerFirstClean = d.flags.card_note_rule === "first_clean"; renderTipOptions(); }
       } catch (e) { /* the page keeps its words */ }
       try {
         rotApply(d && d.flags); updatePricing();
