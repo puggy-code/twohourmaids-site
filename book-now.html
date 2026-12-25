@@ -8191,7 +8191,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       });
   });
 
-  var paidNow = false, cardSaved = false; // how the booking just made is paid: charged at booking, or a card kept for after the clean
+  var paidNow = false, cardSaved = false; // how the booking just made is paid: paid right away, or a card kept for after the clean
   var lastBookingId = null; // the purchase event's transaction_id (Meta eventID too, so the server-side Conversions API can dedupe)
   function finalizeBooking(bookingId, paymentIntentId, paymentMethodId, setupIntentId, bankSetupIntentId) {
     lastBookingId = bookingId ? String(bookingId) : null;
