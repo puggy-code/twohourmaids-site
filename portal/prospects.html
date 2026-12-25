@@ -122,6 +122,18 @@
   </form>
 
   <div id="app" hidden>
+    <section class="card" id="back-card" hidden>
+      <h2>Who is calling?</h2>
+      <p class="muted">Type their phone number or email. If they are on the list, you see who they are and what we already did.</p>
+      <form id="who-form" style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap">
+        <input id="who-q" type="text" inputmode="text" autocomplete="off" maxlength="120" aria-label="Phone number or email" placeholder="(763) 555-0142" style="flex:1 1 200px;width:auto">
+        <button class="main" id="who-go" type="submit">Look up</button>
+      </form>
+      <div id="who-out" aria-live="polite"></div>
+      <h3 style="margin:16px 0 2px">They got back to us</h3>
+      <div id="back"></div>
+    </section>
+
     <section class="card">
       <h2>Channel</h2>
       <div class="chips" id="channels" role="tablist" aria-label="Channel"></div>
@@ -159,6 +171,12 @@
       </div>
       <p class="muted" id="routes-va" hidden>The owner or a manager builds routes. You can mark places checked below.</p>
       <div id="routes"></div>
+    </section>
+
+    <section class="card" id="earned-card" hidden>
+      <h2>What each list earned</h2>
+      <p class="muted" id="earned-why"></p>
+      <div id="earned"></div>
     </section>
   </div>
 </main>
@@ -225,6 +243,22 @@
     }).filter(Boolean);
     return parts.length ? "Already sent or heard: " + parts.join(" · ") : "";
   }
+  // wave 3 (4422): how a place got back to us, and the facts behind its fit (4423). Fixed words; a kind this page does not know is left out.
+  var HOW_WORD = { call: "Called us", text: "Texted us", email: "Emailed us", form: "Filled in our web form" };
+  var FIT_WORD = { near_1: "within a mile of where the crew works", near_3: "within 3 miles of the crew", near_5: "within 5 miles of the crew", customers_near: "customers close by",
+    size_mid: "2,000 to 20,000 sq ft", size_big: "over 20,000 sq ft", decider: "a contact name", phone: "phone", email: "email", website: "website", neighbors: "other businesses in the building",
+    checked: "checked", tier_a: "grade A", tier_b: "grade B" };
+  function backLine(how, at) {
+    var t = at ? new Date(at) : null;
+    if (!HOW_WORD[how] || !t || isNaN(t)) return "";
+    return HOW_WORD[how] + " " + t.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
+  }
+  function fitLine(fit, keys) {
+    if (typeof fit !== "number" || !(fit >= 0 && fit <= 100)) return "";
+    var why = String(keys || "").split("+").map(function (k) { return Object.prototype.hasOwnProperty.call(FIT_WORD, k) ? FIT_WORD[k] : ""; }).filter(Boolean);
+    return "Fit " + Math.round(fit) + " of 100" + (why.length ? ": " + why.join(", ") : "");
+  }
+  function money(c) { return "$" + (Number(c || 0) / 100).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
   var ROUTE_ROLES = ["hq_admin", "manager"];
 
   var $ = function (id) { return document.getElementById(id); };
@@ -259,7 +293,10 @@
       verify: function (ids) { return sb.rpc("prospect_set_verified", { p_ids: ids, p_ok: true }).then(ok); },
       routeWork: function (ch, max, stops) { return sb.rpc("prospect_route_work", { p_channel: ch, p_max_routes: max, p_stops: stops }).then(ok); },
       routes: function (ch) { return sb.rpc("prospect_routes", { p_channel: ch }).then(ok); },
-      pushLast: function () { return sb.rpc("prospect_push_last").then(ok); }
+      pushLast: function () { return sb.rpc("prospect_push_last").then(ok); },
+      back: function () { return sb.rpc("prospect_replies_recent", { p_days: 14 }).then(ok); },
+      whoIs: function (q) { return sb.rpc("prospect_who", { p_text: q }).then(ok); },
+      earned: function () { return sb.rpc("prospect_results", { p_weeks: 12 }).then(ok); }
     };
   } else {
     api = demoApi(params.get("role") || "hq_admin");
@@ -283,6 +320,7 @@
         S.me = me;
         $("signin").hidden = true; $("app").hidden = false; $("who-box").hidden = false; $("who").textContent = me.full_name || "";
         $("routes-build").hidden = !canRoute(); $("routes-va").hidden = canRoute();
+        loadBack(); loadEarned();
         return loadFunnels().then(function () {
           var first = CHANNELS.filter(function (c) { return openCount(S.funnels[c[0]]) > 0; })[0];
           return pick((first || CHANNELS[0])[0]);
@@ -333,6 +371,63 @@
       S.routesMissing = /prospect_routes|PGRST202|Could not find the function/i.test((e && (e.message || e.code)) || "");
     });
   }
+
+  // ------------------------------------------------------------------ who got back to us, and what each list earned (4422)
+  // Both cards stay hidden until the database has them, so the page works on either side of the update.
+  function loadBack() {
+    return api.back().then(function (b) {
+      $("back-card").hidden = false;
+      var rows = (b && b.rows) || [];
+      $("back").innerHTML = rows.length ? rows.map(function (r) {
+        var bits = [backLine(r.how, r.at), r.n > 1 ? num(r.n) + " times" : "", chName(r.channel_key)].filter(Boolean).map(esc).join(" · ");
+        var who = [r.contact_name, r.phone, r.email].filter(Boolean).map(esc).join(" · "), sent = reachLine(r.outreach);
+        return '<div class="row"><div class="head"><h3>' + esc(r.name) + '</h3><div><span class="pill p-' + esc(r.stage) + '">' + esc(STAGE_WORD[r.stage] || r.stage) + "</span></div></div>" +
+          '<div class="meta"><b>' + bits + "</b></div>" + (who ? '<div class="meta">' + who + "</div>" : "") + (sent ? '<div class="meta">' + sent + "</div>" : "") +
+          (r.shared_by > 3 ? '<div class="meta">' + num(r.shared_by) + " places on the list share this number, so ask which one they are.</div>" : "") +
+          (r.stage === "lost" ? '<div class="meta">This one was closed. Log what happened to open it again.</div>' : "") +
+          (["new", "contacted", "talking", "partner"].indexOf(r.stage) >= 0 ? '<div class="acts"><button class="second" type="button" data-go="' + esc(r.channel_key) + '">Show on the list</button></div>' : "") + "</div>";
+      }).join("") : '<p class="muted">' + (b && b.on ? "Nobody in the last 14 days. A place shows here within 10 minutes of a call, text, email or web form."
+                                                     : "This starts once the owner turns it on.") + "</p>";
+    }).catch(function () { $("back-card").hidden = true; });
+  }
+  function loadEarned() {
+    if (!canRoute()) return Promise.resolve();
+    return api.earned().then(function (e) {
+      var rows = ((e && e.lists) || []).filter(function (l) { return l.reached > 0 || l.back > 0 || l.won > 0; });
+      $("earned-card").hidden = false;
+      $("earned-why").textContent = "The last " + num(e && e.weeks) + " weeks. Spend is the marketing scorecard's own number; postcards, cold email and packets are shared by how many places each list had reached.";
+      $("earned").innerHTML = rows.length ? rows.map(function (l) {
+        return '<div class="row"><div class="head"><h3>' + esc(l.name) + "</h3><div><span class=\"pill p-won\">" + num(l.won) + " booked</span></div></div>" +
+          '<div class="meta">' + num(l.reached) + " of " + num(l.listed) + " places reached · " + num(l.back) + " got back to us</div>" +
+          '<div class="meta">' + money(l.revenue_cents) + " earned so far · " + money(l.spend_cents) + " spent" + (l.cost_per_booking_cents ? " · <b>" + money(l.cost_per_booking_cents) + " per booking</b>" : "") + "</div></div>";
+      }).join("") : '<p class="muted">No list has been worked yet. The numbers start with the first postcard, email, call or visit.</p>';
+    }).catch(function () { $("earned-card").hidden = true; });
+  }
+  function whoCard(r) {
+    var hist = (r.replies || []).map(function (x) { return backLine(x.how, x.at); }).concat((r.history || []).map(function (x) {
+      var t = new Date(x.at);
+      return (KIND_WORD[x.kind] || "Logged") + (isNaN(t) ? "" : " " + t.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Chicago" })) + (x.note ? ": " + x.note : "");
+    })).filter(Boolean);
+    var sent = reachLine(r.outreach);
+    return '<div class="row"><div class="head"><h3>' + esc(r.name) + '</h3><div><span class="pill p-' + esc(r.stage) + '">' + esc(STAGE_WORD[r.stage] || r.stage) + "</span></div></div>" +
+      '<div class="meta">' + [chName(r.channel_key), r.contact_name ? r.contact_name + (r.contact_title ? ", " + r.contact_title : "") : "", r.phone, r.email].filter(Boolean).map(esc).join(" · ") + "</div>" +
+      (r.address ? '<div class="meta">' + [r.address, r.zip].filter(Boolean).map(esc).join(", ") + "</div>" : "") + (sent ? '<div class="meta">' + sent + "</div>" : "") +
+      (hist.length ? '<div class="meta">' + hist.map(esc).join("<br>") + "</div>" : '<div class="meta">No visit or call logged by a person yet</div>') + (r.notes ? '<div class="meta">' + esc(r.notes) + "</div>" : "") + "</div>";
+  }
+  var KIND_WORD = { call: "Called them", visit: "Visited", email: "Emailed them", meeting: "Met", letter: "Mailed a letter", packet: "Left a packet", note: "Note" };
+  $("who-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var q = $("who-q").value.trim(), out = $("who-out");
+    if (q.indexOf("@") < 0 && digits(q).length < 10) { out.innerHTML = '<p class="muted">Type all 10 digits, or an email.</p>'; return; }
+    $("who-go").disabled = true;
+    api.whoIs(q).then(function (r) { out.innerHTML = (r || []).length ? r.map(whoCard).join("") : '<p class="muted">Not on the prospect list. They may be a homeowner or a new business.</p>'; })
+      .catch(function (e) { out.innerHTML = '<div class="err">' + esc(niceErr(e)) + "</div>"; }).then(function () { $("who-go").disabled = false; });
+  });
+  $("back").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-go]"); if (!b) return;
+    S.stage = "all"; document.querySelectorAll("#stage-filter .chip").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-stage") === "all"); });
+    pick(b.getAttribute("data-go")).then(function () { $("list-title").scrollIntoView({ block: "start" }); });
+  });
 
   // ------------------------------------------------------------------ render
   function renderChannels() {
@@ -405,7 +500,7 @@
       // machine checks (4382): the separate sources that agree, in plain words; a kind this page does not know is left out
       var proofs = r.verified !== false && r.machine_check ? String(r.machine_check).split(":").pop().split("+").map(function (k) { return PROOF_WORD[k]; }).filter(Boolean) : [];
       var checked = proofs.length ? "Checked by machine, not a person: " + proofs.join(", ") : "";
-      var reach = reachLine(r.outreach);
+      var reach = reachLine(r.outreach), back = backLine(r.reply_how, r.reply_at), fit = fitLine(r.fit, r.fit_keys);
       var acts = '<button class="main" type="button" data-act="log" data-id="' + esc(r.id) + '">Log what happened</button>';
       if (r.verified === false) acts += '<button class="second" type="button" data-act="verify" data-id="' + esc(r.id) + '">Verified</button>';
       if (r.stage === "talking" || r.stage === "partner") {
@@ -413,8 +508,8 @@
         acts += '<button class="second" type="button" data-act="won" data-id="' + esc(r.id) + '">Won</button>';
       }
       return '<div class="row" data-row="' + esc(r.id) + '"><div class="head"><h3>' + esc(r.name) + "</h3><div>" + tags + "</div></div>" +
-        (meta ? '<div class="meta">' + meta + "</div>" : "") + (where ? '<div class="meta">' + where + "</div>" : "") +
-        (near ? '<div class="meta">' + near + "</div>" : "") + (site ? '<div class="meta">' + site + "</div>" : "") + (checked ? '<div class="meta">' + checked + "</div>" : "") + (reach ? '<div class="meta">' + reach + "</div>" : "") +
+        (back ? '<div class="meta"><b>' + back + "</b></div>" : "") + (meta ? '<div class="meta">' + meta + "</div>" : "") + (where ? '<div class="meta">' + where + "</div>" : "") +
+        (near ? '<div class="meta">' + near + "</div>" : "") + (site ? '<div class="meta">' + site + "</div>" : "") + (checked ? '<div class="meta">' + checked + "</div>" : "") + (reach ? '<div class="meta">' + reach + "</div>" : "") + (fit ? '<div class="meta">' + fit + "</div>" : "") +
         (r.notes ? '<div class="meta">' + esc(r.notes) + "</div>" : "") +
         '<div class="meta">' + (r.touches ? num(r.touches) + " touches" : reach ? "No visit or call logged by a person yet" : "Not touched yet") + (r.qr_batch ? " · packet " + esc(r.qr_batch) : "") + "</div>" +
         '<div class="acts">' + acts + '</div><div class="rowmsg"></div></div>';
@@ -543,6 +638,9 @@
       { id: "r1", ch: "medical_offices", name: "Medical, dental + home health packet drop: ZIP 55369 #1", area_description: "ZIP 55369 · leave: ckmd26 packet at the front desk", status: "open", hidden: true, claimed: false, stops: 10, stops_done: 0 },
       { id: "r3", ch: "new_tenants", name: "New tenants (move-in permits) packet drop: ZIP 55401 #1", area_description: "ZIP 55401 · leave: fkpm26 packet at the front desk", status: "open", hidden: true, claimed: false, stops: 3, stops_done: 0 }
     ];
+    var ago = function (h) { return new Date(Date.now() - h * 3600000).toISOString(); };
+    P[0].fit = 78; P[0].fit_keys = "near_1+size_mid+phone+website+checked+tier_a"; P[1].fit = 71; P[1].fit_keys = "near_3+decider+phone+email+checked+tier_b";
+    P[1].reply_how = "call"; P[1].reply_at = ago(3); P[1].outreach = { postcard: { n: 1, last: ago(24 * 9).slice(0, 10) }, email: { n: 2, last: ago(24 * 5).slice(0, 10) } };
     var T = 0;
     function of(ch) { return P.filter(function (p) { return p.ch === ch; }); }
     return {
@@ -561,7 +659,14 @@
       verify: function (ids) { P.forEach(function (p) { if (ids.indexOf(p.id) >= 0 && !p.route_id) p.verified = true; }); return delay(ids.length); },
       routeWork: function (ch) { return delay(ch === "school_fundraisers" ? { runner: "va", routes: 0 } : { runner: "mac", routes: 0, stops: 0, hidden: true }); },
       routes: function (ch) { return delay(R.filter(function (r) { return r.ch === ch; })); },
-      pushLast: function () { var at = new Date().toISOString(); return delay({ last_ok: { ran_at: at, added: 42, updated: 310, closed: 0, total: 37927 }, last: { ran_at: at, ok: true } }); }
+      pushLast: function () { var at = new Date().toISOString(); return delay({ last_ok: { ran_at: at, added: 42, updated: 310, closed: 0, total: 37927 }, last: { ran_at: at, ok: true } }); },
+      back: function () { return delay({ on: true, rows: params.get("quiet") === "1" ? [] : [Object.assign({ channel_key: "medical_offices", how: "call", at: ago(3), n: 2, shared_by: 1 }, P[1]),
+        Object.assign({ channel_key: "churches", how: "form", at: ago(30), n: 1, shared_by: 1 }, P[4], { stage: "talking" })] }); },
+      whoIs: function (q) { var d = digits(q).slice(-10); return delay(P.filter(function (p) { return digits(p.phone).slice(-10) === d && d; }).map(function (p) {
+        return Object.assign({ channel_key: p.ch, replies: p.reply_how ? [{ how: p.reply_how, at: p.reply_at }] : [], history: p.touches ? [{ kind: "visit", outcome: "talked", note: "Dana asked for a quote", at: ago(24 * 6) }] : [] }, p); })); },
+      earned: function () { return delay({ weeks: 12, lists: params.get("quiet") === "1" ? [] : [
+        { key: "medical_offices", name: "Medical offices", listed: 9631, reached: 640, back: 22, won: 4, revenue_cents: 341664, spend_cents: 48000, cost_per_booking_cents: 12000 },
+        { key: "churches", name: "Churches", listed: 2476, reached: 120, back: 3, won: 0, revenue_cents: 0, spend_cents: 9000, cost_per_booking_cents: null }] }); }
     };
   }
 

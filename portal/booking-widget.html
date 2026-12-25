@@ -923,8 +923,6 @@
 
   <!-- STEP 3: confirmation -->
   <div id="bw-step-done" class="bw-card" hidden>
-    <!-- After booking, the details (Jack, 2026-11-03): shown when confirm-booking returns the customer's getting-ready link (ready_url, 0162). -->
-    <p id="bw-ready-cta" class="bw-ready-cta" hidden><a href="#" target="_blank" rel="noopener">Add access notes, pets and requests (2 min)</a></p>
     <div class="bw-done-icon">
       <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
         <defs><linearGradient id="bwDoneGrad" x1="12" y1="30" x2="32" y2="14" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#34a853"/><stop offset=".35" stop-color="#fbbc04"/><stop offset=".65" stop-color="#ea4335"/><stop offset="1" stop-color="#4285f4"/></linearGradient></defs>
@@ -939,6 +937,10 @@
       <div class="bw-done-date"><b id="bw-done-day"></b><span id="bw-done-mon"></span></div>
       <div class="bw-done-info"><b id="bw-done-svc"></b><span id="bw-done-home"></span><span id="bw-done-when"></span></div>
     </div>
+    <!-- The price the customer just agreed to, and when it is charged (Jack, 2026-12-25: "Yes, tidy it"). Filled by fillDone(). -->
+    <p id="bw-done-price" class="bw-done-price" hidden><b></b> <span></span></p>
+    <!-- After booking, the details (Jack, 2026-11-03): shown when confirm-booking returns the customer's getting-ready link (ready_url, 0162). -->
+    <p id="bw-ready-cta" class="bw-ready-cta" hidden><a href="#" target="_blank" rel="noopener">Add access notes, pets and requests (2 min)</a></p>
     <!-- The cancellation fee on the confirmation too (Jack, 2026-11-19); the confirmation text leaves it out. -->
     <p class="bw-sheet-fine bw-done-fee">Need to change it? Cancel or move at least 48 hours ahead. Inside 48 hours there is a $50 fee.</p>
     <!-- "What to expect" right after booking (Jack, 2026-11-09; chat harvest H25). Plain facts the app already promises. -->
@@ -946,7 +948,7 @@
       <p class="bw-expect-t">What to expect</p>
       <ul>
         <li><b>Arrival:</b> your team arrives within 15 minutes of your start time.</li>
-        <li><b>Before:</b> add access notes, pets and any requests with the link above, or just reply to our text.</li>
+        <li><b>Before:</b> <span id="bw-done-before">for access notes, pets and any requests, just reply to our text.</span></li>
         <li><b>During:</b> the team works the time you booked and never stays past it. Tell them your top one or two priorities.</li>
         <li><b>After:</b> you get a short visit report and a chance to rate the clean.</li>
       </ul>
@@ -954,8 +956,9 @@
     <div class="bw-done-actions">
       <a id="bw-done-call" class="bw-circ" href="#"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></i><span>Call</span></a>
       <a id="bw-done-text" class="bw-circ" href="#"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H8l-4 4V5a1 1 0 0 1 1-1z"/></svg></i><span>Text</span></a>
+      <a id="bw-done-cal" class="bw-circ" href="#"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm12 8v9H5v-9h14z"/></svg></i><span>Add to calendar</span></a>
     </div>
-    <p id="bw-done-detail" class="bw-done-detail"></p>
+    <p id="bw-done-detail" class="bw-done-detail" hidden></p>
     <!-- "Name three" (0303): one ready-to-send note per friend the customer named. Sent from THEIR phone; we never text a friend. -->
     <div id="bw-done-n3" class="bw-done-n3" hidden></div>
     <!-- "How did you hear about us?" after booking (Jack, 2026-11-05): optional, one tap, saved by customer-portal how_heard. -->
@@ -4178,6 +4181,7 @@
     if (tax > 0) rows.push([(tf.fee > 0 ? "Taxes and fees (" + (Number(SALES_TAX.fee_pct) || 0) + "%)" /* Jack 2026-12-14: legally "Taxes and fees" */ : "Sales tax") + infoBtn("About taxes and fees", taxInfo), formatPrice(tax)]);
     if (tip > 0) rows.push(["Tip for your team", formatPrice(tip)]);
     var total = price == null ? null : price - nOff - cOff - sOff - rOff + tax + tip;
+    orderParts = { tax: tf.tax, fee: tf.fee, tip: tip, each: null }; // for the confirmation's price line (donePrice)
     orderTotalNow = total == null ? 0 : total; // the wallet shows this (the credit-card total until a card is known)
     if (eceElements && orderTotalNow > 0) { try { eceElements.update({ amount: orderTotalNow }); } catch (e) { /* the wallet keeps the last amount */ } }
     var html = rows.map(function (r) { return "<div class='bw-order-row'><span>" + r[0] + "</span><span>" + r[1] + "</span></div>"; }).join("");
@@ -4204,6 +4208,7 @@
       // J3 (0676): the bank saving the customer chose to give the crew is part of each bank-paid visit, and the agreement says so.
       var bankTip = perVisit == null ? 0 : bankTipCents();
       var each = perVisit == null ? "the plan price" : formatPrice(perVisit + bankTip);
+      if (recurring && perVisit != null) orderParts.each = perVisit + bankTip;
       var tipNote = bankTip > 0 ? " (paid by bank, including your " + formatPrice(bankTip) + " tip for the crew)" : "";
       // Charge at booking (Jack 2026-12-12: "change it to charge at booking"): while website charge-at-booking is ON (ownerCardNote is
       // set, 3310) the plan agreement says the first visit is charged now and each later visit before it, matching the card note.
@@ -5182,9 +5187,11 @@
       });
   });
 
+  var paidNow = false, cardSaved = false; // how the booking just made is paid: charged at booking, or a card kept for after the clean
   var lastBookingId = null; // the purchase event's transaction_id (Meta eventID too, so the server-side Conversions API can dedupe)
   function finalizeBooking(bookingId, paymentIntentId, paymentMethodId, setupIntentId, bankSetupIntentId) {
     lastBookingId = bookingId ? String(bookingId) : null;
+    paidNow = !!paymentIntentId; cardSaved = !!setupIntentId; // for the confirmation's price line
     return fetch(CONFIG.CONFIRM_BOOKING_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -5250,21 +5257,25 @@
 
   function showDone(res) {
     bookingCompleted = true;
-    // The customer's getting-ready link (confirm-booking's ready_url, 0162) leads the done screen when the server sends it.
+    // The customer's getting-ready link (confirm-booking's ready_url, 0162), under the booking, when the server sends it.
     var ready = document.getElementById("bw-ready-cta"), readyUrl = res && typeof res.ready_url === "string" && /^https:\/\//.test(res.ready_url) ? res.ready_url : "";
-    if (ready && readyUrl) { ready.querySelector("a").href = readyUrl; ready.hidden = false; }
+    if (ready && readyUrl) {
+      ready.querySelector("a").href = readyUrl; ready.hidden = false;
+      document.getElementById("bw-done-before").textContent = "add access notes, pets and any requests with the link above, or just reply to our text.";
+    }
     askHeard(readyUrl);
     track("purchase", { value: bookingValue(), transaction_id: lastBookingId, item: serviceName() });
     if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
     hold = null;
     var holdEl = document.getElementById("bw-hold");
     if (holdEl) holdEl.hidden = true;
-    var pretty = prettyDate(selected.dateStr);
-    document.getElementById("bw-done-detail").textContent =
-      pretty + " at " + selected.slotLabel + " with " + CONFIG.BUSINESS_NAME + "." +
-      (res && res.bank_linked ? " Your visits will be paid from your bank account after each one is completed." +
+    // How a plan paid by bank is charged. The day and time are in the card above, once (Jack, 2026-12-25).
+    var detail = document.getElementById("bw-done-detail");
+    detail.textContent =
+      (res && res.bank_linked ? "Your visits will be paid from your bank account after each one is completed." +
          (Number(res.bank_fee_tip_cents) > 0 ? " The " + formatPrice(Number(res.bank_fee_tip_cents)) + " you save on each one goes to your crew as a tip. Thank you!" : "") :
-       res && res.bank_wanted ? " Your bank wasn't connected, so your card will be charged after each completed visit. Text us any time to switch to bank." : "");
+       res && res.bank_wanted ? "Your bank wasn't connected, so your card will be charged after each completed visit. Text us any time to switch to bank." : "");
+    detail.hidden = !detail.textContent;
     try { sessionStorage.removeItem("bw_ref"); } catch (e) {}
     renderNameThreeShares(res && res.name_three);
     fillDone(res);
@@ -5500,7 +5511,7 @@
   // the home; an address outside the area is refused inside the wallet, and again before anything is charged. Its ConfirmationToken goes
   // to create-booking, which prices the fee from the token's card (credit or debit, 0320), saves the booking and confirms; then the same
   // confirm-booking. The sheet shows the credit-card total; a debit card is charged less, never more. Phones with no wallet see the card form.
-  var walletToken = null, orderTotalNow, eceElements = null;
+  var walletToken = null, orderTotalNow, orderParts = null, eceElements = null;
   function mountWallets() {
     var box = document.getElementById("bw-ece"), heading = document.getElementById("bw-quick-or");
     if (!stripe || !box || !(orderTotalNow > 0)) return;
@@ -6215,6 +6226,45 @@
     document.getElementById("bw-done-card").hidden = false;
     document.getElementById("bw-done-call").href = "tel:" + CONFIG.BUSINESS_PHONE;
     document.getElementById("bw-done-text").href = "sms:" + CONFIG.BUSINESS_PHONE;
+    var pr = document.getElementById("bw-done-price"), line = donePrice();
+    pr.hidden = !line;
+    if (line) { pr.querySelector("b").textContent = line[0]; pr.querySelector("span").textContent = line[1]; }
+    calendarLink(document.getElementById("bw-done-cal"));
+  }
+  // The price line on the confirmation: the total shown beside "Confirm booking" (taxes, fees and tip in it), and that the card is charged
+  // after the clean. That half is left out if a charge was made at booking. No line when no payment is due.
+  function donePrice() {
+    if (!(orderTotalNow > 0) || !orderParts || !(paidNow || cardSaved)) return null;
+    var o = orderParts, plan = o.each != null, two = plan && formatPrice(o.each) !== formatPrice(orderTotalNow);
+    var parts = (o.tax > 0 ? (o.fee > 0 ? ["taxes", "fees"] : ["tax"]) : []).concat(o.tip > 0 ? ["your tip"] : []);
+    var incl = parts.length ? ", " + (parts.length > 1 ? parts.slice(0, -1).join(", ") + " and " : "") + parts[parts.length - 1] + " included" : "";
+    var plus = o.tax > 0 || !SALES_TAX.enabled ? "" : ", plus tax"; // the ZIP's rate is not known yet: said, never guessed
+    return [formatPrice(orderTotalNow) + (two ? " for this visit, then " + formatPrice(o.each) + " each visit" : plan ? " each visit" : "") + incl + plus + ".",
+      paidNow || ownerCardNote ? "" : "Nothing is charged until after " + (plan ? "each" : "the") + " clean."];
+  }
+  // "Add to calendar" on the confirmation: this visit only (a plan's later visits can move). A calendar file, which iPhones and computers
+  // open in their own calendar; Android and the browsers inside Facebook and Instagram cannot open one, so they get Google Calendar's add
+  // page. The customer's name and address are never in it.
+  function calendarLink(a) {
+    var hm = /^(\d\d):?(\d\d)/.exec(String(selected.slotKey || ""));
+    a.hidden = !hm; if (!hm) return;
+    // The visit's own clock time, with Minneapolis named as its time zone: right whatever the phone is set to.
+    var stamp = function (ms) { return new Date(ms).toISOString().replace(/[-:]|\.\d{3}Z/g, ""); };
+    var start = Date.parse(selected.dateStr + "T" + hm[1] + ":" + hm[2] + ":00Z"), from = stamp(start), to = stamp(start + (Number(currentDurationMinutes()) || 120) * 60000);
+    var title = CONFIG.BUSINESS_NAME + ": " + serviceName();
+    var note = "Your team arrives within 15 minutes of your start time. Need to change it? Call or text " + CONFIG.BUSINESS_PHONE.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, "($1) $2-$3") + " at least 48 hours ahead.";
+    if (/Android|FBAN|FBAV|Instagram/.test(navigator.userAgent)) {
+      a.href = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + from + "/" + to + "&ctz=America/Chicago&details=" + encodeURIComponent(note);
+      a.target = "_blank"; a.rel = "noopener"; return;
+    }
+    var safe = function (s) { return s.replace(/[\\;,]/g, "\\$&"); };
+    var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Two Hour Maids//Booking//EN", "BEGIN:VTIMEZONE", "TZID:America/Chicago",
+      "BEGIN:DAYLIGHT", "TZOFFSETFROM:-0600", "TZOFFSETTO:-0500", "TZNAME:CDT", "DTSTART:20070311T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU", "END:DAYLIGHT",
+      "BEGIN:STANDARD", "TZOFFSETFROM:-0500", "TZOFFSETTO:-0600", "TZNAME:CST", "DTSTART:20071104T020000", "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU", "END:STANDARD",
+      "END:VTIMEZONE", "BEGIN:VEVENT", "UID:" + (lastBookingId || from) + "@twohourmaids.com",
+      "DTSTAMP:" + stamp(Date.now()) + "Z", "DTSTART;TZID=America/Chicago:" + from, "DTEND;TZID=America/Chicago:" + to, "SUMMARY:" + safe(title), "DESCRIPTION:" + safe(note), "END:VEVENT", "END:VCALENDAR", ""];
+    a.href = URL.createObjectURL(new Blob([lines.map(function (l) { return l.replace(/(.{70})(?=.)/g, "$1\r\n "); }).join("\r\n")], { type: "text/calendar" }));
+    a.download = "two-hour-maids-clean.ics";
   }
 
   function closeDatePop() {
@@ -7455,7 +7505,7 @@
   #bw-root .bw-quick-link { background: none; border: 0; padding: 0; color: #1d4ed8; text-decoration: underline; font: inherit; cursor: pointer; }
   #bw-root .bw-quick-terms { font-size: 0.8125rem; color: #5b6573; margin: 10px 0; }
   #bw-root .bw-quick-or { font-weight: 700; margin: 16px 0 6px; padding-top: 12px; border-top: 1px solid #e4e9f1; }
-  #bw-root .bw-ready-cta { margin: 0 0 14px; }
+  #bw-root .bw-ready-cta { margin: 16px 0; }
   #bw-root .bw-ready-cta a { display: block; padding: 14px 16px; border-radius: 12px; background: #1d4ed8; color: #fff; font-weight: 700; text-align: center; text-decoration: none; }
   #bw-root .bw-info { position: relative; display: inline-block; vertical-align: middle; }
   #bw-root .bw-info-btn { width: 18px; height: 18px; min-height: 0; padding: 0; border-radius: 50%; border: 1.5px solid var(--t-muted); background: #fff;
@@ -7812,7 +7862,10 @@
   #bw-root .bw-done-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   #bw-root .bw-done-info b { font: 400 1.0625rem/1.3 var(--mac-font); color: var(--t-ink); }
   #bw-root .bw-done-info span { font: 400 1rem/1.35 var(--mac-font); color: var(--t-muted); }
-  #bw-root .bw-done-actions { display: flex; justify-content: center; gap: 44px; margin: 24px 0 8px; }
+  #bw-root .bw-done-price { margin: 14px 0 0; font: 400 1rem/1.45 var(--mac-font); color: var(--t-ink); }
+  #bw-root .bw-done-price b { font-weight: 600; }
+  #bw-root .bw-done-actions { display: flex; justify-content: center; gap: 28px; margin: 24px 0 8px; }
+  #bw-root .bw-circ { width: 88px; text-align: center; }
   #bw-root .bw-circ { display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: var(--t-blue); font: 500 .8125rem var(--mac-font); letter-spacing: .08em; text-transform: uppercase; }
   #bw-root .bw-circ i { width: 56px; height: 56px; display: grid; place-items: center; border: 1px solid var(--t-line); border-radius: 50%; }
   #bw-root .bw-circ svg { width: 24px; height: 24px; fill: var(--t-blue); }
