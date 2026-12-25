@@ -65,6 +65,16 @@ button.try{background:var(--yellow);border-color:#d8c800;color:#0a2350;font-size
 .stage .pad{padding:60px;display:grid;place-items:center;min-width:min-content}
 .cardwrap{position:relative}
 /* the card is print: always white-based, never themed */
+/* Print file (web/postcard-studio-print.js): two pages, front and back. On screen it stays out of sight; on paper it is all there is. */
+#psout{position:absolute;left:-9999px;top:0}
+.pspage{position:relative;overflow:hidden;break-after:page;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.pspage:last-child{break-after:auto}
+.psart{position:absolute;width:550px;height:425px;transform:scale(.96);transform-origin:0 0}
+@media print{html:not(.print),html:not(.print) body{margin:0;padding:0;height:auto;overflow:visible;background:#fff}
+  html:not(.print) body>*:not(#psout){display:none!important}#psout{position:static}}
+.pfd{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--fg);padding:18px;width:min(460px,92vw)}
+.pfd::backdrop{background:rgba(10,20,40,.45)}
+.pfd form{display:grid;gap:10px}.pfd label{display:flex;gap:8px;align-items:start;font-size:13px}.pfd h2{margin:0}
 html.print,html.print body{margin:0;padding:0;overflow:hidden;background:#fff}
 html.print #card{position:fixed!important;left:0;top:0;transform:none!important;box-shadow:none;z-index:2147483647}
 html.print #gate,html.print .selbox,html.print .guide,html.print .safe,html.print .zone,html.print .gridov{display:none!important}
@@ -114,6 +124,15 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
 @media (prefers-reduced-motion:no-preference){button{transition:border-color .12s,background .12s}}
 </style>
 </head><body>
+<dialog class="pfd" id="printFileDlg" aria-labelledby="pfTitle"><form method="dialog">
+  <h2 id="pfTitle">Print file</h2>
+  <label><input type="radio" name="pfKind" value="card" checked><span>Our copier: 5.5 x 4.25 in, the exact card</span></label>
+  <label><input type="radio" name="pfKind" value="shop"><span>Print shop: 5.75 x 4.5 in, with 1/8 in of extra color on every side</span></label>
+  <label><input type="checkbox" id="pfAddress" checked><span>Show the mailing address and stamp box</span></label>
+  <div id="pfProblems" aria-live="polite"></div>
+  <p class="hint">Use Chrome. In the print window pick Save as PDF, margins None, and turn on Background graphics. Page 1 is the front, page 2 the back.</p>
+  <div class="row"><button class="primary" id="pfGo" type="button">Make the print file</button><button id="pfClose" type="button">Close</button></div>
+</form></dialog>
 <div class="gate" id="gate" hidden>
   <form id="signin" autocomplete="on">
     <h2>Postcard Studio</h2>
@@ -177,6 +196,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
     <div class="stage" id="stage"><div class="pad"><div class="cardwrap" id="cardwrap"><div class="card" id="card"></div></div></div></div>
     <div class="bottombar">
       <button class="primary" id="saveBtn" type="button">Save design</button>
+      <button id="printFileBtn" type="button">Print file</button>
       <input type="text" id="designName" aria-label="Design name" placeholder="Name it (optional)" style="flex:1;min-width:140px">
       <select id="savedSel" aria-label="Open a saved design"><option value="">Open saved…</option></select>
       <span class="hint"><span class="kbd">Shift</span> click: add to selection · <span class="kbd">Alt</span> drag: no snap · <span class="kbd">Cmd D</span> duplicate · arrows nudge</span>
@@ -270,6 +290,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);background:var(
 <!-- Canva-style panels (2026-12-13): catalog data + tools; the page calls X.init / X.el / X.card / X.after / X.icon (all optional). -->
 <script src="postcard-studio-catalog.js"></script>
 <script src="postcard-studio-tools.js"></script>
+<script src="postcard-studio-print.js"></script>
 <script>
 (function(){
 const $ = s => document.querySelector(s);
@@ -746,7 +767,7 @@ function layers(){
 }
 
 // ----------------------------------------------------------------------------------------------- print check
-function checks(){
+function problems(){
   const out = [], els = cur().els.filter(e => !e.hidden), add = (lvl, msg, e) => out.push({lvl, msg, id:e && e.id});
   const photo = els.filter(e => e.type === "img" && /emily|duo/.test(e.src));
   els.forEach((e, i) => { const b = bbox(e);
@@ -762,6 +783,10 @@ function checks(){
   if (side === "front" && !els.some(e => /qr/.test(e.src || ""))) add("warn", "No QR code on the front", null);
   const qr = els.find(e => /qr/.test(e.src || "")); if (qr && Math.min(qr.w, qr.h) < 0.7) add("warn", "The QR code is under 0.7 in and may not scan from a distance", qr);
   if (!els.some(e => /logo/.test(e.src || ""))) add("warn", "No logo on this side", null);
+  return out;
+}
+function checks(){
+  const out = problems();
   const C2 = $("#checks"); C2.innerHTML = "";
   if (!out.length) out.push({lvl:"ok", msg:"Ready to print: safe edges, sizes and mail zones look right"});
   out.forEach(o => { const r = document.createElement("div"); r.className = "check"; r.innerHTML = `<span class="dot ${o.lvl}"></span>`; const s = document.createElement("span"); s.textContent = o.msg; r.append(s);
@@ -903,6 +928,14 @@ $("#savedSel").onchange = ev => { const d = cleanDesign(saved[+ev.target.value])
 if (X.init) X.init({cur, sels, byId, snap, commit, render, nid, T, I, S, C, IN, PT, W, H, SAFE, ZONE, FONTS, FONT_LIST, SWATCHES, TEMPLATES, EMBLEM_WORDS, STYLE_KEYS, PHOTOS,
   edit, liveEdit, union, bbox, fill, setStatus, fit, duplicate, PRINT, side:() => side, setSel:ids => { selIds = ids; }, zoomBy:f => { const z0 = zoom === "fit" ? $("#card").getBoundingClientRect().width / 550 : +zoom;
   zoom = f ? String(Math.min(4, Math.max(0.4, +(z0 * f).toFixed(2)))) : "fit"; $("#zoomSel").value = [...$("#zoomSel").options].some(o => o.value === zoom) ? zoom : ""; fit(); }});
+// Print file button (web/postcard-studio-print.js): draws either side with the editor's own render, then puts the open side back.
+if (window.StudioPrintFile && !PRINT) {
+  const as = (s, fn) => { const was = [side, selIds]; side = s; selIds = []; try { return fn(); } finally { [side, selIds] = was; } };
+  window.StudioPrintFile.init({
+    card:s => cards[s], problems:s => as(s, problems), redraw:() => render(),
+    draw:(s, c) => { const keep = cards[s]; cards[s] = c; try { return as(s, () => { render(); return $("#card").cloneNode(true); }); } finally { cards[s] = keep; } }
+  });
+}
 // ?tpl= / ?sample= / ?print=1 (2026-12-13): applied here, after every list the starting designs use exists.
 if (TEMPLATES[QS.get("tpl")]) { const t = TEMPLATES[QS.get("tpl")]; cards = {front: TEMPLATES["front-hi"].make(), back: TEMPLATES["back-great"].make()}; cards[t.side] = t.make(); side = t.side; }
 if (QS.get("sample") && SAMPLES[+QS.get("sample")]) merge = SAMPLES[+QS.get("sample")];

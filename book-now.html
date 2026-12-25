@@ -2653,7 +2653,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
       return;
     }
     if (mode === 'pin') {
-      s.innerHTML = "I'm already a customer. My phone, email or address is <input class=\"ret-in ret-id\" id=\"ret-id\" type=\"text\" autocomplete=\"username\" maxlength=\"120\" placeholder=\"phone or email\" aria-label=\"Phone, email or address\" value=\"" + esc(ident) + "\"> and my PIN is <input class=\"ret-in ret-code\" id=\"ret-pin\" type=\"password\" inputmode=\"numeric\" autocomplete=\"current-password\" maxlength=\"4\" placeholder=\"••••\" aria-label=\"4-digit PIN\">.";
+      s.innerHTML = "I'm already a customer. My phone, email or address is <input class=\"ret-in ret-id\" id=\"ret-id\" type=\"text\" autocomplete=\"username\" maxlength=\"120\" placeholder=\"phone or email\" aria-label=\"Phone, email or address\" value=\"" + esc(ident) + "\"> and my PIN is <input class=\"ret-in ret-code\" id=\"ret-pin\" type=\"text\" style=\"-webkit-text-security:disc\" inputmode=\"numeric\" autocomplete=\"off\" maxlength=\"4\" placeholder=\"••••\" aria-label=\"4-digit PIN\">.";
       btns.innerHTML = '<button type="button" class="ret-back" id="ret-forgot">Forgot PIN or first time?</button><button type="button" class="btn-y" id="ret-go">Open my account →</button>';
       noteEl.innerHTML = note || '<span class="ret-default">Then change a day, skip a clean or book another.</span>'; /* span: phones hide this line (mobile-1206.css), Jack 2026-12-06 */
       var idEl = document.getElementById('ret-id'), pinEl = document.getElementById('ret-pin');

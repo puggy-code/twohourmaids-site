@@ -330,7 +330,8 @@
       // Called once the server has opened the account with this token.
       remember: function (t, ls) { ls = ls === undefined ? store() : ls; if (!ls || !HEX.test(t || '')) return false; if (ls.getItem(OFF) === '1') { ls.removeItem(KEY); return false; } ls.setItem(KEY, t); return true; },
       setKeep: function (on, t, ls) { ls = ls === undefined ? store() : ls; if (!ls) return; if (on) { ls.removeItem(OFF); if (HEX.test(t || '')) ls.setItem(KEY, t); } else { ls.setItem(OFF, '1'); ls.removeItem(KEY); } },
-      forget: function (ls) { ls = ls === undefined ? store() : ls; if (ls) ls.removeItem(KEY); },
+      // The booking page keeps its own copy (thm_account): signing out forgets both, or that page would open the account again.
+      forget: function (ls) { ls = ls === undefined ? store() : ls; if (ls) { ls.removeItem(KEY); ls.removeItem('thm_account'); } },
     };
   })();
 </script>
@@ -1235,14 +1236,16 @@
     });
   }
 
+  var PIN_NEW = new URLSearchParams(location.search).get('pin') === 'new'; // read now: load() clears the address bar
   function pinCard() {
     var slot = document.getElementById('pin-slot'); if (!slot) return;
     fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: token, action: 'pin_has' }) })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-        if (!j || (j.has_pin && new URLSearchParams(location.search).get('pin') !== 'new')) return;
+        if (!j || (j.has_pin && !PIN_NEW)) return;
         slot.innerHTML = '<div class="card" id="pin"><h2>' + (j.has_pin ? 'Pick a new PIN' : 'Set a sign-in PIN') + '</h2><p class="sub">4 numbers, for faster sign-in.</p>' +
-          '<div class="pinrow"><input id="pinin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="••••" aria-label="New 4-digit PIN"><button type="button" id="pinsave">Save my PIN</button><span id="pinnote" class="sub" role="status"></span></div></div>';
+          '<div class="pinrow"><input id="pinin" type="text" style="-webkit-text-security:disc" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••" aria-label="New 4-digit PIN"><button type="button" id="pinsave">Save my PIN</button><span id="pinnote" class="sub" role="status"></span></div></div>';
         var inp = document.getElementById('pinin'), note = document.getElementById('pinnote');
+        if (PIN_NEW) { slot.scrollIntoView({ block: 'center' }); inp.focus({ preventScroll: true }); } // they just used the text code: the PIN is next
         inp.oninput = function () { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); };
         document.getElementById('pinsave').onclick = function () {
           var b = this; if (inp.value.length !== 4) { note.textContent = 'Your PIN is 4 numbers.'; return; }
@@ -1285,7 +1288,7 @@
     if (!R.keepOn()) R.setKeep(true, token);
     slot.innerHTML = '<button class="link" type="button" id="signout">Sign out on this device</button>';
     root.appendChild(slot);
-    document.getElementById('signout').onclick = function () { R.forget(); location.href = 'login.html'; };
+    document.getElementById('signout').onclick = function () { R.forget(); location.href = '/book-now?portal=1'; };
   }
   function load() {
     return fetch(FN + '/customer-portal?t=' + encodeURIComponent(token))
@@ -1311,7 +1314,7 @@
   }
   if (!/^[0-9a-f]{32}$/.test(token)) {
     // No link and nothing remembered on this device: send them to sign in with a text code.
-    if (!URL_TOKEN && !window.DEMO_TOKEN) location.replace('login.html');
+    if (!URL_TOKEN && !window.DEMO_TOKEN) location.replace('/book-now?portal=1');
     else root.innerHTML = '<div class="card"><p class="err">This link is not valid. Please contact us for a new one.</p></div>';
   } else load();
 </script>

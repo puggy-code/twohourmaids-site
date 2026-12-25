@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,noarchive">
 <title>Sign in</title>
+<!-- 2026-12-25 (Jack: "pin only"): old links and bookmarks go to the PIN box on the booking page. The text code is there too, for a first or forgotten PIN. -->
+<script>if (new URLSearchParams(location.search).get('demo') !== '1') location.replace('/book-now?portal=1');</script>
 <!--
   Customer sign in. No passwords.
   Phone (0891, decision 228): the customer types their phone, we text a 6-digit code to the number on file, the code opens account.html?t=...
