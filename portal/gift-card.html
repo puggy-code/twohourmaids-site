@@ -34,6 +34,7 @@
   <div class="card" id="form">
     <label>Amount</label>
     <div class="amts" id="amts"></div>
+    <label for="other">Other amount ($25 to $500)</label><input id="other" inputmode="decimal" autocomplete="off" placeholder="$">
     <label for="pname">Your name</label><input id="pname" autocomplete="name">
     <label for="pemail">Your email (for the receipt)</label><input id="pemail" type="email" autocomplete="email">
     <label for="rname">Who is it for?</label><input id="rname">
@@ -53,15 +54,25 @@
   var status = document.getElementById('status'), go = document.getElementById('go');
   if (q.get('done')) status.innerHTML = '<div class="msg ok">Thank you! The gift card code is on its way by email: to your recipient, or to you if you left their email blank.</div>';
   if (q.get('cancelled')) status.innerHTML = '<div class="msg bad">Checkout was cancelled. Nothing was charged.</div>';
-  var box = document.getElementById('amts');
+  var box = document.getElementById('amts'), other = document.getElementById('other');
+  function pick(b) { [].forEach.call(box.children, function (x) { x.className = x === b ? 'on' : ''; }); }
   [2500, 5000, 10000, 20000, 38500].forEach(function (c) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = '$' + c / 100; if (c === cents) b.className = 'on';
-    b.onclick = function () { cents = c; [].forEach.call(box.children, function (x) { x.className = ''; }); b.className = 'on'; };
+    b.onclick = function () { cents = c; other.value = ''; pick(b); };
     box.appendChild(b);
   });
+  // Other amount (Jack, 2026-12-25: "Yes, add it"): $25 to $500, the same range the gift-card function takes. Typing one lets go of the
+  // buttons; an empty box goes back to $100. Anything else is not an amount (0), and Continue says so before Stripe opens.
+  other.oninput = function () {
+    var t = other.value.replace(/[$,\s]/g, '');
+    if (!t) { cents = 10000; pick([].filter.call(box.children, function (x) { return x.textContent === '$100'; })[0]); return; }
+    var n = /^\d+(\.\d{1,2})?$/.test(t) ? Math.round(Number(t) * 100) : 0;
+    cents = n >= 2500 && n <= 50000 ? n : 0; pick(null);
+  };
   function v(id) { return document.getElementById(id).value.trim(); }
   go.onclick = function () {
     status.innerHTML = '';
+    if (!cents) { status.innerHTML = '<div class="msg bad">Pick an amount from $25 to $500.</div>'; other.focus(); return; }
     if (!v('pname') || !v('pemail')) { status.innerHTML = '<div class="msg bad">Please add your name and email.</div>'; return; }
     go.disabled = true; go.textContent = 'One moment...';
     fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ org_slug: ORG, amount_cents: cents, purchaser_name: v('pname'), purchaser_email: v('pemail'), recipient_name: v('rname'), recipient_email: v('remail'), message: v('msg'), return_url: location.href }) })
