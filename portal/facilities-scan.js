@@ -90,7 +90,7 @@
 
     // 4. Why buildings switch (Jack's kept lines, 2026-11-30)
     var why = S("Why buildings switch to us", [el("ul", {}, [
-      "Every cleaner is our own W-2 employee. No subcontractors.", "A photo report on your phone after every visit.", "Every visit follows our room-by-room checklist.",
+      "Our own trained team, on every visit.", "A photo report on your phone after every visit.", "Every visit follows our room-by-room checklist.",
       "Insured and background-checked, every cleaner, every visit.", "On-call backup within 48 hours whenever your own person is out.", "One monthly bill per building.",
     ].map(function (t) { return el("li", { text: t }); }))]);
 

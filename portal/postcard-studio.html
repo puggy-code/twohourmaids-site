@@ -351,11 +351,11 @@ const TEMPLATES = {
     I(0.32,3.2,0.72,0.72,"studio/qr.png",{name:"QR code"}),
     T(1.12,3.24,1.6,0.6,"They scan to book\n(763) 230-6795",{name:"Book line",size:7.4,weight:700,color:C.blue}),
     I(2.72,2.2,2.5,1.86,"studio/duo-cutout.png",{name:"Duo cut-out"})]})},
-  "fac-band": {label:"Facilities: photo band + W-2 crew + price", side:"front", make:() => ({bg:"#ffffff", els:[
+  "fac-band": {label:"Facilities: photo band + trained team + price", side:"front", make:() => ({bg:"#ffffff", els:[
     I(0,0,5.5,1.5,"studio/duo.jpg",{name:"Photo band",fx:50,fy:28}),
     I(0.32,1.22,0.62,0.62,"studio/logo.png",{name:"Logo"}),
     T(1.05,1.58,3.0,0.16,"{city}   For {address}",{name:"Their building",size:6.6,weight:700,color:C.blue,upper:true,ls:2}),
-    T(0.32,1.95,3.3,0.85,"Every cleaner is our own W-2 employee. No subcontractors.",{name:"Headline",font:"display",size:14,weight:700,lh:1.12}),
+    T(0.32,1.95,3.3,0.85,"Our own trained team, on every visit.",{name:"Headline",font:"display",size:14,weight:700,lh:1.12}),
     T(3.78,1.95,1.42,0.16,"Starting at",{name:"Starting at",size:6.4,weight:700,color:C.blue,upper:true,ls:3}),
     T(3.78,2.1,1.42,0.45,"{price}",{name:"Price",font:"display",size:21,weight:700,color:C.blue}),
     T(3.78,2.52,1.42,0.2,"per visit",{name:"Per visit",size:7.2,weight:600}),
@@ -377,7 +377,7 @@ const TEMPLATES = {
   "fac-promise": {label:"Facilities: 90-day deep clean promise", side:"front", make:() => ({bg:"#ffffff", els:[
     I(0.32,0.32,0.62,0.62,"studio/logo.png",{name:"Logo"}),
     T(1.08,0.3,4.1,1.0,"Your whole building deep cleaned in 90 days, or what we miss is free.*",{name:"Headline",font:"display",size:15.5,weight:700,lh:1.08}),
-    T(0.32,1.5,3.35,1.25,"1.  Walk-through: we photograph every item we'll deep clean.\n2.  Every item we deep clean gets a before photo and an after photo.\n3.  Every cleaner is our own W-2 employee. No subcontractors.",{name:"Three steps",size:7.8,weight:600,lh:1.5}),
+    T(0.32,1.5,3.35,1.25,"1.  Walk-through: we photograph every item we'll deep clean.\n2.  Every item we deep clean gets a before photo and an after photo.\n3.  Our own trained team, on every visit.",{name:"Three steps",size:7.8,weight:600,lh:1.5}),
     T(0.32,2.82,3.2,0.3,"Starting at {price} per visit",{name:"Price",font:"display",size:12,weight:700,color:C.blue}),
     I(0.32,3.3,0.72,0.72,"studio/qr.png",{name:"QR code"}),
     T(1.12,3.33,2.3,0.6,"Scan for a 90-second look at how we clean.\nBook by {date}.  (763) 230-6795",{name:"Scan line",size:7.2,weight:700}),
@@ -395,7 +395,7 @@ const TEMPLATES = {
     I(0.32,0.32,0.46,0.46,"studio/logo.png",{name:"Logo"}),
     T(0.84,0.32,1.9,0.14,"The short version",{name:"Kicker",size:6,weight:700,color:C.blue,upper:true,ls:1}),
     T(0.84,0.43,1.95,0.4,"Why Two Hour Maids is great",{name:"Title",font:"display",size:11,weight:700}),
-    T(0.32,0.95,2.45,1.5,"1   Trained, insured, W-2 employees.\n2   We will deep clean your property for free.*\n3   We send a photo report after every visit.\n4   Loyalty program so you can earn rewards when we clean.*",{name:"Your 4 points",size:7.8,lh:1.55}),
+    T(0.32,0.95,2.45,1.5,"1   Our own trained team. Insured.\n2   We will deep clean your property for free.*\n3   We send a photo report after every visit.\n4   Loyalty program so you can earn rewards when we clean.*",{name:"Your 4 points",size:7.8,lh:1.55}),
     T(0.32,2.62,2.45,0.16,"Scan the code on the front or call (763) 230-6795",{name:"Call line",size:6.6,weight:700,color:C.blue}),
     T(0.32,2.8,2.45,0.7,FINE,{name:"Fine print",size:4.3,weight:400,color:C.muted,fine:true}), ...mailSide()]})},
   "back-blank": {label:"Back: mail side only", side:"back", make:() => ({bg:"#ffffff", els:[...mailSide(), T(0.32,2.8,2.45,0.7,FINE,{name:"Fine print",size:4.3,weight:400,color:C.muted,fine:true})]})},
