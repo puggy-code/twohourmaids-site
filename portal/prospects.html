@@ -20,6 +20,10 @@
     prospect_push_last()           (4294) when the Mac's nightly push last updated the list. Until 4294 is live the line stays blank.
   Best first (4294, 2026-12-22): the worklist now comes graded. New prospects are listed grade A, then B, then C (the Mac's own
   grade), and a row shows its grade, the contact's title, the website and the building size when the Mac knows them.
+  Wave 4 (4430, 4431, 4432; 2026-12-25), three cards that stay hidden until the database has them:
+    prospect_pack_day / _now / _qr / _set / _doors   the morning pack: the day's walking route and call list, on paper or handed to Walk Day
+    prospect_batches_list / _make / _ok, prospect_audience_count   one audience for mailings: a manager makes a batch, only the owner OKs it
+    prospect_fresh_status / prospect_warn_answer   places that may be closed, for a person to look at, and when each row was last confirmed
   It sends nothing (no text, email or call), spends nothing, prices nothing and turns no switch on.
   Everything goes through RPCs with the publishable anon key and the signed-in staff session. No service_role key, ever.
   ?demo=1 runs on sample data in this browser only (nothing is saved). ?demo=1&role=va shows the VA view.
@@ -92,6 +96,29 @@
   .sheet { background: #fff; width: 100%; max-width: 560px; border-radius: 24px 24px 0 0; padding: 18px 18px 24px; max-height: 92vh; overflow: auto; }
   .sheet h2 { padding-bottom: 8px; border-bottom: 3px solid var(--yellow); }
   .sheet .acts { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .stops { list-style: none; margin: 8px 0 0; padding: 0; }
+  .stops li { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); }
+  .stops li.at { display: block; border-top: 2px solid var(--blue); padding: 9px 0 3px; font: 700 15px Poppins, sans-serif; color: var(--blue); }
+  .stops .n { font: 700 15px Poppins, sans-serif; color: var(--blue); }
+  .stops .done { color: var(--muted); }
+  .stops button { min-height: 38px; padding: 0 14px; font-size: 14px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .day { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; } .day input { width: auto; }
+  details { margin-top: 12px; } summary { cursor: pointer; font: 600 15px Inter, sans-serif; color: var(--blue); padding: 6px 0; }
+  .check { display: flex; gap: 8px; align-items: center; font: 400 15px Inter, sans-serif; } .check input { width: 20px; height: 20px; flex: none; }
+  #print { display: none; }
+  @media print {
+    @page { size: letter; margin: .35in; }
+    body { background: #fff; } body > *:not(#print) { display: none !important; }
+    #print { display: block; color: #000; font: 9pt/1.12 "Times New Roman", Times, serif; }
+    #print h1 { font: bold 14pt "Times New Roman", Times, serif; color: #000; margin: 0; }
+    #print .ph { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 4pt; } #print .ph svg { width: .62in; height: .62in; }
+    #print section { break-after: page; } #print section:last-child { break-after: auto; }
+    #print table { width: 100%; border-collapse: collapse; table-layout: fixed; } #print thead { display: table-header-group; }
+    #print th, #print td { border: .75pt solid #000; padding: .8pt 3pt; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    #print th { font-weight: bold; } #print tr { break-inside: avoid; } #print td.box { text-align: center; }
+    #print .labels { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4pt; } #print .labels div { border: .75pt solid #000; padding: 3pt; text-align: center; break-inside: avoid; } #print .labels svg { width: .84in; height: .84in; display: block; margin: 0 auto; }
+  }
   @media (min-width: 700px) { .sheet-bg { align-items: center; } .sheet { border-radius: 24px; } }
   @media (max-width: 480px) { .band { grid-template-columns: repeat(2, 1fr); } .hero h1 { font-size: 28px; } }
 </style>
@@ -122,6 +149,26 @@
   </form>
 
   <div id="app" hidden>
+    <section class="card" id="pack-card" hidden>
+      <h2>Morning pack</h2>
+      <p class="muted" id="pack-why"></p>
+      <div class="day"><button class="second" type="button" id="pk-prev" aria-label="Day before">‹</button><input type="date" id="pk-day" aria-label="Day"><button class="second" type="button" id="pk-next" aria-label="Day after">›</button></div>
+      <div class="chips" id="pk-kind" role="tablist" aria-label="Pack"></div>
+      <div id="pack" aria-live="polite"></div>
+      <div id="pk-msg" aria-live="polite"></div>
+      <details id="pk-set-box" hidden><summary>Pack settings</summary>
+        <form id="pk-set">
+          <div class="two">
+            <div><label for="pk-doors">Doors a day</label><input id="pk-doors" type="number" min="5" max="150" required></div>
+            <div><label for="pk-calls">Calls a day</label><input id="pk-calls" type="number" min="5" max="100" required></div>
+          </div>
+          <label for="pk-from">First walking day</label><input id="pk-from" type="date" required>
+          <label class="check"><input type="checkbox" id="pk-mixed"> Walk the January postcard offices too</label>
+          <div class="btns"><button class="second" type="submit">Save settings</button></div>
+        </form>
+      </details>
+    </section>
+
     <section class="card" id="back-card" hidden>
       <h2>Who is calling?</h2>
       <p class="muted">Type their phone number or email. If they are on the list, you see who they are and what we already did.</p>
@@ -173,6 +220,28 @@
       <div id="routes"></div>
     </section>
 
+    <section class="card" id="aud-card" hidden>
+      <h2>Who gets the next mailing</h2>
+      <p class="muted" id="aud-why"></p>
+      <form id="aud-form" hidden>
+        <div class="two">
+          <div><label for="au-use">For</label><select id="au-use"><option value="cold_email">Cold email</option><option value="postcard">Postcards</option><option value="letter">Letters</option></select></div>
+          <div><label for="au-n">How many places</label><input id="au-n" type="number" min="1" max="5000" value="100" required></div>
+        </div>
+        <label for="au-label">Name this batch</label><input id="au-label" maxlength="80" required placeholder="January emails, week 1">
+        <p class="muted" id="au-free" aria-live="polite" style="margin:10px 0 0"></p>
+        <div class="btns"><button class="main" id="au-go" type="submit">Make the batch</button></div>
+      </form>
+      <div id="au-msg" aria-live="polite"></div>
+      <div id="aud"></div>
+    </section>
+
+    <section class="card" id="fresh-card" hidden>
+      <h2>Is it still there?</h2>
+      <p class="muted" id="fresh-why"></p>
+      <div id="fresh"></div>
+    </section>
+
     <section class="card" id="earned-card" hidden>
       <h2>What each list earned</h2>
       <p class="muted" id="earned-why"></p>
@@ -213,6 +282,8 @@
     </div>
   </form>
 </div>
+
+<div id="print" aria-hidden="true"></div>
 
 <script>
 (function () {
@@ -258,6 +329,13 @@
     var why = String(keys || "").split("+").map(function (k) { return Object.prototype.hasOwnProperty.call(FIT_WORD, k) ? FIT_WORD[k] : ""; }).filter(Boolean);
     return "Fit " + Math.round(fit) + " of 100" + (why.length ? ": " + why.join(", ") : "");
   }
+  // wave 4 (4432): the last day a check or a person confirmed the place, and a sign it may be closed. Fixed words again.
+  var CONFIRM_WORD = { website: "its website answered", state_record: "its state record is active", public_list: "it is on a public list pulled that day", permit: "a permit was issued", person: "a person said so" };
+  var WARN_WORD = { site_down: "its website is down", state_inactive: "its state record is inactive", phone_dead: "its phone is disconnected" };
+  function dayWord(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : ""; }
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k) ? o[k] : ""; }
+  function warnWords(w) { return String(w || "").split("+").map(function (k) { return own(WARN_WORD, k); }).filter(Boolean).join(" and "); }
+  function confirmLine(on, how) { var d = dayWord(on), w = own(CONFIRM_WORD, how); return d && w ? "Last confirmed " + d + ": " + w : ""; }
   function money(c) { return "$" + (Number(c || 0) / 100).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
   var ROUTE_ROLES = ["hq_admin", "manager"];
 
@@ -296,7 +374,18 @@
       pushLast: function () { return sb.rpc("prospect_push_last").then(ok); },
       back: function () { return sb.rpc("prospect_replies_recent", { p_days: 14 }).then(ok); },
       whoIs: function (q) { return sb.rpc("prospect_who", { p_text: q }).then(ok); },
-      earned: function () { return sb.rpc("prospect_results", { p_weeks: 12 }).then(ok); }
+      earned: function () { return sb.rpc("prospect_results", { p_weeks: 12 }).then(ok); },
+      pack: function (day) { return sb.rpc("prospect_pack_day", { p_day: day || null }).then(ok); },
+      packNow: function (day, kind) { return sb.rpc("prospect_pack_now", { p_day: day, p_kind: kind }).then(ok); },
+      packQr: function (id) { return sb.rpc("prospect_pack_qr", { p_pack: id }).then(ok); },
+      packSet: function (v) { return sb.rpc("prospect_pack_set", { p_settings: v }).then(ok); },
+      packDoors: function (day) { return sb.rpc("prospect_pack_doors", { p_day: day }).then(ok); },
+      batches: function () { return sb.rpc("prospect_batches_list").then(ok); },
+      batchMake: function (use, n, label) { return sb.rpc("prospect_batch_make", { p_use: use, p_count: n, p_label: label }).then(ok); },
+      batchOk: function (id, yes) { return sb.rpc("prospect_batch_ok", { p_id: id, p_yes: yes }).then(ok); },
+      audience: function (use) { return sb.rpc("prospect_audience_count", { p_use: use }).then(ok); },
+      fresh: function () { return sb.rpc("prospect_fresh_status").then(ok); },
+      warnAnswer: function (id, open) { return sb.rpc("prospect_warn_answer", { p_id: id, p_open: open }).then(ok); }
     };
   } else {
     api = demoApi(params.get("role") || "hq_admin");
@@ -320,7 +409,7 @@
         S.me = me;
         $("signin").hidden = true; $("app").hidden = false; $("who-box").hidden = false; $("who").textContent = me.full_name || "";
         $("routes-build").hidden = !canRoute(); $("routes-va").hidden = canRoute();
-        loadBack(); loadEarned();
+        loadPack(); loadBack(); loadAudience(); loadFresh(); loadEarned();
         return loadFunnels().then(function () {
           var first = CHANNELS.filter(function (c) { return openCount(S.funnels[c[0]]) > 0; })[0];
           return pick((first || CHANNELS[0])[0]);
@@ -403,6 +492,152 @@
       }).join("") : '<p class="muted">No list has been worked yet. The numbers start with the first postcard, email, call or visit.</p>';
     }).catch(function () { $("earned-card").hidden = true; });
   }
+  // ------------------------------------------------------------------ the morning pack (4430)
+  var K = { day: null, kind: "walk", data: null, all: false };
+  var WHY_WORD = { got_back: "Got back to us", due: "Follow-up due", has_mail: "Has our mail", first_call: "First call" };
+  function addDays(d, n) { var x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+  function longDay(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }); }
+  function plural(n, w) { return num(n) + " " + w + (Number(n) === 1 ? "" : "s"); }
+  function packOf(kind) { return ((K.data && K.data.packs) || []).filter(function (p) { return p.kind === kind; })[0] || null; }
+  function street(a) { return String(a || "").replace(/,[^,]*$/, "").replace(/\s*(#|\b(suite|ste|unit)\b).*$/i, "").replace(/[\s,]+$/, ""); }
+  function loadPack(day) {
+    return api.pack(day).then(function (d) {
+      K.data = d; K.day = d.day; $("pack-card").hidden = !(d.on || (d.packs || []).length || canRoute());
+      if (!packOf(K.kind) && packOf(K.kind === "walk" ? "call" : "walk")) K.kind = K.kind === "walk" ? "call" : "walk";
+      renderPack();
+    }).catch(function () { $("pack-card").hidden = true; });
+  }
+  function renderPack() {
+    var d = K.data, p = packOf(K.kind), set = d.settings || {}, h = "";
+    $("pk-day").value = K.day;
+    $("pack-why").textContent = d.on ? "Made each working morning by 6. What was not reached rolls forward on its own." + (set.walk_from > d.today ? " Walking routes start " + longDay(set.walk_from) + "." : "") : "Off. The owner turns it on under Switches.";
+    $("pk-kind").innerHTML = [["walk", "Doors"], ["call", "Calls"]].map(function (k) { var x = packOf(k[0]); return '<button type="button" role="tab" class="chip' + (K.kind === k[0] ? " on" : "") + '" data-kind="' + k[0] + '" aria-selected="' + (K.kind === k[0]) + '">' + k[1] + '<span class="n">' + (x ? num(x.stops) : "") + "</span></button>"; }).join("");
+    $("pk-set-box").hidden = !canRoute();
+    if (canRoute()) { $("pk-doors").value = set.walk_doors || 50; $("pk-calls").value = set.calls || 40; $("pk-from").value = set.walk_from || "2027-01-15"; $("pk-mixed").checked = !!set.mixed; }
+    if (p) {
+      var list = p.list || [], done = list.filter(function (s) { return s.state !== "open"; }).length, last = "";
+      h += '<p style="margin:0"><b>' + longDay(p.day) + "</b>" + (p.area ? " · " + esc(p.area) : "") + '</p><p class="muted" style="margin:2px 0 0">' +
+        [plural(p.stops, p.kind === "walk" ? "door" : "call"), p.kind === "walk" ? plural(p.spots, "parking spot") : "", p.miles ? "about " + num(Math.round(p.miles)) + " miles" : "", p.carried ? num(p.carried) + " carried over" : "", done ? num(done) + " logged" : ""].filter(Boolean).map(esc).join(" · ") + "</p>" + (p.note ? '<p class="muted" style="margin:2px 0 0">' + esc(p.note) + "</p>" : "");
+      h += '<ol class="stops">' + (K.all ? list : list.slice(0, 12)).map(function (s) {
+        var at = street(s.address), top = p.kind === "walk" && at !== last ? '<li class="at">' + esc(at) + "</li>" : ""; last = at;
+        var line = p.kind === "walk" ? [s.address, s.contact_name, s.carried_from ? "carried over from " + dayWord(s.carried_from) : ""] : [s.phone, s.contact_name, own(WHY_WORD, s.why)];
+        return top + '<li><span class="n">' + num(s.n) + '</span><span class="' + (s.state === "open" ? "" : "done") + '"><b>' + esc(s.name) + '</b><br><span class="muted">' + line.filter(Boolean).map(esc).join(" · ") + "</span></span>" +
+          (s.state === "open" ? '<button class="second" type="button" data-log="' + esc(s.id) + '">Log</button>' : '<span class="pill p-won">' + (s.state === "closed" ? "Closed" : "Logged") + "</span>") + "</li>";
+      }).join("") + "</ol>" + (list.length > 12 ? '<button class="second" type="button" data-pk="all" style="margin-top:8px">' + (K.all ? "Show fewer" : "Show all " + num(list.length)) + "</button>" : "");
+    } else h = '<p class="muted">No pack for ' + longDay(K.day) + ".</p>";
+    h += '<div class="btns">' + (p && p.stops ? '<button class="main" type="button" data-pk="print">Print the day</button>' + (p.kind === "walk" ? '<button class="second" type="button" data-pk="labels">Print QR labels</button><button class="second" type="button" data-pk="walkday">Hand to Walk Day</button>' : "") : "") +
+      (canRoute() && d.on && K.day >= d.today ? '<button class="second" type="button" data-pk="now">' + (p ? "Make it again" : "Make it now") + "</button>" : "") + "</div>";
+    $("pack").innerHTML = h;
+  }
+  // Paper: pure black Times, one line a stop, so 50 doors fit one page. The QR is the route's own code: scans show which day's walk worked.
+  function qrSvg(url) { if (typeof window.qrcode !== "function") return ""; var q = window.qrcode(0, "M"); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 2, margin: 0, scalable: true }); }
+  function loadQr() {
+    if (typeof window.qrcode === "function") return Promise.resolve();
+    return new Promise(function (res) {
+      var t = document.createElement("script"); t.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+      t.integrity = "sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1"; t.crossOrigin = "anonymous"; t.onload = t.onerror = function () { res(); }; document.head.appendChild(t);
+    });
+  }
+  function sheetOf(p, qr) {
+    var walk = p.kind === "walk", cols = walk ? [["#", 4], ["Place", 25], ["Address", 33], ["Ask for", 11], ["Left", 5], ["Met", 5], ["Back", 5.5], ["No", 4], ["Note", 7.5]] : [["#", 4], ["Place", 29], ["Phone", 13], ["Ask for", 15], ["Why", 12], ["Talked", 7], ["Message", 9], ["Note", 11]];
+    return '<section><div class="ph"><div><h1>' + (walk ? "Doors" : "Calls") + ", " + longDay(p.day) + "</h1>" + [plural(p.stops, walk ? "door" : "call"), walk ? plural(p.spots, "parking spot") : "", p.miles ? "about " + num(Math.round(p.miles)) + " miles" : "", p.area].filter(Boolean).map(esc).join(", ") + (walk && qr ? "<br>Route code " + esc(qr.code) : "") + "</div>" + (walk && qr ? qrSvg(qr.url) : "") + "</div>" +
+      "<table><colgroup>" + cols.map(function (c) { return '<col style="width:' + c[1] + '%">'; }).join("") + "</colgroup><thead><tr>" + cols.map(function (c) { return "<th>" + c[0] + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      p.list.filter(function (s) { return s.state === "open"; }).map(function (s) {
+        var c = walk ? [s.n, s.name, s.address, s.contact_name, "", "", "", "", ""] : [s.n, s.name, s.phone, s.contact_name, own(WHY_WORD, s.why), "", "", ""];
+        return "<tr>" + c.map(function (v) { return "<td>" + esc(v) + "</td>"; }).join("") + "</tr>";
+      }).join("") + "</tbody></table></section>";
+  }
+  function printPack(labels) {
+    var w = packOf("walk"), c = packOf("call"), b = $("pack").querySelectorAll("button"); b.forEach(function (x) { x.disabled = true; }); show($("pk-msg"), "");
+    return Promise.all([w && w.stops ? api.packQr(w.id) : null, loadQr()]).then(function (r) {
+      if (labels && !qrSvg(r[0].url)) throw new Error("The QR maker did not load. Check the connection and try again.");
+      $("print").innerHTML = labels ? '<section><div class="labels">' + new Array(w.stops + 1).join("<div>" + qrSvg(r[0].url) + esc(r[0].code) + "</div>") + "</div></section>"
+        : (w && w.stops ? sheetOf(w, r[0]) : "") + (c && c.stops ? sheetOf(c) : "");
+      window.print();
+    }).catch(function (e) { show($("pk-msg"), niceErr(e)); }).then(function () { b.forEach(function (x) { x.disabled = false; }); });
+  }
+  $("pk-day").addEventListener("change", function () { if ($("pk-day").value) { K.all = false; loadPack($("pk-day").value); } });
+  $("pk-prev").addEventListener("click", function () { K.all = false; loadPack(addDays(K.day, -1)); });
+  $("pk-next").addEventListener("click", function () { K.all = false; loadPack(addDays(K.day, 1)); });
+  $("pk-kind").addEventListener("click", function (ev) { var b = ev.target.closest("[data-kind]"); if (b) { K.kind = b.getAttribute("data-kind"); K.all = false; renderPack(); } });
+  $("pack").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button"); if (!b) return;
+    var id = b.getAttribute("data-log"), act = b.getAttribute("data-pk"), p = packOf(K.kind);
+    if (id) return openLog(id, p.list.filter(function (x) { return x.id === id; })[0], K.kind === "call" ? "call" : "packet");
+    if (act === "all") { K.all = !K.all; return renderPack(); }
+    if (act === "print" || act === "labels") return printPack(act === "labels");
+    if (act === "now") {
+      b.disabled = true; show($("pk-msg"), "");
+      return api.packNow(K.day, K.kind).then(function () { return loadPack(K.day); }).catch(function (e) { b.disabled = false; show($("pk-msg"), niceErr(e)); });
+    }
+    if (act === "walkday") {
+      b.disabled = true;
+      return api.packDoors(K.day).then(function (d) {
+        localStorage.setItem("radar.handoff.walkday.v1", JSON.stringify(d));   // the hand-over Walk Day already reads; it keeps its own checks and its own plan
+        show($("pk-msg"), plural(d.rows.length, "door") + " ready in this browser. Open Walk Day, go to Plan, and tap Add them to the day.", "ok");
+      }).catch(function (e) { show($("pk-msg"), niceErr(e)); }).then(function () { b.disabled = false; });
+    }
+  });
+  $("pk-set").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    api.packSet({ walk_doors: parseInt($("pk-doors").value, 10), calls: parseInt($("pk-calls").value, 10), walk_from: $("pk-from").value, mixed: $("pk-mixed").checked })
+      .then(function () { show($("pk-msg"), "Saved. The next pack uses it.", "ok"); return loadPack(K.day); }).catch(function (e) { show($("pk-msg"), niceErr(e)); });
+  });
+
+  // ------------------------------------------------------------------ one audience for mailings (4431). This makes a list; it never mails or emails.
+  var USE_WORD = { cold_email: "Cold email", postcard: "Postcards", letter: "Letters" };
+  var BATCH_WORD = { draft: "Waiting for the owner", ok: "OK'd", taken: "Being sent", done: "Done", stopped: "Stopped" };
+  function loadAudience() {
+    return api.batches().then(function (a) {
+      $("aud-card").hidden = !(a.on || (a.batches || []).length || canRoute());
+      $("aud-why").textContent = a.on ? "Picked from this list with the STOP list applied. A place is in one batch at a time, and only the owner can OK one. Sending keeps its own switches." : "Off. The owner turns it on under Switches.";
+      $("aud-form").hidden = !(a.on && canRoute());
+      if (a.on && canRoute()) freeCount();
+      $("aud").innerHTML = (a.batches || []).map(function (b) {
+        var bits = [plural(b.places, "place"), b.sent ? num(b.sent) + " sent" : "", b.left_out ? num(b.left_out) + " left out" : "", b.back ? num(b.back) + " got back to us" : "", b.booked ? num(b.booked) + " booked" : ""].filter(Boolean).join(" · ");
+        var acts = a.can_ok ? (b.status === "draft" ? '<button class="main" type="button" data-ok="' + esc(b.id) + '">OK this batch</button>' : "") + (["draft", "ok", "taken"].indexOf(b.status) >= 0 ? '<button class="second" type="button" data-stop="' + esc(b.id) + '">Stop it</button>' : "") : "";
+        return '<div class="row" data-name="' + esc(b.label) + '" data-n="' + num(b.places) + '"><div class="head"><h3>' + esc(b.label) + '</h3><div><span class="pill ' + (b.status === "done" ? "p-won" : "p-known") + '">' + esc(own(BATCH_WORD, b.status)) + '</span></div></div><div class="meta">' + esc(own(USE_WORD, b.use)) + " · " + esc(bits) + "</div>" +
+          (b.sample && b.sample.length ? '<div class="meta">First on it: ' + b.sample.map(esc).join(", ") + "</div>" : "") + (acts ? '<div class="acts">' + acts + "</div>" : "") + "</div>";
+      }).join("") || (a.on ? '<p class="muted">No batches yet.</p>' : "");
+    }).catch(function () { $("aud-card").hidden = true; });
+  }
+  function freeCount() {
+    var use = $("au-use").value; $("au-free").textContent = "Counting…";
+    return api.audience(use).then(function (n) { if ($("au-use").value === use) $("au-free").textContent = plural(n, "office") + " and clinics could get one now."; }).catch(function () { $("au-free").textContent = ""; });
+  }
+  $("au-use").addEventListener("change", freeCount);
+  $("aud-form").addEventListener("submit", function (ev) {
+    ev.preventDefault(); $("au-go").disabled = true; show($("au-msg"), "");
+    api.batchMake($("au-use").value, parseInt($("au-n").value, 10), $("au-label").value.trim()).then(function (r) {
+      show($("au-msg"), plural(r.places, "place") + " picked. It waits for the owner's OK.", "ok"); $("au-label").value = ""; return loadAudience();
+    }).catch(function (e) { show($("au-msg"), niceErr(e)); }).then(function () { $("au-go").disabled = false; });
+  });
+  $("aud").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-ok],[data-stop]"); if (!b) return;
+    var yes = b.hasAttribute("data-ok"), row = b.closest(".row");
+    if (!confirm(yes ? "OK " + row.getAttribute("data-name") + " (" + row.getAttribute("data-n") + " places)? The sending tool may use this list once its own switch is on." : "Stop " + row.getAttribute("data-name") + "? Places not mailed yet are free for another batch.")) return;
+    b.disabled = true;
+    api.batchOk(b.getAttribute(yes ? "data-ok" : "data-stop"), yes).then(loadAudience).catch(function (e) { b.disabled = false; show($("au-msg"), niceErr(e)); });
+  });
+
+  // ------------------------------------------------------------------ still there? (4432)
+  function loadFresh() {
+    return api.fresh().then(function (f) {
+      $("fresh-card").hidden = false;
+      $("fresh-why").textContent = num(f.confirmed_90) + " of " + num(f.places) + " places confirmed in the last 90 days. Of the " + num(f.best) + " grade A places, " + num(f.best_no_name) + " have no contact name and " + num(f.best_no_email) + " have no email yet.";
+      $("fresh").innerHTML = (f.look || []).map(function (r) {
+        var link = /^https?:\/\//i.test(r.website || "") ? ' · <a href="' + esc(r.website) + '" target="_blank" rel="noopener noreferrer">Website</a>' : "";
+        return '<div class="row"><h3>' + esc(r.name) + '</h3><div class="meta">Noticed ' + dayWord(r.warn_on) + ": " + warnWords(r.warn) + '. It stays off routes and mailings until someone looks.</div><div class="meta">' + [r.address, r.phone].filter(Boolean).map(esc).join(" · ") + link + "</div>" +
+          '<div class="acts"><button class="second" type="button" data-open="' + esc(r.id) + '">Still open</button><button class="second" type="button" data-closed="' + esc(r.id) + '">Closed or moved</button></div><div class="rowmsg"></div></div>';
+      }).join("") || '<p class="muted">Nothing to look at.</p>';
+    }).catch(function () { $("fresh-card").hidden = true; });
+  }
+  $("fresh").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-open],[data-closed]"); if (!b) return;
+    var open = b.hasAttribute("data-open"); b.disabled = true;
+    api.warnAnswer(b.getAttribute(open ? "data-open" : "data-closed"), open).then(loadFresh).catch(function (e) { b.disabled = false; show(b.closest(".row").querySelector(".rowmsg"), niceErr(e)); });
+  });
+
   function whoCard(r) {
     var hist = (r.replies || []).map(function (x) { return backLine(x.how, x.at); }).concat((r.history || []).map(function (x) {
       var t = new Date(x.at);
@@ -488,6 +723,7 @@
       if (r.verified === false) tags += ' <span class="pill p-warn">Needs checking</span>';
       if (r.verified !== false && r.machine_check) tags += ' <span class="pill p-known">Machine checked</span>';
       if (r.route_id) tags += ' <span class="pill p-route">On a route</span>';
+      if (r.warn && warnWords(r.warn)) tags += ' <span class="pill p-warn">May be closed</span>';
       if (r.days_overdue > 0) tags += ' <span class="pill p-warn">' + num(r.days_overdue) + "d late</span>";
       var who = r.contact_name ? r.contact_name + (r.contact_title ? ", " + r.contact_title : "") : "";
       var meta = [who, r.phone, r.email].filter(Boolean).map(esc).join(" · ");
@@ -500,7 +736,7 @@
       // machine checks (4382): the separate sources that agree, in plain words; a kind this page does not know is left out
       var proofs = r.verified !== false && r.machine_check ? String(r.machine_check).split(":").pop().split("+").map(function (k) { return PROOF_WORD[k]; }).filter(Boolean) : [];
       var checked = proofs.length ? "Checked by machine, not a person: " + proofs.join(", ") : "";
-      var reach = reachLine(r.outreach), back = backLine(r.reply_how, r.reply_at), fit = fitLine(r.fit, r.fit_keys);
+      var reach = reachLine(r.outreach), back = backLine(r.reply_how, r.reply_at), fit = fitLine(r.fit, r.fit_keys), seen = confirmLine(r.confirmed_on, r.confirmed_how);
       var acts = '<button class="main" type="button" data-act="log" data-id="' + esc(r.id) + '">Log what happened</button>';
       if (r.verified === false) acts += '<button class="second" type="button" data-act="verify" data-id="' + esc(r.id) + '">Verified</button>';
       if (r.stage === "talking" || r.stage === "partner") {
@@ -509,7 +745,7 @@
       }
       return '<div class="row" data-row="' + esc(r.id) + '"><div class="head"><h3>' + esc(r.name) + "</h3><div>" + tags + "</div></div>" +
         (back ? '<div class="meta"><b>' + back + "</b></div>" : "") + (meta ? '<div class="meta">' + meta + "</div>" : "") + (where ? '<div class="meta">' + where + "</div>" : "") +
-        (near ? '<div class="meta">' + near + "</div>" : "") + (site ? '<div class="meta">' + site + "</div>" : "") + (checked ? '<div class="meta">' + checked + "</div>" : "") + (reach ? '<div class="meta">' + reach + "</div>" : "") + (fit ? '<div class="meta">' + fit + "</div>" : "") +
+        (near ? '<div class="meta">' + near + "</div>" : "") + (site ? '<div class="meta">' + site + "</div>" : "") + (checked ? '<div class="meta">' + checked + "</div>" : "") + (reach ? '<div class="meta">' + reach + "</div>" : "") + (fit ? '<div class="meta">' + fit + "</div>" : "") + (seen ? '<div class="meta">' + seen + "</div>" : "") +
         (r.notes ? '<div class="meta">' + esc(r.notes) + "</div>" : "") +
         '<div class="meta">' + (r.touches ? num(r.touches) + " touches" : reach ? "No visit or call logged by a person yet" : "Not touched yet") + (r.qr_batch ? " · packet " + esc(r.qr_batch) : "") + "</div>" +
         '<div class="acts">' + acts + '</div><div class="rowmsg"></div></div>';
@@ -536,7 +772,7 @@
   function rowMsg(id, msg, cls) {
     var row = document.querySelector('[data-row="' + id + '"] .rowmsg'); if (row) show(row, msg, cls);
   }
-  function refresh() { return pick(S.channel); }
+  function refresh() { loadPack(K.day); return pick(S.channel); }
 
   $("channels").addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-ch]"); if (!b) return;
@@ -566,12 +802,12 @@
     }
   });
 
-  function openLog(id) {
-    var r = S.rows.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+  function openLog(id, row, kind) {
+    var r = row || S.rows.filter(function (x) { return x.id === id; })[0]; if (!r) return;
     S.logFor = r;
     $("log-who").textContent = r.name + (r.contact_name ? " · " + r.contact_name : "");
-    $("lg-kind").value = S.channel === "cold_calling" ? "call" : "visit";
-    $("lg-outcome").value = "talked"; $("lg-note").value = ""; $("lg-next").value = ""; $("lg-min").value = "";
+    $("lg-kind").value = kind || (S.channel === "cold_calling" ? "call" : "visit");
+    $("lg-outcome").value = kind === "packet" ? "none" : "talked"; $("lg-note").value = ""; $("lg-next").value = ""; $("lg-min").value = "";
     $("lg-dnc").hidden = true; show($("lg-err"), "");
     $("sheet").hidden = false; $("lg-kind").focus();
   }
@@ -640,6 +876,7 @@
     ];
     var ago = function (h) { return new Date(Date.now() - h * 3600000).toISOString(); };
     P[0].fit = 78; P[0].fit_keys = "near_1+size_mid+phone+website+checked+tier_a"; P[1].fit = 71; P[1].fit_keys = "near_3+decider+phone+email+checked+tier_b";
+    P[0].confirmed_on = addDays(today, -4); P[0].confirmed_how = "website"; P[2].warn = "site_down"; P[2].warn_on = today;
     P[1].reply_how = "call"; P[1].reply_at = ago(3); P[1].outreach = { postcard: { n: 1, last: ago(24 * 9).slice(0, 10) }, email: { n: 2, last: ago(24 * 5).slice(0, 10) } };
     var T = 0;
     function of(ch) { return P.filter(function (p) { return p.ch === ch; }); }
@@ -666,7 +903,21 @@
         return Object.assign({ channel_key: p.ch, replies: p.reply_how ? [{ how: p.reply_how, at: p.reply_at }] : [], history: p.touches ? [{ kind: "visit", outcome: "talked", note: "Dana asked for a quote", at: ago(24 * 6) }] : [] }, p); })); },
       earned: function () { return delay({ weeks: 12, lists: params.get("quiet") === "1" ? [] : [
         { key: "medical_offices", name: "Medical offices", listed: 9631, reached: 640, back: 22, won: 4, revenue_cents: 341664, spend_cents: 48000, cost_per_booking_cents: 12000 },
-        { key: "churches", name: "Churches", listed: 2476, reached: 120, back: 3, won: 0, revenue_cents: 0, spend_cents: 9000, cost_per_booking_cents: null }] }); }
+        { key: "churches", name: "Churches", listed: 2476, reached: 120, back: 3, won: 0, revenue_cents: 0, spend_cents: 9000, cost_per_booking_cents: null }] }); },
+      pack: function (day) {
+        var d = day || today, mk = function (n, i, at, city, extra) { return Object.assign({ n: i, id: "pk" + i, name: n, address: at + ", " + city, zip: "55422", stage: "new", why: "route", state: "open" }, extra || {}); };
+        var walk = ["Sample Dental", "Lakeside Counseling", "Northside Insurance", "Birch Title", "Cedar Law Office", "Oak Accounting"].map(function (n, i) { return mk(n, i + 1, "1710 Sample Dr N Ste " + (120 + i * 15), "Golden Valley", i === 0 ? { carried_from: addDays(d, -1), contact_name: "Dana Olson" } : null); });
+        for (var i = 7; i <= 50; i++) walk.push(mk("Sample Office " + i, i, (i < 22 ? "1405 Example Dr Ste " : i < 37 ? "750 Second St NE Ste " : "13911 Ridge Dr Ste ") + (100 + i), i < 22 ? "Golden Valley" : i < 37 ? "Hopkins" : "Minnetonka", i === 9 ? { state: "done" } : null));
+        var call = [mk("North Metro Home Health", 1, "1200 Elm Creek Blvd", "Maple Grove", { phone: "(763) 555-0177", contact_name: "Dana Olson", why: "got_back" }), mk("Eden Prairie Pediatrics", 2, "8600 Eden Rd", "Eden Prairie", { phone: "(952) 555-0190", why: "due" })];
+        return delay({ on: params.get("off") !== "1", day: d, today: today, settings: { walk_doors: 50, calls: 40, walk_from: "2027-01-15", mixed: false },
+          packs: params.get("off") === "1" ? [] : [{ id: "w1", kind: "walk", day: d, version: 1, stops: 50, carried: 1, spots: 4, miles: 22.2, area: "Golden Valley, Hopkins, Minnetonka", note: null, list: walk }, { id: "c1", kind: "call", day: d, version: 1, stops: 2, carried: 0, note: "First calls start when Cold calling is on.", list: call }] });
+      },
+      packNow: function () { return delay({ version: 2 }); }, packQr: function () { return delay({ code: "sample1", url: "https://twohourmaids.com/?demo-route" }); }, packSet: function (v) { return delay(v); },
+      packDoors: function (day) { return delay({ day: day, rows: [] }); },
+      batches: function () { return delay({ on: params.get("off") !== "1", can_ok: role === "hq_admin", batches: params.get("off") === "1" ? [] : [{ id: "b1", use: "cold_email", label: "January emails, week 1", status: "draft", places: 100, sent: 0, left_out: 0, back: 0, booked: 0, sample: ["Sample Dental", "Birch Title"] }, { id: "b2", use: "postcard", label: "Cards, December test", status: "done", places: 250, sent: 241, left_out: 9, back: 4, booked: 1, sample: ["Oak Accounting"] }] }); },
+      batchMake: function (u, n) { return delay({ places: n }); }, batchOk: function () { return delay("ok"); }, audience: function (u) { return delay(u === "cold_email" ? 1870 : 9420); },
+      fresh: function () { return delay({ places: 37927, confirmed_90: 5120, best: 4746, best_no_name: 407, best_no_email: 2811, look: params.get("quiet") === "1" ? [] : [{ id: "f1", name: "Sample Therapy Center", address: "900 Example Ave, Edina", phone: "(952) 555-0123", website: "https://example.com", warn: "site_down+state_inactive", warn_on: today }] }); },
+      warnAnswer: function () { return delay("open"); }
     };
   }
 
