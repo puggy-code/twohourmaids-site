@@ -79,10 +79,6 @@
 
 <div id="bw-root" class="bw-root">
 
-  <!-- Jack 2026-12-22 ("REDUCE DECISION FATIGUE FOR THE CUSTOMER ON THE BOOK NOW PAGE"; "build all unbuilt"): the Four Hour phone check, shown under the booking sentence. It was drawn on the
-       Four Hour card, which the Book now page hides, so a first-time visitor pressed Book and saw nothing. Same words (askPhoneOnTile). -->
-  <div id="bw-sent-phone" class="bw-card bw-sent-phone" hidden></div>
-
   <!-- STEP 0 (gate): must be completed before the booking flow unlocks -->
   <div id="bw-step-gate" class="bw-card bw-gate-card">
     <div class="bw-gate-photo">
@@ -615,6 +611,26 @@
           <li><b>We promise excellence,</b> not perfection.</li>
         </ul>
         <button type="button" class="bw-cu-ok" id="bw-catchup-ok">Got it</button>
+      </div>
+    </div>
+    <!-- The Four Hour rules (Jack, 2026-12-25: "allow the four four home detailing to be bookable if and only if they have consented to a series of
+         rules related to decluttering, accepting that we have four hours and we focus on the problem areas first, and then we make a list of wants
+         and we work through that list - sometimes a regular cleaning is better first and then a deeper four hour home detailing gets the house
+         sparkling"). Asked before every Four Hour booking, first visit or not (askFourHourRules), in place of the phone check and of the Catch-Up
+         explainer. The words and data-version are held to supabase/functions/_shared/fourHourRules.ts by fourHourRules.test.ts. -->
+    <div id="bw-fh-pop" class="bw-cu-pop" hidden role="dialog" aria-modal="true" aria-labelledby="bw-fh-h" aria-describedby="bw-fh-rules">
+      <div class="bw-cu-card bw-fh-card" tabindex="-1">
+        <h3 id="bw-fh-h">Three rules for a Four&nbsp;Hour Home Detailing</h3>
+        <ol class="bw-cu-list" id="bw-fh-rules" data-version="1">
+          <li><b>Please declutter before we arrive,</b> so we can get to every surface.</li>
+          <li><b>We have four hours.</b> We start with the problem areas.</li>
+          <li><b>Then we work through your list of wants,</b> in your order, until the four hours are up.</li>
+        </ol>
+        <button type="button" class="bw-cu-ok" id="bw-fh-agree">I agree, continue</button>
+        <div id="bw-fh-first">
+          <p class="bw-fh-tip">Sometimes a regular clean first is better. Then the Four Hour gets the house sparkling.</p>
+          <button type="button" class="bw-fh-alt" id="bw-fh-regular">Start with a regular clean</button>
+        </div>
       </div>
     </div>
     <!-- Quick booking (?quick=1: the Two Hour Clean from the website's time buttons). The plan chips, "Have a code?", the total and the
@@ -1575,7 +1591,7 @@
     two_hour: { highlight: "Two hours, start to finish", sub: "One flat rate", feats: ["Standard checklist", "For well-kept homes"], info: true }, // cus-0003
     works: { highlight: "Every room", sub: "Priced by our time estimate for your home", feats: ["Full checklist, every room", "Add extras"] },
     checklist_clean: { highlight: "Every room, untimed", sub: "Priced by level", feats: ["Our full checklist in every room", "Add your special requests", "Free to reschedule"] },
-    four_hour: { highlight: "Your list, ranked", sub: "Any two times in a row", feats: ["Full clean first", "Then your detailing list", "After your first clean"] } // prc-0344
+    four_hour: { highlight: "Your list, ranked", sub: "Any two times in a row", feats: ["Full clean first", "Then your detailing list"] } // prc-0344; a first visit may book it since 2026-12-25 (its rules)
   };
   // "$222.00" -> "$222" (whole dollars, like Expedia); "$232.50" stays as it is.
   function wholeDollars(t) { return String(t || "").replace(/\.00\b/, ""); }
@@ -1654,9 +1670,17 @@
         opt.querySelector(".bw-opt-recur-when").textContent = "with an every-other-week plan";
         revealQueue.push(opt);
       }
-      // A first visit is the Two Hour Clean or The Checklist Clean, the customer's choice (Jack, 2026-11-03); the Four Hour Home Detailing
-      // comes after it (Jack, 2026-11-01), so its tile asks for the phone first and tells a first-timer so (askPhoneOnTile).
-      var pick = function () { if (visitStatus !== "returning" && !isFirstVisitService(key) && !sentPhoneOk) askPhoneOnTile(opt, key, go); else go(); };
+      // A first visit is any of the three cleans, the customer's choice (Jack, 2026-11-03); the Four Hour Home Detailing starts with its rules
+      // (Jack, 2026-12-25), and "Start with a regular clean" presses the Checklist Clean's card. Any other house clean is for later visits, so
+      // its tile asks for the phone first and tells a first-timer so (askPhoneOnTile).
+      var pick = function () {
+        if (key === "four_hour") askFourHourRules(go, function () {
+          var c = Array.prototype.filter.call(list.querySelectorAll(".bw-opt"), function (o) { return /Checklist Clean/.test(o.querySelector(".bw-opt-name").textContent); })[0];
+          if (c) c.querySelector(".bw-opt-go").click();
+        });
+        else if (visitStatus !== "returning" && !isFirstVisitService(key)) askPhoneOnTile(opt, key, go);
+        else go();
+      };
       var goBtn = opt.querySelector(".bw-opt-go");
       goBtn.addEventListener("click", pick);
       if (twoHour) {
@@ -1736,7 +1760,6 @@
   var SENT_SVCS = [["two_hour", "Two Hour Clean", /Two Hour Clean/], ["works", "Checklist Clean", /Checklist Clean/], ["four_hour", "Four Hour Home Detailing", /Home Detailing/]];
   var sentSvc = "two_hour", sentZip = "", sentTimes = null, sentTime = null, sentZipNote = "";
   var sentPending = null; // the sentence's time, held once "Your visit" is done (showTimesStep)
-  var sentPhoneOk = false; // the phone was just checked under the sentence (bw-sent-phone), so the hidden Four Hour card does not ask again
   var SENT_QZIP = new URLSearchParams(location.search).get("zip"); // read now: the widget tidies ?zip= out of the address later
   function sentCard() {
     var re = SENT_SVCS.filter(function (x) { return x[0] === sentSvc; })[0][2];
@@ -1916,6 +1939,8 @@
       // After "Booking confirmed" this page has nothing more to book. Book in the sentence used to hold the same time again and open the
       // details form on top of the confirmation (booking form review 2026-12-22). Now it shows the confirmation again and does nothing else.
       if (bookingCompleted) { if (stepDone && stepDone.scrollIntoView) stepDone.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+      // A Four Hour Home Detailing starts with its rules (Jack 2026-12-25); p.regular puts the sentence on a regular clean instead.
+      if (p.svc === "four_hour" && !fourHourAgreed) { askFourHourRules(function () { window.THM_BOOKING.book(p); }, p.regular); return; }
       var setSel = function (sel, v) {
         if (!sel || v == null || !Array.prototype.some.call(sel.options, function (o) { return o.value === String(v); })) return;
         sel.value = String(v); sel.dispatchEvent(new Event("change"));
@@ -1929,8 +1954,6 @@
       // Jack 2026-12-22 ("REDUCE DECISION FATIGUE FOR THE CUSTOMER ON THE BOOK NOW PAGE"; "build all unbuilt"): the sentence already asked how often, so "Your visit" does
       // not ask again (data-sent-freq hides its Frequency block; the value set just above is the one booked).
       if (root) { if (p.freq && p.svc !== "four_hour") root.setAttribute("data-sent-freq", "1"); else root.removeAttribute("data-sent-freq"); }
-      var sentPhone = document.getElementById("bw-sent-phone");
-      if (sentPhone) sentPhone.hidden = true;
       if (root && root.scrollIntoView) root.scrollIntoView({ block: "start", behavior: "smooth" });
       setSentZip(p.zip); // an unserved ZIP opens the notify-me screen here
       if (!window.THM_BOOKING.served(p.zip)) return;
@@ -1939,15 +1962,6 @@
       var openTimes = function (then) { var c = sentCard(); if (c) c.querySelector(".bw-opt-go").click(); setTimeout(then, 450); };
       if (p.svc !== "two_hour") {
         sentPending = t;
-        // A first visit cannot book the Four Hour Home Detailing (Jack 2026-11-01), so the phone is checked first: here, where it shows.
-        if (p.svc === "four_hour" && sentPhone && visitStatus !== "returning") {
-          sentPhone.hidden = false;
-          // Its heading says what is being asked and why, in words the form already uses (the clean's name, and the first sentence of afterFirstNote).
-          if (!sentPhone.querySelector(".bw-sent-phone-h")) sentPhone.insertAdjacentHTML("afterbegin", "<h3 class='bw-sent-phone-h'>Four Hour Home Detailing</h3><p class='bw-sent-phone-why'>The Four Hour Home Detailing comes after your first clean.</p>");
-          askPhoneOnTile(sentPhone, "four_hour", function () { sentPhone.hidden = true; sentPhoneOk = true; openTimes(function () { sentPhoneOk = false; }); });
-          try { sentPhone.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { sentPhone.scrollIntoView(); }
-          return;
-        }
         openTimes(function () {}); return;
       }
       openTimes(function () { if (t) { var sl = sentSlot(t.slot); if (sl) { chooseTime(t.day, sl); pickSlot(t.day, sl); } } });
@@ -2112,12 +2126,12 @@
     el.hidden = false;
     var x = el.querySelector(".bw-2h-x"); if (x && x.focus) x.focus();
   }
-  // Before the times for a clean a first visit cannot book (the Four Hour Home Detailing): the phone number, so the page knows now (Jack,
-  // 2026-10-17: recognize the phone number, no blurb). A first-timer is told on the tile and chooses the Two Hour Clean or The Checklist
+  // Before the times for a clean a first visit cannot book (none of the three today; the Four Hour asks for its rules): the phone number, so the page
+  // knows now (Jack, 2026-10-17: recognize the phone number, no blurb). A first-timer is told on the tile and chooses the Two Hour Clean or The Checklist
   // Clean (Jack, 2026-11-03: their choice); nothing is switched for them. If the check fails the page carries on and create-booking checks.
   function askPhoneOnTile(opt, key, go) {
     var box = opt.querySelector(".bw-opt-phone");
-    var why = key === "four_hour" ? "four_hour" : undefined; // the Four Hour check says so whatever clean the form had open
+    var why = "card"; // about the clean on this card, whatever clean the form had open
     if (box) { if (firstVisitOnly()) box.querySelector(".bw-opt-phone-msg").textContent = afterFirstNote(why); else box.querySelector("input").focus(); return; }
     box = document.createElement("form");
     box.className = "bw-opt-phone";
@@ -2296,7 +2310,7 @@
   var WX_MAX_VISITS = 4;          // this visit and the next three (create-booking: MAX_PLANNED_VISITS = 3)
   // A first visit takes a few extras, not a list (Jack, 2026-10-18; _shared/firstVisit.ts FIRST_VISIT_MAX_EXTRAS). Counted in units.
   var WX_FIRST_VISIT_MAX = 3;
-  var WX_FIRST_VISIT_NOTE = "A first visit takes up to three extras: our first clean takes every room through the full checklist, and some homes need all that time. After it, add as many as you like, or book a Four Hour Home Detailing.";
+  var WX_FIRST_VISIT_NOTE = "A first visit takes up to three extras: our first clean takes every room through the full checklist, and some homes need all that time. After it, add as many as you like. Need more now? Book a Four Hour Home Detailing.";
   // What a typical clean costs (Jack: about $276 an appointment is what people expect to spend). A later visit's extras are planned to
   // keep that visit near it: the budget is $276 less that visit's regular price, never under $40, so a large home can still add one.
   var WX_VISIT_TARGET_CENTS = 27600, WX_MIN_BUDGET_CENTS = 4000;
@@ -2379,7 +2393,7 @@
     else { if (!map[k]) order.push(k); map[k] = qty; }
     wxPending = null;
     if (!wxApply(map, order)) {
-      if (wxSpread) { showWorksNote("That fills your next " + (WX_MAX_VISITS - 1) + " visits too." + (firstVisitOnly() ? " After your first clean you can book a Four Hour Home Detailing for the rest." : " A Four Hour Home Detailing fits more.")); return; }
+      if (wxSpread) { showWorksNote("That fills your next " + (WX_MAX_VISITS - 1) + " visits too. A Four Hour Home Detailing fits more."); return; }
       wxPending = { map: map, order: order };   // too long for one visit: the customer chooses
     }
     showWorksNote("");
@@ -2387,7 +2401,9 @@
   }
   function showWorksNote(t) { var el = document.getElementById("bw-works-extras-time"); if (el) el.setAttribute("data-note", t); renderWorksExtras(); }
   // Too long for one visit: it becomes a Four Hour Home Detailing, with the extras as the ranked list.
-  function switchToDetailing() {
+  // Its rules come first (askFourHourRules); "Start with a regular clean" leaves the list as it is, with its other choices.
+  function switchToDetailing() { askFourHourRules(toDetailing, function () {}); }
+  function toDetailing() {
     var src = wxPending || { map: wxWish, order: wxWishOrder };
     detailPicks = src.order.map(function (k) {
       var x = extraByKey(k);
@@ -2405,7 +2421,7 @@
   function spreadOverVisits() {
     var src = wxPending; if (!src) return;
     wxSpread = true;
-    if (!wxApply(src.map, src.order)) { wxSpread = false; showWorksNote("That is more than your next few visits hold." + (firstVisitOnly() ? " After your first clean you can book a Four Hour Home Detailing." : " A Four Hour Home Detailing fits more.")); return; }
+    if (!wxApply(src.map, src.order)) { wxSpread = false; showWorksNote("That is more than your next few visits hold. A Four Hour Home Detailing fits more."); return; }
     wxPending = null;
     if (selectedFrequency === "one_time") {   // spreading needs repeat visits
       freqSelect.value = "every_4_weeks";
@@ -2600,9 +2616,8 @@
     var firstLimit = firstVisitOnly() && units > WX_FIRST_VISIT_MAX && wxClock(personMin) <= DETAILING_SWITCH_MIN;
     el.innerHTML = (firstLimit ? "<div class='bw-wx-overh'>" + esc(WX_FIRST_VISIT_NOTE) + "</div>"
         : "<div class='bw-wx-overh'>That is about " + hm(wxClock(personMin)) + " of work: more than one visit holds.</div>") +
-      (firstVisitOnly() ? "" :
-        "<button type='button' class='bw-wx-choice' data-wxover='detail'><b>Make it a Four Hour Home Detailing</b>" +
-        "<span>" + formatPrice(fh.oneTimeCents).replace(/\.00$/, "") + " " + esc(fh.taxNote) + " · starts at 9:00 · your standard clean, then these extras in order</span></button>") +
+      "<button type='button' class='bw-wx-choice' data-wxover='detail'><b>Make it a Four Hour Home Detailing</b>" +
+        "<span>" + formatPrice(fh.oneTimeCents).replace(/\.00$/, "") + " " + esc(fh.taxNote) + " · starts at 9:00 · your standard clean, then these extras in order</span></button>" +
       "<button type='button' class='bw-wx-choice' data-wxover='spread'><b>" + (firstVisitOnly() ? "Save the rest for my next visits" : "Spread them over my next visits") + "</b>" +
       "<span>" + (firstVisitOnly() ? "Three on this clean, " : "What fits goes on this clean, ") + "the rest on your next " + (selectedFrequency === "one_time" ? "cleans (every 4 weeks)" : "cleans") +
       ", keeping each near " + formatPrice(WX_VISIT_TARGET_CENTS).replace(/\.00$/, "") + ". Charged with each visit.</span></button>" +
@@ -3863,13 +3878,13 @@
       var h = Math.floor(q.minutes / 60), m = q.minutes % 60;
       est.textContent = "Estimated time: about " + (h ? h + " h " : "") + (m ? m + " min" : "").trim();
       // Past two and a half hours this is really a Four Hour Home Detailing, and we say so.
-      if (q.minutes > 150 && !firstVisitOnly()) {
+      if (q.minutes > 150) {
         hint.hidden = false;
         hint.innerHTML = "That is a lot for one visit. A <b>Four Hour Home Detailing</b> (starts at 9:00 AM, two sessions back to back with a free break) fits this better. <a href=\"#\" id=\"bw-switch-detailing\">See the Four Hour Home Detailing</a>";
         document.getElementById("bw-switch-detailing").addEventListener("click", function (e) {
           e.preventDefault();
           var b = document.querySelector('[data-service="four_hour"]');
-          if (b) b.click();
+          if (b) askFourHourRules(function () { b.click(); }, function () {});
         });
       }
     }
@@ -3929,26 +3944,27 @@
   }
   // ---------- first visit: the Two Hour Clean or The Checklist Clean (Basic), the customer's choice (Jack, 2026-11-03: "every first
   // visit should not be a checklist clean. they should be able to choose"; _shared/firstVisit.ts) ----------
-  // The Four Hour Home Detailing and the Extra and Deluxe levels come after the first clean (Jack, 2026-11-01: "Show it, marked 'after
-  // your first clean'"). The page never switches anyone (until 2026-11-03 it switched first-timers to The Checklist Clean): it says so
-  // where they meet it, on the Four Hour tile, the levels, the details step and create-booking's answer. Every first clean is a triage
+  // The Extra and Deluxe levels come after the first clean (Jack, 2026-11-01: "Show it, marked 'after your first clean'"). So did the Four
+  // Hour Home Detailing until 2026-12-25; now anyone may book it who agrees to its rules (askFourHourRules).
+  // The page never switches anyone (until 2026-11-03 it switched first-timers to The Checklist Clean): it says so
+  // where they meet it, on the levels, the details step and create-booking's answer. Every first clean is a triage
   // clean, whichever service, and the three-extras cap stays (first_visit_extras_limit): both are plain copy for everyone, with no lookup
   // (a first-visit flag would tell anyone with a phone number whether that person is a customer; the go-live session, 2026-11-03). The
   // only lookup is must_switch, for a later clean picked on a first visit.
   var visitStatus = "unknown"; // "unknown" | "first" (no past visit for this phone) | "returning"
   function firstVisitOnly() { return visitStatus === "first"; }
-  // The Two Hour Clean and The Checklist Clean; carpet, windows, air ducts, a car (catalog category not 'home') are not house cleans, so
+  // The Two Hour Clean, The Checklist Clean and, with its rules agreed to, the Four Hour Home Detailing; carpet, windows, air ducts, a car (catalog category not 'home') are not house cleans, so
   // anyone may book them (_shared/firstVisit.ts, _shared/twoHourRules.ts TWO_HOUR_SERVICES).
   function isFirstVisitService(key) {
-    if (key === "works" || key === "checklist_clean" || key === "two_hour" || key === "two_hour_clean" || key === "2x2") return true;
+    if (key === "works" || key === "checklist_clean" || key === "two_hour" || key === "two_hour_clean" || key === "2x2" || key === "four_hour") return true;
     var c = catalog[key] && catalog[key].category;
     return !!c && c !== "home";
   }
   function afterFirstNote(reason) {
     if (reason === "tier" || (reason !== "service" && selectedService === "checklist_clean" && currentTier() !== "basic")) return "Extra and Deluxe come after your first clean. Choose Basic for this visit.";
     // Until the 2026-11-03 functions are deployed, the server still turns down a first Two Hour Clean.
-    if (selectedService === "two_hour" && reason !== "four_hour") return "For now a first clean with us is The Checklist Clean. Choose it to finish booking.";
-    return "The Four Hour Home Detailing comes after your first clean. For your first visit, choose the Two Hour Clean or The Checklist Clean.";
+    if (selectedService === "two_hour" && reason !== "card") return "For now a first clean with us is The Checklist Clean. Choose it to finish booking.";
+    return "This clean comes after your first clean. For your first visit, choose the Two Hour Clean or The Checklist Clean.";
   }
   function setReturning(yes) {
     visitStatus = yes ? "returning" : "first";
@@ -3966,7 +3982,7 @@
   function checkVisitByPhone() {
     var phoneEl = document.getElementById("bw-phone");
     var digits = (phoneEl && phoneEl.value || "").replace(/\D/g, "");
-    if (digits.length < 10) return;
+    if (digits.length < 10 || selectedService === "four_hour") return; // the Four Hour asks for its rules, not for a past visit
     var key = digits + "|" + selectedService + "|" + currentTier();
     if (key === lastVisitCheck) return;
     lastVisitCheck = key;
@@ -3990,7 +4006,7 @@
   })();
   function applyFirstVisitMode() {
     var only = firstVisitOnly();
-    // A first-timer's service toggles: the Two Hour Clean and The Checklist Clean (the Four Hour tile stays, with its note).
+    // A first-timer's service toggles: the three cleans, and what is not a house clean.
     document.querySelectorAll(".bw-svc-btn").forEach(function (b) {
       b.style.display = only && !isFirstVisitService(b.getAttribute("data-service")) ? "none" : "";
     });
@@ -4693,8 +4709,42 @@
     track("catchup_view", {}); // a drop here was invisible (booking form review 2026-12-22); no Meta event is tied to these names
     ok.onclick = function () { pop.hidden = true; track("catchup_ok", {}); if (then) then(); };
   }
+  // The Four Hour rules (Jack 2026-12-25). `then` runs once the visitor has agreed (at once if they already did on this page); `regular` is the
+  // other choice, a regular clean first; that advice and its button are hidden where there is none to go to. Esc or a tap beside the card closes it and
+  // nothing changes. create-booking asks for the agreement again (four_hour_rules_required), so no path around this one can book.
+  var fourHourAgreed = null; // the rules version this visitor agreed to; sent with the booking
+  var FOUR_HOUR_ASK = "Please read and agree to the three rules, then tap the button again.";
+  function askFourHourRules(then, regular) {
+    var pop = document.getElementById("bw-fh-pop"), agree = document.getElementById("bw-fh-agree"), alt = document.getElementById("bw-fh-regular"), first = document.getElementById("bw-fh-first");
+    if (fourHourAgreed) { then(); return; }
+    if (!pop.hidden) return; // already asking
+    var bwRoot = document.getElementById("bw-root"), card = pop.querySelector(".bw-fh-card"), from = document.activeElement;
+    if (pop.parentNode !== bwRoot) bwRoot.appendChild(pop); // like the Catch-Up explainer: it sits in the details step, hidden until a time is held
+    function onKey(e) {
+      if (e.key === "Escape") { close(); return; }
+      if (e.key !== "Tab") return;
+      var last = first.hidden ? agree : alt, at = document.activeElement; // Tab stays inside the card
+      if (e.shiftKey && (at === agree || at === card)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && at === last) { e.preventDefault(); agree.focus(); }
+    }
+    function close() {
+      pop.hidden = true; document.removeEventListener("keydown", onKey);
+      if (from && from.focus) try { from.focus({ preventScroll: true }); } catch (e) { /* the page carries on */ }
+    }
+    agree.onclick = function () {
+      fourHourAgreed = Number(document.getElementById("bw-fh-rules").getAttribute("data-version"));
+      close(); track("four_hour_rules_ok", {}); then();
+    };
+    first.hidden = !regular;
+    alt.onclick = function () { close(); track("four_hour_rules_regular", {}); regular(); };
+    pop.onclick = function (e) { if (e.target === pop) close(); };
+    document.addEventListener("keydown", onKey);
+    pop.hidden = false;
+    card.scrollTop = 0; card.focus({ preventScroll: true }); // the card, not the button: a stray Enter must not agree
+    track("four_hour_rules_view", {});
+  }
   function selectSlot(dStr, slot) {
-    if (!quickMode) showCatchUp(); // Jack 2026-12-11 ("skip it 3 taps only"): no pop-up on the quick sheet (ad links); its Catch-Up line (bw-triage) still shows
+    if (!quickMode && selectedService !== "four_hour") showCatchUp(); // Jack 2026-12-11 ("skip it 3 taps only"): no pop-up on the quick sheet (ad links); its Catch-Up line (bw-triage) still shows. A Four Hour visitor read its own rules instead (2026-12-25)
     var slotKey = slot.key, slotLabel = slot.label;
     selected = {
       dateStr: dStr, slotKey: slotKey, slotLabel: slotLabel,
@@ -4830,6 +4880,14 @@
       return;
     }
 
+    // Every way to this clean asks for its rules first; this is the last look before anything is sent (create-booking checks again).
+    if (selectedService === "four_hour" && !fourHourAgreed) {
+      askFourHourRules(function () { formError.hidden = true; });
+      formError.textContent = FOUR_HOUR_ASK;
+      formError.hidden = false;
+      return;
+    }
+
     var recurringConsent = document.getElementById("bw-recurring-consent");
     if (selectedFrequency !== "one_time" && !(recurringConsent && recurringConsent.checked)) {
       formError.textContent = "Please check the box to agree to the charges for your recurring plan.";
@@ -4915,6 +4973,7 @@
       card_payment_method_id: usedToken ? null : cardPm, // the server reads its funding from Stripe and prices the fee by it
       // Apple Pay / Google Pay (the quick sheet): the wallet's ConfirmationToken; create-booking prices the fee from its card and confirms.
       confirmation_token: usedToken || null,
+      four_hour_rules: selectedService === "four_hour" ? fourHourAgreed : null, // the version agreed to; the server keeps its own words and time
       recurring_consent: selectedFrequency !== "one_time" && document.getElementById("bw-recurring-consent").checked === true,
       recurring_consent_text: selectedFrequency !== "one_time" ? document.getElementById("bw-recurring-consent-text").textContent : null,
       pay_method: bankOffered() ? payMethod : "card",
@@ -4964,7 +5023,8 @@
     })
       .then(function (r) { return r.json(); })
       .then(function (data) {
-        // A later clean (the Four Hour Home Detailing, Extra or Deluxe) on a first visit: say so, never switch (the customer chooses).
+        if (data && data.error === "four_hour_rules_required") { fourHourAgreed = null; askFourHourRules(function () { formError.hidden = true; }); throw new Error(FOUR_HOUR_ASK); }
+        // A later clean (Extra or Deluxe) on a first visit: say so, never switch (the customer chooses).
         if (data && data.error === "first_visit_basic_only") { setReturning(false); throw new Error(afterFirstNote(data.reason)); }
         if (data && data.error === "first_visit_extras_limit") throw new Error(WX_FIRST_VISIT_NOTE);
         if (data && data.error === "two_hour_requests_limit") { paintTwoHourCap(); throw new Error("The Two Hour Clean takes up to " + (data.limit || TWO_HOUR_MAX_REQUESTS) + " special requests (one per line; your priorities count as one). Shorten the list, or choose The Checklist Clean."); }
@@ -5795,7 +5855,7 @@
     document.getElementById("bw-est-price").parentNode.querySelector("small").textContent = "Price" + (perShort ? ", " + perShort : "");
     var why = svc === "two_hour"
       ? homeLabel() + " fits in two hours: the kitchen, the floors, up to 2½ baths and 2 to 4 bedrooms."
-      : svc === "four_hour" ? "After your first clean: a full clean first, then your detailing list, in order."
+      : svc === "four_hour" ? "A full clean first, then your detailing list, in order."
       : fits ? "The Checklist Clean goes through every room on our checklist."
       : homeLabel() + " is more than two hours covers (up to 4 bedrooms and 2½ baths). The Checklist Clean works through every room on our checklist.";
     var cond = (document.getElementById("bw-gate-condition") || {}).value || "kept";
@@ -7013,14 +7073,6 @@
   #bw-root .bw-freq-chips { display: block; }
   /* Jack 2026-12-22 ("REDUCE DECISION FATIGUE FOR THE CUSTOMER ON THE BOOK NOW PAGE"; "build all unbuilt") */
   #bw-root[data-sent-freq="1"] #bw-step-options #bw-freq-wrap, #bw-root[data-sent-freq="1"] #bw-step-options #bw-recurring-note { display: none !important; }
-  #bw-root .bw-sent-phone[hidden] { display: none !important; }
-  #bw-root .bw-sent-phone .bw-opt-phone { border-top: 0; padding-top: 0; margin-top: 0; }
-  #bw-root .bw-card.bw-sent-phone { grid-column: 1 / -1; justify-self: center; box-sizing: border-box; width: 100%; max-width: 560px; margin: 0 auto 18px; padding: 20px; border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgba(10, 47, 81, .18); overflow: hidden; }
-  #bw-root:has(> #bw-sent-phone:not([hidden])) { background: transparent; } /* the card stands alone, like the form's other steps */
-  #bw-root .bw-sent-phone .bw-opt-phone-msg { color: #0F1B2D; font-size: .9375rem; line-height: 1.45; } /* a plain note, not a warning */
-  #bw-root .bw-sent-phone-h { margin: 0 0 4px; font: 700 1.25rem/1.25 "DM Sans", sans-serif; color: #0F1B2D; }
-  #bw-root .bw-sent-phone-why { margin: 0 0 14px; font-size: .9375rem; line-height: 1.4; color: #44546a; }
-  #bw-root .bw-sent-phone:has(.bw-opt-phone-msg:not(:empty)) .bw-sent-phone-why { display: none; } /* the message under the box says it in full */
   #bw-root .bw-freq-field { text-align: center; }
   #bw-root .bw-freq-title { display: block; text-align: center; }
   #bw-root .bw-dial-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -7104,6 +7156,18 @@
   #bw-root .bw-cu-list li { padding: 12px 4px; font: 400 1rem/1.45 Inter, var(--mac-font) !important; text-align: center; }
   #bw-root .bw-cu-list b { font-weight: 700; }
   #bw-root .bw-cu-ok { border-radius: 999px; font: 800 1.125rem Poppins, var(--mac-font) !important; min-height: 56px; }
+  /* The Four Hour rules (Jack 2026-12-25): the same card, then the advice and the one other choice. */
+  #bw-root .bw-fh-card { max-height: 100%; overflow-y: auto; outline: 0; }
+  #bw-root .bw-fh-tip { margin: 14px 0 0; font: 400 .875rem/1.45 Inter, var(--mac-font) !important; color: #3d4b63; text-wrap: balance; }
+  #bw-root .bw-fh-alt { min-height: 44px; margin: 2px 0 -8px; padding: 0 12px; border: 0; background: none; color: #004AAD; font: 700 1rem Inter, var(--mac-font) !important; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  @media (max-height: 620px) { /* a small phone: all of it on one screen */
+    #bw-root .bw-fh-card { padding: 16px 16px 10px; }
+    #bw-root .bw-fh-card h3 { margin-bottom: 8px; font-size: 1.15rem !important; }
+    #bw-root .bw-fh-card .bw-cu-list { margin-bottom: 10px; }
+    #bw-root .bw-fh-card li { padding: 8px 0; font-size: .9375rem !important; }
+    #bw-root .bw-fh-card .bw-cu-ok { min-height: 48px; }
+    #bw-root .bw-fh-tip { margin-top: 10px; }
+  }
   #bw-root .bw-triage b { color: var(--t-ink); }
   #bw-root .bw-triage a { display: block; margin-top: 6px; color: #0B4AA8; font-weight: 600; text-decoration: none; }
   #bw-root .bw-2h-prio { margin: 4px 0 16px; display: grid; gap: 10px; }
