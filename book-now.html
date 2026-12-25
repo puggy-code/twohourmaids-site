@@ -6331,6 +6331,23 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     }, 350);
   }
 
+  // The handwritten card's code (33OFF, module recurring-offer): it takes nothing off today's price, so it is not in PROMO_CODES. A code the
+  // page does not know is asked once at create-booking (check_coupon); while that switch is off the answer is empty and the note stays as before.
+  var cardCode = null, cardAskedCode = "", cardTimer = null;
+  function askCardCode(code) {
+    if (code === cardAskedCode) return;
+    cardAskedCode = code;
+    if (cardTimer) clearTimeout(cardTimer);
+    cardTimer = setTimeout(function () {
+      fetch(CONFIG.CREATE_BOOKING_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
+        action: "check_coupon", org_slug: CONFIG.ORG_SLUG, promo_code: code, service: selectedService,
+        bedrooms: selectedBedrooms, bathrooms: selectedBathrooms, frequency: selectedFrequency }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (currentPromoCode() !== code) return; cardCode = j && j.engine_on && j.code && j.text ? { typed: code, text: j.text } : null; updatePromoNote(); })
+        .catch(function () { /* the server reads the code at booking either way */ });
+    }, 350);
+  }
+
   // Price tests (0225): a share of visitors (arm B) sees this service's price raised by the test's %; the arm sticks to the visitor.
   var PRICE_TESTS = [];
   function priceTest() {
@@ -6404,7 +6421,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     } else if (CONFIG.PROMO_CODES[code]) {
       promoNote.textContent = "That code only applies to a first-time customer's One-Time Two Hour Clean.";
     } else {
-      promoNote.textContent = "Code not recognized.";
+      askCardCode(code);
+      promoNote.textContent = cardCode && cardCode.typed === code ? cardCode.text : "Code not recognized.";
     }
     promoNote.hidden = false;
   }
