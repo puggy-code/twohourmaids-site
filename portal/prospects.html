@@ -212,6 +212,7 @@
     ["commercial", "Commercial"], ["group_homes", "Group homes"], ["hoa_apartments", "HOAs + apartments"], ["packet_drops", "Packet drops"], ["events", "Events"]
   ];
   var STAGE_WORD = { "new": "New", contacted: "Contacted", talking: "Talking", partner: "Partner", won: "Won", lost: "Lost", do_not_contact: "Do not contact", customer: "Already a customer" };
+  var PROOF_WORD = { listing: "on the map as an open place", license: "on a government or trade list", state_record: "active state business record", own_site: "its own website" };
   var ROUTE_ROLES = ["hq_admin", "manager"];
 
   var $ = function (id) { return document.getElementById(id); };
@@ -378,6 +379,7 @@
       if (r.is_customer) tags += ' <span class="pill p-known">Already a customer</span>';
       if (r.has_lead) tags += ' <span class="pill p-known">Open lead</span>';
       if (r.verified === false) tags += ' <span class="pill p-warn">Needs checking</span>';
+      if (r.verified !== false && r.machine_check) tags += ' <span class="pill p-known">Machine checked</span>';
       if (r.route_id) tags += ' <span class="pill p-route">On a route</span>';
       if (r.days_overdue > 0) tags += ' <span class="pill p-warn">' + num(r.days_overdue) + "d late</span>";
       var who = r.contact_name ? r.contact_name + (r.contact_title ? ", " + r.contact_title : "") : "";
@@ -388,6 +390,9 @@
       // wave 2 (4364): a count of customers close by (never who), and the other businesses the Mac list holds at this address
       var near = r.customers_nearby > 0 ? num(r.customers_nearby) + (r.customers_nearby === 1 ? " customer" : " customers") + " within a quarter mile" : "";
       var site = r.site_count > 1 ? num(r.site_count) + " businesses at this address" + (r.site_names ? ". Also here: " + esc(r.site_names) : "") : "";
+      // machine checks (4382): the separate sources that agree, in plain words; a kind this page does not know is left out
+      var proofs = r.verified !== false && r.machine_check ? String(r.machine_check).split(":").pop().split("+").map(function (k) { return PROOF_WORD[k]; }).filter(Boolean) : [];
+      var checked = proofs.length ? "Checked by machine, not a person: " + proofs.join(", ") : "";
       var acts = '<button class="main" type="button" data-act="log" data-id="' + esc(r.id) + '">Log what happened</button>';
       if (r.verified === false) acts += '<button class="second" type="button" data-act="verify" data-id="' + esc(r.id) + '">Verified</button>';
       if (r.stage === "talking" || r.stage === "partner") {
@@ -396,7 +401,7 @@
       }
       return '<div class="row" data-row="' + esc(r.id) + '"><div class="head"><h3>' + esc(r.name) + "</h3><div>" + tags + "</div></div>" +
         (meta ? '<div class="meta">' + meta + "</div>" : "") + (where ? '<div class="meta">' + where + "</div>" : "") +
-        (near ? '<div class="meta">' + near + "</div>" : "") + (site ? '<div class="meta">' + site + "</div>" : "") +
+        (near ? '<div class="meta">' + near + "</div>" : "") + (site ? '<div class="meta">' + site + "</div>" : "") + (checked ? '<div class="meta">' + checked + "</div>" : "") +
         (r.notes ? '<div class="meta">' + esc(r.notes) + "</div>" : "") +
         '<div class="meta">' + (r.touches ? num(r.touches) + " touches" : "Not touched yet") + (r.qr_batch ? " · packet " + esc(r.qr_batch) : "") + "</div>" +
         '<div class="acts">' + acts + '</div><div class="rowmsg"></div></div>';
@@ -512,7 +517,7 @@
     var delay = function (v) { return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(v))); }, 120); }); };
     var today = new Date().toISOString().slice(0, 10);
     var P = [
-      { id: "m1", ch: "medical_offices", tier: "A", score: 82, website: "https://example.com", sqft: 4200, name: "Maple Grove Family Dental", contact_name: null, phone: "(763) 555-0142", address: "7900 Main St N", zip: "55369", stage: "new", verified: true, qr_batch: "ckmd26", route_id: "r1", touches: 0, customers_nearby: 3, site_count: 4, site_names: "Elm Creek Eye Care; Main Street Chiropractic; North Star Insurance" },
+      { id: "m1", ch: "medical_offices", tier: "A", score: 82, website: "https://example.com", sqft: 4200, name: "Maple Grove Family Dental", contact_name: null, phone: "(763) 555-0142", address: "7900 Main St N", zip: "55369", stage: "new", verified: true, qr_batch: "ckmd26", route_id: "r1", touches: 0, machine_check: "map:listing+own_site", customers_nearby: 3, site_count: 4, site_names: "Elm Creek Eye Care; Main Street Chiropractic; North Star Insurance" },
       { id: "m2", ch: "medical_offices", tier: "B", score: 61, contact_title: "Office manager", name: "North Metro Home Health", contact_name: "Dana Olson", phone: "(763) 555-0177", address: "1200 Elm Creek Blvd", zip: "55369", stage: "talking", verified: true, qr_batch: "ckmd26", touches: 2, next_touch_on: today, is_customer: true },
       { id: "m3", ch: "medical_offices", name: "Eden Prairie Pediatrics", phone: "(952) 555-0190", address: "8600 Eden Rd", zip: "55344", stage: "contacted", verified: true, qr_batch: "ckmd26", touches: 1, next_touch_on: today, days_overdue: 2, has_lead: true, customers_nearby: 1 },
       { id: "m4", ch: "medical_offices", name: "Plymouth Smiles", phone: "(763) 555-0111", address: "3300 Fernbrook Ln N", zip: "55447", stage: "customer", verified: true, qr_batch: "ckmd26", touches: 0, is_customer: true },
