@@ -392,7 +392,7 @@
 
   function tipHtml(j) {
     if (!(j.tip_options_cents && j.tip_options_cents.length && j.report_token)) return '';
-    return '<div class="tipbox">' +
+    return '<div class="tipbox"><div><b>Tip your team</b></div>' + // the words Jack picked, 2026-12-25
       (SAVED ? '<div class="sub">One tap charges your ' + esc(SAVED.brand.charAt(0).toUpperCase() + SAVED.brand.slice(1)) + ' ending ' + esc(SAVED.last4) + '.</div>' : '') + j.tip_options_cents.map(function (c) { return '<button class="btn alt" data-tip="' + c + '" data-rt="' + esc(j.report_token) + '">' + esc(money(c)) + '</button>'; }).join('') + '</div>';
   }
   // The next clean's three big buttons (Jack 2026-12-01): Change day/time, Skip this one, Book another. Same handlers as the small links.
