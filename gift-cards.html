@@ -90,7 +90,7 @@
   if (q.get('done')) status.innerHTML = '<div class="msg ok">Thank you! The gift card code is on its way by email: to your recipient, or to you if you left their email blank.</div>';
   if (q.get('cancelled')) status.innerHTML = '<div class="msg bad">Checkout was cancelled. Nothing was charged.</div>';
   var box = document.getElementById('amts');
-  [2500, 5000, 10000, 20000].forEach(function (c) {
+  [2500, 5000, 10000, 20000, 38500].forEach(function (c) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = '$' + c / 100; if (c === cents) b.className = 'on';
     b.onclick = function () { cents = c; [].forEach.call(box.children, function (x) { x.className = ''; }); b.className = 'on'; };
     box.appendChild(b);
