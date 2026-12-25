@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#004AAD">
+<title>Walk Day · Two Hour Maids</title>
+<!--
+  WALK DAY (walk-day module, 2026-12-22, owner Jack; migration 4225 written, NOT applied). For the person walking into offices, on a phone; a manager
+  and the VA use the desk view. Rules: walk-day-core.js. Words, channels, cities: walk-day-data.js. Offline: walk-day-store.js + walk-day-sw.js.
+  Real public businesses: walk-day-places.js (scripts/build-walk-day-places.py). It sends nothing, spends nothing and turns no switch on: a visit is
+  something a person did; this records it and lists what comes next. Next door: Radar (radar.html) hands over a day of doors, Same-day proposal
+  (same-day-proposal.html) reads the offices that want a walkthrough. Both through this browser's storage; the rules are in walk-day-core.js. RPCs only, with the publishable key and the staff sign-in.
+  ?demo=1 runs in this browser only. &view=walk|desk  &tab=…  &today=YYYY-MM-DD  &filled=1 adds sample visits  &offline=1 practices with no signal
+-->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" async></script>
+<style>
+@font-face{font-family:"League Spartan";font-weight:700 800;font-display:swap;src:url(walk-day-font.woff) format("woff")}
+:root{--blue:#004AAD;--deep:#003580;--yellow:#FFED00;--ink:#0B2347;--soft:#51647F;--line:#D8E2F0;--wash:#EFF4FB;--good:#0B7A43;--hold:#8A5200;--holdbg:#FFF6DC}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wash);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,.sp{font-family:"League Spartan","Avenir Next",sans-serif;font-weight:700;line-height:1.04;letter-spacing:-.015em;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #38A3FF;outline-offset:2px}
+a{color:var(--blue)}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{min-height:50px;border-radius:26px;border:2px solid var(--blue);background:#fff;color:var(--blue);font-weight:700;padding:0 20px;display:inline-flex;gap:8px;align-items:center;justify-content:center;text-decoration:none}
+.btn.go{background:var(--yellow);border-color:var(--yellow);color:var(--deep)}
+.btn.blue{background:var(--blue);color:#fff}
+.btn.sm{min-height:40px;padding:0 15px;font-size:15px}
+.btn[disabled]{opacity:.45;cursor:default}
+.tag{display:inline-flex;align-items:center;gap:5px;border-radius:6px;padding:3px 8px;font-size:13px;font-weight:700;background:var(--wash);color:var(--soft);white-space:nowrap}
+.tag.ok{background:#E1F5EA;color:var(--good)} .tag.hold{background:var(--holdbg);color:var(--hold)} .tag.strong{background:#7A4300;color:#fff} .links{display:flex;gap:16px;flex-wrap:wrap} .links a{font-size:14px;font-weight:600;padding:7px 0;display:inline-block}
+.city{margin:14px 18px 0;border-radius:12px;padding:11px 14px 5px;display:flex;gap:10px;background:var(--holdbg);color:#5B3600;font-size:14px;line-height:1.35} .city b{display:block;font-size:15px} .city.strong{background:#7A4300;color:#fff} .city.strong a{color:var(--yellow)}
+.link{background:none;border:0;padding:10px 4px;color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.muted{color:var(--soft)} .small{font-size:14px}
+.sample{background:var(--deep);color:#fff;font-size:13px;padding:7px 16px;text-align:center}
+.sample a{color:var(--yellow)}
+
+/* ---------- phone */
+#walk{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:210px;background:var(--wash)}
+.top{background:var(--blue);color:#fff;padding:14px 18px 18px}
+.top .row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.sync{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:20px;background:rgba(255,255,255,.16);color:#fff;min-height:34px;padding:0 12px;font-size:13px;font-weight:700}
+.sync.wait{background:var(--yellow);color:var(--deep)}
+.top h1{font-size:36px;margin-top:16px} .top p{margin:6px 0 0;color:#DCE8FA}
+.sec{padding:22px 18px 0} .sec>h2{font-size:22px;margin-bottom:10px}
+.fit{margin-top:16px;border-radius:12px;background:var(--deep);padding:12px 14px;font-size:15px}
+.fit b{display:block;font-size:17px} .fit.over{background:var(--holdbg);color:#5B3600}
+.box{background:#fff;border-radius:14px;overflow:hidden}
+.box .r{display:flex;gap:12px;align-items:flex-start;padding:13px 15px;border-top:1px solid var(--line)} .box .r:first-child{border-top:0}
+.box .r>div{flex:1;min-width:0} .box .r b{display:block}
+.pack label{align-items:center!important;min-height:52px} .pack input{width:24px;height:24px;accent-color:var(--blue)} .pack .n{font:700 22px "League Spartan";min-width:34px;text-align:right;flex:none}
+.held .r .small{display:block}
+.foot{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(62px + env(safe-area-inset-bottom));width:100%;max-width:480px;padding:10px 18px 12px;background:linear-gradient(rgba(239,244,251,0),var(--wash) 26%)}
+.foot .btn{width:100%;min-height:58px;font-size:18px}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:3}
+.nav button{border:0;background:none;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;color:var(--soft)} .nav .on{color:var(--blue);box-shadow:inset 0 3px var(--blue)}
+
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.22);margin-top:12px;overflow:hidden} .bar i{display:block;height:100%;background:var(--yellow)}
+.bld h1{font-size:29px;margin-top:14px} .bld .row2{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.bld .btn{border-color:#fff;background:transparent;color:#fff;flex:none}
+.say{background:var(--yellow);color:#0A2350;margin:14px 18px 0;border-radius:14px;padding:14px 16px 15px}
+.say .sp{font-size:21px;line-height:1.16;letter-spacing:-.01em;margin-top:8px} .say .ask{font-size:15px} .give{display:flex;gap:8px;font-size:15px;font-weight:600;margin-top:11px;padding-top:10px;border-top:2px solid rgba(0,74,173,.22);line-height:1.3}
+.rules{margin:10px 18px 0;padding:0 0 0 18px;font-size:14px;color:var(--soft)}
+.suites{margin:14px 18px 0;background:#fff;border-radius:14px;overflow:hidden}
+.su{border-top:1px solid var(--line)} .su:first-child{border-top:0}
+.su .hd{display:flex;align-items:center;gap:10px;padding:9px 10px 9px 14px;min-height:66px}
+.su .who{flex:1;min-width:0;background:none;border:0;text-align:left;padding:4px 0} .su .who b{display:block;line-height:1.22} .su .who span{font-size:14px;color:var(--soft)}
+.su .no{font:700 18px "League Spartan";color:var(--blue);min-width:44px}
+.su.sel{box-shadow:inset 5px 0 var(--yellow)}
+.su.done .who b{font-weight:500;color:var(--soft)}
+.drop{border:0;border-radius:24px;min-height:48px;padding:0 15px;background:var(--blue);color:#fff;font-weight:700;font-size:15px;line-height:1.1;flex:none;max-width:132px}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 12px}
+.more button{min-height:50px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px} .more button svg{color:var(--blue)}
+.quiet{grid-column:1/-1;display:flex;justify-content:space-between} .more .quiet .link{font-size:14px;font-weight:500;border:0;min-height:44px;padding:0 4px;border-radius:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(134px + env(safe-area-inset-bottom));width:calc(100% - 36px);max-width:444px;background:var(--ink);color:#fff;border-radius:14px;padding:4px 8px 4px 16px;display:flex;align-items:center;gap:4px;font-size:14px;z-index:4} .toast span{flex:1} .toast span{min-width:0}.toast b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .toast button{background:none;border:0;color:var(--yellow);font-weight:700;min-height:44px;padding:0 9px}
+
+.line{position:relative;padding:0 18px 0 58px;margin-top:18px}
+.line:before{content:"";position:absolute;left:32px;top:14px;bottom:26px;width:8px;border-radius:4px;background:var(--yellow)}
+.spot{position:relative;padding-bottom:18px}
+.spot .dot{position:absolute;left:-36px;top:0;width:28px;height:28px;border-radius:50%;background:#fff;border:4px solid var(--blue);display:grid;place-items:center;font:700 13px/1 "League Spartan";padding-top:2px}
+.spot.done .dot{background:var(--blue);color:#fff}
+.spot .leg{font-size:13px;color:var(--soft);padding:4px 0 7px}
+.spot .b{display:flex;width:100%;text-align:left;border:0;background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:7px;gap:10px;align-items:center;min-height:58px} .spot .b.now{box-shadow:inset 0 0 0 3px var(--blue)} .spot .b>span:first-child{flex:1;min-width:0} .spot .b b{display:block} .spot .b .q{font:700 21px "League Spartan";color:var(--blue)}
+
+.veil{position:fixed;inset:0;background:rgba(5,22,50,.5);z-index:8;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:25px} .sheet .two label:first-child{margin-top:14px!important} .sheet label,.f label{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}
+input[type=text],input[type=date],input[type=time],input[type=number],input[type=tel],input[type=password],select,textarea{width:100%;min-height:48px;border:2px solid var(--line);border-radius:10px;background:#fff;padding:9px 12px} textarea{min-height:76px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px} .chips button{min-height:44px;border-radius:22px;border:2px solid var(--line);background:#fff;padding:0 14px;font-weight:600;font-size:15px} .chips .on{border-color:var(--blue);background:var(--blue);color:#fff}
+.next{margin-top:14px;border-left:5px solid var(--yellow);padding:2px 0 2px 12px;font-size:15px}
+.sheet .photo label{display:inline-flex}.photo{display:flex;gap:12px;align-items:center;margin-top:16px} .photo img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+
+/* ---------- desk */
+#desk{min-height:100vh}
+.dtop{background:var(--blue);color:#fff;padding:0 34px;display:flex;align-items:center;gap:30px;min-height:68px;flex-wrap:wrap}
+.dtop h1{font-size:27px;padding-top:4px} .tabs{display:flex;gap:4px;flex:1;flex-wrap:wrap} .tabs button{border:0;background:none;color:#DCE8FA;font-weight:600;min-height:68px;padding:3px 14px 0} .tabs .on{color:#fff;box-shadow:inset 0 -5px var(--yellow)}
+.dtop a{color:#fff;font-weight:600;font-size:15px}
+.pg{max-width:1372px;margin:0 auto;padding:26px 34px 50px}
+.pg>.hd{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:18px;flex-wrap:wrap} .pg h2{font-size:33px} .pg .hd p{margin:5px 0 0;color:var(--soft);max-width:70ch}
+.build{display:grid;grid-template-columns:290px minmax(0,1fr);gap:26px;align-items:start}
+.f .two{display:grid;grid-template-columns:1fr 1fr;gap:10px} .f label:first-child{margin-top:0} .f .two label:first-child{margin-top:14px} .f>.two:first-child label:first-child{margin-top:0} .f .ck{display:flex;gap:9px;align-items:center;font-weight:500;font-size:15px;margin:0;min-height:32px} .f .ck input{width:19px;height:19px;accent-color:var(--blue)}
+.nums{display:flex;gap:34px;flex-wrap:wrap;margin-bottom:14px} .nums div b{font:700 33px/1 "League Spartan";display:block;color:var(--blue)} .nums div{font-size:14px;color:var(--soft)}
+.warn{background:var(--holdbg);color:#5B3600;border-radius:12px;padding:12px 16px;margin-bottom:14px} .fine{background:#E1F5EA;color:#07512C;border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.map{border-radius:14px;overflow:hidden;background:#DDE7F3;position:relative} .map svg{display:block;width:100%;height:auto} .map .cr{position:absolute;right:8px;bottom:6px;font-size:11px;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:4px;color:#33465F}
+table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:15px} .t th{text-align:left;font-size:13px;color:var(--soft);font-weight:600;padding:11px 14px;border-bottom:2px solid var(--line)} .t td{padding:11px 14px;border-top:1px solid var(--line);vertical-align:top} .t .r{text-align:right;font-variant-numeric:tabular-nums}
+.wk{display:grid;grid-template-columns:78px repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px} .wk>.l{font-weight:700;font-size:14px;padding-top:11px} .wk{align-items:stretch}.day{position:relative;background:#fff;border-radius:10px;padding:10px 12px;min-height:116px;border-top:5px solid var(--blue);font-size:14px;text-align:left;border-left:0;border-right:0;border-bottom:0;display:flex;flex-direction:column;justify-content:flex-start;width:100%;line-height:1.32} .day.hold{border-top-color:#E0A100} .day.strong{border-top-color:#7A4300} .day.off{background:transparent;border-top-color:var(--line);color:var(--soft);cursor:default} .day b{display:block;font-size:15px} .day b{padding-right:30px}.day .q{font:700 21px "League Spartan";color:var(--blue);position:absolute;right:12px;top:10px} .day span{display:block}
+.va{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) auto;gap:16px;padding:14px 16px;border-top:1px solid var(--line);align-items:start} .va:first-child{border-top:0} .va .acts{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:262px}
+.quote{border-left:4px solid var(--yellow);padding-left:11px}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:26px;align-items:start}
+.card{background:#fff;border-radius:14px;padding:18px}
+.signin{max-width:380px;margin:0 auto;padding:60px 20px}
+#paper{display:none}
+@media (max-width:900px){.build,.cols{grid-template-columns:minmax(0,1fr)}.cols>div{min-width:0}.f .two{grid-template-columns:repeat(2,minmax(0,1fr))}.dtop .tabs{order:3;flex:0 0 100%;flex-wrap:nowrap;overflow-x:auto}.dtop .tabs button{white-space:nowrap}.dtop{justify-content:space-between;gap:0 16px;padding-top:8px}.dtop,.pg{padding-left:16px;padding-right:16px}.va{grid-template-columns:1fr}.va .acts{justify-content:flex-start;max-width:none}.wk{grid-template-columns:1fr}.scroll{overflow:auto}.tabs button{min-height:46px}}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .25s}.toast{animation:up .18s ease-out}@keyframes up{from{opacity:0;transform:translate(-50%,10px)}}}
+@media print{@page{size:letter;margin:.35in}body{background:#fff}body>*:not(#paper){display:none!important}#paper{display:block;color:#000;font:10pt/1.12 "Times New Roman",Times,serif}#paper h1{font:bold 15pt "Times New Roman",serif;letter-spacing:0}#paper h2{font:bold 11.5pt "Times New Roman",serif;margin:9pt 0 3pt;letter-spacing:0}#paper table{width:100%;border-collapse:collapse}#paper td,#paper th{border:1px solid #000;padding:2pt 4pt;text-align:left;vertical-align:top}#paper tr{break-inside:avoid}#paper p{margin:3pt 0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="over"></div>
+<div id="paper"></div>
+<script src="walk-day-permits.js"></script>
+<script src="walk-day-data.js"></script>
+<script src="walk-day-places.js"></script>
+<script src="walk-day-core.js"></script>
+<script src="walk-day-store.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = WalkDayData, C = WalkDayCore, P = WalkDayPlaces, ST = WalkDayStore;
+  var URL_ = "https://isbhlmihbibdnajvicrj.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var q = new URLSearchParams(location.search), DEMO = q.get("demo") === "1", $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+  function num(n) { return Number(n).toLocaleString("en-US"); }
+  var ICON = { pin: '<path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', bag: '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>', person: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>', cal: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', back: '<path d="M4 12a8 8 0 1 0 3-6M4 4v4h4"/>', stop: '<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>', warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>', check: '<path d="M5 13l4 4L19 7"/>', cam: '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>', cloud: '<path d="M7 18a4 4 0 0 1 0-8 6 6 0 0 1 11-1 4.500 4.500 0 0 1 0 9z"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', print: '<path d="M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z"/>' };
+  function icon(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + ICON[n] + "</svg>"; }
+  function localDay() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function longDate(day) { return new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }); }
+
+  var POOL = P.offices.concat(P.extra).map(C.toPlace), PLAN_START = "2027-01-15";
+  var S = { view: q.get("view") || (innerWidth < 900 ? "walk" : "desk"), tab: q.get("tab") || "day", phone: q.get("screen") || "day", day: q.get("today") || (DEMO ? PLAN_START : localDay()), bi: 0, sel: null, bag: {},
+    walkers: [], me: null, office: false, enabled: false, cities: {}, permits: [], plans: [], notes: {}, va: [], msg: "", toast: null, sheet: null,
+    offline: q.get("offline") === "1", settings: { times: {}, channels: null, crewNear: false, mailFrom: "2026-12-31", target: null, addOns: 5, skipDowntown: true, packing: "kit", callers: 2, perCaller: 60, fill: true }, radar: [], draft: {}, gone: [] };
+  var ALL = {}; Object.keys(D.CHANNELS).forEach(function (k) { ALL[k] = true; }); S.settings.channels = Object.assign({}, ALL);
+  var disk = ST.idb(DEMO ? "walk-day-demo" + (q.get("fresh") ? ST.uuid() : "") : "walk-day"), sb = null;
+
+  // ------------------------------------------------------------------ server (live) or this browser (demo)
+  function client() { return sb = sb || (window.supabase ? window.supabase.createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } }) : null); }
+  function rpc(fn, args) { if (!client()) return Promise.reject(new Error("No signal")); return sb.rpc(fn, args).then(function (r) { if (r.error) throw r.error; return r.data; }); }
+  function online() { return !S.offline && navigator.onLine !== false; }
+  var remote = { send: function (batch) {
+    if (!online()) return Promise.reject(new Error("No signal"));
+    if (DEMO) return Promise.resolve(batch.map(function (v) { return v.id; }));
+    var seq = Promise.resolve(), out = [];
+    batch.forEach(function (v) { seq = seq.then(function () {
+      var o = Object.assign({}, v); delete o.photo;
+      if (!v.photo || v.photo.slice(0, 5) !== "data:") { if (v.photo) o.photo_path = v.photo; out.push(o); return; }
+      var path = S.org + "/" + S.me + "/" + v.id + ".jpg";
+      return fetch(v.photo).then(function (r) { return r.blob(); }).then(function (b) { return sb.storage.from("walk-day").upload(path, b, { contentType: "image/jpeg" }); }).then(function (r) { if (r.error && !/exists|duplicate/i.test(r.error.message)) throw r.error; o.photo_path = path; out.push(o); });
+    }); });
+    return seq.then(function () { return rpc("walk_day_log", { p_visits: out }); });
+  } };
+  var store = ST.create(disk, remote);
+  function sync() { return store.sync().then(function () { paintSync(); }); }
+
+  // The January postcard offices (group A). No readable list = S.group is null, and no route is built.
+  function useGroup(x) { try { S.group = C.readGroup(x); } catch (e) { S.group = null; } }
+  function sampleGroup() { var a = [{ name: "Sample Office A", address: "100 Sample St", city: "Sample City", zip: "00000", building: true }, { name: "Sample Office B", address: "200 Sample St", city: "Sample City", zip: "00000", building: true }]; return { walk_day_postcards: 1, built: "2026-12-22", offices: 2, mixed: false, sample: true, marks: C.marksFor(a) }; }
+  function takeGroup(text) {
+    var g; try { g = C.readGroup(text); } catch (e) { S.groupMsg = e.message + (S.group ? " The list from " + C.shortDate(S.group.built) + " stays in use." : ""); paint(); return; }
+    (DEMO ? disk.set("group", g) : rpc("walk_day_set_postcards", { p_group: g })).then(function () { S.group = g; S.groupSample = false; S.groupMsg = "List loaded."; return reload(); }).catch(function (e) { S.groupMsg = "That list was not saved: " + e.message; paint(); });
+  }
+  function applyState(s) {
+    useGroup(s.group);
+    S.org = s.org; S.me = s.me; S.office = s.office; S.enabled = s.enabled; S.walkers = s.walkers; S.cities = s.cities; S.permits = s.permits; S.plans = s.plans; S.va = s.va || [];
+    S.notes = {}; (s.flags || []).forEach(function (f) { (S.notes[f.key] = S.notes[f.key] || {})[f.flag] = f.on; });
+    Object.assign(S.settings, s.settings || {});
+    var nm = {}; S.walkers.forEach(function (w) { nm[w.id] = w.name; });
+    return store.merge((s.visits || []).map(function (v) { return Object.assign({ walkerName: nm[v.walker] || "another walker", name: "" }, v); }));
+  }
+  // Offices that want a walkthrough, for the Same-day proposal page in this browser. Practice rows go under their own name, never on the real list.
+  var PROPOSALS = C.PROPOSAL_KEY + (DEMO ? ".demo" : "");
+  function readList(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  function feedProposals() {
+    var was = readList(PROPOSALS), now = C.proposalList(was, store.all(), S.sheet && S.sheet.id, S.gone); S.gone = [];
+    if (JSON.stringify(was || []) !== JSON.stringify(now)) try { localStorage.setItem(PROPOSALS, JSON.stringify(now)); } catch (e) { S.msg = "This browser is out of space, so the walkthrough did not reach Same-day proposal."; }
+  }
+  // On a phone with a saved route the server gets 5 seconds, and none without signal: an old sign-in tries to renew itself for most of a minute first.
+  function live() {
+    return disk.get("state").catch(function () { return null; }).then(function (s) {
+      if (!s || S.view !== "walk") return ask();
+      return online() ? Promise.race([ask(), new Promise(function (ok, no) { setTimeout(function () { no(new Error("No signal")); }, 5000); })]) : Promise.reject(new Error("No signal"));
+    }).catch(function (e) {
+      return disk.get("state").then(function (s) {
+        if (s && !/walker list/.test(e.message)) return applyState(s);
+        S.need = "off"; S.msg = /walker list/.test(e.message) ? "You are not on the walker list yet. Your manager can add you." : /find the function|PGRST202/.test(e.message + e.code) ? "Walk Day is built but not turned on yet." : "No signal, and nothing is saved on this phone yet. Open this page once with signal before you leave.";
+      });
+    });
+  }
+  function ask() {
+    return new Promise(function (ok, no) { var n = 0; (function wait() { if (window.supabase) return ok(); if (++n > 60) return no(new Error("No signal")); setTimeout(wait, 100); })(); }).then(function () {
+      return client().auth.getSession();
+    }).then(function (r) {
+      if (!r.data.session && r.error && /fetch|network|retryable/i.test(r.error.name + r.error.message)) throw new Error("No signal");
+      if (!r.data.session) { S.need = "signin"; return; }
+      S.need = null;
+      return rpc("walk_day_state", { p_from: C.addDays(S.day, -14), p_to: C.addDays(S.day, 75) }).then(function (s) { return disk.set("state", s).then(function () { return applyState(s); }); });
+    });
+  }
+  function demo() {
+    S.org = "demo"; S.me = "emily"; S.office = true; S.enabled = true;
+    S.walkers = [{ id: "emily", name: "Emily (sales)", first: "Emily", from: PLAN_START, perDay: 50, w2: true }, { id: "fm1", name: "Sample field marketer A", first: "Sample", from: "2027-02-16", perDay: 40, w2: false }, { id: "fm2", name: "Sample field marketer B", first: "Sample", from: "2027-03-01", perDay: 40, w2: false }];
+    S.permits = [{ walker: "emily", city: "Golden Valley", no: "SAMPLE-001", from: "2027-01-14", to: "2027-02-12", sample: true }];
+    var gh = C.toPlace(["group_homes", "group_home", "Sample group home walk-through", "Sample address, booked 1:30 pm", "Golden Valley", 44.9869, -93.3772, "Sample"]); gh.time = "13:30"; gh.flags = { booked: true }; gh.pinned = true; POOL.push(gh);
+    return Promise.all([disk.get("demo"), disk.get("group")]).then(function (r) { var d = r[0]; S.groupSample = !r[1]; if (q.get("group") !== "off") useGroup(r[1] || sampleGroup()); if (d) { S.cities = d.cities; S.permits = d.permits; S.plans = d.plans; S.notes = d.notes; S.va = d.va; Object.assign(S.settings, d.settings || {}); } if (q.get("filled") && !store.all().length) return fill(); });
+  }
+  function keep() { if (DEMO) return disk.set("demo", { cities: S.cities, permits: S.permits, plans: S.plans, notes: S.notes, va: S.va, settings: S.settings }); return Promise.resolve(); }
+  function act(fn, args, local) {   // desk saves: the server when live, this browser in the demo
+    return (DEMO ? Promise.resolve() : rpc(fn, args)).then(function (r) { local(r); memo = {}; S.msg = ""; return keep(); }).then(paint, function (e) { S.msg = e.message; paint(); });
+  }
+  // Sample outcomes for the practice view. Every one is marked Sample and lives in this browser only.
+  function fill() {
+    var r = dayRoute("emily", S.day), mix = ["left_card", "left_card", "left_card", "met_manager", "left_card", "left_card", "come_back", "left_card", "left_card", "walkthrough", "left_card", "no_soliciting"], n = +q.get("filled") > 1 ? +q.get("filled") : r.stops.length, seq = Promise.resolve();
+    r.stops.slice(0, n).forEach(function (p, i) {
+      var o = p.channel === "group_homes" ? "left_card" : mix[i % mix.length], v = row(p, o); v.at = new Date(Date.parse(S.day + "T15:05:00Z") + i * 4.6 * 6e4).toISOString(); v.sample = true;
+      if (o === "met_manager") Object.assign(v, { contact: "Sample name", role: "Office manager", note: "Sample note: they clean twice a week now and want a quote for floors." });
+      if (o === "walkthrough") Object.assign(v, { contact: "Sample name", role: "Practice manager", note: "Sample note: Tuesday or Wednesday after 3 works." });
+      seq = seq.then(function () { return store.add(v); });
+    });
+    return seq.then(function () { return store.sync(); });
+  }
+
+  // ------------------------------------------------------------------ the day
+  function saveSettings() { if (DEMO) keep(); else if (S.office) rpc("walk_day_set_settings", { p_settings: S.settings }).catch(function () {}); }
+  // doors Radar gave to other days or other walkers are not free for this one
+  function promised(id, day) { var t = takenKeys(id, day); S.radar.forEach(function (p) { if (p.radarWalker !== id || p.radarDay !== day) t[p.key] = 1; }); return t; }
+  function radarBusy() {
+    var b = {}; S.plans.forEach(function (p) { if (p.status !== "passed") p.stops.forEach(function (s) { b[s.key] = 1; if (s.radar_id) b[s.radar_id] = 1; }); });
+    store.all().forEach(function (v) { b[v.key] = 1; if (v.place && v.place.radar_id) b[v.place.radar_id] = 1; }); return b;
+  }
+  function takeRadar(input) {
+    var r; try { r = C.readRadar(input); } catch (e) { S.radarMsg = e.message; paint(); return; }
+    var id = S.dw || S.walkers[0].id, x = C.addRadar(S.radar, r.places, radarBusy(), id), day = r.places.length ? r.places[0].radarDay : S.day;
+    S.radar = x.rows; S.day = day; if (x.added) { S.draft[id + day] = true; S.settings.channels.walk_ins = S.settings.channels.medical_offices = true; } memo = {}; weekMemo = null;
+    S.radarMsg = plural(x.added, "door") + " added for " + C.shortDate(day) + "." + (x.already ? " " + x.already + " already here or behind the same door, so not added twice." : "") + (r.bad ? " " + plural(r.bad, "row") + " had no usable address." : "");
+    disk.set("radar", S.radar).then(paint);
+  }
+  var memo = {};
+  function walker(id) { return S.walkers.filter(function (w) { return w.id === id; })[0] || S.walkers[0] || { id: S.me, name: "You", first: "", perDay: 50, from: S.day }; }
+  function first(w) { return w.first || String(w.name).split(/[ (]/)[0]; }
+  function ctx(before) { return { group: S.group, cities: S.cities, permits: S.permits, notes: S.notes, seen: C.seenFrom(store.all().filter(function (v) { return v.day < before; }), S.va) }; }
+  function plan(id, day) { return S.plans.filter(function (p) { return p.walker === id && p.day === day && p.status !== "passed"; })[0]; }
+  function takenKeys(id, day) { var t = {}; S.plans.forEach(function (p) { if (!(p.walker === id && p.day === day) && p.status !== "passed" && Math.abs(C.diff(p.day, day)) < 12) p.stops.forEach(function (s) { t[s.key] = 1; }); }); return t; }
+  function dayRoute(id, day) {
+    var k = id + day; if (memo[k]) return memo[k];
+    var pl = plan(id, day), w = walker(id), c = ctx(day), r;
+    var picks = S.radar.filter(function (p) { return p.radarWalker === id && p.radarDay === day; }), draft = S.draft[id + day];
+    if (pl && !draft && !S.group) { r = C.route([], P.base); r.held = []; r.saved = pl; r.stopped = C.UNREAD; }
+    else if (pl && !draft) {
+      var held = []; var ok = pl.stops.filter(function (p) { var g = C.gate(p, id, day, c); if (!g.ok) held.push({ place: p, gate: g }); return g.ok; });
+      r = C.route(ok, P.base, S.settings.times); r.held = held; r.saved = pl;
+    } else if (DEMO || S.view === "desk") r = C.planDay(POOL, { walker: id, day: day, start: P.base, target: S.settings.target || w.perDay, channels: S.settings.channels, ctx: c, taken: promised(id, day), first: (pl ? pl.stops : []).concat(picks), fill: S.settings.fill, skipDowntown: S.settings.skipDowntown, addOns: S.settings.addOns, times: S.settings.times });
+    else { r = C.route([], P.base); r.held = []; }
+    r.est = C.estimate(r, P.base, S.settings.times); return memo[k] = r;
+  }
+  function doneMap(day) { var m = {}; C.latest(store.all()).forEach(function (v) { if (v.day === day) m[v.key] = v; }); return m; }
+  function row(p, outcome) {
+    var w = walker(S.me); return { id: ST.uuid(), key: p.key, day: S.day, at: new Date().toISOString(), channel: p.channel, outcome: outcome, walker: w.id, walkerName: w.name, name: p.name, place: { name: p.name, address: p.address, city: p.city, kind: p.kind, zip: p.zip || "", radar_id: p.radar_id || "", postcard: C.apart(p, S.group) } };
+  }
+  function log(p, outcome) {
+    var v = row(p, outcome); if (outcome === "come_back" && !C.isNote(v)) v.follow = C.onOrAfter(C.addDays(S.day, 1));
+    var r = dayRoute(S.me, S.day);
+    store.add(v).then(function () {
+      var h = C.handoff(outcome, S.day, p.channel, v.follow, C.isNote(v)), d = doneMap(S.day), b = r.buildings[S.bi], left = (b ? b.stops : []).filter(function (x) { return !d[x.key]; });
+      S.sel = left.length ? left[0].key : null;
+      S.toast = { id: v.id, title: C.outcomeLabel(outcome, p.channel) + ": " + p.name, line: h.line };
+      if (/met_manager|walkthrough|come_back/.test(outcome) || (outcome === "left_card" && D.CHANNELS[p.channel].photo)) S.sheet = { id: v.id, p: p };
+      if (navigator.vibrate) navigator.vibrate(12);
+      feedProposals(); paint(); sync(); var el = document.querySelector(".su.sel"); if (el && el.getBoundingClientRect().bottom > innerHeight - 200) el.scrollIntoView({ block: "center" });
+    });
+  }
+  function visit(id) { return store.all().filter(function (v) { return v.id === id; })[0]; }
+
+  // ------------------------------------------------------------------ phone
+  function syncPill() { var n = store.waiting(); return '<button class="sync' + (n || !online() ? " wait" : "") + '" id="sync" data-a="sync">' + icon("cloud") + (online() ? (n ? "Sending " + n : "All saved") : "No signal" + (n ? ", " + n + " kept here" : "")) + "</button>"; }
+  function paintSync() { var e = $("sync"); if (e) e.outerHTML = syncPill(); }
+  function dirs(b) { return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(b.street + ", " + b.city + ", MN"); }
+  function permitsFor(r) {
+    var seen = {}, out = [];
+    r.stops.concat(r.held.filter(function (h) { return h.gate.code === "city_blocked"; }).map(function (h) { return h.place; })).forEach(function (p) { if (!seen[p.city] && p.channel !== "group_homes") { seen[p.city] = 1; out.push(C.permitFor(p.city, S.me, S.day, { cities: S.cities, permits: S.permits })); } });
+    return out;
+  }
+  var LEVEL = { clear: "ok", soft: "hold", strong: "strong", blocked: "hold" };
+  function cityLinks(p) {
+    var l = (p.url ? '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">City page</a>' : ""); return l ? '<span class="links">' + l + "</span>" : "";
+  }
+  function phoneDay(r, done) {
+    var n = r.stops.length, e = r.est, w = walker(S.me), left = r.stops.filter(function (p) { return !done[p.key]; }).length, pack = bag(r), h = '<header class="top"><div class="row"><span>' + esc(w.name) + "</span>" + syncPill() + "</div>";
+    h += "<h1>" + (n ? plural(n, "stop") : "No route yet") + "</h1><p>" + longDate(S.day) + (n ? ". " + plural(r.buildings.length, "building") + ", parking " + plural(r.spots.length, "time") + ", " + r.miles + " miles." : r.stopped ? "." : ". Your manager builds the day first.") + "</p>";
+    if (n) h += '<div class="fit' + (e.over ? " over" : "") + '"><b>' + (e.over ? esc(e.warning) : "Done about " + e.finish + ", " + e.spare + " minutes to spare") + "</b>" + (e.lunchAt ? "Lunch around " + e.lunchAt + ". " : "") + "About " + e.perStop + " minutes a door.</div>";
+    h += "</header>";
+    if (r.stopped) return h + groupStop();
+    if (!n && !r.held.length) return h;
+    h += '<section class="sec"><h2>Before you knock</h2><div class="box">' + permitsFor(r).map(function (p) {
+      return '<div class="r">' + icon(p.level === "clear" ? "check" : p.level === "blocked" ? "lock" : "warn") + "<div><b>" + esc(p.city) + '</b><span class="tag ' + LEVEL[p.level] + '">' + esc(p.label) + '</span><span class="small muted" style="display:block;margin-top:4px">' + esc(p.line) + "</span>" + cityLinks(p) + "</div></div>";
+    }).join("") + "</div></section>";
+    if (n) h += '<section class="sec"><h2>In the bag</h2><div class="box pack">' + pack.map(function (x) { return '<label class="r"><input type="checkbox" data-bag="' + esc(x.item) + '"' + (S.bag[x.item] ? " checked" : "") + "><div>" + esc(x.item) + (x.take > x.need ? '<span class="small muted" style="display:block">' + x.need + " and " + (x.take - x.need) + " spare</span>" : "") + (x.note ? '<span class="small muted" style="display:block">' + esc(x.note) + "</span>" : "") + '</div><span class="n">' + x.take + "</span></label>"; }).join("") + "</div></section>";
+    if (r.held.length) h += '<section class="sec held"><h2>Held back today: ' + r.held.length + '</h2><p class="small muted" style="margin:0 0 10px">Near your route, but not today. Walk past these.</p><div class="box">' + heldRows(r.held, S.allHeld ? 99 : 4, done) + "</div>" + (r.held.length > 4 && !S.allHeld ? '<button class="link" data-a="allheld">Show all ' + r.held.length + "</button>" : "") + "</section>";
+    h += '<section class="sec"><p class="small muted" style="margin:0">Works with no signal. Every tap is kept on this phone and sent when you are back in range.' + (DEMO ? ' <button class="link" data-a="offline" style="padding:0">' + (S.offline ? "Turn practice signal back on" : "Practice with no signal") + "</button>" : "") + "</p></section>";
+    if (n) h += '<div class="foot"><button class="btn go" data-a="start">' + (left === n ? "Start at " + esc(r.buildings[0].street) : left ? "Keep going, " + left + " left" : "See the day") + "</button></div>";
+    return h;
+  }
+  function bag(r) { return C.packing(r.stops, S.settings.packing, (S.settings.times || {}).talkShare); }
+  function heldRows(held, max, done) { return held.slice(0, max).map(function (x) { return '<div class="r">' + icon("lock") + "<div><b>" + esc(x.place.name) + '</b><span class="small muted">' + esc(x.gate.why) + "</span>" + (x.gate.code !== "postcard_office" ? "" : done[x.place.key] ? '<span class="small" style="display:block"><b>Visit kept as a note.</b></span>' : '<button class="link small" style="padding:6px 0" data-a="log" data-o="left_card" data-k="' + esc(x.place.key) + '">I went in, keep a note</button>') + "</div></div>"; }).join(""); }
+  function phoneStop(r, done) {
+    var b = r.buildings[Math.min(S.bi, r.buildings.length - 1)], n = r.stops.length, k = r.stops.filter(function (p) { return done[p.key]; }).length;
+    if (!b) return phoneDay(r, done);
+    var left = b.stops.filter(function (p) { return !done[p.key]; }), sel = b.stops.filter(function (p) { return p.key === S.sel; })[0] || left[0] || null, spot = r.spots[b.spot - 1];
+    var h = '<header class="top bld"><div class="row"><span>' + k + " of " + n + " doors</span>" + syncPill() + '</div><div class="bar"><i style="width:' + (100 * k / n) + '%"></i></div><div class="row2"><div><h1>' + esc(b.street) + "</h1><p>" + esc(b.city) + ". " + plural(b.stops.length, "door") + " here" + (spot.buildings.length > 1 ? ", " + spot.buildings.length + " buildings from this parking spot" : "") + '.</p></div><a class="btn sm" target="_blank" rel="noopener" href="' + dirs(b) + '">' + icon("pin") + "Map</a></div></header>";
+    if (sel && sel.channel !== "group_homes") { var pm = C.permitFor(sel.city, S.me, S.day, { cities: S.cities, permits: S.permits }); if (pm.level !== "clear") h += '<section class="city ' + pm.level + '">' + icon("warn") + "<div><b>" + esc(pm.city) + ": " + esc(pm.label.charAt(0).toLowerCase() + pm.label.slice(1)) + "</b>" + (pm.level === "strong" ? "<span>If anyone from the city asks, leave politely and call your manager.</span>" : "") + cityLinks(pm) + "</div></section>"; }
+    if (sel) { var l = C.lineFor(sel, first(walker(S.me)), S.settings.crewNear); h += '<section class="say"><span class="ask">Ask for <b>' + esc(l.ask) + '</b>. Best ' + esc(l.window.replace(/ is best$/, "")) + '</span><div class="sp">' + esc(l.say) + '</div><div class="give">' + icon("bag") + esc(C.handOver(sel, S.settings.packing)) + "</div></section>" + '<ul class="rules">' + D.CHANNELS[sel.channel].rules.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"; }
+    h += '<section class="suites" aria-label="Doors in this building">' + b.stops.map(function (p) {
+      var v = done[p.key], on = sel && p.key === sel.key && !v;
+      var a = '<div class="su' + (v ? " done" : on ? " sel" : "") + '"><div class="hd">' + (b.stops.length > 1 || p.suite ? '<span class="no">' + esc(p.suite || "") + "</span>" : "") + '<button class="who" data-a="pick" data-k="' + esc(p.key) + '"><b>' + esc(p.name) + "</b><span>" + (v ? esc(C.outcomeLabel(v.outcome, p.channel)) + (v.contact ? ", " + esc(v.contact) : "") : D.KINDS[p.kind].label) + "</span></button>";
+      a += v ? '<button class="link small" data-a="edit" data-id="' + v.id + '">Edit</button></div>' : '<button class="drop" data-a="log" data-o="left_card" data-k="' + esc(p.key) + '">' + esc(C.dropLabel(p)) + "</button></div>";
+      if (on) a += '<div class="more">' + [["met_manager", "person"], ["walkthrough", "cal"], ["come_back", "back"], ["no_soliciting", "stop"]].map(function (o) { return '<button data-a="log" data-o="' + o[0] + '" data-k="' + esc(p.key) + '">' + icon(o[1]) + C.OUTCOMES[o[0]].label + "</button>"; }).join("") + '<div class="quiet"><button class="link" data-a="log" data-o="said_no" data-k="' + esc(p.key) + '">They said no</button><button class="link" data-a="dnc" data-k="' + esc(p.key) + '">Asked us not to come back</button></div></div>';
+      return a + "</div>";
+    }).join("") + "</section>";
+    var ni = r.buildings.findIndex(function (x, i) { return i > S.bi && x.stops.some(function (p) { return !done[p.key]; }); }); if (ni < 0) ni = r.buildings.findIndex(function (x, i) { return i !== S.bi && x.stops.some(function (p) { return !done[p.key]; }); });
+    var nx = r.buildings[ni];
+    h += '<div class="foot"><button class="btn ' + (left.length ? "" : "go") + '" data-a="' + (nx ? "goto" : "finish") + '" data-i="' + ni + '">' + (nx ? (nx.spot === b.spot ? "Walk to " : "Drive to ") + esc(nx.street) : "Finish the day") + "</button></div>";
+    return h;
+  }
+  function phoneRoute(r, done) {
+    var k = r.stops.filter(function (p) { return done[p.key]; }).length, i = -1, h = '<header class="top"><div class="row"><span>' + longDate(S.day) + "</span>" + syncPill() + "</div><h1>" + k + " of " + r.stops.length + '</h1><p>doors done today</p><div class="bar"><i style="width:' + (100 * k / Math.max(1, r.stops.length)) + '%"></i></div></header><div class="line">';
+    var prev = P.base;
+    r.spots.forEach(function (s) {
+      var all = s.buildings.every(function (b) { return b.stops.every(function (p) { return done[p.key]; }); }), mi = C.miles(prev, s) * 1.3; prev = s;
+      h += '<div class="spot' + (all ? " done" : "") + '"><span class="dot">' + s.n + '</span><div class="leg">Park here. ' + (mi < 0.1 ? "Right next door." : mi.toFixed(1) + " mile drive.") + "</div>" + s.buildings.map(function (b) {
+        i++; var d = b.stops.filter(function (p) { return done[p.key]; }).length;
+        return '<button class="b' + (i === S.bi ? " now" : "") + '" data-a="goto" data-i="' + i + '"><span><b>' + esc(b.street) + '</b><span class="small muted">' + (d === b.stops.length ? "All done" : "Around " + b.eta) + (b.stops.length === 1 ? ", " + esc(b.stops[0].name) : "") + '</span></span><span class="q">' + (d ? d + "/" : "") + b.stops.length + "</span></button>";
+      }).join("") + "</div>";
+    });
+    return h + "</div>";
+  }
+  function phoneEnd(r, done) {
+    var c = {}; r.stops.forEach(function (p) { var v = done[p.key]; if (v) c[v.outcome] = (c[v.outcome] || 0) + 1; });
+    var n = Object.keys(c).reduce(function (a, k) { return a + c[k]; }, 0);
+    return '<header class="top"><div class="row"><span>' + longDate(S.day) + "</span>" + syncPill() + "</div><h1>" + plural(n, "door") + ' done.<br>Nice work.</h1></header><section class="sec"><h2>What you heard</h2><div class="box">' + Object.keys(C.OUTCOMES).filter(function (k) { return c[k]; }).map(function (k) { return '<div class="r"><div><b>' + C.OUTCOMES[k].label + '</b></div><span class="q sp" style="font-size:24px;color:var(--blue)">' + c[k] + "</span></div>"; }).join("") + '</div></section><section class="sec"><h2>What happens next</h2><p style="margin:0">' + (c.walkthrough ? plural(c.walkthrough, "office") + " wanted a walkthrough. The VA calls to set " + (c.walkthrough > 1 ? "them" : "it") + " on " + C.shortDate(C.onOrAfter(C.addDays(S.day, 1))) + ". " : "") + "Your notes are on the VA's list for the three follow-up calls." + (store.waiting() ? " " + plural(store.waiting(), "visit") + " will send when you have signal." : "") + "</p></section>";
+  }
+  function sheet() {
+    if (!S.sheet) return "";
+    if (S.sheet.dnc) return '<div class="veil"><div class="sheet" role="dialog" aria-modal="true"><h2>Never contact ' + esc(S.sheet.p.name) + ' again?</h2><p>All visits, mail, email and calls to this office stop for good.</p><button class="btn blue" style="width:100%" data-a="log" data-o="do_not_contact" data-k="' + esc(S.sheet.p.key) + '">Yes, never contact them</button><button class="btn" style="width:100%;margin-top:10px" data-a="close">Go back</button></div></div>';
+    var v = visit(S.sheet.id), ch = D.CHANNELS[v.channel], h = C.handoff(v.outcome, v.day, v.channel, v.follow, C.isNote(v)), f = S.sheet.f = S.sheet.f || { contact: v.contact || "", role: v.role || "", phone: v.phone || "", note: v.note || "", cleaner: v.cleaner || "", contract: v.contract || "", follow: v.follow || "", photo: v.photo || "" };
+    var d1 = C.onOrAfter(C.addDays(v.day, 1)), days = [d1, C.onOrAfter(C.addDays(d1, 1)), C.onOrAfter(C.addDays(v.day, 7)), C.onOrAfter(C.addDays(v.day, 14))];
+    if (f.follow && days.indexOf(f.follow) < 0) days.push(f.follow);
+    var o = '<div class="veil"><form class="sheet" id="sheetform" role="dialog" aria-modal="true" aria-label="Details"><span class="tag ok">' + icon("check") + "Saved: " + esc(C.outcomeLabel(v.outcome, v.channel)) + '</span><h2 style="margin-top:10px">' + esc(v.name) + "</h2>";
+    if (S.settings.packing === "kit" && /met_manager|walkthrough/.test(v.outcome) && C.insertFor({ channel: v.channel, kind: v.place.kind })) o += '<div class="next">Give them the manager folder. The desk packet goes inside.</div>';
+    if (v.outcome === "come_back" && !C.isNote(v)) o += '<label>Go back on</label><div class="chips">' + days.map(function (x) { return '<button type="button" data-f="follow" data-v="' + x + '" class="' + (f.follow === x ? "on" : "") + '">' + C.shortDate(x) + "</button>"; }).join("") + '</div><label for="s-d">Or pick a date</label><input type="date" id="s-d" name="follow" min="' + d1 + '" value="' + f.follow + '">';
+    if (ch.photo) o += photoBlock(f, "Photo of the card on the board");
+    if (ch.facility) o += '<label for="s-c">Who did you talk to?</label><input type="text" id="s-c" name="contact" autocomplete="off" value="' + esc(f.contact) + '"><div class="chips" style="margin-top:8px">' + ["Front desk", "Office manager", "Practice manager", "Property manager", "Owner"].map(function (x) { return '<button type="button" data-f="role" data-v="' + x + '" class="' + (f.role === x ? "on" : "") + '">' + x + "</button>"; }).join("") + "</div>";
+    if (v.outcome === "walkthrough") o += '<label for="s-t">Best phone number for them</label><input type="tel" id="s-t" name="phone" autocomplete="off" value="' + esc(f.phone) + '">';
+    o += '<label for="s-n">' + (ch.facility ? "Note for the VA" : "Note") + '</label><textarea id="s-n" name="note" placeholder="' + (v.outcome === "walkthrough" ? "Best days and times, what they want looked at" : "What should the next caller know?") + '">' + esc(f.note) + "</textarea>";
+    if (ch.facility) o += '<div class="f two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label for="s-w">Who cleans now?</label><input type="text" id="s-w" name="cleaner" value="' + esc(f.cleaner) + '"></div><div><label for="s-e">Contract ends</label><input type="text" id="s-e" name="contract" placeholder="Month" value="' + esc(f.contract) + '"></div></div>' + photoBlock(f, "Photo of the desk or sign, if useful");
+    return o + '<div class="next">' + esc(h.line) + '</div><button class="btn go" type="submit" style="width:100%;margin-top:16px">Done</button><button class="link" type="button" data-a="undo" data-id="' + v.id + '" style="width:100%">Undo this visit</button></form></div>';
+  }
+  function photoBlock(f, label) { return '<div class="photo">' + (f.photo && f.photo.slice(0, 5) === "data:" ? '<img alt="" src="' + f.photo + '">' : "") + '<label class="btn sm" style="margin:0;min-height:48px">' + icon("cam") + (f.photo ? "Take it again" : label) + '<input type="file" accept="image/*" capture="environment" id="s-p" hidden></label></div>'; }
+
+  // ------------------------------------------------------------------ desk
+  var TABS = [["day", "Build the day"], ["weeks", "Weeks ahead"], ["permits", "City permits"], ["va", "VA follow-ups"], ["results", "Results"]];
+  function map(r) {
+    if (!r.stops.length) return "";
+    var W = 1020, H = 400, pts = r.spots.concat([P.base]), z = 15, X, Y;
+    function px(p) { var n = 256 * Math.pow(2, z), s = Math.sin(p.lat * Math.PI / 180); return [(p.lng + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; }
+    for (; z > 8; z--) { X = pts.map(function (p) { return px(p)[0]; }); Y = pts.map(function (p) { return px(p)[1]; }); if (Math.max.apply(0, X) - Math.min.apply(0, X) < W - 110 && Math.max.apply(0, Y) - Math.min.apply(0, Y) < H - 90) break; }
+    var ox = (Math.max.apply(0, X) + Math.min.apply(0, X)) / 2 - W / 2, oy = (Math.max.apply(0, Y) + Math.min.apply(0, Y)) / 2 - H / 2, t = "";
+    for (var x = Math.floor(ox / 256); x * 256 < ox + W; x++) for (var y = Math.floor(oy / 256); y * 256 < oy + H; y++) t += '<image href="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/' + z + "/" + y + "/" + x + '" x="' + (x * 256 - ox) + '" y="' + (y * 256 - oy) + '" width="256.500" height="256.500" opacity=".62"/>';
+    var c = r.spots.map(function (s) { var p = px(s); return [p[0] - ox, p[1] - oy, s]; }), b = px(P.base), line = [[b[0] - ox, b[1] - oy]].concat(c).map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+    return '<div class="map"><svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Map of the route">' + t + '<polyline points="' + line + '" fill="none" stroke="#004AAD" stroke-width="9" stroke-linejoin="round"/><polyline points="' + line + '" fill="none" stroke="#FFED00" stroke-width="4.500" stroke-linejoin="round"/>' + c.map(function (p) { var n = p[2].buildings.reduce(function (a, x) { return a + x.stops.length; }, 0), R = 12 + Math.sqrt(n) * 2.6; return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + R + '" fill="#fff" stroke="#004AAD" stroke-width="4"/><text x="' + p[0] + '" y="' + (p[1] + 5.5) + '" text-anchor="middle" font-family="League Spartan" font-weight="700" font-size="16" fill="#0B2347">' + n + "</text>"; }).join("") + '</svg><span class="cr">Basemap: USGS The National Map. Places: Overture Maps, © OpenStreetMap contributors</span></div>';
+  }
+  function groupStop() { return '<section class="sec"><div class="warn" role="alert"><b>' + C.UNREAD + "</b> " + (S.view === "walk" ? "Your manager loads the list, then your route comes back." : "Those offices are kept apart from the daily packets, and without the list we can't tell which ones they are. Load it below.") + "</div></section>"; }
+  function groupBox() {
+    var g = S.group, h = '<div class="card" style="margin-top:18px;padding:15px"><b>January postcard offices</b>' + (S.groupSample && g ? ' <span class="tag">Sample list</span>' : "");
+    h += '<p class="small' + (g ? " muted" : "") + '" style="margin:6px 0 0">' + (!g ? "<b>The list can't be read.</b> No route is built until it is loaded." : num(g.offices) + " offices, list from " + C.shortDate(g.built) + ". " + (g.mixed ? "Mixing is on, so they can be on a route." : "Kept off every route, with anyone at the same address or email domain.")) + "</p>";
+    return h + '<label class="link" style="margin:6px 0 0;padding:6px 0;cursor:pointer">Load the postcard list<input type="file" id="b-g" accept=".json,application/json" hidden></label>' + (S.groupMsg ? '<p class="small" role="status" style="margin:4px 0 0"><b>' + esc(S.groupMsg) + "</b></p>" : "") + "</div>";
+  }
+  function radarBox(id) {
+    var wait = readList(C.RADAR_KEY), n = S.radar.filter(function (p) { return p.radarWalker === id && p.radarDay === S.day; }).length, h = '<div class="card" style="margin-top:18px;padding:15px"><b>Doors from Radar</b>', fresh = 0;
+    if (wait) try { fresh = C.addRadar(S.radar, C.readRadar(wait).places, radarBusy(), id).added; } catch (e) { wait = null; }
+    if (fresh) h += '<p class="small" style="margin:6px 0 10px">' + plural(fresh, "door") + " waiting for " + C.shortDate(wait.day) + '.</p><button type="button" class="btn sm go" data-a="radar" style="width:100%">Add them to the day</button>';
+    else h += '<p class="small muted" style="margin:6px 0 0">' + (n ? plural(n, "door") + " picked for this day." : "None waiting. In Radar, use Hand a day to Walk Day.") + "</p>";
+    return h + '<label class="link" style="margin:6px 0 0;padding:6px 0;cursor:pointer">Use a Radar file<input type="file" id="b-r" accept=".csv,text/csv" hidden></label>' + (S.radarMsg ? '<p class="small" role="status" style="margin:4px 0 0"><b>' + esc(S.radarMsg) + "</b></p>" : "") + (S.radar.length ? '<label class="ck" style="margin-top:8px;align-items:flex-start"><input type="checkbox" id="b-f"' + (S.settings.fill ? " checked" : "") + ">Fill open spots from Walk Day's own list</label>" : "") + "</div>";
+  }
+  function cityNote(d) {
+    if (d.level === "clear") return "";
+    return '<div class="warn"><b>' + (d.strong.length ? esc(d.strong.join(", ")) + (d.strong.length > 1 ? ": these cities' pages look" : ": the city's page looks") + " like a permit or license is needed, and we don't have one." : "No answer yet from " + esc(d.soft.join(", ")) + ".") + "</b> The stops stay on the route with a warning. " + (d.strong.length && d.soft.length ? "No answer yet from " + esc(d.soft.join(", ")) + ". " : "") + '<button type="button" class="link" data-a="tab" data-t="permits" style="padding:0">City permits</button></div>';
+  }
+  function deskDay() {
+    var id = S.dw || (S.walkers[0] || {}).id, w = walker(id), r = dayRoute(id, S.day), e = r.est, t = Object.assign({}, C.TIMES, S.settings.times), pl = r.saved && !S.draft[id + S.day] ? r.saved : null;
+    var h = '<div class="hd"><div><h2>' + longDate(S.day) + "</h2><p>" + esc(w.name) + (pl ? ". " + ({ given: "Saved. It is on the walker's phone.", offered: "Offered. A 1099 walker takes a route; it is never assigned.", taken: "Taken by the walker." }[pl.status] || "") : ". Not saved yet.") + '</p></div><div style="display:flex;gap:9px;flex-wrap:wrap">' + (r.stopped ? "" : '<button class="btn sm" data-a="print" data-w="pack">' + icon("print") + 'Packing list</button><button class="btn sm" data-a="print" data-w="stops">' + icon("print") + 'Stop sheet</button><button class="btn sm go" data-a="saveday">' + (w.w2 === false ? "Offer this route" : "Save this day") + "</button>") + "</div></div>";
+    h += '<div class="build"><form class="f" id="buildform"><div class="two"><div><label for="b-d">Day</label><input type="date" id="b-d" value="' + S.day + '"></div><div><label for="b-t">Stops</label><input type="number" id="b-t" min="1" max="80" value="' + (S.settings.target || w.perDay) + '"></div></div><label for="b-w">Walker</label><select id="b-w">' + S.walkers.map(function (x) { return '<option value="' + x.id + '"' + (x.id === id ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + '</select><div class="two"><div><label for="b-s">Start</label><input type="time" id="b-s" value="' + t.start + '"></div><div><label for="b-e">Back by</label><input type="time" id="b-e" value="' + t.end + '"></div><div><label for="b-m">Minutes a drop</label><input type="number" id="b-m" min="1" max="20" step="0.5" value="' + t.drop + '"></div><div><label for="b-k">Extra for a talk</label><input type="number" id="b-k" min="0" max="45" value="' + t.talk + '"></div></div><label>Channels, facilities first</label>' + Object.keys(D.CHANNELS).map(function (k) { return '<label class="ck"><input type="checkbox" data-ch="' + k + '"' + (S.settings.channels[k] ? " checked" : "") + ">" + D.CHANNELS[k].name + "</label>"; }).join("") + '<label class="ck" style="margin-top:14px;align-items:flex-start"><input type="checkbox" id="b-x"' + (S.settings.skipDowntown ? " checked" : "") + '>Leave out downtown shared buildings. Most need a badge. Radar does the same.</label><label class="ck" style="margin-top:8px;align-items:flex-start"><input type="checkbox" id="b-c"' + (S.settings.crewNear ? " checked" : "") + '>Our crew is cleaning near here that day. Adds the "already cleans nearby" line.</label><label for="b-p">What to pack</label><select id="b-p"><option value="kit"' + (S.settings.packing === "kit" ? " selected" : "") + '>Emily\'s kit: desk packets, folders for managers met</option><option value="channel"' + (S.settings.packing === "kit" ? "" : " selected") + '>Each channel\'s own pieces</option></select>' + (r.stopped ? "" : groupBox()) + radarBox(id) + "</form><div>";
+    if (r.stopped) return h + groupStop() + groupBox() + "</div></div>";
+    h += '<div class="nums"><div><b>' + r.stops.length + "</b>doors</div><div><b>" + r.buildings.length + "</b>buildings</div><div><b>" + r.spots.length + "</b>parking spots</div><div><b>" + r.miles + "</b>miles</div><div><b>" + e.finish + "</b>done about</div></div>";
+    if (r.apart) h += '<div class="fine"><b>' + plural(r.apart, "door") + " left out.</b> They are on the January postcard list, or at the same address or email domain.</div>";
+    if (r.lost && r.lost.length) h += '<div class="warn">' + plural(r.lost.length, "door") + " left out: another walker already has " + (r.lost.length === 1 ? "it" : "them") + ".</div>";
+    if (r.asked && !r.saved) h += '<div class="' + (r.first === r.asked ? "fine" : "warn") + '"><b>Radar picked ' + plural(r.asked, "door") + ": " + r.first + " on the route" + (r.asked > r.first ? ", " + (r.asked - r.first) + " held back" : "") + ".</b>" + (r.stops.length > r.first ? " " + (r.stops.length - r.first) + " more come from Walk Day's own list." : "") + "</div>";
+    h += e.over ? '<div class="warn"><b>' + esc(e.warning) + "</b> Pick fewer stops, a later finish, or denser buildings.</div>" : r.stops.length ? '<div class="fine"><b>' + r.stops.length + " fit.</b> " + e.doors + " minutes at doors, " + e.travel + " minutes parking and walking, " + t.lunch + " for lunch, " + e.spare + " to spare. Minutes are starting guesses until the first week is in.</div>" : '<div class="warn"><b>No doors for this day.</b> Pick another day, or check the channels and blocked cities.</div>';
+    h += cityNote(C.dayPermits(r.stops, id, S.day, { cities: S.cities, permits: S.permits }));
+    h += map(r) + '<div class="scroll" style="margin-top:18px"><table class="t"><thead><tr><th>Park</th><th>Building</th><th class="r">Doors</th><th>Around</th><th>Who is there</th></tr></thead><tbody>' + r.buildings.map(function (b, i) { return "<tr><td>" + (i && r.buildings[i - 1].spot === b.spot ? '<span class="muted">walk</span>' : "<b>" + b.spot + "</b>") + "</td><td><b>" + esc(b.street) + '</b><br><span class="muted small">' + esc(b.city) + '</span></td><td class="r">' + b.stops.length + "</td><td>" + b.eta + '</td><td class="small">' + b.stops.slice(0, 4).map(function (p) { return esc(p.name); }).join(", ") + (b.stops.length > 4 ? " and " + (b.stops.length - 4) + " more" : "") + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    if (r.held.length) h += '<h3 style="font-size:22px;margin:26px 0 10px">Held back near this route: ' + r.held.length + '</h3><table class="t"><tbody>' + r.held.slice(0, S.allHeld ? 99 : 6).map(function (x) { var fl = { office_yes: "They said yes", library_ok: "The branch OK'd it" }[x.gate.code]; return "<tr><td><b>" + esc(x.place.name) + "</b></td><td>" + esc(x.gate.why) + '</td><td class="r">' + (fl ? '<button class="btn sm" data-a="flag" data-k="' + esc(x.place.key) + '" data-g="' + x.gate.code + '">' + fl + "</button>" : x.gate.code === "city_blocked" ? '<button class="link" data-a="tab" data-t="permits" style="padding:0">City permits</button>' : "") + "</td></tr>"; }).join("") + "</tbody></table>" + (r.held.length > 6 && !S.allHeld ? '<button class="link" data-a="allheld">Show all ' + r.held.length + "</button>" : "");
+    return h + "</div></div>";
+  }
+  var weekMemo = null;
+  function weeks() {
+    var key = JSON.stringify([S.group && [S.group.built, S.group.mixed, S.group.marks.length, S.group.marks[0]], S.cities, S.permits, S.settings, S.radar.length, S.plans.length, store.all().length, S.weeksN || 8]); if (weekMemo && weekMemo.key === key) return weekMemo;
+    var from = S.day > PLAN_START ? S.day : PLAN_START;
+    var p = C.planWeeks(POOL.filter(function (x) { return D.CHANNELS[x.channel].facility && x.channel !== "group_homes"; }), S.walkers, { from: from, days: (S.weeksN || 8) * 5, start: P.base, ctx: ctx(from), channels: S.settings.channels, times: S.settings.times, picks: C.radarPicks(S.radar), fill: S.settings.fill, skipDowntown: S.settings.skipDowntown, mailFrom: S.settings.mailFrom });
+    return weekMemo = { key: key, plan: p, from: from };
+  }
+  function deskWeeks() {
+    var id = S.dw || (S.walkers[0] || {}).id, w = walker(id), all = weeks(), mine = all.plan.filter(function (d) { return d.walker === id; }), cts = Object.keys(P.counts).map(function (k) { return P.counts[k]; }), mapped = cts.reduce(function (a, c) { return a + c[0]; }, 0), dense = cts.reduce(function (a, c) { return a + c[1]; }, 0), inA = POOL.filter(function (p) { return p.kind !== "group_home" && C.apart(p, S.group); }).length, here = P.offices.length - inA;
+    var solo = [{ from: PLAN_START, perDay: 50 }], team = S.walkers.map(function (x) { return { from: x.from, perDay: x.perDay }; });
+    var h = '<div class="hd"><div><h2>Weeks ahead for ' + esc(w.name) + "</h2><p>Every working day from " + C.shortDate(w.from) + ", densest buildings first. No door appears twice, for anyone.</p></div>" + '<select id="w-w" style="width:auto">' + S.walkers.map(function (x) { return '<option value="' + x.id + '"' + (x.id === id ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select></div>";
+    if (!S.group) return h + groupStop() + groupBox();
+    if (inA) h += '<div class="fine"><b>' + plural(inA, "office") + " taken out for the January postcards.</b> The two whole metro lines below still count them.</div>";
+    h += '<div class="scroll"><table class="t" style="margin-bottom:22px"><thead><tr><th>How long the list lasts</th><th class="r">Offices</th><th class="r">Emily alone, 50 a day</th><th>Runs out</th><th class="r">With both field marketers</th><th>Runs out</th></tr></thead><tbody>' + [["Loaded here: Minneapolis and west metro, 3 or more offices in a building", here], ["Whole metro, 3 or more offices in a building", dense], ["Whole metro, every mapped office", mapped]].map(function (x) { var a = C.runway(x[1], solo, PLAN_START), b = C.runway(x[1], team, PLAN_START); return "<tr><td>" + x[0] + '</td><td class="r"><b>' + num(x[1]) + '</b></td><td class="r"><b>' + a.days + " days</b></td><td>" + monthYear(a.last) + '</td><td class="r"><b>' + b.days + " days</b></td><td>" + monthYear(b.last) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    var late = mine.filter(function (d) { return d.mail.missed.length; }).length, by = { clear: 0, soft: 0, strong: 0 }, wait = {}, off = Object.keys(S.cities).filter(function (c) { return S.cities[c].blocked; });
+    mine.forEach(function (d) { by[d.permits.level]++; d.permits.strong.concat(d.permits.soft).forEach(function (c) { wait[c] = (wait[c] || 0) + 1; }); });
+    var wl = Object.keys(wait).sort(function (a, b) { return wait[b] - wait[a]; });
+    if (mine.length) h += '<div class="nums"><div><b>' + mine.length + "</b>days planned</div><div><b>" + by.clear + "</b>with a permit held or none needed" + (by.clear && DEMO ? " (sample permit)" : "") + "</div><div><b>" + by.soft + "</b>in a city that has not answered</div><div><b>" + by.strong + "</b>where the page looks like a permit is needed</div></div>";
+    if (wl.length) h += '<div class="warn"><b>Every day is on the plan, with a warning where a city has not said yes.</b> ' + wl.slice(0, 3).map(esc).join(", ") + ' cover the most days. <button class="link" data-a="tab" data-t="permits" style="padding:0">City permits</button></div>';
+    if (off.length) h += '<div class="warn">Blocked by a manager, so left out: ' + esc(off.join(", ")) + ".</div>";
+    if (late && S.group.mixed) h += '<div class="fine"><b>Visits start ' + C.shortDate(PLAN_START) + ", as Jack decided.</b> With mail starting " + C.shortDate(S.settings.mailFrom) + ", offices on the first " + plural(late, "day") + " get the visit before all three mail pieces have landed. The rest of the mail still goes out.</div>";
+    var byDay = {}; mine.forEach(function (d) { byDay[d.day] = d; });
+    var hz = all.plan.reduce(function (a, d) { return d.day > a ? d.day : a; }, ""); if (mine.length === (S.weeksN || 8) * 5) hz = mine[mine.length - 1].day;
+    if (mine.length) { var mon = C.addDays(mine[0].day, 1 - C.dow(mine[0].day)), end = mine[mine.length - 1].day; h += '<div class="wk" style="margin-bottom:2px"><span></span>' + ["Mon", "Tue", "Wed", "Thu", "Fri"].map(function (x) { return '<b class="small muted">' + x + "</b>"; }).join("") + "</div>";
+      for (; mon <= end; mon = C.addDays(mon, 7)) { h += '<div class="wk"><span class="l">' + C.shortDate(mon).slice(4) + "</span>"; for (var i = 0; i < 5; i++) { var x = C.addDays(mon, i), d = byDay[x]; h += d ? '<button class="day' + ({ soft: " hold", strong: " strong" }[d.permits.level] || "") + '" data-a="openday" data-d="' + x + '"><span class="q">' + d.count + "</span><b>" + esc(d.lead.street) + '</b><span class="muted">' + plural(d.buildings, "building") + ", " + esc(d.cities.slice(0, 2).join(" + ")) + '</span><span class="muted">' + (d.est.over ? "Runs " + d.est.over + " min long" : "Done " + d.est.finish) + "</span>" + (d.permits.level === "clear" ? '<span style="color:var(--good);font-weight:700">Permit held</span>' : '<span style="color:var(--hold);font-weight:700">' + (d.permits.level === "strong" ? "Likely permit: " + esc(d.permits.strong[0]) : "Not known: " + esc(d.permits.soft[0])) + "</span>") + "</button>" : '<div class="day off">' + (D.HOLIDAYS[x] || (x < w.from || x > hz ? "" : "No doors left on this list")) + "</div>"; } h += "</div>"; } }
+    else h += '<div class="warn">No doors left for this walker in these weeks. Load the next cities.</div>';
+    return h + '<button class="btn sm go" data-a="saveweeks" style="margin-top:10px">Save these days</button> <button class="btn sm" data-a="moreweeks" style="margin-top:10px">Show 8 more weeks</button>';
+  }
+  function monthYear(d) { return d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
+  function deskPermits() {
+    var used = {}; POOL.forEach(function (p) { used[p.city] = (used[p.city] || 0) + 1; });
+    S.radar.forEach(function (p) { if (!POOL.some(function (x) { return x.key === p.key; })) used[p.city] = (used[p.city] || 0) + 1; });
+    var names = Object.keys(Object.assign({}, used, D.CITIES)).sort(function (a, b) { return (used[b] || 0) - (used[a] || 0); });
+    var h = '<div class="hd"><div><h2>City permits</h2><p>Every stop stays on the route. The walker sees each city\'s status before the first knock and again at the door. A manager can block a city, and only that takes its doors off. An answer needs the name of the person who gave it.</p></div></div><div class="cols"><div class="scroll"><table class="t"><thead><tr><th>City</th><th class="r">Doors</th><th style="min-width:210px">What we know</th><th>City contact</th><th></th></tr></thead><tbody>' + names.map(function (c) {
+      var i = Object.assign({ status: "unknown", say: "Not checked yet.", ask: c + " city office" }, D.CITIES[c], S.cities[c] || {}), t = i.status === "clear" ? ["ok", "No permit needed"] : i.status === "needed" ? ["strong", "Looks like one is needed"] : ["hold", "Not known yet"];
+      return "<tr><td><b>" + c + '</b><br><span class="tag ' + t[0] + '">' + t[1] + "</span>" + (i.blocked ? '<br><span class="tag" style="margin-top:4px">Blocked, off all routes</span>' : "") + '</td><td class="r">' + (used[c] || 0) + '</td><td class="small">' + esc(i.note || i.say) + (i.answered_by ? "<br><b>" + esc(i.answered_by) + ", " + C.shortDate(i.answered_on) + "</b>" : i.checked ? '<br><span class="muted">List of ' + C.shortDate(i.checked) + (i.url ? ', <a href="' + i.url + '" target="_blank" rel="noopener">page</a>' : "") + (i.read ? "" : ". From our notes, page not opened") + "</span>" : "") + '</td><td class="small">' + esc(i.ask) + (i.phone ? '<br><b style="white-space:nowrap">' + i.phone + "</b>" : "") + (i.email ? '<br><span style="overflow-wrap:anywhere">' + esc(i.email) + "</span>" : "") + (i.question && !i.answered_by ? '<br><span class="muted">Still open: ' + esc(i.question) + "</span>" : "") + '</td><td><button class="btn sm" data-a="answer" data-c="' + c + '">Record</button><button class="link small" data-a="block" data-c="' + c + '" style="display:block">' + (i.blocked ? "Unblock" : "Block") + "</button></td></tr>";
+    }).join("") + '</tbody></table></div><div style="display:grid;gap:18px">';
+    if (S.answer) h += '<form class="card f" id="cityform"><h3 style="font-size:21px;margin-bottom:12px">' + S.answer + ' said</h3><select name="status"><option value="clear">No permit needed for front-desk visits</option><option value="needed">A permit is needed</option></select><label>Who told you</label><input type="text" name="by" required><label>What they said, cost and days</label><textarea name="note"></textarea><button class="btn sm go" style="margin-top:14px">Save</button></form>';
+    h += '<div class="card"><h3 style="font-size:21px;margin-bottom:8px">Permits held</h3>' + (S.permits.length ? S.permits.map(function (p) { var left = C.diff(S.day, p.to); return '<p style="margin:0 0 10px"><b>' + esc(walker(p.walker).name) + ", " + esc(p.city) + "</b><br>" + (p.sample ? '<span class="tag">Sample</span> ' : "") + esc(p.no) + ", " + C.shortDate(p.from) + " to " + C.shortDate(p.to) + (left >= 0 && left <= 7 ? ' <span class="tag hold">Renew in ' + left + " days</span>" : "") + "</p>"; }).join("") : '<p class="muted">None yet.</p>') + '<form class="f" id="permitform"><label>Add a permit</label><select name="walker">' + S.walkers.map(function (w) { return '<option value="' + w.id + '">' + esc(w.name) + "</option>"; }).join("") + '</select><div class="two" style="margin-top:10px"><select name="city">' + names.map(function (c) { return "<option>" + c + "</option>"; }).join("") + '</select><input type="text" name="no" placeholder="Permit number" required></div><div class="two"><div><label>From</label><input type="date" name="from" required></div><div><label>To</label><input type="date" name="to" required></div></div><button class="btn sm blue" style="margin-top:14px">Add permit</button></form></div></div></div>';
+    return h;
+  }
+  function deskVa() {
+    var open = C.shareCalls(C.vaOpen(C.vaList(store.all()), S.va), S.settings.callers), days = {}, ds; open.forEach(function (t) { (days[t.on] = days[t.on] || []).push(t); }); ds = Object.keys(days).sort();
+    var on = S.vaDay && days[S.vaDay] ? S.vaDay : ds[0], h = '<div class="hd"><div><h2>VA follow-ups</h2><p>Each visit fills this list. Every office gets all three calls, shared between the callers. The VA also sends up to ' + C.LINKEDIN_A_DAY + " LinkedIn notes a day by hand. A walkthrough, a no or a do-not-contact clears that office. A visit at a January postcard office is a note only, so it adds no calls.</p></div>" + (open.length ? '<button class="btn sm" data-a="csv">Download the list</button>' : "") + "</div>";
+    if (!open.length) return h + '<div class="card"><b>Nothing to do yet.</b><p class="muted" style="margin:4px 0 0">The first visits fill this list.' + (DEMO ? ' <button class="link" data-a="fill" style="padding:0">Fill the day with sample visits</button>' : "") + "</p></div>";
+    h += '<div class="chips" style="margin-bottom:16px">' + ds.slice(0, 9).map(function (d) { return '<button data-a="vaday" data-d="' + d + '" class="' + (d === on ? "on" : "") + '">' + C.shortDate(d) + ", " + days[d].length + "</button>"; }).join("") + "</div>";
+    var calls = function (d) { return days[d].filter(function (t) { return t.kind === "call"; }).length; }, most = Math.max.apply(0, ds.map(calls)), full = most * 3, need = C.callersFor(full, S.settings.perCaller);
+    h += '<div class="card" style="margin-bottom:16px;display:flex;gap:16px 26px;align-items:flex-end;flex-wrap:wrap"><div class="f" style="width:112px"><label for="v-c">Callers</label><input type="number" id="v-c" min="1" max="20" value="' + S.settings.callers + '"></div><div class="f" style="width:150px"><label for="v-p">Calls each a day</label><input type="number" id="v-p" min="5" max="200" value="' + S.settings.perCaller + '"></div><p style="margin:0;flex:1;min-width:280px"><b>Once every day is full: about ' + full + " calls a day, so " + plural(need, "caller") + ".</b><br>" + (S.settings.callers < need ? "You have " + S.settings.callers + ". Add " + (need - S.settings.callers) + " before the first full week of calls." : "You have enough.") + ' <span class="muted">Calls each a day is a starting guess.</span></p></div>';
+    var list = days[on].filter(function (t) { return !S.caller || (t.kind === "linkedin" ? S.caller === 1 : t.caller === S.caller); });
+    if (S.settings.callers > 1) { h += '<div class="chips" style="margin-bottom:14px"><button data-a="caller" data-n="0" class="' + (S.caller ? "" : "on") + '">Everyone</button>'; for (var c = 1; c <= S.settings.callers; c++) h += '<button data-a="caller" data-n="' + c + '" class="' + (S.caller === c ? "on" : "") + '">Caller ' + c + "</button>"; h += "</div>"; }
+    h += '<div class="box">' + list.slice(0, S.allVa ? 999 : 25).map(function (t) {
+      var who = D.KINDS[(POOL.filter(function (p) { return p.key === t.key; })[0] || { kind: "office" }).kind].ask.replace(/^the /, "").replace(/manager$/, "managers"), fn = (t.contact && !/^sample/i.test(t.contact) ? t.contact.split(" ")[0] : "there");
+      var words = t.kind === "linkedin" ? '<p class="quote small" style="margin:8px 0 0">Hi ' + esc(fn) + ", I run a small cleaning company in Golden Valley. Happy to connect with local " + esc(who.replace(/s?$/, "s")) + ".</p>" : "";
+      return '<div class="va"><div><span class="tag' + (t.kind === "walkthrough" ? " ok" : "") + '">' + t.what + "</span>" + (t.caller && S.settings.callers > 1 ? ' <span class="tag">Caller ' + t.caller + "</span>" : "") + (t.sample ? ' <span class="tag">Sample visit</span>' : "") + '<b style="display:block;margin-top:5px">' + esc(t.name) + '</b><span class="small muted">' + (t.contact ? esc(t.contact) + ". " : "") + C.outcomeLabel(t.outcome, t.channel) + " by " + esc(t.from) + ", " + C.shortDate(t.visited) + "</span></div><div>" + (t.note ? '<span class="small muted">Note from the visit</span><br>' + esc(t.note) : '<span class="muted">No note. Packet is at the front desk.</span>') + words + (t.kind === "walkthrough" ? '<br><span class="small">Set the walkthrough time on this call.</span>' : "") + '</div><div class="acts">' + (t.kind === "linkedin" ? [["done", "Sent"], ["replied", "Replied"]] : t.kind === "walkthrough" ? [["booked", "Booked"], ["no_answer", "No answer"]] : [["no_answer", "No answer"], ["done", "Talked"], ["booked", "Walkthrough"], ["said_no", "Said no"]]).map(function (b, i) { return '<button class="btn sm' + (b[0] === "booked" ? " blue" : "") + '" data-a="va" data-r="' + b[0] + '" data-s="' + t.step + '" data-v="' + t.visited + '" data-k="' + esc(t.key) + '">' + b[1] + "</button>"; }).join("") + "</div></div>";
+    }).join("") + "</div>" + (list.length > 25 && !S.allVa ? '<button class="link" data-a="allva">Show all ' + list.length + "</button>" : "");
+    return h;
+  }
+  function deskResults() {
+    var rs = C.results(store.all()), tot = { visits: 0 }, K = ["left_card", "met_manager", "walkthrough", "come_back", "no_soliciting", "said_no", "do_not_contact"], h = '<div class="hd"><div><h2>Results by channel</h2><p>One row for each channel, counted once per door per day.</p></div></div>';
+    if (!rs.length) return h + '<div class="card"><b>No visits yet.</b>' + (DEMO ? ' <button class="link" data-a="fill">Fill the day with sample visits</button>' : "") + "</div>";
+    rs.concat().forEach(function (r) { ["visits", "photos"].concat(K).forEach(function (k) { tot[k] = (tot[k] || 0) + r[k]; }); });
+    h += '<div class="nums"><div><b>' + tot.visits + "</b>doors</div><div><b>" + tot.met_manager + "</b>managers met</div><div><b>" + tot.walkthrough + "</b>walkthroughs wanted</div><div><b>" + (tot.walkthrough ? "1 in " + Math.round(tot.visits / tot.walkthrough) : "0") + '</b>doors to a walkthrough</div></div><div class="scroll"><table class="t"><thead><tr><th>Channel</th><th class="r">Doors</th>' + K.map(function (k) { return '<th class="r">' + C.OUTCOMES[k].label + "</th>"; }).join("") + '<th class="r">Photos</th></tr></thead><tbody>' + rs.map(function (r) { return "<tr><td><b>" + D.CHANNELS[r.channel].name + '</b></td><td class="r"><b>' + r.visits + "</b></td>" + K.map(function (k) { return '<td class="r">' + (r[k] || '<span class="muted">0</span>') + "</td>"; }).join("") + '<td class="r">' + r.photos + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    var wi = rs.filter(function (r) { return r.channel === "walk_ins"; })[0];
+    if (wi && wi.visits >= 60 && !wi.walkthrough) h += '<div class="warn" style="margin-top:16px"><b>60 walk-ins and no walkthrough yet.</b> The runbook says pause here and change the words or the buildings.</div>';
+    var byW = {}; C.latest(store.all()).forEach(function (v) { var x = byW[v.walkerName] = byW[v.walkerName] || { n: 0, d: {}, w: 0 }; x.n++; x.d[v.day] = 1; if (v.outcome === "walkthrough") x.w++; });
+    return h + '<h3 style="font-size:22px;margin:26px 0 10px">By walker</h3><table class="t" style="max-width:640px"><thead><tr><th>Walker</th><th class="r">Days</th><th class="r">Doors a day</th><th class="r">Walkthroughs wanted</th></tr></thead><tbody>' + Object.keys(byW).map(function (k) { var x = byW[k], d = Object.keys(x.d).length; return "<tr><td><b>" + esc(k) + '</b></td><td class="r">' + d + '</td><td class="r">' + Math.round(x.n / d) + '</td><td class="r">' + x.w + "</td></tr>"; }).join("") + "</tbody></table>";
+  }
+
+  // ------------------------------------------------------------------ paper (black Times, bordered, dense)
+  function paper(kind) {
+    var id = S.dw || S.walkers[0].id, r = dayRoute(id, S.day), w = walker(id), h = "<h1>" + (kind === "pack" ? "Packing list" : "Stop sheet") + ", " + longDate(S.day) + ", " + esc(w.name) + "</h1><p>" + r.stops.length + " doors, " + r.buildings.length + " buildings, " + r.spots.length + " parking spots, " + r.miles + " miles, " + r.est.finish + " finish." + (DEMO ? " SAMPLE DAY." : "") + "</p>";
+    if (kind === "pack") h += "<table><tr><th>Packed</th><th>Item</th><th>Need</th><th>Take</th></tr>" + bag(r).map(function (x) { return "<tr><td style='width:44pt'></td><td><b>" + esc(x.item) + "</b>" + (x.note ? "<br>" + esc(x.note) : "") + "</td><td>" + x.need + "</td><td><b>" + x.take + "</b></td></tr>"; }).join("") + "</table><h2>City permit status</h2><table>" + permitsFor(r).filter(function (p) { return p.ok; }).map(function (p) { return "<tr><td>" + esc(p.city) + "</td><td>" + esc(p.line) + "</td></tr>"; }).join("") + "</table>";
+    else { var used = {}; h += "<table><tr><th>Park</th><th style='width:88pt'>Building</th><th>Suite</th><th>Office</th><th>Ask for</th><th>Left</th><th>Met</th><th>Walk</th><th>Back</th><th>No sol.</th><th style='width:104pt'>Name / note</th></tr>" + r.buildings.map(function (b, bi) { return b.stops.map(function (p, i) { used[p.kind] = p; return "<tr>" + (i ? "" : "<td rowspan='" + b.stops.length + "'>" + b.spot + "</td><td rowspan='" + b.stops.length + "'><b>" + esc(b.street) + "</b>" + (bi && r.buildings[bi - 1].city === b.city ? "" : ", " + esc(b.city)) + "</td>") + "<td>" + esc(p.suite) + "</td><td>" + esc(p.name) + "</td><td>" + esc(D.KINDS[p.kind].ask.replace(/^the /, "")) + "</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>"; }).join(""); }).join("") + "</table><h2>What to say</h2><table>" + Object.keys(used).map(function (k) { var l = C.lineFor(used[k], first(w), S.settings.crewNear); return "<tr><td><b>" + l.label + "</b></td><td>" + esc(l.say) + "</td></tr>"; }).join("") + "</table>"; }
+    $("paper").innerHTML = h; if (!q.get("noprint")) print();
+  }
+
+  // ------------------------------------------------------------------ draw + act
+  function paint() {
+    var a = $("app"), h = DEMO ? '<div class="sample">Practice copy. Real public businesses, sample walkers, permits and visits. Nothing is sent.</div>' : "";
+    if (S.need === "signin") { a.innerHTML = '<form class="signin f" id="signin"><h1 style="font-size:36px;color:var(--blue)">Walk Day</h1><p class="muted">Sign in with your work phone and PIN.</p><label>Phone</label><input type="tel" name="phone" autocomplete="username" required><label>PIN</label><input type="password" name="pin" inputmode="numeric" autocomplete="current-password" required><p style="color:var(--hold)">' + esc(S.msg) + '</p><button class="btn blue" style="width:100%">Sign in</button></form>'; return; }
+    if (S.need === "off") { a.innerHTML = '<div class="signin"><h1 style="font-size:36px;color:var(--blue)">Walk Day</h1><p>' + esc(S.msg) + '</p><a class="btn go" href="?demo=1">Open the practice copy</a></div>'; return; }
+    if (S.view === "walk") {
+      var r = dayRoute(S.me, S.day), done = doneMap(S.day), scr = S.phone;
+      if (r.saved && r.saved.status === "offered") h += '<div id="walk"><header class="top"><h1>A route is open</h1><p>' + longDate(S.day) + ". " + plural(r.stops.length, "stop") + ", " + plural(r.buildings.length, "building") + ', done about ' + r.est.finish + '.</p></header><section class="sec"><button class="btn go" style="width:100%" data-a="take" data-y="1">I\'ll take it</button><button class="btn" style="width:100%;margin-top:10px" data-a="take">Not this one</button></section></div>';
+      else {
+        h += '<main id="walk">' + (scr === "stop" ? phoneStop(r, done) : scr === "route" ? phoneRoute(r, done) : scr === "end" ? phoneEnd(r, done) : phoneDay(r, done)) + '<nav class="nav">' + [["day", "bag", "Before"], ["stop", "pin", "Now"], ["route", "list", "Route"]].map(function (n) { return '<button data-a="scr" data-s="' + n[0] + '" class="' + (scr === n[0] ? "on" : "") + '">' + icon(n[1]) + n[2] + "</button>"; }).join("") + "</nav></main>";
+        if (S.toast && !S.sheet && scr === "stop") h += '<div class="toast" role="status"><span><b>' + esc(S.toast.title) + "</b>" + '</span><button data-a="edit" data-id="' + S.toast.id + '">Note</button><button data-a="undo" data-id="' + S.toast.id + '">Undo</button></div>';
+      }
+    } else {
+      h += '<div id="desk"><header class="dtop"><h1>Walk Day</h1><nav class="tabs">' + TABS.map(function (t) { return '<button data-a="tab" data-t="' + t[0] + '" class="' + (S.tab === t[0] ? "on" : "") + '">' + t[1] + "</button>"; }).join("") + '</nav><a href="' + (DEMO ? "?demo=1&view=walk" : "?view=walk") + '">Phone view</a></header><main class="pg">' + (S.msg ? '<div class="warn">' + esc(S.msg) + "</div>" : "") + (!S.enabled ? '<div class="warn"><b>Walk Day is off.</b> You can look around. Saving starts once Jack turns it on.</div>' : "") + ({ day: deskDay, weeks: deskWeeks, permits: deskPermits, va: deskVa, results: deskResults }[S.tab] || deskDay)() + "</main></div>";
+    }
+    a.innerHTML = h; $("over").innerHTML = sheet();
+  }
+  function stopBy(k) { var r = dayRoute(S.me, S.day); return r.stops.concat(r.held.map(function (h) { return h.place; })).filter(function (p) { return p.key === k; })[0]; }
+  function savePlan(id, day, stops) {
+    if (!S.group) return Promise.reject(new Error(C.UNREAD));
+    return DEMO ? Promise.resolve().then(function () { var t = takenKeys(id, day), ok = stops.filter(function (p) { return !t[p.key]; }); S.plans = S.plans.filter(function (p) { return !(p.walker === id && p.day === day); }); S.plans.push({ id: ST.uuid(), walker: id, day: day, status: walker(id).w2 === false ? "offered" : "given", stops: ok }); })
+      : rpc("walk_day_save_plan", { p_day: day, p_walker: id, p_stops: stops.map(function (p) { return Object.assign({}, p, { marks: C.allMarks(p) }); }) });
+  }
+  function reload() { memo = {}; weekMemo = null; return (DEMO ? keep() : live()).then(paint); }
+  document.addEventListener("click", function (ev) {
+    var f = ev.target.closest("[data-f]"); if (f) { grab(); S.sheet.f[f.dataset.f] = f.dataset.v; $("over").innerHTML = sheet(); return; }
+    var b = ev.target.closest("[data-a]"); if (!b) return; var d = b.dataset, a = d.a, top = false;
+    if (a === "sync") { sync(); return; }
+    if (a === "offline") { S.offline = !S.offline; if (!S.offline) sync(); }
+    if (a === "allheld") S.allHeld = true; if (a === "allva") S.allVa = true;
+    if (a === "scr") { S.phone = d.s; top = true; }
+    if (a === "start") { var dn = doneMap(S.day), i = dayRoute(S.me, S.day).buildings.findIndex(function (x) { return x.stops.some(function (p) { return !dn[p.key]; }); }); S.phone = i < 0 ? "end" : "stop"; S.bi = Math.max(0, i); S.sel = null; top = true; if (!plan(S.me, S.day) && DEMO) savePlan(S.me, S.day, dayRoute(S.me, S.day).stops).then(keep); }
+    if (a === "goto") { S.bi = +d.i; S.phone = "stop"; S.sel = S.toast = null; top = true; }
+    if (a === "finish") { S.phone = "end"; top = true; }
+    if (a === "pick") { var v0 = doneMap(S.day)[d.k]; if (v0) S.sheet = { id: v0.id }; else S.sel = d.k; S.toast = null; }
+    if (a === "log") { var p = stopBy(d.k); S.sheet = null; if (p) log(p, d.o); return; }
+    if (a === "dnc") S.sheet = { dnc: true, p: stopBy(d.k) };
+    if (a === "close") S.sheet = null;
+    if (a === "edit") S.sheet = { id: d.id };
+    if (a === "undo") { var u = visit(d.id); S.sheet = S.toast = null; S.sel = u.key; S.gone.push(u.key); store.add(Object.assign({}, u, { id: ST.uuid(), outcome: "undone", replaces: u.id, photo: null, at: new Date(Math.max(Date.now(), Date.parse(u.at) + 1)).toISOString() })).then(function () { feedProposals(); paint(); sync(); }); return; }
+    if (a === "take") { var pl = plan(S.me, S.day); act("walk_day_answer", { p_plan: pl.id, p_take: !!d.y }, function () { pl.status = d.y ? "taken" : "passed"; }); return; }
+    if (a === "tab") { S.tab = d.t; S.msg = ""; top = true; }
+    if (a === "openday") { S.day = d.d; S.tab = "day"; memo = {}; top = true; }
+    if (a === "saveday") { var id = S.dw || S.walkers[0].id; savePlan(id, S.day, dayRoute(id, S.day).stops).then(function () { delete S.draft[id + S.day]; return reload(); }, function (e) { S.msg = e.message; paint(); }); return; }
+    if (a === "saveweeks") {
+      var idx = {}, seq = Promise.resolve(), wid = S.dw || S.walkers[0].id, n = 0; POOL.concat(S.radar).forEach(function (p) { idx[p.key] = p; });
+      weeks().plan.filter(function (x) { return x.walker === wid && !plan(wid, x.day); }).forEach(function (x) { n++; seq = seq.then(function () { return savePlan(wid, x.day, x.keys.map(function (k) { return idx[k]; })); }); });
+      seq.then(reload).then(function () { S.msg = n ? plural(n, "day") + " saved." : "Those days are already saved."; paint(); }, function (e) { S.msg = e.message; paint(); }); return;
+    }
+    if (a === "flag") { act("walk_day_set_flag", { p_key: d.k, p_flag: d.g, p_on: true, p_note: "" }, function () { (S.notes[d.k] = S.notes[d.k] || {})[d.g] = true; }); return; }
+    if (a === "moreweeks") S.weeksN = (S.weeksN || 8) + 8;
+    if (a === "block") { var on = !(S.cities[d.c] || {}).blocked; act("walk_day_block_city", { p_city: d.c, p_blocked: on }, function () { S.cities[d.c] = Object.assign({}, S.cities[d.c], { blocked: on }); }); return; }
+    if (a === "answer") S.answer = d.c;
+    if (a === "copy") { navigator.clipboard.writeText($(d.x).textContent); b.textContent = "Copied"; return; }
+    if (a === "print") { paper(d.w); return; }
+    if (a === "caller") { S.caller = +d.n; S.allVa = false; }
+    if (a === "radar") { takeRadar(readList(C.RADAR_KEY)); return; }
+    if (a === "vaday") { S.vaDay = d.d; S.allVa = false; }
+    if (a === "va") { act("walk_day_va_mark", { p_key: d.k, p_visited: d.v, p_step: d.s, p_result: d.r, p_note: "" }, function () { S.va.push({ key: d.k, visited: d.v, step: d.s, result: d.r }); }); return; }
+    if (a === "fill") { fill().then(paint); return; }
+    if (a === "csv") { var rows = [["On", "What", "Office", "Contact", "Visit", "Outcome", "Note", "Step", "Caller"]].concat(C.shareCalls(C.vaOpen(C.vaList(store.all()), S.va), S.settings.callers).map(function (t) { return [t.on, t.what, t.name, t.contact, t.visited, t.outcome, t.note, t.step, t.caller || ""]; })), l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([rows.map(function (r) { return r.map(function (x) { x = String(x == null ? "" : x); if (/^[=+@-]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n")], { type: "text/csv" })); l.download = "walk-day-follow-ups.csv"; l.click(); return; }
+    paint(); if (top) scrollTo(0, 0);
+  });
+  function grab() { var f = $("sheetform"); if (f && S.sheet.f) ["contact", "phone", "note", "cleaner", "contract", "follow"].forEach(function (k) { if (f.elements[k]) S.sheet.f[k] = f.elements[k].value.trim(); }); }
+  document.addEventListener("change", function (ev) {
+    var t = ev.target, id = t.id;
+    if (t.dataset.bag) { S.bag[t.dataset.bag] = t.checked; return; }
+    if (id === "s-p" && t.files[0]) { grab(); ST.shrink(t.files[0]).then(function (u) { S.sheet.f.photo = u; $("over").innerHTML = sheet(); }); return; }
+    if (id === "b-g" && t.files[0]) { t.files[0].text().then(takeGroup); return; }
+    if (id === "b-r" && t.files[0]) { t.files[0].text().then(takeRadar); return; }
+    if (id === "v-c" || id === "v-p") { S.settings[id === "v-c" ? "callers" : "perCaller"] = Math.max(1, Math.min(id === "v-c" ? 20 : 200, +t.value || 1)); if (S.caller > S.settings.callers) S.caller = 0; saveSettings(); paint(); return; }
+    if (id === "w-w") { S.dw = t.value; paint(); return; }
+    if (t.closest("#buildform")) {
+      var tm = S.settings.times;
+      if (id === "b-d" && t.value) S.day = t.value; if (id === "b-w") { S.dw = t.value; S.settings.target = null; } if (id === "b-t") S.settings.target = Math.max(1, Math.min(80, +t.value || 1));
+      if (id === "b-s" && t.value) tm.start = t.value; if (id === "b-e" && t.value) tm.end = t.value; if (id === "b-m") tm.drop = +t.value || 1; if (id === "b-k") tm.talk = +t.value || 0;
+      if (id === "b-x") S.settings.skipDowntown = t.checked; if (id === "b-c") S.settings.crewNear = t.checked; if (t.dataset.ch) S.settings.channels[t.dataset.ch] = t.checked;
+      if (id === "b-p") S.settings.packing = t.value; if (id === "b-f") S.settings.fill = t.checked;
+      memo = {}; saveSettings(); paint();
+    }
+  });
+  document.addEventListener("submit", function (ev) {
+    ev.preventDefault(); var f = ev.target, e = f.elements;
+    if (f.id === "sheetform") { grab(); var s = S.sheet; S.sheet = S.toast = null; store.amend(s.id, Object.assign({}, s.f)).then(function () { feedProposals(); paint(); sync(); }); }
+    if (f.id === "cityform") { var c = S.answer, v = { status: e.status.value, note: e.note.value.trim(), answered_by: e.by.value.trim(), answered_on: DEMO ? S.day : localDay() }; act("walk_day_set_city", { p_city: c, p_status: v.status, p_note: v.note, p_answered_by: v.answered_by, p_on: v.answered_on }, function () { v.blocked = (S.cities[c] || {}).blocked || false; S.cities[c] = v; S.answer = null; }); }
+    if (f.id === "permitform") { var p = { walker: e.walker.value, city: e.city.value, no: e.no.value.trim(), from: e.from.value, to: e.to.value }; if (p.to < p.from) { S.msg = "The end date is before the start date."; paint(); return; } act("walk_day_add_permit", { p_walker: p.walker, p_city: p.city, p_no: p.no, p_from: p.from, p_to: p.to }, function () { S.permits.push(p); }); }
+    if (f.id === "signin") { var n = e.phone.value.replace(/\D/g, ""); if (n.length === 10) n = "1" + n; sb.auth.signInWithPassword({ email: n + "@staff.franchise-os.local", password: "pin-" + e.pin.value }).then(function (r) { S.msg = r.error ? !online() || /fetch|network/i.test(r.error.message) ? "No signal. Try again when you have some." : "That phone and PIN did not match. Try once more." : ""; return r.error ? null : live(); }).then(paint); }
+  });
+  addEventListener("online", function () { sync(); if (!DEMO && S.view === "walk" && S.need !== "signin") live().then(function () { memo = {}; if (!S.sheet) paint(); }); }); addEventListener("storage", function (e) { if (e.key === C.RADAR_KEY && S.view === "desk" && S.tab === "day") paint(); }); document.addEventListener("visibilitychange", function () { if (document.hidden) return; if (!DEMO && !q.get("today") && S.view === "walk" && S.day !== localDay() && !S.sheet) return location.reload(); sync(); });   // left open overnight: yesterday's route must not come back setInterval(sync, 60000); addEventListener("offline", paintSync);
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("walk-day-sw.js", { scope: "walk-day" }).catch(function () {});
+  store.load().then(function () { return DEMO ? demo() : live(); }).then(function () { if (q.get("b")) { S.bi = +q.get("b") - 1; } return disk.get("radar"); }).then(function (r) { S.radar = r || []; memo = {}; if (!S.need) feedProposals(); paint(); if (!S.need) sync(); });
+})();
+</script>
+</body>
+</html>
