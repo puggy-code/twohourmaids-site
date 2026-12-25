@@ -80,6 +80,7 @@
   .ch-trend { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 11.5px; color: var(--muted); }
   .ch-trend .spark { width: 140px; height: 22px; margin: 0; flex: none; }
   .plan { font-size: 12.5px; color: var(--muted); margin: -6px 0 12px; }
+  .weeks-note { margin-top: 10px; font-size: 13px; }
   @media (max-width: 1100px) { .stats { grid-template-columns: repeat(3, 1fr); } }
   @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); gap: 8px; } .tile b { font-size: 22px; } .tile small { white-space: normal; } .who .nm { display: none; } }
 
@@ -275,6 +276,7 @@
       </div>
       <div id="demo-note" class="demo" hidden>Demo: sample numbers, nothing is saved.</div>
       <div class="stats" id="stats"></div>
+      <div id="weeks-note" class="weeks-note" role="status" hidden>The weekly trend lines did not load. The totals above did. Reload the page to try again.</div>
     </div>
   </header>
   <main class="wrap body">
@@ -414,7 +416,8 @@
       // 2620/2625: the Mac jobs that obey a channel (units and spend this week) and whether the Mac's reports are arriving. Optional.
       macJobs: function () { return sb.rpc("mac_channel_jobs_board").then(ok); },
       macWatch: function () { return sb.rpc("mac_jobs_report_watch").then(ok); },
-      weeks: function () { return sb.from("channel_kpi_weeks").select("key, week, leads, spend_cents, bookings, revenue_cents, applicants, calls").order("week").then(ok); },
+      // Through channel_kpi_weeks_mine() (4426), for the same reason as kpis above: the view sums job money, so reading it directly was refused.
+      weeks: function () { return sb.rpc("channel_kpi_weeks_mine").then(ok); },
       items: function () { return all("channel_items", "ext_id, area, category, channel_key, kind, title, detail, source, link, made_on, status, rank", "ext_id"); },
       // Emily's after-call form (emily_calls, reason 'job'): only the date, language and area are read, for counts. No names or numbers.
       jobCalls: function () {
@@ -566,14 +569,15 @@
     }).catch(function (e) { fail(e.message || String(e)); });
   }
   function loadData() {
-    return Promise.all([api.channels(), api.kpis(), api.weeks().catch(function () { return []; }), api.board().catch(function () { return []; }),
+    return Promise.all([api.channels(), api.kpis(), api.weeks().catch(function () { return null; }), api.board().catch(function () { return []; }),
                         api.spend().catch(function () { return []; }), api.spendTotals().catch(function () { return null; }),
                         api.macJobs().catch(function () { return []; }), api.macWatch().catch(function () { return []; })]).then(function (r) {
       var keep = {}; (S.chans || []).forEach(function (c) { keep[c.key] = c; });
       S.chans = r[0].map(function (c) { var old = keep[c.key]; if (old) { Object.assign(old, c); return old; } return c; });
       S.chans.forEach(function (c) { c._serverOn = !!c.enabled; });
       S.kpi = {}; r[1].forEach(function (k) { S.kpi[k.key] = k; });
-      S.weeks = {}; r[2].forEach(function (w) { (S.weeks[w.key] = S.weeks[w.key] || {})[w.week] = w; });
+      $("weeks-note").hidden = !!r[2]; // a failed read says so; before 2026-12-25 the trend lines just went missing
+      S.weeks = {}; (r[2] || []).forEach(function (w) { (S.weeks[w.key] = S.weeks[w.key] || {})[w.week] = w; });
       S.board = {}; (r[3] || []).forEach(function (b) { S.board[b.key] = b; });
       S.spend = {}; (r[4] || []).forEach(function (x) { S.spend[x.key] = x; }); S.spendTotals = r[5];
       S.macJobs = {}; (r[6] || []).forEach(function (j) { (S.macJobs[j.channel_key] = S.macJobs[j.channel_key] || []).push(j); });
