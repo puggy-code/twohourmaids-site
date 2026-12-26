@@ -579,7 +579,7 @@
     <!-- Jack 2026-12-14 (X'ed out on his phone): the four Good to know tiles are gone. -->
     <div class="bw-know" aria-label="Good to know" hidden style="display:none">
       <div class="bw-know-i"><b>Photo report</b><span>After every visit: rooms done, photos, who came, and a PDF to keep.</span></div>
-      <div class="bw-know-i"><b>Arrival promise</b><span>An arrival window, 20 minutes either side. Pick 9:00, 12:00 or 2:40.</span></div>
+      <div class="bw-know-i"><b>Arrival promise</b><span>An arrival window, 15 minutes either side. Pick 9:00, 12:00 or 2:40.</span></div>
       <div class="bw-know-i"><b>Quick answers</b><span>Do I need to be home? No. Contract? Never. Supplies? We bring them.</span></div>
       <div class="bw-know-i"><b>Our promise</b><span>We promise excellence, not perfection. If something's off, tell us in your report.</span></div>
     </div>
@@ -1235,7 +1235,7 @@
       ["White Bear Lake",["55110"]]
     ],
 
-    // The three daily times (Jack, 2026-11-23: 9:00, 12:00, 2:40, each +/- 20 minutes; were 9:00 / 11:40 / 2:40 +/- 15), the same as
+    // The three daily times (Jack, 2026-11-23: 9:00, 12:00, 2:40, each +/- 15 minutes; were 9:00 / 11:40 / 2:40), the same as
     // supabase/functions/_shared/slots.ts. A day the server can predict (booking-availability `arrivals`, 2010, off until switched on)
     // shows a narrower window next to the time.
     // Availability is counted per team on the server (slot_board, migration 0274): a time is open while any team is free for it.
@@ -6143,7 +6143,7 @@
   }
 
   // ---- the route-efficiency discount (display only; create-booking decides again from the ZIP and refuses with route_changed) ----
-  // The arrival window for a time on a day: the server's adapted one when it has history (`arrivals`), else the plain +/- 20.
+  // The arrival window for a time on a day: the server's adapted one when it has history (`arrivals`), else the plain +/- 15.
   function slotWindow(dStr, slot) {
     var m = arrivalByKey[availKey(String(dStr || "").slice(0, 7))];
     var a = m && m[dStr] && m[dStr][slot.key];
