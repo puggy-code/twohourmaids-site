@@ -2,18 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Emily live · Two Hour Maids</title>
 <!-- Emily live (Jack 2026-12-20: "can we get a live feed or something of like all the conversations that she's having?").
-     Read only: every text to and from the people Emily is talking to, grouped by person, newest first, refreshed every 20 seconds.
-     Shows what waits on a person: no reply yet, a text held or failed, a reply waiting for Jack's OK. This page sends nothing.
-     2026-12-24 (Jack: "Add all of them"): the waiting list on top (who, what they need, how long, why), a daily score with a name beside
-     each miss, his Mac's and his own texts in the same thread, and the reason under a text that got no reply.
-     The one button, Done, takes a person off the waiting list after he answered another way; it texts nobody.
-     Data: emily_conversation_feed(), emily_live_board(), emily_wait_done() (migrations 4092 and 4401, owner and managers only). Until 4401
-     is applied the page works as before, without the list and the score. Uses the manager page's sign-in.
-     ?demo=1 shows made-up people. House style: docs/DESIGN-STYLE.md. -->
+     Every text to and from the people Emily is talking to, grouped by person, newest first, refreshed every 20 seconds.
+     2026-12-24 (Jack: "Add all of them"): a daily score with a name beside each miss, his Mac's and his own texts in the same thread, and the
+     reason under a text that got no reply.
+     2026-12-26 (Jack: "How do I get VISIBILITY"): at the top, is she on or paused and how many chats need him. Then the chats that went wrong, each
+     with a plain reason and who has it; the answers that wait for his OK, with Send and Drop; then everyone else.
+     What the buttons do: Send puts Emily's waiting answer in the normal send line, Drop throws it away (decide_queued_messages, the Inbox's own
+     function, one id at a time). Take over keeps her quiet with ONE person for 24 hours, Give back lets her answer that person again, Done takes a
+     person off the list. Only Send texts anybody, and every one of them asks once more first.
+     emily_live_overview(), emily_chat_take_over(), emily_chat_give_back() are migration 4466. Until it is applied the page works as before.
+     Data: emily_conversation_feed(), emily_live_board(), emily_wait_done() (migrations 4092 and 4401, owner and managers only). Uses the
+     manager page's sign-in. ?demo=1 shows made-up people (also &state=paused, calm, empty, error, signedout, old). House style: docs/DESIGN-STYLE.md. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
@@ -33,14 +36,13 @@
   .dot.off { background: #9FB3CC; animation: none; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(56,182,255,.7); } 70% { box-shadow: 0 0 0 8px rgba(56,182,255,0); } 100% { box-shadow: 0 0 0 0 rgba(56,182,255,0); } }
   .band { background: var(--yellow); }
-  .band .wrap { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); padding: 12px 10px; text-align: center; }
-  .band b { display: block; font: 800 24px/1.1 Poppins, sans-serif; color: var(--blue); }
-  .band span { font-size: 12px; color: var(--navy); font-weight: 600; }
+  .band .wrap { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px 6px; text-align: center; }
+  .band button { border: 0; background: none; padding: 10px 4px; min-height: 64px; cursor: pointer; font: 600 13px/1.25 Inter, sans-serif; color: var(--navy); border-radius: 14px; }
+  .band b { display: block; font: 800 28px/1.1 Poppins, sans-serif; color: var(--blue); }
   main { padding: 14px 16px 40px; }
   .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
-  .chip { border: 0; border-radius: 999px; padding: 8px 14px; min-height: 36px; font: 600 13px Inter, sans-serif; background: var(--soft); color: var(--blue); cursor: pointer; }
+  .chip { border: 0; border-radius: 999px; padding: 8px 14px; min-height: 44px; font: 600 14px Inter, sans-serif; background: var(--soft); color: var(--blue); cursor: pointer; }
   .chip.on { background: var(--blue); color: var(--yellow); }
-  .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
   .search { width: 100%; padding: 11px 14px; border: 1.5px solid #B9C6D4; border-radius: 12px; font-size: 16px; margin-bottom: 10px; }
   .search:focus { outline: none; border-color: var(--sky); box-shadow: 0 0 0 3px rgba(56,182,255,.3); }
   .note { color: var(--muted); font-size: 13px; }
@@ -51,19 +53,20 @@
   .name { font: 700 16px/1.2 Poppins, sans-serif; color: var(--blue); }
   .phone { font-size: 13px; color: var(--muted); }
   .last { font-size: 14px; color: var(--ink); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .when { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .when { font-size: 13px; color: var(--muted); white-space: nowrap; }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-  .tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--soft2); color: var(--muted); }
+  .tag { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--soft2); color: var(--muted); }
   .tag.need { background: #FDEBDD; color: var(--orange); } .tag.ok { background: #E6F4EC; color: var(--green); }
   .tag.held { background: #FDEBDD; color: var(--orange); } .tag.bad { background: #FBE4E2; color: var(--red); } .tag.draft { background: var(--soft); color: var(--blue); }
   .thread { border-top: 1px solid var(--line); padding: 12px 12px 14px; background: var(--soft2); display: none; }
-  .card.open .thread { display: block; }
+  .card.open .thread, .trouble.open .thread { display: block; }
+  .more { color: var(--blue); font-weight: 600; } .tools { padding: 0 16px 14px; } .tools .acts { margin-top: 0; }
   .msg { max-width: 86%; margin: 6px 0; padding: 9px 12px; border-radius: 16px; font-size: 15px; white-space: pre-wrap; word-wrap: break-word; }
   .msg.in { background: #fff; color: var(--ink); border-bottom-left-radius: 6px; }
   .msg.out { background: var(--blue); color: #fff; margin-left: auto; border-bottom-right-radius: 6px; }
   .msg.draft { background: #fff; color: var(--blue); margin-left: auto; border: 2px dashed var(--blue); }
   .msg.held { background: #FDEBDD; color: var(--ink); margin-left: auto; }
-  .meta { display: block; font-size: 12px; margin-top: 4px; opacity: .8; }
+  .meta { display: block; font-size: 13px; margin-top: 4px; opacity: .8; }
   .msg.out .meta { color: #DCE7F8; opacity: 1; }
   .why { font-size: 13px; color: var(--muted); margin: -2px 0 8px 4px; }
   .sec { font: 700 21px/1.2 Poppins, sans-serif; color: var(--blue); margin: 10px 0 10px; }
@@ -75,8 +78,38 @@
   .wait .acts { display: flex; gap: 10px; margin-top: 12px; }
   .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--blue); background: #fff; color: var(--blue);
     font: 700 15px Poppins, sans-serif; text-decoration: none; cursor: pointer; }
-  .btn:focus-visible, .chip:focus-visible, .day:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(56,182,255,.6); }
+  .acts .btn { padding: 0 12px; white-space: nowrap; } .btn.wide { flex: 1 1 100%; }
+  .btn.main { background: var(--yellow); border-color: var(--yellow); }
+  .btn.small { min-height: 44px; font-size: 14px; }
+  .head:focus-visible, .band button:focus-visible, summary:focus-visible, .btn:focus-visible, .chip:focus-visible, .day:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(56,182,255,.6); }
   .btn[disabled] { opacity: .5; }
+  .trouble { background: #fff; border: 2px solid var(--orange); border-radius: 18px; margin-bottom: 14px; overflow: hidden; }
+  .trouble.mine { border-color: var(--blue); }
+  .trouble .head { padding-bottom: 6px; }
+  .trouble .name, .draftbox .name { font-size: 18px; }
+  .body { padding: 0 16px 14px; }
+  .whys { list-style: none; margin: 0 0 10px; padding: 0; }
+  .whys li { position: relative; padding: 4px 0 4px 20px; font-size: 16px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+  .whys li::before { content: ""; position: absolute; left: 2px; top: 11px; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); }
+  .whys li.past { font-weight: 400; font-size: 15px; color: var(--muted); } .whys li.past::before { background: #9FB3CC; }
+  .holder { display: flex; gap: 10px; align-items: center; border-radius: 14px; padding: 10px 12px; background: var(--soft); font-size: 15px; margin-bottom: 10px; }
+  .holder b { flex: none; font: 700 15px/1.2 Poppins, sans-serif; border-radius: 999px; padding: 6px 12px; background: #fff; color: var(--blue); }
+  .holder.nobody { background: #FDEBDD; } .holder.nobody b { background: var(--orange); color: #fff; }
+  .holder.you b { background: var(--blue); color: var(--yellow); }
+  .facts { font-size: 15px; margin: 0 0 4px; overflow-wrap: anywhere; } .facts.no { color: var(--red); font-weight: 600; } .facts.yes { color: var(--green); font-weight: 600; }
+  .acts { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .ask { border-radius: 14px; background: var(--soft); padding: 12px 14px; margin-top: 12px; font-size: 16px; }
+  .ask.warn { background: #FDEBDD; } .ask p { margin: 0; overflow-wrap: anywhere; }
+  .draftbox { background: #fff; border: 2px solid var(--blue); border-radius: 18px; padding: 14px 16px; margin-bottom: 14px; }
+  .said { font-size: 15px; margin: 8px 0; overflow-wrap: anywhere; white-space: pre-wrap; } .said b { color: var(--muted); font-weight: 600; }
+  .wants { border: 2px dashed var(--blue); border-radius: 14px; padding: 12px 14px; font-size: 16px; color: var(--blue); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .hint { font-size: 14px; color: var(--orange); font-weight: 600; margin: 10px 0 0; }
+  details.score-wrap { margin-bottom: 18px; } details.score-wrap > summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 14px; background: var(--soft); padding: 10px 16px; list-style: none; }
+  details.score-wrap > summary::-webkit-details-marker { display: none; } details.score-wrap > summary h2 { margin: 0; font-size: 17px; } details.score-wrap[open] > summary { margin-bottom: 12px; }
+  .toast { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 648px; margin: 0 auto; background: var(--navy); color: #fff; border-radius: 14px; padding: 14px 16px; font-size: 16px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,71,171,.3); }
+  .full { text-align: center; padding: 34px 8px; } .full h2 { font: 700 22px/1.2 Poppins, sans-serif; color: var(--blue); margin: 0 0 8px; } .full p { font-size: 16px; margin: 0 auto 18px; max-width: 420px; } .full .btn { max-width: 320px; margin: 0 auto; display: flex; }
+  .old { background: #FDEBDD; border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; font-size: 15px; font-weight: 600; color: var(--orange); }
+  [hidden] { display: none !important; }
   .clear { background: var(--soft); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; color: var(--ink); }
   .score { background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,71,171,.14); padding: 14px 16px; margin-bottom: 18px; }
   .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
@@ -86,7 +119,8 @@
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; }
   .day { border: 0; background: var(--soft2); border-radius: 12px; min-height: 52px; padding: 6px 2px; font: 600 13px/1.25 Inter, sans-serif; color: var(--ink); cursor: pointer; }
   .day.on { background: var(--blue); color: var(--yellow); }
-  @media (max-width: 360px) { .nums { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 360px) { .nums { grid-template-columns: repeat(2, 1fr); } main { padding-left: 12px; padding-right: 12px; } }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
   .empty { text-align: center; padding: 30px 10px; color: var(--muted); }
   a { color: var(--blue); }
 </style>
@@ -94,43 +128,50 @@
 <body>
 <header class="hero"><div class="wrap">
   <p class="kicker">Emily live</p>
-  <h1>Every conversation</h1>
+  <h1 id="state">Emily live</h1>
   <div class="bar"></div>
-  <p>Who is waiting, how Emily did, and every text with everyone she talks to. This page never sends a text.</p>
-  <div class="live"><i class="dot" id="dot"></i><span id="stamp">Loading…</span></div>
+  <p id="state-note">Loading what she is doing right now.</p>
+  <div class="live"><i class="dot off" id="dot"></i><span id="stamp">Loading…</span></div>
 </div></header>
-<div class="band"><div class="wrap">
-  <div><b id="n-all">0</b><span>people</span></div>
-  <div><b id="n-need">0</b><span>no reply yet</span></div>
-  <div><b id="n-draft">0</b><span>need your OK</span></div>
-  <div><b id="n-held">0</b><span>held or failed</span></div>
+<div class="band" id="band" hidden><div class="wrap">
+  <button data-go="bad-title"><b id="n-need">0</b><span id="n-need-w">need you</span></button>
+  <button data-go="drafts-title"><b id="n-draft">0</b><span id="n-draft-w">answers to OK</span></button>
+  <button data-go="list-title"><b id="n-all">0</b><span>people</span></button>
 </div></div>
 <main>
-  <section id="board" hidden>
-    <h2 class="sec" id="wait-title">Waiting for an answer</h2>
-    <div id="waits"></div>
-    <h2 class="sec" id="score-title">Today's score</h2>
-    <div class="score" id="score"></div>
-    <h2 class="sec">All conversations</h2>
+  <section id="full" class="full"><p>Loading…</p></section>
+  <div id="old" class="old" hidden></div>
+  <section id="top" hidden>
+    <h2 class="sec" id="bad-title">No chat needs you right now</h2>
+    <div id="bad"></div>
+    <div id="drafts-sec" hidden><h2 class="sec" id="drafts-title">Answers waiting for your OK</h2><div id="drafts"></div></div>
+    <div id="mine-sec" hidden><h2 class="sec" id="mine-title">You have these</h2><div id="mine"></div></div>
   </section>
-  <div class="chips" id="views">
-    <button class="chip on" data-view="all">All</button>
-    <button class="chip" data-view="need">No reply yet</button>
-    <button class="chip" data-view="draft">Need your OK</button>
-    <button class="chip" data-view="held">Held or failed</button>
-  </div>
-  <div class="row">
+  <section id="board" hidden>
+    <div id="waits-sec"><h2 class="sec" id="wait-title">Waiting for an answer</h2><div id="waits"></div></div>
+    <details class="score-wrap" id="score-wrap"><summary><h2 class="sec" id="score-title">Today's score</h2><span class="note" id="score-line"></span></summary>
+      <div class="score" id="score"></div></details>
+  </section>
+  <section id="everyone" hidden>
+    <h2 class="sec" id="list-title">All conversations</h2>
+    <input class="search" id="q" type="search" placeholder="Search a name, number or word" aria-label="Search a name, number or word" autocomplete="off">
+    <div class="chips" id="views">
+      <button class="chip on" data-view="all">Everyone</button>
+      <button class="chip" data-view="need">No reply yet</button>
+      <button class="chip" data-view="draft">Need your OK</button>
+      <button class="chip" data-view="held">Held or failed</button>
+    </div>
     <div class="chips" id="hours">
       <button class="chip" data-h="24">Today</button>
       <button class="chip on" data-h="72">3 days</button>
       <button class="chip" data-h="168">7 days</button>
     </div>
-  </div>
-  <input class="search" id="q" type="search" placeholder="Search a name, number or word" autocomplete="off">
-  <div id="list"><div class="empty">Loading…</div></div>
-  <p class="note">"No reply yet" means the newest text is theirs, it is more than 3 minutes old, and it is not STOP or a heart or thumbs-up reaction. Texts that arrive between
-    8 PM and 8 AM wait for the morning. A dashed text waits for your OK in Inbox. Done takes a person off the waiting list; it texts nobody.</p>
+    <div id="list"></div>
+    <p class="note">Tap a name to read every text. "No reply yet" means the newest text is theirs and it is more than 3 minutes old. A dashed text waits for your OK.
+      Only Send texts anybody. This page is about Emily's texts: her phone calls and email are separate.</p>
+  </section>
 </main>
+<div class="toast" id="toast" role="status" hidden></div>
 <script>
   var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
   var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
@@ -138,8 +179,8 @@
   var STOP_RE = /^\s*(stop|stopall|unsubscribe|cancel|end|quit)\s*[.!]*\s*$/i;
   var TAPBACK_RE = /^(Loved|Liked|Disliked|Laughed at|Emphasized|Questioned|Reacted .{1,8} to) [“"]/;   // an iPhone reaction needs no answer
   var NO_NEED_RE = /no reply needed|^Nothing to answer|^They said|^You took this chat|^Marked done/;   // the 10-minute check's own words
-  var sb = null, demo = new URLSearchParams(location.search).get("demo") === "1";
-  var S = { hours: 72, view: "all", q: "", rows: [], open: {}, timer: null, board: null, day: 0 };
+  var sb = null, params = new URLSearchParams(location.search), demo = params.get("demo") === "1", demoState = params.get("state") || "";
+  var S = { hours: 72, view: "all", q: "", rows: null, open: {}, timer: null, board: null, day: 0, now: null, ask: null, busy: null, seq: 0, okAt: 0, html: {}, blocked: false };
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function fmtPhone(p) { return /^\d{10}$/.test(p || "") ? "(" + p.slice(0, 3) + ") " + p.slice(3, 6) + "-" + p.slice(6) : (p || ""); }
@@ -182,6 +223,143 @@
   }
   function secs(n) { return n == null ? "–" : n < 90 ? n + " sec" : n < 5400 ? Math.round(n / 60) + " min" : Math.round(n / 3600) + " hr"; }
   function dayName(d, i) { return i === 0 ? "Today" : new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" }); }
+  // ---- plain words for what the server found (emily_live_overview, 4466)
+  var HELD_WORDS = { daily_cap: "she reached her limit for the day", emily_reply_cap: "she reached her limit for this person", sender_not_live: "that kind of text is switched off", evening_summary: "it waits for the evening" };
+  var STOP_WORDS = { words: "they had just said no, complained or asked for a person", repeat: "she was repeating herself", claim: "it said something was booked, moved or cancelled, and it was not", volume: "she was sending too many texts", error: "the safety check did not work" };
+  function plainCode(s, map) { return map[s] || String(s || "").replace(/_/g, " "); }
+  function times(n) { return n === 1 ? "once more" : n + " more times"; }
+  function clip(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1).trim() + "…" : s; }
+  function reasonText(r) {
+    var at = fmtWhen(r.at), wait = forHow(r.at);
+    switch (r.code) {
+      case "said_no": return "Said no at " + fmtWhen(r.said_at || r.at) + ". Emily asked to book " + times(Number(r.n) || 1) + ".";
+      case "person": return "Asked for a real person at " + at + ".";
+      case "complaint": return "Complained at " + at + ".";
+      case "repeat": return (/\?\s*$/.test(r.words || "") ? "Got the same question " : "Got the same text ") + r.n + " times: “" + clip(r.words, 90) + "”";
+      case "not_booked": return "Emily said “" + clip(r.words, 70) + "”, but nothing is booked.";
+      case "held": return "Emily's answer was held and never went out" + (r.why ? ": " + plainCode(r.why, HELD_WORDS) : "") + ".";
+      case "failed": return "A text to them did not get through at " + at + ".";
+      case "stopped": return "Emily's text was stopped before it went out: " + plainCode(r.why, STOP_WORDS) + ".";
+      case "waiting": return "Waiting " + wait + ". " + ({ draft: "Emily's answer needs your OK.", passed_on: "Emily passed it to you.", not_answered: "Emily wrote back, but did not answer them.", held: "Emily's answer is held.",
+        failed: "The reply did not get through.", spam: "It looked like spam, so nobody answered.", unsure: "Emily was not sure they needed an answer." }[r.why] || "Nobody has answered.");
+      default: return "Something needs a look.";
+    }
+  }
+  function until(iso) { return Date.parse(iso) - Date.now() > 48 * 3600000 ? "" : fmtWhen(iso); }
+  // Who has this chat: [class, words, what that means]
+  function holder(c) {
+    if (c.taken) { var u = until(c.quiet_until); return ["you", "You have it", u ? "Emily is quiet with them until " + u + "." : "Emily is turned off for this person."]; }
+    if (c.has === "you") return ["you", "You have it", c.emily_quiet ? "You texted them last." : "You texted them last. Emily answers if they write again."];
+    if (c.has === "office") return ["you", (c.has_name || "The office") + " has it", "A person here texted them last."];
+    if (c.has === "nobody") return ["nobody", "Nobody has it", c.drafts ? "Emily wrote an answer. It waits for your OK." : "They are waiting and nobody is on it."];
+    return ["", "Emily has it", c.emily_quiet ? "Her answers wait for your OK." : "She answers them by herself."];
+  }
+  function bookedWords(c) {
+    if (!c.booked_on) return "";
+    var d = new Date(c.booked_on + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+    var hm = String(c.booked_at || "").split(":"), h = Number(hm[0]);
+    return "Clean booked " + d + (c.booked_at ? " at " + (h % 12 || 12) + (hm[1] !== "00" ? ":" + hm[1] : "") + (h < 12 ? " AM" : " PM") : "");
+  }
+  function firstName(c) { return (c.name || "").split(" ")[0] || "this person"; }
+  function stateWords(o) {
+    return { on: ["Emily is on", "She answers everyone by herself."], leads_only: ["Emily is on for new leads", "Her answers to your customers wait for your OK."],
+      paused: ["Emily is paused", "She writes answers, but none goes out until you press Send."], off: ["Emily is off", "Her texts are not going out to customers."] }[o.emily] || ["Emily live", ""];
+  }
+
+  // ---- drawing. Only what changed is redrawn, and the card you are reading stays where it is.
+  function put(id, html) { if (S.html[id] === html) return; S.html[id] = html; $(id).innerHTML = html; }
+  function anchor() {
+    if (!window.scrollY || window.scrollY < 40) return null;
+    var all = document.querySelectorAll("[data-a]"), first = null;
+    for (var i = 0; i < all.length; i++) {
+      var b = all[i].getBoundingClientRect();
+      if (b.bottom < 60 || b.top > window.innerHeight) continue;
+      if (all[i].classList.contains("open")) return { k: all[i].getAttribute("data-a"), top: b.top };
+      if (!first) first = { k: all[i].getAttribute("data-a"), top: b.top };
+    }
+    return first;
+  }
+  // stay: the card that was tapped keeps its place; "here": do not move at all.
+  function draw(stay) {
+    var card = stay && stay.getBoundingClientRect ? stay : null, a = card ? { k: card.getAttribute("data-a"), top: card.getBoundingClientRect().top } : stay === "here" ? null : anchor(), f = document.activeElement, fk = f && f.getAttribute && f.getAttribute("data-k");
+    renderTop(); renderBoard(); render();
+    if (fk && document.activeElement !== f) { var g = document.querySelector('[data-k="' + fk + '"]'); if (g) g.focus({ preventScroll: true }); }
+    if (a) { var e = document.querySelector('[data-a="' + a.k + '"]'); if (e) window.scrollBy(0, e.getBoundingClientRect().top - a.top); }
+  }
+  function btn(act, key, label, cls) { var k = act + ":" + key; return '<button class="btn ' + (cls || "") + '" data-act="' + act + '" data-key="' + esc(key) + '" data-k="' + esc(k) + '"' + (S.busy ? " disabled" : "") + ">" + esc(label) + "</button>"; }
+  // The second tap: what will happen, in words, then yes or no.
+  function askBox(key, text, yes, no, warn) {
+    return '<div class="ask' + (warn ? " warn" : "") + '"><p>' + esc(text) + '</p><div class="acts">' + '<button class="btn main" data-yes="' + esc(key) + '" data-k="yes:' + esc(key) + '"' + (S.busy ? " disabled" : "") + ">" + esc(S.busy === key ? "One moment…" : yes) +
+      '</button><button class="btn" data-no="1" data-k="no:' + esc(key) + '"' + (S.busy ? " disabled" : "") + ">" + esc(no) + "</button></div></div>";
+  }
+  function asking(act, key) { return S.ask === act + ":" + key; }
+  function threadHtml(p) { var t = S.byPhone[p]; return '<div class="thread">' + (t ? t.msgs.map(msgHtml).join("") : '<p class="note">These texts are older than this page shows.</p>') + "</div>"; }
+  function headHtml(c, when) {
+    var open = !!S.open[c.phone10];
+    return '<div class="head" role="button" tabindex="0" aria-expanded="' + open + '" data-k="head:' + esc(c.phone10) + '"><div class="who"><div class="name">' + esc(c.name || fmtPhone(c.phone10)) + '</div><div class="phone">' +
+      (c.name ? esc(fmtPhone(c.phone10)) + " · " : "") + '<u class="more">' + (open ? "Hide texts" : "Read all texts") + '</u></div></div><div class="when">' + esc(fmtWhen(when)) + "</div></div>";
+  }
+  function chatHtml(c, mine) {
+    var p = c.phone10, h = holder(c), rs = (c.reasons || []).filter(function (r) { return mine || r.open; }), b = bookedWords(c), can = S.now.can_take_over, who = firstName(c), lied = rs.some(function (r) { return r.code === "not_booked"; });
+    var acts = '<div class="acts">';
+    if (!mine && c.drafts) acts += '<button class="btn main wide" data-go="d-' + esc(p) + '">See Emily\'s answer</button>';
+    if (!mine && (c.taken || can)) acts += btn("take", p, c.taken ? "I'm on it" : "Take over", (c.drafts ? "" : "main ") + "wide");
+    acts += '<a class="btn" href="sms:+1' + esc(p) + '">Text</a><a class="btn" href="tel:+1' + esc(p) + '">Call</a>' + (!mine && !c.taken ? btn("done", p, "Done") : "") + (c.taken ? btn("back", p, "Give back to Emily", "wide") : "") + "</div>";
+    var ask = "";
+    if (asking("take", p)) ask = c.taken ? askBox("take:" + p, "Take " + who + " off this list? Emily stays quiet with them for 24 more hours. This texts nobody.", "Yes, I'm on it", "Not now")
+      : askBox("take:" + p, "Emily goes quiet with " + who + " for 24 hours. New texts from them go to " + (S.now.owner ? "your" : "the owner's") + " phone. Nobody else is affected.", "Yes, take over", "Not now");
+    if (asking("back", p)) { var longer = !until(c.quiet_until); ask = askBox("back:" + p, (longer ? "Emily was turned off for " + who + " on purpose. " : "") + "Let Emily answer " + who + " again?", "Yes, give back", "Not now", longer); }
+    if (asking("done", p)) ask = askBox("done:" + p, "Take " + who + " off this list? " + (c.has === "nobody" ? "This texts nobody, so be sure someone answered them." : "Emily keeps answering them. This texts nobody."), "Yes, done", "Not now");
+    return '<div class="trouble' + (mine ? " mine" : "") + (S.open[p] ? " open" : "") + '" data-a="c-' + esc(p) + '" data-p="' + esc(p) + '">' + headHtml(c, mine ? (c.answered_at || c.bad_at || c.last_in_at) : c.bad_at) + '<div class="body">' +
+      '<div class="holder ' + h[0] + '"><b>' + esc(h[1]) + "</b><span>" + esc(h[2]) + "</span></div>" +
+      (rs.length ? '<ul class="whys">' + rs.map(function (r) { return '<li' + (mine ? ' class="past"' : "") + ">" + esc(reasonText(r)) + "</li>"; }).join("") + "</ul>" : "") +
+      (c.last_in ? '<p class="said"><b>Their last text:</b> “' + esc(clip(c.last_in, 200)) + "”</p>" : "") +
+      (b ? '<p class="facts yes">' + esc(b) + "</p>" : '<p class="facts' + (lied && !mine ? " no" : "") + '">No upcoming clean for this number.</p>') +
+      (c.check && c.check.due_at ? '<p class="facts">Answer by ' + esc(fmtWhen(c.check.due_at)) + "</p>" : "") + (c.check && c.check.told_you_at && !mine ? '<p class="facts">You got a text about this at ' + esc(fmtWhen(c.check.told_you_at)) + ".</p>" : "") +
+      (ask || acts) + "</div>" + (S.open[p] ? threadHtml(p) : "") + "</div>";
+  }
+  function draftHtml(d) {
+    var key = d.id, who = firstName(d), left = Date.parse(d.expires_at) - Date.now(), warn = d.answered ? "Someone already texted them after Emily wrote this." : d.newer ? "They wrote again after this: “" + clip(d.newer, 120) + "”" : "";
+    var ask = asking("send", key) ? askBox("send:" + key, (warn ? warn + " Send it anyway?" : "Send this to " + who + " now?"), "Yes, send it", "Not yet", !!warn)
+      : asking("drop", key) ? askBox("drop:" + key, "Drop it? " + who + " gets no answer from Emily for this one.", "Yes, drop it", "Keep it") : "";
+    return '<div class="draftbox" id="d-' + esc(d.phone10) + '" data-a="d-' + esc(d.id) + '"><div class="name">' + esc(d.name || fmtPhone(d.phone10)) + '</div><div class="phone">' + (d.name ? esc(fmtPhone(d.phone10)) + " · " : "") + "Emily wrote this at " + esc(fmtWhen(d.at)) + "</div>" +
+      (d.answers ? '<p class="said"><b>They wrote:</b> “' + esc(clip(d.answers, 300)) + "”</p>" : '<p class="said"><b>Emily is writing first.</b></p>') +
+      '<div class="wants">' + esc(d.body) + "</div>" + (warn && !ask ? '<p class="hint">' + esc(warn) + "</p>" : "") + (left < 86400000 ? '<p class="hint">Goes away in ' + esc(forHow(new Date(Date.now() - Math.max(0, left)).toISOString())) + " if nobody decides.</p>" : "") +
+      (ask || (S.now.owner ? '<div class="acts">' + btn("send", key, "Send", "main") + btn("drop", key, "Drop") + "</div>" : '<p class="note">Only the owner sends or drops these here.</p>')) +
+      (ask ? "" : '<p class="note"><a href="https://app.twohourmaids.com/inbox">Change the words in the Inbox</a></p>') + "</div>";
+  }
+  function split() {
+    var out = { bad: [], mine: [], top: {} };
+    if (!S.now) return out;
+    (S.now.chats || []).forEach(function (c) {
+      if (c.trouble) out.bad.push(c);
+      else if (c.taken || ((c.reasons || []).length && (c.has === "you" || c.has === "office") && Date.now() - Date.parse(c.bad_at) < 86400000)) out.mine.push(c);
+      else return;
+      out.top[c.phone10] = true;
+    });
+    // First the people Emily is not answering (nobody has them, or she was stopped), longest wait on top. Then the newest trouble.
+    var stuck = function (c) { return c.has === "nobody" || c.taken ? 1 : 0; };
+    out.bad.sort(function (a, b) { return stuck(b) - stuck(a) || (stuck(a) ? 1 : -1) * (Date.parse(a.bad_at) - Date.parse(b.bad_at)); });
+    return out;
+  }
+  function renderTop() {
+    var o = S.now, s = split();
+    $("top").hidden = !o;
+    $("waits-sec").hidden = !!o;   // the new list says the same, with more
+    if (!o) { $("state").textContent = "Emily live"; $("state-note").textContent = "Every text with everyone Emily talks to."; return; }
+    var w = stateWords(o), ds = o.drafts || [];
+    $("state").textContent = w[0]; $("state-note").textContent = w[1];
+    $("n-need").textContent = s.bad.length; $("n-need-w").textContent = s.bad.length === 1 ? "chat needs you" : "chats need you";
+    $("n-draft").textContent = ds.length; $("n-draft-w").textContent = ds.length === 1 ? "answer to OK" : "answers to OK";
+    $("bad-title").textContent = s.bad.length ? s.bad.length + (s.bad.length === 1 ? " chat needs you" : " chats need you") : "No chat needs you right now";
+    put("bad", s.bad.length ? s.bad.map(function (c) { return chatHtml(c, false); }).join("") : '<div class="clear">Nobody has waited more than 10 minutes, nobody was asked again after a no, and nobody asked for a person. This checks itself every 20 seconds.</div>');
+    $("drafts-sec").hidden = !ds.length;
+    $("drafts-title").textContent = ds.length === 1 ? "1 answer waits for your OK" : ds.length + " answers wait for your OK";
+    put("drafts", ds.map(draftHtml).join(""));
+    $("mine-sec").hidden = !s.mine.length;
+    $("mine-title").textContent = "Handled by a person (" + s.mine.length + ")";
+    put("mine", s.mine.map(function (c) { return chatHtml(c, true); }).join(""));
+  }
   // The waiting list and the score. Null (4401 not applied yet, or the 10-minute check is off) keeps the page as it was.
   function renderBoard() {
     var b = S.board;
@@ -189,7 +367,7 @@
     if (!b || !b.on) return;
     var w = b.waiting || [];
     $("wait-title").textContent = w.length ? w.length + (w.length === 1 ? " person is" : " people are") + " waiting" : "Nobody is waiting";
-    $("waits").innerHTML = w.length ? w.map(function (x) {
+    put("waits", w.length ? w.map(function (x) {
       return '<div class="wait" data-id="' + esc(x.id) + '"><div class="top"><div class="name">' + esc(x.name || fmtPhone(x.phone10)) + '</div><div class="long">' + esc(forHow(x.asked_at)) + "</div></div>" +
         '<div class="needs">' + esc(x.need) + "</div>" +
         (x.words && x.words !== x.need ? '<div class="quote">They wrote: “' + esc(x.words) + "”</div>" : "") +
@@ -197,16 +375,17 @@
         (x.due_at ? '<span class="tag">Answer by ' + esc(fmtWhen(x.due_at)) + "</span>" : "") +
         (x.second_try ? '<span class="tag">Emily tried again</span>' : "") + (x.told_you_at ? '<span class="tag">Texted you ' + esc(fmtWhen(x.told_you_at)) + "</span>" : "") + "</div>" +
         '<div class="acts"><a class="btn" href="sms:+1' + esc(x.phone10) + '">Text</a><a class="btn" href="tel:+1' + esc(x.phone10) + '">Call</a><button class="btn" data-done="' + esc(x.id) + '">Done</button></div></div>';
-    }).join("") : '<div class="clear">Everyone who texted Emily has a true answer.</div>';
+    }).join("") : '<div class="clear">Everyone who texted Emily has a true answer.</div>');
     var days = b.score || [], d = days[S.day] || days[0];
-    if (!d) { $("score").innerHTML = ""; return; }
+    if (!d) { put("score", ""); return; }
+    var t0 = days[0]; $("score-line").textContent = Number(t0.texts_in || 0) + " texts in, " + Number(t0.bookings || 0) + " booked";
     $("score-title").textContent = S.day === 0 ? "Today's score" : new Date(d.day + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric" });
     var miss = d.misses || [];
-    $("score").innerHTML = '<div class="nums"><div><b>' + Number(d.texts_in || 0) + "</b><span>texts in</span></div><div><b>" + Number(d.answered || 0) + " of " + Number(d.needed_answer || 0) + "</b><span>truly answered</span></div><div><b>" +
+    put("score", '<div class="nums"><div><b>' + Number(d.texts_in || 0) + "</b><span>texts in</span></div><div><b>" + Number(d.answered || 0) + " of " + Number(d.needed_answer || 0) + "</b><span>truly answered</span></div><div><b>" +
       esc(secs(d.avg_wait_secs)) + "</b><span>average wait</span></div><div><b>" + Number(d.bookings || 0) + "</b><span>booked</span></div></div>" +
       '<div class="miss">' + (miss.length ? miss.map(function (m) { return "<div><b>" + esc(m.name) + ":</b> " + esc(m.need) + ". " + esc(m.why) + " (" + esc(m.now) + ").</div>"; }).join("") : "<div>No misses.</div>") + "</div>" +
       '<div class="days">' + days.slice().reverse().map(function (x, k) { var i = days.length - 1 - k;
-        return '<button class="day' + (i === S.day ? " on" : "") + '" data-day="' + i + '" aria-label="' + esc(dayName(x.day, i)) + ", " + (x.misses || []).length + ' missed">' + esc(dayName(x.day, i)) + "<br>" + ((x.misses || []).length ? (x.misses || []).length + " missed" : Number(x.needed_answer || 0) ? "all" : "–") + "</button>"; }).join("") + "</div>";
+        return '<button class="day' + (i === S.day ? " on" : "") + '" data-day="' + i + '" aria-label="' + esc(dayName(x.day, i)) + ", " + (x.misses || []).length + ' missed">' + esc(dayName(x.day, i)) + "<br>" + ((x.misses || []).length ? (x.misses || []).length + " missed" : Number(x.needed_answer || 0) ? "all" : "–") + "</button>"; }).join("") + "</div>");
   }
   function msgHtml(m) {
     var cls = m.dir === "in" ? "in" : m.dir === "draft" ? "draft" : (m.status === "held" || m.status === "failed") ? "held" : "out";
@@ -216,63 +395,133 @@
       (m.dir === "in" && m.detail ? '<div class="why">' + esc(m.detail) + "</div>" : "");   // why this text got no reply
   }
   function render() {
-    var all = threads(S.rows), q = S.q.toLowerCase().replace(/[^\w ]/g, "");
+    var o = S.now, s = split(), chats = {}, all = S.threads, q = S.q.toLowerCase().replace(/[^\w ]/g, "").trim(), cut = Date.now() - S.hours * 3600000;
+    ((o && o.chats) || []).forEach(function (c) { chats[c.phone10] = c; });
+    all = all.filter(function (t) { return Date.parse(t.lastAt) >= cut; });
     $("n-all").textContent = all.length;
-    $("n-need").textContent = all.filter(function (t) { return t.need; }).length;
-    $("n-draft").textContent = all.filter(function (t) { return t.drafts; }).length;
-    $("n-held").textContent = all.filter(function (t) { return t.held; }).length;
+    if (!o) { var nn = all.filter(function (t) { return t.need; }).length, nd = all.filter(function (t) { return t.drafts; }).length; $("n-need").textContent = nn; $("n-need-w").textContent = "no reply yet"; $("n-draft").textContent = nd; }
+    // With a search or a filter on, look through everybody. Without one, the people shown above are not shown twice.
+    var narrowed = !!q || S.view !== "all", digits = q.replace(/\D/g, "");
+    $("list-title").textContent = narrowed ? "What you picked" : o && Object.keys(s.top).length ? "Everyone else" : "All conversations";
     var shown = all.filter(function (t) {
+      if (!narrowed && s.top[t.phone]) return false;
       if (S.view === "need" && !t.need) return false;
       if (S.view === "draft" && !t.drafts) return false;
       if (S.view === "held" && !t.held) return false;
       if (!q) return true;
       var hay = ((t.name || "") + " " + t.phone + " " + t.msgs.map(function (m) { return m.body; }).join(" ")).toLowerCase();
-      return hay.indexOf(q) >= 0 || hay.replace(/\D/g, "").indexOf(q.replace(/\D/g, "") || "~") >= 0;
+      return hay.replace(/[^\w ]/g, "").indexOf(q) >= 0 || (digits.length > 2 && hay.replace(/\D/g, "").indexOf(digits) >= 0);
     });
-    // What waits on a person comes first, then the newest.
-    shown.sort(function (a, b) { var w = (b.need || b.drafts || b.held ? 1 : 0) - (a.need || a.drafts || a.held ? 1 : 0); return w || Date.parse(b.lastAt) - Date.parse(a.lastAt); });
-    if (!shown.length) { $("list").innerHTML = '<div class="empty">' + (all.length ? "Nothing here right now." : "No texts in this window.") + "</div>"; return; }
-    $("list").innerHTML = shown.map(function (t) {
-      var tags = [];
+    shown.sort(function (a, b) { var w = o ? 0 : (b.need || b.drafts || b.held ? 1 : 0) - (a.need || a.drafts || a.held ? 1 : 0); return w || Date.parse(b.lastAt) - Date.parse(a.lastAt); });
+    if (!shown.length) { put("list", '<div class="empty">' + (narrowed ? "Nobody matches that." : all.length ? "Everyone is in the lists above." : "Emily has not texted with anyone in this time.") + "</div>"); return; }
+    put("list", shown.map(function (t) {
+      var c = chats[t.phone], tags = [], b = c && bookedWords(c), open = !!S.open[t.phone];
+      if (c) { var h = holder(c); tags.push('<span class="tag' + (h[0] === "nobody" ? " need" : h[0] === "you" ? " draft" : "") + '">' + esc(h[1]) + "</span>"); }
+      if (b) tags.push('<span class="tag ok">' + esc(b) + "</span>"); else if (c) tags.push('<span class="tag">Nothing booked</span>');
       if (t.need) tags.push('<span class="tag need">No reply yet' + (t.night ? " (after hours)" : "") + "</span>");
       if (t.drafts) tags.push('<span class="tag draft">' + t.drafts + " waiting for your OK</span>");
       if (t.held) tags.push('<span class="tag held">' + t.held + " held or failed</span>");
       if (t.pending) tags.push('<span class="tag">' + t.pending + " sending</span>");
       if (t.stopped) tags.push('<span class="tag bad">Said STOP</span>');
       if (t.last && t.last.dir === "in" && t.last.detail && !t.stopped) tags.push('<span class="tag">' + esc(t.last.detail) + "</span>");
-      if (!tags.length && t.last && t.last.dir !== "in") tags.push('<span class="tag ok">Answered</span>');
-      var lastLine = t.last ? (t.last.dir === "in" ? "" : t.last.who + ": ") + (t.last.body || "") : "";
-      return '<div class="card' + (t.need || t.held ? " need" : "") + (S.open[t.phone] ? " open" : "") + '" data-p="' + esc(t.phone) + '">' +
-        '<div class="head"><div class="who"><div class="name">' + esc(t.name || fmtPhone(t.phone)) + "</div>" +
-        (t.name ? '<div class="phone">' + esc(fmtPhone(t.phone)) + "</div>" : "") +
-        '<div class="last">' + esc(lastLine) + '</div><div class="tags">' + tags.join("") + "</div></div>" +
-        '<div class="when">' + esc(fmtWhen(t.lastAt)) + "</div></div>" +
-        '<div class="thread">' + t.msgs.map(msgHtml).join("") + "</div></div>";
-    }).join("");
-  }
-  function stamp(ok) {
-    $("dot").className = "dot" + (ok ? "" : " off");
-    $("stamp").textContent = ok ? "Live · updated " + new Date().toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit", second: "2-digit" }) : "Not updating. Check your connection.";
-  }
-  function load() {
-    if (demo) { S.rows = DEMO(); if (!S.board) S.board = DEMO_BOARD(); renderBoard(); render(); stamp(true); return Promise.resolve(); }
-    sb.rpc("emily_live_board").then(function (r) { S.board = r.error ? null : r.data; renderBoard(); }).catch(function () {});
-    return sb.rpc("emily_conversation_feed", { p_hours: S.hours }).then(function (r) {
-      if (r.error) {
-        stamp(false);
-        $("list").innerHTML = '<div class="empty">' + (/owner or manager/.test(r.error.message) ? "This page is for the owner and managers." : "Could not load: " + esc(r.error.message)) + "</div>";
-        return;
+      if (!c && !tags.length && t.last && t.last.dir !== "in") tags.push('<span class="tag ok">Answered</span>');
+      var lastLine = t.last ? (t.last.dir === "in" ? "" : t.last.who + ": ") + (t.last.body || "") : "", ask = "", p = t.phone;
+      if (open && c && o.can_take_over) {
+        var who = firstName(c);
+        ask = asking("take", p) ? askBox("take:" + p, "Emily goes quiet with " + who + " for 24 hours. New texts from them go to " + (o.owner ? "your" : "the owner's") + " phone. Nobody else is affected.", "Yes, take over", "Not now")
+          : asking("back", p) ? askBox("back:" + p, "Let Emily answer " + who + " again?", "Yes, give back", "Not now") : '<div class="acts">' + (c.taken ? btn("back", p, "Give back to Emily", "small") : btn("take", p, "Take over this chat", "small")) + "</div>";
+        ask = '<div class="tools">' + ask + "</div>";
       }
-      S.rows = r.data || []; render(); stamp(true);
-    }).catch(function () { stamp(false); });
+      return '<div class="card' + (!o && (t.need || t.held) ? " need" : "") + (open ? " open" : "") + '" data-a="t-' + esc(p) + '" data-p="' + esc(p) + '">' +
+        '<div class="head" role="button" tabindex="0" aria-expanded="' + open + '" data-k="row:' + esc(p) + '"><div class="who"><div class="name">' + esc(t.name || fmtPhone(p)) + "</div>" +
+        (t.name ? '<div class="phone">' + esc(fmtPhone(p)) + "</div>" : "") +
+        '<div class="last">' + esc(lastLine) + '</div><div class="tags">' + tags.join("") + "</div></div>" +
+        '<div class="when">' + esc(fmtWhen(t.lastAt)) + "</div></div>" + (open ? ask + threadHtml(p) : "") + "</div>";
+    }).join(""));
   }
-  function every() { clearTimeout(S.timer); S.timer = setTimeout(function () { (document.hidden ? Promise.resolve() : load()).then(every, every); }, REFRESH_MS); }
+  function clock(t) { return new Date(t).toLocaleTimeString("en-US", { timeZone: "America/Chicago", hour: "numeric", minute: "2-digit" }); }
+  function stamp(ok) {
+    if (ok) S.okAt = Date.now();
+    $("dot").className = "dot" + (ok ? "" : " off");
+    $("stamp").textContent = ok ? "Live. Updated " + clock(S.okAt) : S.okAt ? "Not updating" : "Not connected";
+    $("old").hidden = ok || !S.rows;
+    if (!ok && S.rows) $("old").textContent = "This is from " + clock(S.okAt) + ". The page lost its connection and keeps trying.";
+  }
+  // The whole page is one message: loading, signed out, not allowed, or could not load.
+  function full(title, text, label, href) {
+    S.rows = null; stamp(false);
+    $("state").textContent = "Emily live"; $("state-note").textContent = "Who needs you, and every text Emily sends.";
+    ["band", "top", "board", "everyone"].forEach(function (id) { $(id).hidden = true; });
+    $("full").hidden = false;
+    $("full").innerHTML = "<h2>" + esc(title) + "</h2><p>" + esc(text) + "</p>" + (href ? '<a class="btn main" href="' + href + '">' + esc(label) + "</a>" : label ? '<button class="btn main" id="again">' + esc(label) + "</button>" : "");
+    if ($("again")) $("again").addEventListener("click", function () { location.reload(); });
+  }
+  function signedOut() { S.blocked = true; full("Sign in to see Emily's chats", "Sign in on the manager page with the owner or a manager account, then open this page again.", "Go to sign in", "manager.html"); $("stamp").textContent = "Signed out"; }
+  function show(rows, now, board) {
+    // The history leaves out the same words said twice in 10 minutes. Those are the ones to see, so they go back in.
+    var seen = {}, all = rows.slice();
+    rows.forEach(function (r) { seen[r.phone10 + r.at + r.body] = 1; });
+    ((now && now.repeats) || []).forEach(function (r) { if (!seen[r.phone10 + r.at + r.body]) all.push(r); });
+    all.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
+    S.rows = all; S.now = now; S.board = board; S.threads = threads(all); S.byPhone = {};
+    S.threads.forEach(function (t) { S.byPhone[t.phone] = t; });
+    ["band", "everyone"].forEach(function (id) { $(id).hidden = false; }); $("full").hidden = true;
+    stamp(true);
+    if (String((window.getSelection && window.getSelection()) || "")) return;   // he is copying something: leave the page still until the next refresh
+    draw();
+  }
+  function missing(e) { return e.code === "PGRST202" || /could not find the function/i.test(e.message || ""); }
+  function load() {
+    if (demo) return demoLoad();
+    if (S.blocked) return Promise.resolve();
+    var seq = ++S.seq, h = Math.max(72, S.hours), one = function (name, args) { return Promise.resolve(sb.rpc(name, args)).catch(function (e) { return { error: { message: String(e) } }; }); };
+    return Promise.all([one("emily_conversation_feed", { p_hours: h }), one("emily_live_overview", { p_hours: h }), one("emily_live_board")]).then(function (r) {
+      if (seq !== S.seq || S.busy) return;   // a newer one is on its way
+      var e = r[0].error || (r[1].error && !missing(r[1].error) ? r[1].error : null);
+      if (e) {
+        if (/jwt|permission denied|not authenticated/i.test(e.message || "") || e.code === "PGRST301" || e.code === "42501") return signedOut();
+        if (/owner or manager/.test(e.message || "")) { S.blocked = true; return full("This page is for the owner and managers", "If that is you, your sign-in may have run out. Sign in again on the manager page, then come back.", "Go to sign in", "manager.html"); }
+        if (S.rows) return stamp(false);   // keep what is on the screen
+        return full("Could not load Emily's chats", "Check your connection and try again. Emily keeps working while this page is down.", "Try again");
+      }
+      show(r[0].data || [], r[1].error ? null : r[1].data, r[2].error ? null : r[2].data);
+    });
+  }
+  function every() { clearTimeout(S.timer); S.timer = setTimeout(function () { (document.hidden || S.busy ? Promise.resolve() : load()).then(every, every); }, REFRESH_MS); }
+  function toast(t) { clearTimeout(S.toast); $("toast").textContent = t; $("toast").hidden = false; S.toast = setTimeout(function () { $("toast").hidden = true; }, 6000); }
 
-  $("list").addEventListener("click", function (e) {
-    var head = e.target.closest(".head"); if (!head) return;
-    var card = head.parentNode, p = card.getAttribute("data-p");
-    S.open[p] = !S.open[p]; card.classList.toggle("open", S.open[p]);
+  // ---- the buttons. Each one asks first (askBox), then makes one call for one chat or one answer.
+  function chatOf(p) { return ((S.now && S.now.chats) || []).filter(function (c) { return c.phone10 === p; })[0] || {}; }
+  function run(k) {
+    if (S.busy) return;
+    var i = k.indexOf(":"), act = k.slice(0, i), key = k.slice(i + 1), c = chatOf(key), call, said;
+    if (act === "send" || act === "drop") {
+      if (!key) return;   // never without an id: the function would take every waiting answer
+      call = ["decide_queued_messages", { p_ids: [key], p_approve: act === "send" }];
+      said = function (n) { return Number(n) === 1 ? (act === "send" ? "It's on its way." : "Dropped. Nothing was sent.") : "Someone already decided that one. Nothing new was sent."; };
+    } else if (act === "take") {
+      call = ["emily_chat_take_over", { p_phone: key }];
+      said = function (d) { return d && d.ok ? "You have " + firstName(c) + ". Emily is quiet with them." : "Emily could not be made quiet for one person: that switch is off. Nothing changed."; };
+    } else if (act === "back") { call = ["emily_chat_give_back", { p_phone: key }]; said = function () { return "Emily has " + firstName(c) + " again."; };
+    } else if (act === "done") { call = c.check ? ["emily_wait_done", { p_id: c.check.id }] : ["emily_chat_give_back", { p_phone: key }]; said = function () { return firstName(c) + " is off the list."; };
+    } else return;
+    S.busy = k; draw();
+    (demo ? demoCall(act, key) : Promise.resolve(sb.rpc(call[0], call[1]))).then(function (r) {
+      S.busy = null; S.ask = null;
+      toast(r.error ? "That did not work. Nothing changed. Try again." : said(r.data));
+      draw("here"); return load();
+    }).catch(function () { S.busy = null; draw(); toast("No connection. Look at the list again before you retry."); });
+  }
+  function toggle(head) { var p = head.parentNode.getAttribute("data-p"); S.open[p] = !S.open[p]; draw(head.parentNode); }
+  document.addEventListener("click", function (e) {
+    var t = e.target, b;
+    if ((b = t.closest("[data-yes]"))) return run(b.getAttribute("data-yes"));
+    if (t.closest("[data-no]")) { S.ask = null; return draw(t.closest("[data-a]")); }
+    if ((b = t.closest("[data-act]"))) { S.ask = b.getAttribute("data-act") + ":" + b.getAttribute("data-key"); return draw(t.closest("[data-a]")); }
+    if ((b = t.closest("[data-go]"))) { var to = $(b.getAttribute("data-go")); if (to) to.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if ((b = t.closest(".head"))) toggle(b);
   });
+  document.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("head")) { e.preventDefault(); toggle(e.target); } });
   $("score").addEventListener("click", function (e) { var b = e.target.closest(".day"); if (b) { S.day = Number(b.getAttribute("data-day")); renderBoard(); } });
   $("waits").addEventListener("click", function (e) {
     var b = e.target.closest("[data-done]"); if (!b) return;
@@ -292,22 +541,60 @@
     var b = e.target.closest(".chip"); if (!b) return;
     S.hours = Number(b.getAttribute("data-h"));
     [].forEach.call($("hours").children, function (c) { c.classList.toggle("on", c === b); });
+    if (S.rows) render();
     load();
   });
   $("q").addEventListener("input", function () { S.q = this.value; render(); });
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) return; if (S.blocked && !demo) location.reload(); else if (sb || demo) load(); });
 
-  function DEMO() {
-    var m = function (min) { return new Date(Date.now() - min * 60000).toISOString(); };
-    return [
-      { phone10: "6125550101", name: "Sample Lead", at: m(12), dir: "in", body: "YES", who: "them", status: "", detail: "No reply went out" },
-      { phone10: "6125550101", name: "Sample Lead", at: m(13), dir: "out", body: "Should I save you a spot this month? Reply YES and I'll send open times.", who: "Your Mac", status: "sent", detail: "" },
-      { phone10: "6125550101", name: "Sample Lead", at: m(130), dir: "out", body: "Hi this is Emily with Two Hour Maids, thanks for your request! Are you looking for a house cleaning?", who: "lead bot", status: "sent", detail: "" },
-      { phone10: "6125550102", name: "Sample Customer", at: m(30), dir: "draft", body: "Hi! Your clean is Tuesday at 9 AM.", who: "Emily", status: "waiting for your OK", detail: "sms-inbound" },
-      { phone10: "6125550102", name: "Sample Customer", at: m(31), dir: "in", body: "What time is my clean?", who: "them", status: "", detail: "" },
-      { phone10: "6125550103", name: null, at: m(40), dir: "out", body: "We have Thursday at 10 AM or Friday at 1 PM. Which works?", who: "Emily", status: "sent", detail: "sms-inbound" },
-      { phone10: "6125550103", name: null, at: m(41), dir: "in", body: "Do you have anything this week?", who: "them", status: "", detail: "" }
-    ];
+  // ---- made-up people for ?demo=1
+  var D = null;
+  function demoData(state) {
+    var m = function (min) { return new Date(Date.now() - min * 60000).toISOString(); }, day = function (n) { return new Date(Date.now() + n * 86400000).toISOString().slice(0, 10); };
+    var msg = function (p, name, min, dir, body, who, status, detail) { return { phone10: p, name: name, at: m(min), dir: dir, body: body, who: who || (dir === "in" ? "them" : "Emily"), status: status || (dir === "out" ? "sent" : ""), detail: detail || "" }; };
+    var a = "6125550141", b = "7635550162", c = "6515550118", d = "9525550173", e = "6125550186", f = "7635550127", g = "6515550139", again = "Sorry, I lost you there. Do you still want to book it?\n\nEmily";
+    var rows = [
+      msg(a, "Marian Holt", 14, "in", "This bot is not helping me. Do you have a real person?"), msg(a, "Marian Holt", 15, "out", "No problem. Want the Two Hour Clean or the Checklist Clean?\n\nEmily"), msg(a, "Marian Holt", 16, "in", "Do not come!"),
+      msg(a, "Marian Holt", 17, "out", "So we're all set for Tue Jan 5 at 9 AM. Do you want the Two Hour Clean, or the Checklist Clean?\n\nEmily"), msg(a, "Marian Holt", 18, "in", "No. I already signed with someone else."), msg(a, "Marian Holt", 22, "out", again),
+      msg(a, "Marian Holt", 23, "in", "I have already signed with another company. Please cancel this."), msg(a, "Marian Holt", 55, "out", "Tue Jan 5 at 9 AM works. What's your address?\n\nEmily"), msg(a, "Marian Holt", 56, "in", "Tuesday the 5th at 9 works for me."),
+      msg(b, "Devon Park", 24, "draft", "Yes, we bring everything, vacuum included. For 3 bedrooms and 2 baths the Checklist Clean is the best fit. Want me to look for a day next week?", "Emily", "waiting for your OK"), msg(b, "Devon Park", 25, "in", "Do you bring your own vacuum? And how much for 3 bed 2 bath?"),
+      msg(c, "Priya Lindqvist", 61, "out", "Hi Priya, this is the owner. I moved you to Thursday at noon. Sorry for the mix-up.", "You, from your phone"), msg(c, "Priya Lindqvist", 70, "in", "Can someone call me? I asked twice about Thursday."), msg(c, "Priya Lindqvist", 74, "out", "We have Thursday at noon. Would that work?\n\nEmily"),
+      msg(d, "Tom Reyes", 96, "out", "You're booked for Wednesday at 9 AM. See you then!\n\nEmily"), msg(d, "Tom Reyes", 97, "in", "Wednesday at 9 please"), msg(d, "Tom Reyes", 99, "out", "I have Wednesday at 9 AM or Friday at noon. Would either work?\n\nEmily"), msg(d, "Tom Reyes", 100, "in", "Hi, do you have anything next week?"),
+      msg(e, null, 210, "out", "Happy to help. What city are you in?\n\nEmily"), msg(e, null, 211, "in", "How much is it"),
+      msg(f, "Grace Amundson", 300, "in", "Thank you!", "", "", "A thank-you, no reply needed"), msg(f, "Grace Amundson", 302, "out", "Good morning Grace! We're coming today at 12:00PM.", "visit_reminder"), msg(f, "Grace Amundson", 1500, "in", "See you tomorrow"),
+      msg(g, "Walt Okafor", 1700, "out", "Thanks for asking Two Hour Maids about a cleaning!", "lead bot")];
+    var chat = function (p, name, x) { var o = { phone10: p, name: name, customer: false, trouble: false, reasons: [], has: "emily", taken: false, emily_quiet: state === "paused", drafts: 0, booked_on: null, check: null }; Object.keys(x || {}).forEach(function (k) { o[k] = x[k]; }); return o; };
+    var why = function (code, min, n, words, x) { var o = { code: code, at: m(min), n: n, words: words, why: null, said_at: null, open: true }; Object.keys(x || {}).forEach(function (k) { o[k] = x[k]; }); return o; };
+    var chats = [
+      chat(a, "Marian Holt", { trouble: true, bad_at: m(14), last_in_at: m(14), last_in: "This bot is not helping me. Do you have a real person?", reasons: [why("said_no", 15, 4, "I have already signed with another company.", { said_at: m(23) }), why("person", 14, 1), why("complaint", 14, 1), why("not_booked", 17, 1, "we're all set for Tue Jan 5 at 9 AM"), why("repeat", 21, 3, "Do you still want to book it?")] }),
+      chat(b, "Devon Park", { trouble: true, has: "nobody", drafts: 1, bad_at: m(25), last_in_at: m(25), last_in: "Do you bring your own vacuum? And how much for 3 bed 2 bath?", reasons: [why("waiting", 25, 1, "", { why: "draft" })], check: { id: "k1", told_you_at: m(24) } }),
+      chat(c, "Priya Lindqvist", { customer: true, has: "you", taken: true, quiet_until: m(61 - 1440), answered_at: m(61), bad_at: m(70), last_in_at: m(70), last_in: "Can someone call me? I asked twice about Thursday.", booked_on: day(4), booked_at: "12:00", reasons: [why("person", 70, 1, "", { open: false })] }),
+      chat(d, "Tom Reyes", { booked_on: day(5), booked_at: "09:00" }), chat(e, null), chat(f, "Grace Amundson", { customer: true, booked_on: day(14), booked_at: "14:40" }), chat(g, "Walt Okafor")];
+    var drafts = [{ id: "q1", phone10: b, name: "Devon Park", body: rows[9].body, at: m(24), expires_at: m(24 - 4320), answers: rows[10].body, answers_at: m(25), newer: null, answered: false }];
+    if (state === "paused") {
+      drafts.push({ id: "q2", phone10: e, name: null, body: "Happy to help. What city are you in?\n\nEmily", at: m(8), expires_at: m(8 - 4320), answers: "How much is it", answers_at: m(9), newer: "Never mind, found someone", answered: false });
+      chats[4].drafts = 1; chats[4].has = "nobody";
+    }
+    if (state === "calm") { chats = chats.slice(3); drafts = []; rows = rows.slice(14); }
+    if (state === "empty") { rows = []; chats = []; drafts = []; }
+    return { rows: rows, board: DEMO_BOARD(), now: { owner: true, can_take_over: true, emily: state === "paused" ? "paused" : "on", chats: chats, drafts: drafts, repeats: state === "calm" || state === "empty" ? [] : [msg(a, "Marian Holt", 20.5, "out", again), msg(a, "Marian Holt", 19, "out", again)] } };
+  }
+  function demoLoad() {
+    if (demoState === "error") full("Could not load Emily's chats", "Check your connection and try again. Emily keeps working while this page is down.", "Try again");
+    else if (demoState === "signedout") signedOut();
+    else { D = D || demoData(demoState); show(D.rows, demoState === "old" ? null : D.now, D.board); }
+    return Promise.resolve();
+  }
+  function demoCall(act, key) {
+    if (act === "send" || act === "drop") {
+      var d = D.now.drafts.filter(function (x) { return x.id === key; })[0]; D.now.drafts = D.now.drafts.filter(function (x) { return x !== d; });
+      D.rows = D.rows.filter(function (r) { return !(r.dir === "draft" && r.phone10 === d.phone10); });
+      if (act === "send") D.rows.unshift({ phone10: d.phone10, name: d.name, at: new Date().toISOString(), dir: "out", body: d.body, who: "Emily", status: "sent", detail: "" });
+      key = d.phone10; chatOf(key).drafts = 0;
+    }
+    var c = chatOf(key); c.trouble = false; c.reasons.forEach(function (r) { r.open = false; });
+    c.taken = act === "take"; c.has = act === "take" ? "you" : "emily"; c.quiet_until = new Date(Date.now() + 86400000).toISOString(); if (act !== "take") c.reasons = [];
+    return Promise.resolve({ data: act === "send" || act === "drop" ? 1 : { ok: true } });
   }
 
   function DEMO_BOARD() {
@@ -321,14 +608,14 @@
         d(1, 14, 8, 7, 66, 2, [{ name: "Sample Neighbor", need: "whether $189 covers four rooms", why: "Emily's reply is held", now: "answered late" }]), d(2, 7, 4, 4, 22, 0), d(3, 0, 0, 0, null, 0), d(4, 3, 2, 2, 18, 1), d(5, 11, 6, 6, 35, 1), d(6, 6, 3, 3, 29, 0)] };
   }
 
-  if (demo) { load(); }
-  else if (!window.supabase) { stamp(false); $("list").innerHTML = '<div class="empty">Could not load. Check your connection and reload.</div>'; }
+  if (demo) { load().then(every); }
+  else if (!window.supabase) full("Could not load Emily's chats", "Check your connection and try again. Emily keeps working while this page is down.", "Try again");
   else {
     sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-manager-portal" } });
     sb.auth.getSession().then(function (s) {
-      if (!s.data || !s.data.session) { stamp(false); $("list").innerHTML = '<div class="empty">Sign in on the <a href="manager.html">manager page</a> first, then come back.</div>'; return; }
+      if (!s.data || !s.data.session) return signedOut();
       load().then(every, every);
-    });
+    }).catch(function () { full("Could not load Emily's chats", "Check your connection and try again. Emily keeps working while this page is down.", "Try again"); });
   }
 </script>
 </body>
