@@ -121,7 +121,7 @@
     h.push('<section class="sc-sec" id="sc-attr"><h3>Who gets the credit: today\'s rule and the new rule <span class="sc-pill sc-mute">New rule: on since Dec 15</span></h3>' +
       '<p class="sc-sub">Every first booking in the last 8 weeks. <b>Today</b>: the first website visit (kept 90 days), then the QR code, the ' +
       '"How did you hear about us?" answer, then the earliest lead. <b>New rule</b>: a friend code or a how-heard answer first (a Google Book-button ' +
-      "or Meta-ad visit beats a plain \"Google\" or \"Facebook\" answer), otherwise the last tagged touch in the 30 days before booking. " +
+      "or Meta-ad visit beats a plain \"Google\" or \"Facebook\" answer), otherwise the last tagged touch in the 30 days before booking (120 days for office postcards and packet drop-offs). " +
       "Customers already credited keep their credit. Since Dec 15 the new rule fills customers who have no credit yet.</p>");
     if (S.attrErr) { h.push('<p class="sc-meta">Not live yet: ' + esc(S.attrErr) + "</p></section>"); return; }
     if (!S.attr) { h.push('<p class="sc-meta">Comparing the two rules…</p></section>'); return; }
