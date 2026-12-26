@@ -150,8 +150,14 @@
       if (!b) { b = by[p.building] = { key: p.building, street: p.street, city: p.city, lat: p.lat, lng: p.lng, stops: [] }; out.push(b); }
       b.stops.push(p);
     });
-    out.forEach(function (b) { b.stops.sort(suiteOrder); });
+    out.forEach(function (b) { var s = spotOf(b.stops); b.lat = s.lat; b.lng = s.lng; b.stops.sort(suiteOrder); });
     return out;
+  }
+  // Where a building stands: the map point most of its listings agree on (within a quarter mile). One listing with a wrong point does not move the building, also when it comes first.
+  function spotOf(stops) {
+    var best = stops[0], most = 0; if (stops.length < 3) return best;
+    stops.forEach(function (p) { var n = 0; stops.forEach(function (q) { if (miles(p, q) <= 0.25) n++; }); if (n > most) { most = n; best = p; } });
+    return best;
   }
   var PARK_ONCE = 0.12;   // miles: walk, don't move the car
   function parks(blds) {
@@ -184,19 +190,20 @@
     }
     return r;
   }
-  // A booked stop (p.time "13:30") is its own stop on the line, slotted in where the walker would arrive closest to that time.
+  // A booked stop (p.time "13:30") is its own parking stop, slotted in where the walker would arrive closest to that time.
   function route(stops, start, times) {
     var timed = stops.filter(function (p) { return p.time; }), r = number(order(parks(buildings(stops.filter(function (p) { return !p.time; }))), start), start);
     timed.forEach(function (p) {
-      var best = null, spot = parks(buildings([p]))[0];
-      for (var i = 0; i <= r.spots.length; i++) {
-        var t = number(r.spots.slice(0, i).concat([spot], r.spots.slice(i)), start); estimate(t, start, times);
-        var off = Math.abs(spot.buildings[0].at - mins(p.time)); if (!best || off < best.off) best = { off: off, i: i };
-      }
-      r = number(r.spots.slice(0, best.i).concat([spot], r.spots.slice(best.i)), start);
+      var best = null, spot = parks(buildings([p]))[0], tries = [];
+      for (var i = 0; i <= r.spots.length; i++) tries.push({ list: r.spots.slice(0, i).concat([spot], r.spots.slice(i)), split: 0 });
+      // or leave a big cluster between two of its buildings and come back: one more parking stop, so only when it lands over 10 minutes closer
+      r.spots.forEach(function (s, n) { for (var k = 1; k < s.buildings.length; k++) tries.push({ list: r.spots.slice(0, n).concat([part(s.buildings.slice(0, k)), spot, part(s.buildings.slice(k))], r.spots.slice(n + 1)), split: 10 }); });
+      tries.forEach(function (x) { estimate(number(x.list, start), start, times); var off = Math.abs(spot.buildings[0].at - mins(p.time)) + x.split; if (!best || off < best.off) best = { off: off, list: x.list }; });
+      r = number(best.list, start);
     });
     return r;
   }
+  function part(blds) { return { lat: blds[0].lat, lng: blds[0].lng, city: blds[0].city, buildings: blds }; }
   function number(spots, start) {
     var flat = [];
     spots.forEach(function (s, si) { s.n = si + 1; s.buildings.forEach(function (b) { b.spot = si + 1; b.stops.forEach(function (p) { flat.push(p); }); }); });
@@ -225,7 +232,9 @@
   function round1(n) { return Math.round(n * 10) / 10; }
 
   // ------------------------------------------------------------------ building the day
-  /* places: the pool. opts: {walker, day, start, target, channels: {key: true}, ctx, skipGate, taken: {placeKey: true}}
+  var NOT_THEIRS = { ok: false, code: "not_theirs", why: "On the Territory Map this office is with someone else that day." };
+  /* places: the pool. opts: {walker, day, start, target, channels: {key: true}, ctx, skipGate, taken: {placeKey: true}, mine}
+     mine(places, walker, day): the ones this person may visit that day (Territory Map's officesFor). Left out = one shared list, as before.
      Dense first: a building scores by the doors within one parking spot, less the drive to it. */
   function isTower(p) { return D.CHANNELS[p.channel].facility && D.DOWNTOWN.indexOf(p.zip) >= 0; }   // a shared building downtown; the list holds only shared buildings
   // How sure we are about a day: its weakest city. {level, strong: [cities], soft: [cities]}
@@ -238,10 +247,11 @@
   function planDay(places, opts) {
     var held = [], open = [], used = {}, ctx = opts.ctx || {}, w = dow(opts.day), first = [], skipped = 0;
     if (!known.has(ctx.group || {})) { var none = route([], opts.start, opts.times); return Object.assign(none, { stopped: UNREAD, held: [], heldAll: [], first: 0, asked: (opts.first || []).length, apart: 0, day: opts.day, walker: opts.walker }); }
+    var theirs = null; if (opts.mine) { theirs = {}; opts.mine(opts.first || [], opts.walker, opts.day).forEach(function (p) { theirs[p.key] = 1; }); places = opts.mine(places, opts.walker, opts.day); }
     // doors Radar picked for this day go in before anything else; the same gates apply
     (opts.first || []).forEach(function (p) {
       if (used[p.key] || (opts.taken || {})[p.key]) return; used[p.key] = 1;
-      var g = D.CHANNELS[p.channel].days.indexOf(w) < 0 ? { ok: false, code: "wrong_day", why: D.CHANNELS[p.channel].name + ": Tuesday to Thursday only." } : gate(p, opts.walker, opts.day, ctx);
+      var g = D.CHANNELS[p.channel].days.indexOf(w) < 0 ? { ok: false, code: "wrong_day", why: D.CHANNELS[p.channel].name + ": Tuesday to Thursday only." } : theirs && !theirs[p.key] ? NOT_THEIRS : gate(p, opts.walker, opts.day, ctx);
       if (g.ok) first.push(p); else held.push({ place: Object.assign({}, p, { pinned: true }), gate: g });
     });
     if (opts.fill === false) places = [];
@@ -287,13 +297,13 @@
      Cities with a held or clear permit get a head start; every other day is planned too and carries its city warning. */
   function planWeeks(places, walkers, opts) {
     var taken = Object.assign({}, opts.taken || {}), out = [], days = workdays(opts.from, opts.days);
-    var picks = opts.picks || {}, promised = {};   // doors Radar handed to a day stay with that day
-    Object.keys(picks).forEach(function (k) { picks[k].forEach(function (p) { promised[p.key] = k; }); });
+    var picks = opts.picks || {}, promised = {};   // doors Radar handed to a day stay with that day, unless they are someone else's
+    Object.keys(picks).forEach(function (k) { var x = k.split("|"); (opts.mine ? opts.mine(picks[k], x[0], x[1]) : picks[k]).forEach(function (p) { promised[p.key] = k; }); });
     places = places.filter(function (p) { return !promised[p.key]; });
     days.forEach(function (day) {
       walkers.forEach(function (w) {
         if (w.from > day) return;
-        var base = { walker: w.id, day: day, start: w.start || opts.start, target: w.perDay, channels: opts.channels, ctx: opts.ctx, taken: taken, addOns: 0, first: picks[w.id + "|" + day], fill: opts.fill, skipDowntown: opts.skipDowntown };
+        var base = { walker: w.id, day: day, start: w.start || opts.start, target: w.perDay, channels: opts.channels, ctx: opts.ctx, taken: taken, addOns: 0, first: picks[w.id + "|" + day], fill: opts.fill, skipDowntown: opts.skipDowntown, mine: opts.mine };
         var r = planDay(places, base);
         r.stops.forEach(function (p) { taken[p.key] = 1; });
         if (!r.stops.length) return;
@@ -514,7 +524,7 @@
   var api = { mark: mark, marksFor: marksFor, readGroup: readGroup, allMarks: allMarks, inGroup: inGroup, apart: apart, isNote: isNote, UNREAD: UNREAD,
     OUTCOMES: OUTCOMES, MAIN: MAIN, TIMES: TIMES, LINKEDIN_A_DAY: LINKEDIN_A_DAY, addDays: addDays, dow: dow, isWorkday: isWorkday, onOrAfter: onOrAfter, workdays: workdays, diff: diff, splitAddress: splitAddress,
     cityName: cityName, insertFor: insertFor, handOver: handOver, shareCalls: shareCalls, callersFor: callersFor, RADAR_KEY: RADAR_KEY, readRadar: readRadar, addRadar: addRadar, radarPicks: radarPicks,
-    PROPOSAL_KEY: PROPOSAL_KEY, proposalKey: proposalKey, proposalRow: proposalRow, proposalList: proposalList, placeKey: placeKey, toPlace: toPlace, miles: miles, permitFor: permitFor, dayPermits: dayPermits, isTower: isTower, gate: gate, buildings: buildings, route: route, estimate: estimate, planDay: planDay, planWeeks: planWeeks, runway: runway,
+    PROPOSAL_KEY: PROPOSAL_KEY, proposalKey: proposalKey, proposalRow: proposalRow, proposalList: proposalList, placeKey: placeKey, toPlace: toPlace, miles: miles, permitFor: permitFor, dayPermits: dayPermits, isTower: isTower, gate: gate, NOT_THEIRS: NOT_THEIRS, spotOf: spotOf, buildings: buildings, route: route, estimate: estimate, planDay: planDay, planWeeks: planWeeks, runway: runway,
     mailDates: mailDates, touchesAfter: touchesAfter, handoff: handoff, latest: latest, seenFrom: seenFrom, vaEnds: vaEnds, vaList: vaList, vaOpen: vaOpen, vaLoad: vaLoad, results: results, packing: packing, lineFor: lineFor,
     dropLabel: dropLabel, outcomeLabel: outcomeLabel, shortDate: shortDate, clock: clock, floorOf: floorOf };
   root.WalkDayCore = api;

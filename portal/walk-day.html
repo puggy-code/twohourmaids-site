@@ -130,10 +130,12 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
 <script src="walk-day-places.js"></script>
 <script src="walk-day-core.js"></script>
 <script src="walk-day-store.js"></script>
+<script src="territory-map-areas.js"></script>
+<script src="territory-map-core.js"></script>
 <script>
 (function () {
   "use strict";
-  var D = WalkDayData, C = WalkDayCore, P = WalkDayPlaces, ST = WalkDayStore;
+  var D = WalkDayData, C = WalkDayCore, P = WalkDayPlaces, ST = WalkDayStore, TM = window.TerritoryMap, TA = window.TerritoryAreas;
   var URL_ = "https://isbhlmihbibdnajvicrj.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
   var q = new URLSearchParams(location.search), DEMO = q.get("demo") === "1", $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -144,7 +146,7 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
   function localDay() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function longDate(day) { return new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }); }
 
-  var POOL = P.offices.concat(P.extra).map(C.toPlace), PLAN_START = "2027-01-15";
+  var POOL = P.offices.concat(P.extra).map(C.toPlace).map(function (p) { return TM && TA ? TM.stand(TA, p) : p; }), PLAN_START = "2027-01-15";
   var S = { view: q.get("view") || (innerWidth < 900 ? "walk" : "desk"), tab: q.get("tab") || "day", phone: q.get("screen") || "day", day: q.get("today") || (DEMO ? PLAN_START : localDay()), bi: 0, sel: null, bag: {},
     walkers: [], me: null, office: false, enabled: false, cities: {}, permits: [], plans: [], notes: {}, va: [], msg: "", toast: null, sheet: null,
     offline: q.get("offline") === "1", settings: { times: {}, channels: null, crewNear: false, mailFrom: "2026-12-31", target: null, addOns: 5, skipDowntown: true, packing: "kit", callers: 2, perCaller: 60, fill: true }, radar: [], draft: {}, gone: [] };
@@ -198,8 +200,8 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
       if (!s || S.view !== "walk") return ask();
       return online() ? Promise.race([ask(), new Promise(function (ok, no) { setTimeout(function () { no(new Error("No signal")); }, 5000); })]) : Promise.reject(new Error("No signal"));
     }).catch(function (e) {
-      return disk.get("state").then(function (s) {
-        if (s && !/walker list/.test(e.message)) return applyState(s);
+      return Promise.all([disk.get("state"), disk.get("territory")]).then(function (r) {
+        var s = r[0]; if (s && !/walker list/.test(e.message)) { useMap(r[1]); return applyState(s); }
         S.need = "off"; S.msg = /walker list/.test(e.message) ? "You are not on the walker list yet. Your manager can add you." : /find the function|PGRST202/.test(e.message + e.code) ? "Walk Day is built but not turned on yet." : "No signal, and nothing is saved on this phone yet. Open this page once with signal before you leave.";
       });
     });
@@ -211,7 +213,7 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
       if (!r.data.session && r.error && /fetch|network|retryable/i.test(r.error.name + r.error.message)) throw new Error("No signal");
       if (!r.data.session) { S.need = "signin"; return; }
       S.need = null;
-      return rpc("walk_day_state", { p_from: C.addDays(S.day, -14), p_to: C.addDays(S.day, 75) }).then(function (s) { return disk.set("state", s).then(function () { return applyState(s); }); });
+      return rpc("walk_day_state", { p_from: C.addDays(S.day, -14), p_to: C.addDays(S.day, 75) }).then(function (s) { return disk.set("state", s).then(function () { return applyState(s); }); }).then(liveMap);
     });
   }
   function demo() {
@@ -219,7 +221,7 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
     S.walkers = [{ id: "emily", name: "Emily (sales)", first: "Emily", from: PLAN_START, perDay: 50, w2: true }, { id: "fm1", name: "Sample field marketer A", first: "Sample", from: "2027-02-16", perDay: 40, w2: false }, { id: "fm2", name: "Sample field marketer B", first: "Sample", from: "2027-03-01", perDay: 40, w2: false }];
     S.permits = [{ walker: "emily", city: "Golden Valley", no: "SAMPLE-001", from: "2027-01-14", to: "2027-02-12", sample: true }];
     var gh = C.toPlace(["group_homes", "group_home", "Sample group home walk-through", "Sample address, booked 1:30 pm", "Golden Valley", 44.9869, -93.3772, "Sample"]); gh.time = "13:30"; gh.flags = { booked: true }; gh.pinned = true; POOL.push(gh);
-    return Promise.all([disk.get("demo"), disk.get("group")]).then(function (r) { var d = r[0]; S.groupSample = !r[1]; if (q.get("group") !== "off") useGroup(r[1] || sampleGroup()); if (d) { S.cities = d.cities; S.permits = d.permits; S.plans = d.plans; S.notes = d.notes; S.va = d.va; Object.assign(S.settings, d.settings || {}); } if (q.get("filled") && !store.all().length) return fill(); });
+    return Promise.all([disk.get("demo"), disk.get("group")]).then(function (r) { var d = r[0]; S.groupSample = !r[1]; if (q.get("group") !== "off") useGroup(r[1] || sampleGroup()); if (d) { S.cities = d.cities; S.permits = d.permits; S.plans = d.plans; S.notes = d.notes; S.va = d.va; Object.assign(S.settings, d.settings || {}); } return demoMap(); }).then(function () { if (q.get("filled") && !store.all().length) return fill(); });
   }
   function keep() { if (DEMO) return disk.set("demo", { cities: S.cities, permits: S.permits, plans: S.plans, notes: S.notes, va: S.va, settings: S.settings }); return Promise.resolve(); }
   function act(fn, args, local) {   // desk saves: the server when live, this browser in the demo
@@ -237,10 +239,25 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
     return seq.then(function () { return store.sync(); });
   }
 
+  // ------------------------------------------------------------------ whose office is it (Territory Map, 4297)
+  /* S.map: {changes, settings} once a plan is saved and the switch is on; null = one shared list for everyone, as before. Every route goes through mine(): new, saved, Radar's doors and the weeks ahead.
+     The server checks again on save (territory_not_theirs), so an old page can't put two people at one door. */
+  function useMap(t) { S.map = TM && TA && t && t.enabled !== false && (t.changes || []).some(function (c) { return c.kind === "area"; }) ? { map: TA, changes: t.changes, settings: { hold: TM.holdFrom(t.answers) } } : null; }
+  function mine(list, id, day) { return S.map ? TM.officesFor(Object.assign({ visits: store.all() }, S.map), id, day, list) : list; }
+  function liveMap() {   // no signal: the copy from the last time. Not built or not applied yet: no map
+    return rpc("territory_state", {}).then(function (t) { return disk.set("territory", t).then(function () { return t; }); }, function (e) { return /find the function|PGRST202/.test(e.message + e.code) ? disk.set("territory", null).then(function () { return null; }) : disk.get("territory"); }).then(useMap);
+  }
+  function demoMap() {   // the practice plan saved in territory-map.html?demo=1, if there is one
+    return (q.get("fresh") ? Promise.resolve(null) : ST.idb("territory-map-demo").get("plan")).catch(function () { return null; }).then(function (t) {
+      useMap(t); if (!S.map) return; var was = S.walkers;
+      S.walkers = TM.people(Object.assign({ visits: [], people: t.people }, S.map), S.day).map(function (p) { var w = was.filter(function (x) { return x.id === p.id; })[0] || {}; return { id: p.id, name: p.name, first: w.first || (p.sample ? "Sample" : p.name.split(/[ (]/)[0]), from: p.from, perDay: p.perDay, w2: p.id === "emily" }; });
+    });
+  }
+
   // ------------------------------------------------------------------ the day
   function saveSettings() { if (DEMO) keep(); else if (S.office) rpc("walk_day_set_settings", { p_settings: S.settings }).catch(function () {}); }
   // doors Radar gave to other days or other walkers are not free for this one
-  function promised(id, day) { var t = takenKeys(id, day); S.radar.forEach(function (p) { if (p.radarWalker !== id || p.radarDay !== day) t[p.key] = 1; }); return t; }
+  function promised(id, day) { var t = takenKeys(id, day); var by = C.radarPicks(S.radar); Object.keys(by).forEach(function (k) { var x = k.split("|"); if (x[0] !== id || x[1] !== day) mine(by[k], x[0], x[1]).forEach(function (p) { t[p.key] = 1; }); }); return t; }
   function radarBusy() {
     var b = {}; S.plans.forEach(function (p) { if (p.status !== "passed") p.stops.forEach(function (s) { b[s.key] = 1; if (s.radar_id) b[s.radar_id] = 1; }); });
     store.all().forEach(function (v) { b[v.key] = 1; if (v.place && v.place.radar_id) b[v.place.radar_id] = 1; }); return b;
@@ -264,9 +281,10 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
     var picks = S.radar.filter(function (p) { return p.radarWalker === id && p.radarDay === day; }), draft = S.draft[id + day];
     if (pl && !draft && !S.group) { r = C.route([], P.base); r.held = []; r.saved = pl; r.stopped = C.UNREAD; }
     else if (pl && !draft) {
-      var held = []; var ok = pl.stops.filter(function (p) { var g = C.gate(p, id, day, c); if (!g.ok) held.push({ place: p, gate: g }); return g.ok; });
+      var held = [], my = {}; mine(pl.stops, id, day).forEach(function (p) { my[p.key] = 1; });
+      var ok = pl.stops.filter(function (p) { var g = my[p.key] ? C.gate(p, id, day, c) : C.NOT_THEIRS; if (!g.ok) held.push({ place: p, gate: g }); return g.ok; });
       r = C.route(ok, P.base, S.settings.times); r.held = held; r.saved = pl;
-    } else if (DEMO || S.view === "desk") r = C.planDay(POOL, { walker: id, day: day, start: P.base, target: S.settings.target || w.perDay, channels: S.settings.channels, ctx: c, taken: promised(id, day), first: (pl ? pl.stops : []).concat(picks), fill: S.settings.fill, skipDowntown: S.settings.skipDowntown, addOns: S.settings.addOns, times: S.settings.times });
+    } else if (DEMO || S.view === "desk") r = C.planDay(POOL, { walker: id, day: day, start: P.base, target: S.settings.target || w.perDay, channels: S.settings.channels, ctx: c, taken: promised(id, day), first: (pl ? pl.stops : []).concat(picks), fill: S.settings.fill, skipDowntown: S.settings.skipDowntown, addOns: S.settings.addOns, times: S.settings.times, mine: mine });
     else { r = C.route([], P.base); r.held = []; }
     r.est = C.estimate(r, P.base, S.settings.times); return memo[k] = r;
   }
@@ -409,6 +427,7 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
     if (r.stopped) return h + groupStop() + groupBox() + "</div></div>";
     h += '<div class="nums"><div><b>' + r.stops.length + "</b>doors</div><div><b>" + r.buildings.length + "</b>buildings</div><div><b>" + r.spots.length + "</b>parking spots</div><div><b>" + r.miles + "</b>miles</div><div><b>" + e.finish + "</b>done about</div></div>";
     if (r.apart) h += '<div class="fine"><b>' + plural(r.apart, "door") + " left out.</b> They are on the January postcard list, or at the same address or email domain.</div>";
+    if (S.map) { var my = TM.people(Object.assign({ visits: [] }, S.map), S.day).filter(function (p) { return p.id === id; })[0], ns = my && my.working ? my.areas.map(function (a) { return TM.area(TA, a).n; }) : []; h += '<div class="' + (ns.length ? "fine" : "warn") + '"><b>' + (ns.length ? ns.length === TA.areas.length ? "Every area is " + esc(first(w)) + "\'s this day." : "Only from " + esc(w.name) + "\'s areas: " + ns.join(", ") + "." : esc(w.name) + " has no area this day.") + '</b> <a href="territory-map.html' + (DEMO ? "?demo=1&view=desk" : "") + '" style="color:inherit">Territory Map</a></div>'; }
     if (r.lost && r.lost.length) h += '<div class="warn">' + plural(r.lost.length, "door") + " left out: another walker already has " + (r.lost.length === 1 ? "it" : "them") + ".</div>";
     if (r.asked && !r.saved) h += '<div class="' + (r.first === r.asked ? "fine" : "warn") + '"><b>Radar picked ' + plural(r.asked, "door") + ": " + r.first + " on the route" + (r.asked > r.first ? ", " + (r.asked - r.first) + " held back" : "") + ".</b>" + (r.stops.length > r.first ? " " + (r.stops.length - r.first) + " more come from Walk Day's own list." : "") + "</div>";
     h += e.over ? '<div class="warn"><b>' + esc(e.warning) + "</b> Pick fewer stops, a later finish, or denser buildings.</div>" : r.stops.length ? '<div class="fine"><b>' + r.stops.length + " fit.</b> " + e.doors + " minutes at doors, " + e.travel + " minutes parking and walking, " + t.lunch + " for lunch, " + e.spare + " to spare. Minutes are starting guesses until the first week is in.</div>" : '<div class="warn"><b>No doors for this day.</b> Pick another day, or check the channels and blocked cities.</div>';
@@ -419,9 +438,9 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
   }
   var weekMemo = null;
   function weeks() {
-    var key = JSON.stringify([S.group && [S.group.built, S.group.mixed, S.group.marks.length, S.group.marks[0]], S.cities, S.permits, S.settings, S.radar.length, S.plans.length, store.all().length, S.weeksN || 8]); if (weekMemo && weekMemo.key === key) return weekMemo;
+    var key = JSON.stringify([S.group && [S.group.built, S.group.mixed, S.group.marks.length, S.group.marks[0]], S.cities, S.permits, S.settings, S.radar.length, S.plans.length, store.all().length, S.va.length, S.map && [S.map.changes.length, S.map.settings], S.weeksN || 8]); if (weekMemo && weekMemo.key === key) return weekMemo;
     var from = S.day > PLAN_START ? S.day : PLAN_START;
-    var p = C.planWeeks(POOL.filter(function (x) { return D.CHANNELS[x.channel].facility && x.channel !== "group_homes"; }), S.walkers, { from: from, days: (S.weeksN || 8) * 5, start: P.base, ctx: ctx(from), channels: S.settings.channels, times: S.settings.times, picks: C.radarPicks(S.radar), fill: S.settings.fill, skipDowntown: S.settings.skipDowntown, mailFrom: S.settings.mailFrom });
+    var p = C.planWeeks(POOL.filter(function (x) { return D.CHANNELS[x.channel].facility && x.channel !== "group_homes"; }), S.walkers, { from: from, days: (S.weeksN || 8) * 5, start: P.base, ctx: ctx(from), channels: S.settings.channels, times: S.settings.times, picks: C.radarPicks(S.radar), fill: S.settings.fill, skipDowntown: S.settings.skipDowntown, mailFrom: S.settings.mailFrom, mine: mine });
     return weekMemo = { key: key, plan: p, from: from };
   }
   function deskWeeks() {
@@ -430,7 +449,7 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
     var h = '<div class="hd"><div><h2>Weeks ahead for ' + esc(w.name) + "</h2><p>Every working day from " + C.shortDate(w.from) + ", densest buildings first. No door appears twice, for anyone.</p></div>" + '<select id="w-w" style="width:auto">' + S.walkers.map(function (x) { return '<option value="' + x.id + '"' + (x.id === id ? " selected" : "") + ">" + esc(x.name) + "</option>"; }).join("") + "</select></div>";
     if (!S.group) return h + groupStop() + groupBox();
     if (inA) h += '<div class="fine"><b>' + plural(inA, "office") + " taken out for the January postcards.</b> The two whole metro lines below still count them.</div>";
-    h += '<div class="scroll"><table class="t" style="margin-bottom:22px"><thead><tr><th>How long the list lasts</th><th class="r">Offices</th><th class="r">Emily alone, 50 a day</th><th>Runs out</th><th class="r">With both field marketers</th><th>Runs out</th></tr></thead><tbody>' + [["Loaded here: Minneapolis and west metro, 3 or more offices in a building", here], ["Whole metro, 3 or more offices in a building", dense], ["Whole metro, every mapped office", mapped]].map(function (x) { var a = C.runway(x[1], solo, PLAN_START), b = C.runway(x[1], team, PLAN_START); return "<tr><td>" + x[0] + '</td><td class="r"><b>' + num(x[1]) + '</b></td><td class="r"><b>' + a.days + " days</b></td><td>" + monthYear(a.last) + '</td><td class="r"><b>' + b.days + " days</b></td><td>" + monthYear(b.last) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+    h += '<div class="scroll"><table class="t" style="margin-bottom:22px"><thead><tr><th>How long the list lasts</th><th class="r">Offices</th><th class="r">Emily alone, 50 a day</th><th>Runs out</th><th class="r">With everyone on the walker list</th><th>Runs out</th></tr></thead><tbody>' + [["Loaded here: Minneapolis and west metro, 3 or more offices in a building", here], ["Whole metro, 3 or more offices in a building", dense], ["Whole metro, every mapped office", mapped]].map(function (x) { var a = C.runway(x[1], solo, PLAN_START), b = C.runway(x[1], team, PLAN_START); return "<tr><td>" + x[0] + '</td><td class="r"><b>' + num(x[1]) + '</b></td><td class="r"><b>' + a.days + " days</b></td><td>" + monthYear(a.last) + '</td><td class="r"><b>' + b.days + " days</b></td><td>" + monthYear(b.last) + "</td></tr>"; }).join("") + "</tbody></table></div>";
     var late = mine.filter(function (d) { return d.mail.missed.length; }).length, by = { clear: 0, soft: 0, strong: 0 }, wait = {}, off = Object.keys(S.cities).filter(function (c) { return S.cities[c].blocked; });
     mine.forEach(function (d) { by[d.permits.level]++; d.permits.strong.concat(d.permits.soft).forEach(function (c) { wait[c] = (wait[c] || 0) + 1; }); });
     var wl = Object.keys(wait).sort(function (a, b) { return wait[b] - wait[a]; });
@@ -513,7 +532,7 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
   function stopBy(k) { var r = dayRoute(S.me, S.day); return r.stops.concat(r.held.map(function (h) { return h.place; })).filter(function (p) { return p.key === k; })[0]; }
   function savePlan(id, day, stops) {
     if (!S.group) return Promise.reject(new Error(C.UNREAD));
-    return DEMO ? Promise.resolve().then(function () { var t = takenKeys(id, day), ok = stops.filter(function (p) { return !t[p.key]; }); S.plans = S.plans.filter(function (p) { return !(p.walker === id && p.day === day); }); S.plans.push({ id: ST.uuid(), walker: id, day: day, status: walker(id).w2 === false ? "offered" : "given", stops: ok }); })
+    return DEMO ? Promise.resolve().then(function () { var t = takenKeys(id, day), ok = mine(stops, id, day).filter(function (p) { return !t[p.key]; }); S.plans = S.plans.filter(function (p) { return !(p.walker === id && p.day === day); }); S.plans.push({ id: ST.uuid(), walker: id, day: day, status: walker(id).w2 === false ? "offered" : "given", stops: ok }); })
       : rpc("walk_day_save_plan", { p_day: day, p_walker: id, p_stops: stops.map(function (p) { return Object.assign({}, p, { marks: C.allMarks(p) }); }) });
   }
   function reload() { memo = {}; weekMemo = null; return (DEMO ? keep() : live()).then(paint); }
