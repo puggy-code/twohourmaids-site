@@ -70,9 +70,10 @@
       q(sb.from("profiles").select("id,full_name,role,worker_type,is_active").in("role", ["field_marketer", "field_specialist"])),
       q(sb.from("field_signups").select("full_name,zip,availability,has_car,status,created_at").order("created_at", { ascending: false }).limit(50)),
       q(sb.from("field_channel_lines").select("channel_key,amount_cents,units,state,earned_on").gte("earned_on", since)),
-      q(sb.rpc("field_agent_checklist"))
+      q(sb.rpc("field_agent_checklist")),
+      q(sb.rpc("field_trial_scorecard"))
     ]).then(function (r) {
-      return { wording: r[0], week: r[1], tasks: r[2], flyers: r[3], boards: r[4], people: r[5], signups: r[6], lines: r[7], onb: r[8] };
+      return { wording: r[0], week: r[1], tasks: r[2], flyers: r[3], boards: r[4], people: r[5], signups: r[6], lines: r[7], onb: r[8], score: r[9] };
     });
   }
 
@@ -200,11 +201,27 @@
     return h.join("");
   }
 
+  // 4479: what each kind of task really takes and brings in, per person, last 30 days. Read only.
+  function scorecard(score) {
+    var rows = (score && score.data) || [], h = ['<section class="fh-sec"><h3>Scorecard, last 30 days</h3>'];
+    if (score && score.error) return h.join("") + '<p class="fh-sub">Not readable: ' + esc(score.error) + "</p></section>";
+    if (!rows.length) return h.join("") + '<p class="fh-sub">Nobody has taken a task yet. Time, pay and scans show here after the first one.</p></section>';
+    h.push('<div style="overflow-x:auto"><table class="fh-t"><tr><th>Name</th><th>Task</th><th class="fh-r">Routes finished</th><th class="fh-r">Stops done</th><th class="fh-r">Minutes a stop</th><th class="fh-r">Pay</th><th class="fh-r">Comes to</th><th class="fh-r">Stops to look at</th><th class="fh-r">Not paid</th><th class="fh-r">Scans*</th><th class="fh-r">Bookings*</th></tr>');
+    rows.forEach(function (r) {
+      var k = String(r.channel_key || "").replace(/_/g, " ");
+      h.push("<tr><td>" + esc(r.person) + "</td><td>" + esc(k.charAt(0).toUpperCase() + k.slice(1)) + '</td><td class="fh-r">' + r.routes_done + " of " + r.routes_taken + '</td><td class="fh-r">' + r.stops_done + " of " + r.stops_total +
+        '</td><td class="fh-r">' + (r.minutes_per_stop == null ? "—" : r.minutes_per_stop) + '</td><td class="fh-r">' + usd(r.pay_cents) + '</td><td class="fh-r">' + (r.pay_per_hour_cents == null ? "—" : usd(r.pay_per_hour_cents) + " an hour") +
+        '</td><td class="fh-r">' + r.held + '</td><td class="fh-r">' + r.refused + '</td><td class="fh-r">' + r.scans + '</td><td class="fh-r">' + r.bookings + "</td></tr>");
+    });
+    h.push('</table></div><p class="fh-sub">Minutes a stop is the usual time from one stop to the next, driving included; breaks over an hour are left out. *Scans and bookings count everyone doing that kind of task, plus any test scans.</p></section>');
+    return h.join("");
+  }
+
   function render(pane, opts) {
     if (S.err) { pane.innerHTML = '<p class="fh-sub">Could not load the Field hub: ' + esc(S.err) + "</p>"; return; }
     if (!S.d) { pane.innerHTML = '<p class="fh-sub">Loading the field team…</p>'; return; }
     pane.innerHTML = '<div class="fh"><p class="fh-sub">The same live data as the Field hub in the app. Work is offered, never assigned.</p>' +
-      decisions(S.d, opts.canEdit) + places(S.d) + people(S.d, opts) + "</div>";
+      decisions(S.d, opts.canEdit) + places(S.d) + scorecard(S.d.score) + people(S.d, opts) + "</div>";
     pane.querySelectorAll("[data-open]").forEach(function (b) { b.onclick = function () { var k = b.getAttribute("data-open"); S.open = S.open === k ? null : k; render(pane, opts); }; });
     pane.querySelectorAll("[data-approve]").forEach(function (b) {
       b.onclick = function () {
@@ -312,6 +329,7 @@
     _calc: { PACE: PACE, MIN_WAGE_CENTS: MIN_WAGE_CENTS, SPECIALIST_CENTS: SPECIALIST_CENTS, hourly: hourly, priceFor: priceFor },
     // exposed for the test: the onboarding checklist must match src/lib/fieldOnboarding.ts
     _onb: ONB,
+    _scorecard: scorecard,
     render: function (pane, opts) {
       css();
       if (opts.demo) { pane.innerHTML = '<p class="fh-sub">The Field hub reads live data; it has no demo.</p>'; return; }
