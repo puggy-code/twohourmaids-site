@@ -276,7 +276,8 @@
       </div>
       <div id="demo-note" class="demo" hidden>Demo: sample numbers, nothing is saved.</div>
       <div class="stats" id="stats"></div>
-      <div id="weeks-note" class="weeks-note" role="status" hidden>The weekly trend lines did not load. The totals above did. Reload the page to try again.</div>
+      <div id="weeks-note" class="weeks-note" role="status" hidden>The weekly numbers did not load, so spend, cost per lead and the trend lines are missing. The other totals above did load. Reload the page to try again.</div>
+      <div id="spend-note" class="weeks-note" hidden></div>
     </div>
   </header>
   <main class="wrap body">
@@ -410,7 +411,7 @@
       kpis: function () { return sb.rpc("channel_kpis_mine").then(ok); },
       // 2490: each channel's profile (who runs it, status, what the dial means) and budget vs spend. Optional: fails quietly until applied.
       board: function () { return sb.rpc("marketing_channel_board").then(ok); },
-      // 2531: spend in the last 7 and 28 days against the budget, and what actually obeys the switch (channel_backends). Optional until applied.
+      // 2531: what actually obeys each switch (channel_backends). Its spend figures are not shown since 2026-12-28: see spentIn below.
       spend: function () { return sb.rpc("channel_spend_board").then(ok); },
       spendTotals: function () { return sb.rpc("channel_spend_totals").then(ok); },
       // 2620/2625: the Mac jobs that obey a channel (units and spend this week) and whether the Mac's reports are arriving. Optional.
@@ -418,6 +419,8 @@
       macWatch: function () { return sb.rpc("mac_jobs_report_watch").then(ok); },
       // Through channel_kpi_weeks_mine() (4426), for the same reason as kpis above: the view sums job money, so reading it directly was refused.
       weeks: function () { return sb.rpc("channel_kpi_weeks_mine").then(ok); },
+      // 3811: the part of that weekly spend entered by hand (a set weekly amount or a planned print cost), so the page can say it is not a bill.
+      hand: function () { return sb.rpc("channel_spend_feed_weeks", { p_since: last4()[0] }).then(ok); },
       items: function () { return all("channel_items", "ext_id, area, category, channel_key, kind, title, detail, source, link, made_on, status, rank", "ext_id"); },
       // Emily's after-call form (emily_calls, reason 'job'): only the date, language and area are read, for counts. No names or numbers.
       jobCalls: function () {
@@ -506,6 +509,7 @@
             spend_cents: c.weekly_budget_cents, bookings: (w + i) % 3 === 0 ? 1 : 0, revenue_cents: (w + i) % 3 === 0 ? 18900 : 0, applicants: c.area === "hiring" ? 2 + (w % 3) : 0, calls: 0 }); } });
         return delay(out);
       },
+      hand: function () { return delay(last4().map(function (d) { return { key: "facility_postcards", week: d, cents: chans.filter(function (c) { return c.key === "facility_postcards"; })[0].weekly_budget_cents }; })); },
       changes: function () { return delay(changes); },
       jobCalls: function () {
         var now = Date.now();
@@ -571,12 +575,13 @@
   function loadData() {
     return Promise.all([api.channels(), api.kpis(), api.weeks().catch(function () { return null; }), api.board().catch(function () { return []; }),
                         api.spend().catch(function () { return []; }), api.spendTotals().catch(function () { return null; }),
-                        api.macJobs().catch(function () { return []; }), api.macWatch().catch(function () { return []; })]).then(function (r) {
+                        api.macJobs().catch(function () { return []; }), api.macWatch().catch(function () { return []; }), api.hand().catch(function () { return null; })]).then(function (r) {
       var keep = {}; (S.chans || []).forEach(function (c) { keep[c.key] = c; });
       S.chans = r[0].map(function (c) { var old = keep[c.key]; if (old) { Object.assign(old, c); return old; } return c; });
       S.chans.forEach(function (c) { c._serverOn = !!c.enabled; });
       S.kpi = {}; r[1].forEach(function (k) { S.kpi[k.key] = k; });
       $("weeks-note").hidden = !!r[2]; // a failed read says so; before 2026-12-25 the trend lines just went missing
+      S.weeksOk = !!r[2]; S.hand = r[8]; // hand: null = not read
       S.weeks = {}; (r[2] || []).forEach(function (w) { (S.weeks[w.key] = S.weeks[w.key] || {})[w.week] = w; });
       S.board = {}; (r[3] || []).forEach(function (b) { S.board[b.key] = b; });
       S.spend = {}; (r[4] || []).forEach(function (x) { S.spend[x.key] = x; }); S.spendTotals = r[5];
@@ -593,6 +598,15 @@
   function series(keys, field) {
     return mondays().map(function (d) { return keys.reduce(function (s, k) { var w = (S.weeks || {})[k]; return s + Number((w && w[d] && w[d][field]) || 0); }, 0); });
   }
+  // One spend list (Jack 2026-12-28: "Yes, match the spend lists"): spend and cost per lead come from the same weekly rows as the Marketing
+  // dashboard, over the same 4 calendar weeks (this week and the 3 before it, from Monday). Before that this page added up its own list, which
+  // held only Angi's lead charges, over the last 28 days, so it said $12 a lead where the dashboard said $58.
+  function last4() { return mondays().slice(-4); }
+  function weekSum(key, field, weeks) { var w = (S.weeks || {})[key] || {}; return weeks.reduce(function (s, d) { return s + Number((w[d] && w[d][field]) || 0); }, 0); }
+  function spentIn(key, weeks) { return weekSum(key, "spend_cents", weeks); }
+  function handIn(key, weeks) { return (S.hand || []).reduce(function (s, h) { return s + (h.key === key && weeks.indexOf(String(h.week).slice(0, 10)) >= 0 ? Number(h.cents || 0) : 0); }, 0); }
+  function dayName(iso) { return new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
+  function perLead(spend, leads) { return S.weeksOk && spend && leads ? money(spend / leads) : "—"; }
   function spark(vals, label) {
     var max = Math.max.apply(null, vals), n = vals.length;
     if (!max) return "";
@@ -623,14 +637,14 @@
 
   // ------------------------------------------------------------------ header
   function totals() {
-    var t = { on: 0, mOn: 0, hOn: 0, mAll: 0, hAll: 0, budget: 0, funded: 0, leads7: 0, leads28: 0, book28: 0, rev28: 0, spend28: 0, apps28: 0 };
+    var t = { on: 0, mOn: 0, hOn: 0, mAll: 0, hAll: 0, budget: 0, funded: 0, leads7: 0, leads28: 0, book28: 0, rev28: 0, spend4: 0, leads4: 0, apps28: 0 };
     S.chans.forEach(function (c) {
       var k = S.kpi[c.key] || {}, ex = k.extra28 || {};
       if (c.area === "marketing") { t.mAll++; if (c.enabled) t.mOn++; } else { t.hAll++; if (c.enabled) t.hOn++; }
       if (c.enabled) { t.on++; t.budget += c.weekly_budget_cents || 0; if (c.weekly_budget_cents) t.funded++; }
       if (c.area === "marketing") { t.leads7 += Number(k.leads7 || 0); t.leads28 += Number(k.leads28 || 0); t.book28 += Number(k.bookings28 || 0); t.rev28 += Number(k.revenue28_cents || 0); }
-      var sp = (S.spend || {})[c.key]; // 2531: the board's spend (stream, Lead spend, This week log) when it is there
-      t.spend28 += sp ? Number(sp.spend28_cents || 0) : Number(k.spend28_cents || 0); t.apps28 += Number(ex.applicants || 0);
+      if (c.area === "marketing") { t.spend4 += spentIn(c.key, last4()); t.leads4 += weekSum(c.key, "leads", last4()); }
+      t.apps28 += Number(ex.applicants || 0);
     });
     return t;
   }
@@ -646,15 +660,22 @@
       tile("Leads · last 7 days", num(t.leads7), trend, spark(series(mk, "leads"), "Leads a week, last 12 weeks")) +
       tile("Booked · last 28 days", num(t.book28), "<small>website + tracked channels</small>", spark(series(mk, "bookings"), "Bookings a week, last 12 weeks")) +
       tile("Revenue · last 28 days", money(t.rev28), "<small>from booked visits</small>", spark(series(mk, "revenue_cents"), "Revenue a week, last 12 weeks")) +
-      tile("Cost per lead · 28 days", t.spend28 && t.leads28 ? money(t.spend28 / t.leads28) : "—", "<small>" + (t.spend28 ? money(t.spend28) + " spent" : "Spend feeds come next") + booksGap() + "</small>") +
+      tile("Cost per lead · 4 weeks", perLead(t.spend4, t.leads4), "<small>" + (S.weeksOk ? money(t.spend4) + " spent since " + dayName(last4()[0]) : "Not loaded") + "</small>") +
       tile("Channels on", num(t.on), "<small>of " + S.chans.length + " · " + t.mOn + " marketing · " + t.hOn + " hiring</small>");
+    renderSpendNote(t);
     renderCounts();
     if (S.tab === "overview" && !S.mixing) { var pane = document.querySelector('[data-pane="overview"]'); if (pane && pane.firstChild) refreshOverviewCharts(); }
   }
-  // 2531: the books' advertising (account 6000) next to what the channels claimed. The gap is spend no channel has recorded yet.
-  function booksGap() {
-    var x = S.spendTotals; if (!x || !Number(x.books28_cents)) return "";
-    return " · books " + money(x.books28_cents) + (Number(x.unclaimed28_cents) ? ", " + money(x.unclaimed28_cents) + " not on a channel" : "");
+  // Under the tiles: which days cost per lead covers, how much of the spend is not from bills, and what the books show (account 6000, 2531).
+  function renderSpendNote(t) {
+    var el = $("spend-note"), x = S.spendTotals || {}; el.hidden = !S.weeksOk; if (!S.weeksOk) return;
+    var by = S.chans.filter(function (c) { return c.area === "marketing"; }).map(function (c) { return { name: c.name, cents: handIn(c.key, last4()) }; })
+      .filter(function (h) { return h.cents > 0; }).sort(function (a, b) { return b.cents - a.cents; });
+    var names = by.map(function (h) { return h.name; }), last = names.pop();
+    el.textContent = "Cost per lead covers Monday, " + dayName(last4()[0]) + " to today, like the Marketing dashboard's 4 weeks. " +
+      (S.hand === null ? "Could not check how much of the spend was entered by hand." : last ? money(by.reduce(function (s, h) { return s + h.cents; }, 0)) +
+        " of the spend was entered by hand, not from bills: " + (names.length ? names.join(", ") + " and " : "") + last + "." : "") +
+      (Number(x.books28_cents) ? " The books show " + money(x.books28_cents) + " of advertising in the last 28 days." : "");
   }
   function renderCounts() {
     var cnt = function (a) { var all = S.chans.filter(function (c) { return c.area === a; }); return all.filter(function (c) { return c.enabled; }).length + "/" + all.length; };
@@ -682,7 +703,8 @@
     else if (S.tab === "field" && window.FieldTab) window.FieldTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "fieldpay" && window.FieldPayTab) window.FieldPayTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "worklists" && window.WorklistTab) window.WorklistTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
-    else if (S.tab === "week" && window.FieldWeekTab) window.FieldWeekTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
+    else if (S.tab === "week" && window.FieldWeekTab) window.FieldWeekTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit,
+      spentThisWeek: S.weeksOk ? function (key) { return spentIn(key, last4().slice(-1)); } : null });
     else if (S.tab === "scorecard" && window.ScorecardTab) window.ScorecardTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "money" && window.ChannelMoneyTab) window.ChannelMoneyTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
     else if (S.tab === "leads" && window.LeadSourcesTab) window.LeadSourcesTab.render(pane, { sb: api.sb, demo: DEMO, canEdit: S.canEdit });
@@ -762,17 +784,16 @@
 
   function kpiChips(c) {
     var k = S.kpi[c.key]; if (!k) return "";
-    var out = [];
+    var out = [], spent4 = spentIn(c.key, last4()), leads4 = weekSum(c.key, "leads", last4());
     if (c.area === "marketing") {
       out.push("Leads 7d <b>" + num(k.leads7) + "</b>", "28d <b>" + num(k.leads28) + "</b>");
       if (Number(k.bookings28)) out.push("Booked 28d <b>" + num(k.bookings28) + "</b>");
-      if (Number(k.spend28_cents)) out.push("Spent 28d <b>" + money(k.spend28_cents) + "</b>");
-      if (Number(k.spend28_cents) && Number(k.leads28)) out.push("Per lead <b>" + money(k.spend28_cents / k.leads28) + "</b>");
+      if (spent4 && leads4) out.push("Per lead, 4 weeks <b>" + perLead(spent4, leads4) + "</b>");
       if (Number(k.revenue28_cents)) out.push("Revenue 28d <b>" + money(k.revenue28_cents) + "</b>");
-    } else if (Number(k.spend28_cents)) out.push("Spent 28d <b>" + money(k.spend28_cents) + "</b>");
+    }
     var ex = k.extra28 || {};
     Object.keys(ex).slice(0, 4).forEach(function (m) { out.push(esc(m.replace(/_/g, " ")) + " 28d <b>" + num(ex[m]) + "</b>"); });
-    if (!out.length || (c.area === "marketing" && !Number(k.leads28) && !Object.keys(ex).length && !Number(k.spend28_cents))) {
+    if (!out.length || (c.area === "marketing" && !Number(k.leads28) && !Object.keys(ex).length && !spent4)) {
       return '<div class="ch-kpi"><span class="k">Tracks: ' + esc((c.kpis || []).slice(0, 5).join(", ").replace(/_/g, " ") || "leads") + "</span></div>";
     }
     return '<div class="ch-kpi">' + out.map(function (s) { return '<span class="k">' + s + "</span>"; }).join("") + "</div>";
@@ -800,7 +821,7 @@
     return '<div class="ch-ads"><button class="chip" data-ads="' + esc(c.key) + '" aria-expanded="false">Ad budgets on ' + (c.key.indexOf("meta") >= 0 ? "Meta" : "Google") + ' ›</button><div class="ch-ads-box" hidden></div></div>';
   }
 
-  // 2490 profile: status, who runs it, what the dial means, budget vs spend (28 days). Empty until marketing_channel_board() is applied.
+  // 2490 profile: status, who runs it, what the dial means, budget vs spend. Empty until marketing_channel_board() is applied.
   var P_STATUS = { live: "Live", built_off: "Built, off", partly_built: "Partly built", idea: "Idea", retired: "Retired" };
   var P_RUNNER = { field_agent: "field agents (offered)", crew: "crews", va: "VA", manager: "a manager", mac: "the Mac", emily: "Emily", jack: "Jack" };
   var P_BACKEND = { mac_gated: "Mac job (stops when off)", mac_own_switch: "Mac job (own setting)", app_switch: "App switch", web_flag: "Website flag",
@@ -808,10 +829,9 @@
   var P_NEEDS = { jack: "you", key: "an account or key", hardware: "hardware", mac: "a Mac change" };
   function profileRow(c) {
     var b = (S.board || {})[c.key], sp = (S.spend || {})[c.key];
-    if ((!b || !b.status) && !sp) return "";
-    var money28 = sp ? "" : b.budget28_cents || b.spent28_cents ? " · 28 days: spent " + money(b.spent28_cents) + (b.budget28_cents ? " of " + money(b.budget28_cents) + " budget" : "") : "";
-    return '<div class="ch-prof">' + (b && b.status ? '<span class="ch-st st-' + esc(b.status) + '">' + esc(P_STATUS[b.status] || b.status) + "</span> Run by " + esc(P_RUNNER[b.runner] || b.runner) + esc(money28) : "") +
-      spendLine(sp) + macLine(c) + (sp && sp.backend ? '<div class="ch-dialm">Obeys: <b>' + esc(P_BACKEND[sp.backend] || sp.backend) + "</b> · " + esc(sp.obeys_switch) +
+    if ((!b || !b.status) && !sp && !spentIn(c.key, last4())) return "";
+    return '<div class="ch-prof">' + (b && b.status ? '<span class="ch-st st-' + esc(b.status) + '">' + esc(P_STATUS[b.status] || b.status) + "</span> Run by " + esc(P_RUNNER[b.runner] || b.runner) : "") +
+      spendLine(c) + macLine(c) + (sp && sp.backend ? '<div class="ch-dialm">Obeys: <b>' + esc(P_BACKEND[sp.backend] || sp.backend) + "</b> · " + esc(sp.obeys_switch) +
         (sp.needs && sp.needs.length ? " · needs " + esc(sp.needs.map(function (n) { return P_NEEDS[n] || n; }).join(", ")) : "") + "</div>" : "") +
       (b && b.dial_meaning ? '<div class="ch-dialm">' + esc(b.dial_meaning) + "</div>" : "") + (b && b.gaps ? '<div class="ch-dialm">Gap: ' + esc(b.gaps) + "</div>" : "") + "</div>";
   }
@@ -827,13 +847,14 @@
                   j.last_status ? "last: " + (MAC_ST[j.last_status] || j.last_status) : ""].filter(Boolean).join(" · "));
     }).join(" | ") + (warn ? ' <b class="ch-over">· Mac not reporting: ' + esc(w.detail || w.status) + "</b>" : "") + "</div>";
   }
-  // 2531: spend in the last 7 days against the weekly budget and in the last 28 days against 4 weeks of it. Over = amber, never red.
-  function spendLine(sp) {
-    if (!sp) return "";
-    var wk = Number(sp.weekly_budget_cents || 0), s7 = Number(sp.spend7_cents || 0), s28 = Number(sp.spend28_cents || 0), b28 = Number(sp.budget28_cents || 0);
-    if (!wk && !s7 && !s28) return '<div class="ch-dialm ch-spend">Spend: none recorded, no budget set</div>';
+  // Spend this week (since Monday) against the weekly budget, and over 4 weeks against 4 of them. Over = amber, never red.
+  function spendLine(c) {
+    if (!S.weeksOk) return '<div class="ch-dialm ch-spend">Spend: not loaded</div>';
+    var wk = Number(c.weekly_budget_cents || 0), s1 = spentIn(c.key, last4().slice(-1)), s4 = spentIn(c.key, last4()), h4 = handIn(c.key, last4());
+    if (!wk && !s4) return '<div class="ch-dialm ch-spend">Spend: none recorded, no budget set</div>';
     function part(label, s, b, over) { return label + ' <b class="num' + (over ? " ch-over" : "") + '">' + money(s) + "</b>" + (b ? " of " + money(b) : " (no budget)"); }
-    return '<div class="ch-dialm ch-spend">' + part("7 days", s7, wk, sp.over7) + " · " + part("28 days", s28, b28, sp.over28) + "</div>";
+    return '<div class="ch-dialm ch-spend">' + part("This week", s1, wk, s1 > wk) + " · " + part("4 weeks", s4, wk * 4, s4 > wk * 4) +
+      (h4 ? " · " + (h4 >= s4 ? "" : money(h4) + " ") + "entered by hand" : "") + "</div>";
   }
 
   function trendRow(c) {
@@ -999,7 +1020,7 @@
         addable.map(function (c) { return '<option value="' + esc(c.key) + '">' + esc(c.name) + " · " + esc(c.category) + "</option>"; }).join("") + "</select></div>" : "") +
       '<p class="note" style="margin:12px 0 0">Budgets are weekly caps for each channel\'s agent. Anything that actually spends money still waits for your tap in the Approve inbox.</p></div>' +
       '<div class="card pad c4"><div class="hd"><h3>Where the budget goes</h3></div><div id="donut"></div></div>' +
-      '<div class="card pad c6"><div class="hd"><h3>Leads by channel</h3><span class="sub">last 28 days · yellow = booked</span></div><div id="leads"></div></div>' +
+      '<div class="card pad c6"><div class="hd"><h3>Leads by channel</h3><span class="sub">last 4 weeks · yellow = booked</span></div><div id="leads"></div></div>' +
       '<div class="card pad c6"><div class="hd"><h3>Channels at work</h3><span class="sub">on, by category</span></div><div id="cov"></div></div>' +
       '<div class="card pad c12"><div class="hd"><h3>Latest moves</h3><span class="sub">every switch, slider and dial change</span><a class="r chip" href="#" id="to-log">Full log</a></div><div class="moves" id="moves"></div></div>' +
       "</div>";
@@ -1017,7 +1038,7 @@
       var hireTot = list.reduce(function (s, c) { return s + (c.enabled && c.area === "hiring" ? c.weekly_budget_cents || 0 : 0); }, 0);
       $("mix-total").innerHTML = '<div><span>All channels, a week</span><b class="num">' + money(tot) + "</b><em>marketing " + money(tot - hireTot) + " · hiring " + money(hireTot) + "</em></div>" +
         '<div><span>Monthly run rate</span><b class="num">' + money(tot * 52 / 12) + "</b></div>" +
-        '<div><span>Cost per lead now</span><b class="num">' + (t.spend28 && t.leads28 ? money(t.spend28 / t.leads28) : "—") + "</b><em>" + (t.spend28 ? "28-day" : "no spend feed yet") + "</em></div>";
+        '<div><span>Cost per lead now</span><b class="num">' + perLead(t.spend4, t.leads4) + "</b><em>last 4 weeks</em></div>";
       if (!$("mix-plan")) $("mix-total").insertAdjacentHTML("afterend", '<p class="plan" id="mix-plan"></p>');
       $("mix-plan").textContent = planLine();
       $("mix-stack").innerHTML = on.length ? on.map(function (c) { return '<i title="' + esc(c.name) + " " + money(c.weekly_budget_cents) + '" style="flex:' + c.weekly_budget_cents + " 1 0;background:" + colorOf(c.key) + '"></i>'; }).join("") : "";
@@ -1061,9 +1082,9 @@
 
   function leadBars() {
     var rows = S.chans.filter(function (c) { return c.area === "marketing"; }).map(function (c) {
-      var k = S.kpi[c.key] || {}; return { c: c, l: Number(k.leads28 || 0), b: Number(k.bookings28 || 0), s: Number(k.spend28_cents || 0) };
+      return { c: c, l: weekSum(c.key, "leads", last4()), b: weekSum(c.key, "bookings", last4()), s: spentIn(c.key, last4()) };
     }).filter(function (r) { return r.l || r.b; }).sort(function (a, b) { return (b.l + b.b) - (a.l + a.b); }).slice(0, 9);
-    if (!rows.length) return '<div class="empty">No leads counted in the last 28 days yet.</div>';
+    if (!rows.length) return '<div class="empty">' + (S.weeksOk ? "No leads counted in the last 4 weeks yet." : "The weekly numbers did not load.") + "</div>";
     var max = Math.max.apply(null, rows.map(function (r) { return Math.max(r.l, r.b); })) || 1;
     return '<div class="bars">' + rows.map(function (r) {
       var sub = r.s && r.l ? money(r.s / r.l) + " a lead" : r.b ? num(r.b) + " booked" : "";

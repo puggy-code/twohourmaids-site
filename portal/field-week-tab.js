@@ -19,9 +19,11 @@
     if (!S.rows) { pane.innerHTML = '<p class="fw-sub">Working out this week\'s plan…</p>'; return; }
     var on = S.rows.filter(function (r) { return r.enabled && r.level > 0; });
     var budget = on.reduce(function (a, r) { return a + (r.weekly_budget_cents || 0); }, 0);
-    var spent = on.reduce(function (a, r) { return a + (r.spent7_cents || 0); }, 0);
+    // Spend since Monday from the page's one spend list (channels.html spentIn, 2026-12-28); null = the weekly numbers did not load.
+    var spentOf = opts.spentThisWeek || null;
+    var spent = spentOf ? on.reduce(function (a, r) { return a + spentOf(r.key); }, 0) : 0;
     var h = ['<div class="fw"><div class="fw-head"><div><h2>This week' + (S.week ? " · week of " + esc(S.week) : "") + "</h2>",
-      '<p class="fw-sub">' + on.length + " channels on. Budget " + money(budget) + " a week, " + money(spent) + " spent in the last 7 days. " +
+      '<p class="fw-sub">' + on.length + " channels on. Budget " + money(budget) + " a week, " + (spentOf ? money(spent) + " spent since Monday. " : "spend not loaded. ") +
       "Turn a dial up or down in the Marketing tab and this list follows. Field work is offered to agents, never assigned.</p></div>",
       '<button class="fw-print" id="fw-print">Print the week</button></div>'];
     if (!on.length) h.push('<p class="fw-sub">No channel is on with a level above 0, so there is nothing to do this week.</p>');
@@ -30,11 +32,11 @@
       if (!rows.length) return;
       h.push('<section class="fw-sec"><h3>' + esc(RUNNER[who] || who) + ' <span class="fw-n">' + rows.length + "</span></h3><ol>");
       rows.forEach(function (r) {
-        var over = r.weekly_budget_cents > 0 && r.spent7_cents > r.weekly_budget_cents;
+        var sp = spentOf ? spentOf(r.key) : 0, over = r.weekly_budget_cents > 0 && sp > r.weekly_budget_cents;
         h.push("<li><b>" + esc(r.command) + "</b>" +
           '<div class="fw-meta">' + esc(r.name) + " · level " + r.level +
           (r.weekly_budget_cents ? " · budget " + money(r.weekly_budget_cents) + "/wk" : "") +
-          (r.spent7_cents ? ' · <span class="' + (over ? "fw-over" : "") + '">spent ' + money(r.spent7_cents) + " last 7 days</span>" : "") +
+          (sp ? ' · <span class="' + (over ? "fw-over" : "") + '">spent ' + money(sp) + " since Monday</span>" : "") +
           (r.target_zips && r.target_zips.length ? " · ZIPs " + esc(r.target_zips.join(", ")) : "") +
           (r.status !== "live" ? ' · <span class="fw-tag">' + esc(({ built_off: "built, was off", partly_built: "partly built", idea: "idea only" })[r.status] || r.status) + "</span>" : "") +
           "</div>" + (r.kpi_line ? '<div class="fw-kpi">Count: ' + esc(r.kpi_line) + "</div>" : "") +
