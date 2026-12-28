@@ -48,8 +48,8 @@
 (function () {
   var FN = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/home-explorer';
   var BOOK = 'https://www.twohourmaids.com/book-now';
-  // The Two Hour Clean's flat prices, as on the booking page: $222 one time, $33 off every 2 weeks, $22 off monthly.
-  var TWO_HOUR = { one_time: 22200, every_other_week: 18900, every_4_weeks: 20000 };
+  // The Two Hour Clean's flat prices, as on the booking page: $200 one time (Jack 2026-12-28), $189 every 2 weeks, $200 monthly.
+  var TWO_HOUR = { one_time: 20000, every_other_week: 18900, every_4_weeks: 20000 };
   var q = new URLSearchParams(location.search);
   var counts = {};
   HomeExplorer.ROOMS.forEach(function (r) { counts[r.key] = r.start; });
