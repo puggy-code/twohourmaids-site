@@ -285,6 +285,7 @@
         : body.action === 'plan_options' ? { ok: true, current: { frequency: 'biweekly', price_cents: PRICES.biweekly }, pending: null, options: Object.keys(PRICES).map(function (f) { return { frequency: f, price_cents: PRICES[f], current: f === 'biweekly' }; }) }
         // The server lists Checklist Clean visits only (customer-portal extras_options); a Two Hour Clean customer gets none.
         : body.action === 'extras_options' ? { ok: true, addons: [{ key: 'fridge-emptied', label: 'Fridge (emptied)', cents: 3300, max_qty: 1 }, { key: 'blinds-room', label: 'Blinds in one room', cents: 1000, max_qty: 6 }], visits: checklist ? [{ id: 'j2', date: plus(14), time: '09:00:00', service: 'Checklist Clean', extras: null }] : [] }
+        : body.action === 'short_notice' ? { ok: true, offered: q.get('sooner') === '1', on: body.on === true } // ?demo=1&trip=none&sooner=1 shows the button
         : body.action === 'photo_consent' ? { ok: true, consent: !!body.yes, credit_given: !!body.yes, credit_applied: false }
         : body.action === 'idea_check' ? { ok: true, deadline: null, two_hour: !checklist, requests_left: checklist ? null : 2 }
         : body.action === 'punch_list' ? { ok: true, items: [], bounties_on: false, two_hour_next: !checklist, requests_left: checklist ? null : 2, max_requests: 2 }
@@ -549,6 +550,7 @@
       (safeUrl(rd.video_url) ? '<a class="chip" href="' + esc(rd.video_url) + '" target="_blank" rel="noopener">Watch how we clean</a>' : '') +
       '</div>' +
       '<div class="panel" id="p-team">' + (rd.team && rd.team.length ? rd.team.map(function (m) { return '<div class="room"><b>' + esc(m.first_name) + '</b>' + (m.video_url ? '<video controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin:8px 0" src="' + esc(m.video_url) + '"></video>' : '') + (m.fun_facts && m.fun_facts.length ? '<ul>' + m.fun_facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '<p class="sub">' + (m.insured ? 'Insured' : '') + (m.cleans ? ' &nbsp; ' + m.cleans + ' cleans' : '') + (m.avg_rating ? ' &nbsp; ★ ' + m.avg_rating : '') + '</p></div>'; }).join('') : '<p>' + (crewNames.length ? 'Your team on this clean: <b>' + esc(crewNames.join(', ')) + '</b>.' : '') + '</p>') + '</div>';
+    if (nx && nx.status === 'scheduled') h += '<div id="sooner" hidden></div>'; // short-notice list (4133, OFF): filled in below when it is offered
     var later = d.current.slice(1);
     if (later.length || (ex.free_skips && ex.free_skips.total != null && ex.free_skips.left != null)) {
       h += '<details class="inner" id="status"><summary>Also coming up' + (later.length ? ' (' + later.length + ')' : '') + '</summary>' +
@@ -797,6 +799,24 @@
         });
       }
       loadTip();
+    })();
+    // Tell me if a sooner time opens (the short-notice list, 4133, organizations.short_notice_on, OFF; Jack 2026-12-27: "Yes, add them"). Shown only
+    // when the server offers it. It texts nobody: a person reaches out when a time opens. Tap again to come off the list.
+    (function () {
+      var slot = document.getElementById('sooner');
+      if (!slot) return;
+      function ask(body) { body.t = token; body.action = 'short_notice'; return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j || {} }; }); }); }
+      function draw(on, note) {
+        slot.innerHTML = '<button type="button" class="btn alt" id="soonerbtn" aria-pressed="' + on + '">' + (on ? 'You\'re on the list for a sooner time' : 'Tell me if a sooner time opens') + '</button>' +
+          '<p class="sub" id="soonernote" aria-live="polite">' + esc(note || (on ? 'Tap to come off the list.' : 'Your clean stays as it is unless you say yes to a new time.')) + '</p>';
+        slot.hidden = false;
+        document.getElementById('soonerbtn').onclick = function () {
+          this.disabled = true;
+          ask({ on: !on }).then(function (r) { draw(r.ok ? r.j.on === true : on, r.ok ? '' : 'Not saved, try again.'); document.getElementById('soonerbtn').focus(); })
+            .catch(function () { draw(on, 'Not saved, try again.'); });
+        };
+      }
+      ask({}).then(function (r) { if (r.ok && r.j.offered === true) draw(r.j.on === true); }).catch(function () { /* the button stays hidden */ });
     })();
     // "Anything you want done?": one text box, a photo and Send. The three kinds keep their own server actions:
     //   Message us  -> message (and a photo goes in with your documents through customer-docs upload)

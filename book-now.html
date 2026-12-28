@@ -1389,7 +1389,14 @@
   #bw-root .bw-time-save { color: var(--t-green); font-weight: 700; }
   #bw-root .bw-pin { width: 12px; height: 14px; flex: none; fill: #FFC933; stroke: #7a5a00; stroke-width: 1.6; }
   #bw-root .bw-pin circle { fill: #202124; stroke: none; }
-  #bw-root .bw-timegrid .bw-waitlist { grid-column: 1 / -1; }
+  #bw-root .bw-timegrid .bw-waitlist, #bw-root .bw-timegrid .bw-anytime { grid-column: 1 / -1; }
+  #bw-root .bw-sum-any { color: var(--t-green); font-weight: 700; }
+  #bw-root .bw-nc-rows { display: grid; gap: 0; border: 1px solid var(--t-line); border-radius: 8px; background: #fff; padding: 2px 14px; }
+  #bw-root .bw-nc { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; border-top: 1px solid var(--t-line); background: transparent; text-align: left; cursor: pointer; font: 400 1rem var(--mac-font); color: var(--t-ink); }
+  #bw-root .bw-nc:first-child { border-top: 0; }
+  #bw-root .bw-nc span { flex: 1; min-width: 0; }
+  #bw-root .bw-nc.is-on .bw-radio { border-color: #000; }
+  #bw-root .bw-nc.is-on .bw-radio::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--t-blue); }
   #bw-root .bw-city-other { margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--t-line); border-radius: 8px; background: var(--t-soft); }
   #bw-root .bw-city-other p { margin: 0 0 10px; font: 400 .875rem/1.45 var(--mac-font); color: var(--t-ink-2); }
   #bw-root .bw-city-other-row { display: flex; gap: 8px; }
@@ -1461,7 +1468,7 @@
 
   /* the bottom sheet: the half-hour offer, CHOOSE A PLAN, the green button, the fine print (the Nitro sheet) */
   #bw-root #bw-half-wrap { display: none !important; }
-  #bw-root.bw-quick #bw-upsell, #bw-root.bw-quick #bw-sheet-plans { display: none !important; }
+  #bw-root.bw-quick #bw-upsell, #bw-root.bw-quick #bw-sheet-plans, #bw-root.bw-quick #bw-next-clean { display: none !important; }
   #bw-root .bw-sheet { margin: 20px -16px -20px; padding: 20px 16px 22px; background: #f2f3f5; border-radius: 22px 22px 12px 12px; }
   #bw-root .bw-sheet-head { margin: 0 0 8px; font: 500 .9375rem var(--mac-font); letter-spacing: .02em; text-transform: uppercase; color: var(--t-ink-2); }
   #bw-root .bw-plan-rows { display: grid; gap: 2px; }
@@ -1736,6 +1743,9 @@
 #tw2 .t.on small, #tw2 .t.on .near { color: #cfe0f2; }
 #tw2 .t:disabled { cursor: default; color: #b7c2d3; background: #fafbfd; text-decoration: line-through; }
 #tw2 .t:disabled small { color: #c4cddb; }
+#tw2 .t.any { display: block; width: 100%; margin-top: 8px; }
+#tw2 .t.any small { color: var(--green); font-weight: 700; }
+#tw2 .t.any.on small { color: #cfe0f2; }
 #tw2 .tnote { margin: 10px 0 0; font: 500 13.5px var(--body); color: var(--muted); }
 /* Four Hour "Request a call" (Jack 2026-12-14) */
 #tw2 .dcall { margin-top: 14px; display: grid; gap: 8px; }
@@ -2340,11 +2350,11 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     }
     var top = bestTimes(4);
     return {
-      val: c.day && c.slot ? whenTxt(c.day, c.slot) : 'a time below', note: top.length ? 'Open times for ' + esc(c.city) + ':' : 'No open times yet. Try the calendar.',
+      val: anyOn() ? whenTxt(c.day, c.slot).replace(/ at [^,]*$/, ', any time') : c.day && c.slot ? whenTxt(c.day, c.slot) : 'a time below', note: top.length ? 'Open times for ' + esc(c.city) + ':' : 'No open times yet. Try the calendar.',
       opts: top.map(function (x) { return [x.day + '|' + x.slot, whenTxt(x.day, x.slot) + (x.tier === 'best' ? '<span class="near">team nearby</span>' : '')]; }).concat([['cal', 'More on the calendar…']]),
       set: function (v) {
         if (v === 'cal') { $('tw2-days').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-        var a = String(v).split('|'); c.day = a[0]; c.slot = a[1]; c.view = a[0].slice(0, 7); weekFor(c.day);
+        var a = String(v).split('|'); c.any = ''; c.day = a[0]; c.slot = a[1]; c.view = a[0].slice(0, 7); weekFor(c.day);
       }
     };
   }
@@ -2430,7 +2440,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     $('tw2-days').querySelectorAll('.d[data-d]:not(:disabled)').forEach(function (btn) {
       btn.onclick = function () {
         var d = btn.getAttribute('data-d'), os = openStarts(d);
-        c.day = d;
+        c.day = d; c.any = '';
         if (!os.some(function (x) { return x.slot.key === c.slot; })) c.slot = (os.filter(function (x) { return x.tier === 'best'; })[0] || os[0]).slot.key;
         weekFor(d); picked();
       };
@@ -2444,6 +2454,14 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     for (var k = 1; k <= 8; k++) out[fmt(addDays(parseD(c.day), EVERY[s.freq] * k))] = 1;
     return out;
   }
+  // Any time that day (4131, organizations.any_time_on, OFF; Jack 2026-12-27: "Yes, add them"): on a day with two or more open times the customer
+  // can let us pick the start, for a small amount off. The form below works out the amount (0 while it is off) and shows the start before they finish.
+  function anyCents() { var b = B(); return b && b.anyTime && c.day && openStarts(c.day).length > 1 ? b.anyTime({ svc: wkey(), beds: s.beds, baths: s.baths, freq: FREQ_KEY[s.freq], day: c.day }) : 0; }
+  function anyOn() { return !!c.any && c.any === c.day && anyCents() > 0; }
+  function anyHtml() {
+    var off = anyCents(); if (!off) return '';
+    return '<button class="t any' + (anyOn() ? ' on' : '') + '" type="button"><span class="tt">Any time that day</span><small>$' + (off / 100).toFixed(off % 100 ? 2 : 0) + ' off. We pick the time and show you first.</small></button>';
+  }
   function renderTimes() {
     var box = $('tw2-times');
     if (!c.day) {
@@ -2456,9 +2474,9 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     box.innerHTML = '<h4>' + parseD(c.day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + '</h4><div class="tlist">' +
       SLOTS.map(function (sl) {
         var t = startTier(c.day, sl.key);
-        return '<button class="t' + (c.slot === sl.key && t ? ' on' : '') + '" type="button" data-s="' + sl.key + '"' + (t ? '' : ' disabled') + '><span class="tt">' + sl.label.split(' ')[0] + '<span class="ap">' + sl.label.split(' ')[1] + '</span></span><small>' + (t ? 'arrive<b>' + sl.window.replace(/ ?[AP]M/g, '') + '</b>' : whyNot(sl.key)) + '</small>' + (t === 'best' ? '<span class="near">team nearby</span>' : '') + '</button>';
-      }).join('') + '</div><p class="tnote">' + noteFor() + '</p>' + detailCallHtml();
-    box.querySelectorAll('.t:not(:disabled)').forEach(function (b) { b.onclick = function () { c.slot = b.getAttribute('data-s'); picked(); }; });
+        return '<button class="t' + (c.slot === sl.key && t && !anyOn() ? ' on' : '') + '" type="button" data-s="' + sl.key + '"' + (t ? '' : ' disabled') + '><span class="tt">' + sl.label.split(' ')[0] + '<span class="ap">' + sl.label.split(' ')[1] + '</span></span><small>' + (t ? 'arrive<b>' + sl.window.replace(/ ?[AP]M/g, '') + '</b>' : whyNot(sl.key)) + '</small>' + (t === 'best' ? '<span class="near">team nearby</span>' : '') + '</button>';
+      }).join('') + '</div>' + anyHtml() + '<p class="tnote">' + noteFor() + '</p>' + detailCallHtml();
+    box.querySelectorAll('.t:not(:disabled)').forEach(function (b) { b.onclick = function () { if (b.classList.contains('any')) c.any = c.day; else { c.any = ''; c.slot = b.getAttribute('data-s'); } picked(); }; });
     wireDetailCall(box);
   }
   // Four Hour Home Detailing: "Can't find a time? Request a call" (Jack 2026-12-14: "if they can't find a time slot for the four hour home
@@ -2500,7 +2518,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
     var bits = [], name = SVC[s.svc].name.replace(/^The /, '');
     if (s.svc === 'four_hour') bits.push('Four Hour Home Detailing starts at 9:00 and uses the 12:00 time too.');
     else if (twoTimes()) bits.push('A ' + esc(name) + ' this long needs two times in a row, so 2:40 cannot start one.');
-    if (EVERY[s.freq] && c.day && c.slot) bits.push('Repeats ' + FREQ[s.freq].toLowerCase() + ' on ' + parseD(c.day).toLocaleDateString('en-US', { weekday: 'long' }) + 's at ' + slotLabel(c.slot) + ' (dashed days).');
+    if (EVERY[s.freq] && c.day && c.slot && !anyOn()) bits.push('Repeats ' + FREQ[s.freq].toLowerCase() + ' on ' + parseD(c.day).toLocaleDateString('en-US', { weekday: 'long' }) + 's at ' + slotLabel(c.slot) + ' (dashed days).');
     return bits.join(' ') || 'Each time is a 30-minute arrival window.';
   }
 
@@ -2592,7 +2610,7 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
       var b = B();
       if (!b) { toast('The booking form is still loading. Try again in a moment.'); return; }
       if (!c.day || !c.slot) { toast('Pick a day with green dots first.'); $('tw2-days').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-      var p = { svc: wkey(), beds: s.beds, baths: s.baths, freq: FREQ_KEY[s.freq], zip: c.zip, day: c.day, slot: c.slot, bigOk: s.svc === 'two_hour' && !!s.bigOk };
+      var p = { svc: wkey(), beds: s.beds, baths: s.baths, freq: FREQ_KEY[s.freq], zip: c.zip, day: c.day, slot: c.slot, any: anyOn(), bigOk: s.svc === 'two_hour' && !!s.bigOk };
       // The Four Hour's rules (Jack 2026-12-25), asked by the form: "Start with a regular clean" puts this sentence on the Checklist Clean.
       p.regular = function () { s.svc = 'checklist'; root.tw.render(); root.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
       // The Catch-Up Cleans explainer shows here, after "Book this clean"; "Got it" carries on to booking (Jack 2026-12-01). A Four Hour
@@ -3865,6 +3883,11 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       </label>
 
       
+      
+      <div class="bw-field" id="bw-next-clean" hidden>
+        <span id="bw-nc-head">Pick your next clean</span>
+        <div id="bw-nc-rows" class="bw-nc-rows" role="radiogroup" aria-labelledby="bw-nc-head"></div>
+      </div>
       <div class="bw-field" id="bw-order">
         <span>Your order</span>
         <div id="bw-order-lines" class="bw-order-lines"></div>
@@ -3981,6 +4004,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     </div>
     
     <p id="bw-done-price" class="bw-done-price" hidden><b></b> <span></span></p>
+    <p id="bw-done-next" class="bw-done-price" hidden></p>
     
     <p id="bw-ready-cta" class="bw-ready-cta" hidden><a href="#" target="_blank" rel="noopener">Add access notes, pets and requests (2 min)</a></p>
     
@@ -4970,6 +4994,14 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       try { var c = svc === "works" ? worksBaseCents(freq) : rawPriceForFrequency(freq); return c == null ? null : c; }
       finally { selectedService = was[0]; selectedBedrooms = was[1]; selectedBathrooms = was[2]; }
     },
+    // What "any time that day" takes off this clean, home, plan and day, in cents: 0 while it is off (4131), so the sentence shows no button.
+    anyTime: function (p) {
+      if (!anyTimeOn || !p || !CONFIG.SERVICES[p.svc]) return 0;
+      var was = [selectedService, selectedBedrooms, selectedBathrooms, selectedFrequency];
+      selectedService = p.svc; selectedBedrooms = String(p.beds); selectedBathrooms = String(p.baths); selectedFrequency = p.freq;
+      try { refreshAnyQuote(); return anyOffOn(p.day, null); }
+      finally { selectedService = was[0]; selectedBedrooms = was[1]; selectedBathrooms = was[2]; selectedFrequency = was[3]; }
+    },
     book: function (p) {
       if (!p || !CONFIG.SERVICES[p.svc]) return;
       // After "Booking confirmed" this page has nothing more to book. Book in the sentence used to hold the same time again and open the
@@ -4994,13 +5026,13 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       setSentZip(p.zip); // an unserved ZIP opens the notify-me screen here
       if (!window.THM_BOOKING.served(p.zip)) return;
       track("top_calendar_book", { item: p.svc });
-      var t = p.day && p.slot ? { day: p.day, slot: p.slot } : null;
+      var t = p.day && p.slot ? { day: p.day, slot: p.slot, any: p.any === true && anyTimeOn } : null; // any: they let us pick the time (4131)
       var openTimes = function (then) { var c = sentCard(); if (c) c.querySelector(".bw-opt-go").click(); setTimeout(then, 450); };
       if (p.svc !== "two_hour") {
         sentPending = t;
         openTimes(function () {}); return;
       }
-      openTimes(function () { if (t) { var sl = sentSlot(t.slot); if (sl) { chooseTime(t.day, sl); pickSlot(t.day, sl); } } });
+      openTimes(function () { if (t && t.any) { pickDay(t.day); pickAnyTime(t.day); } else if (t) { var sl = sentSlot(t.slot); if (sl) { chooseTime(t.day, sl); pickSlot(t.day, sl); } } });
     }
   };
 
@@ -7194,15 +7226,17 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var promoOn = promoPriceOn();
     var rOff = routeShownCents(); // the route-efficient time (2026-11-04): one discount per booking, so it only shows when it is the biggest
     var sOff = recurring || rOff > 0 ? 0 : slowShownCents();
-    var nOff = price == null || promoOn || sOff > 0 || rOff > 0 ? 0 : Math.min(price, n3Off());
-    var cOff = price == null || promoOn || sOff > 0 || rOff > 0 ? 0 : Math.min(price - nOff, n3CodeOff());
+    var aOff = anyShownCents(); // any time that day (4131): only when it is the biggest, so the others are 0 then
+    var nOff = price == null || promoOn || sOff > 0 || rOff > 0 || aOff > 0 ? 0 : Math.min(price, n3Off());
+    var cOff = price == null || promoOn || sOff > 0 || rOff > 0 || aOff > 0 ? 0 : Math.min(price - nOff, n3CodeOff());
     if (nOff > 0) rows.push(["Friends named" + (recurring ? " (first visit)" : ""), "−" + formatPrice(nOff)]);
     if (cOff > 0) rows.push(["Friend's code" + (recurring ? " (first visit)" : ""), "−" + formatPrice(cOff)]);
     if (sOff > 0) rows.push(["Slow-day savings" + infoBtn("About slow-day savings", "<b>A day we have room</b><br><span>Up to " + (Number(slowDays[selected.dateStr]) || 0) +
       "% off the clean. One-time bookings only, one discount per booking (the biggest one applies).</span>"), "−" + formatPrice(sOff)]);
     if (rOff > 0) rows.push(["Route-efficient time" + infoBtn("About the route-efficient time", "<b>A team is already working near you</b><br><span>That day, so this time saves us driving and saves you " + formatPrice(rOff).replace(/\.00$/, "") + ". One discount per booking (the biggest one applies).</span>"), "−" + formatPrice(rOff)]);
+    if (aOff > 0) rows.push(["Any time that day" + (recurring ? " (first visit)" : ""), "−" + formatPrice(aOff)]);
     var taxRate = salesTaxRate();
-    var tf = price == null ? { tax: 0, fee: 0 } : taxesAndFees(recurring ? price : price - nOff - cOff - sOff - rOff, taxRate, noCardFee());
+    var tf = price == null ? { tax: 0, fee: 0 } : taxesAndFees(recurring ? price : price - nOff - cOff - sOff - rOff - aOff, taxRate, noCardFee());
     var tax = tf.tax + tf.fee; // one line for the customer; the emailed receipt shows the two apart
     var sharePct = Math.round((Number(SALES_TAX.taxable_share) || 1) * 100);
     var taxPart = "<b>Sales tax " + formatPrice(tf.tax) + "</b><br><span>" + salesTaxPct(taxRate) + (sharePct < 100 ? " on " + sharePct + "% of your clean. Sales tax is discounted to reflect non-taxable services: dusting, tidying, picking up and room straightening (Minnesota Statute &sect; 297A.61, Subdivision 3(g)(3))." : " for your address.") +
@@ -7213,7 +7247,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var taxInfo = taxPart + feePart;
     if (tax > 0) rows.push([(tf.fee > 0 ? "Taxes and fees (" + (Number(SALES_TAX.fee_pct) || 0) + "%)" /* Jack 2026-12-14: legally "Taxes and fees" */ : "Sales tax") + infoBtn("About taxes and fees", taxInfo), formatPrice(tax)]);
     if (tip > 0) rows.push(["Tip for your team", formatPrice(tip)]);
-    var total = price == null ? null : price - nOff - cOff - sOff - rOff + tax + tip;
+    var total = price == null ? null : price - nOff - cOff - sOff - rOff - aOff + tax + tip;
     orderParts = { tax: tf.tax, fee: tf.fee, tip: tip, each: null }; // for the confirmation's price line (donePrice)
     orderTotalNow = total == null ? 0 : total; // the wallet shows this (the credit-card total until a card is known)
     if (eceElements && orderTotalNow > 0) { try { eceElements.update({ amount: orderTotalNow }); } catch (e) { /* the wallet keeps the last amount */ } }
@@ -7226,6 +7260,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     // Jack 2026-12-14: the untaxed part is explained in the fine print (BookingKoala's wording), not as its own line.
     if (tax > 0 && sharePct < 100) html += "<p class='bw-order-fine' style='font-size:12px;color:#6B7790;margin:8px 0 0;line-height:1.4'>Sales tax is discounted to reflect non-taxable services: dusting, tidying, picking up and room straightening (Minnesota Statute &sect; 297A.61, Subdivision 3(g)(3)).</p>";
     renderPayMethod();
+    try { refreshAnyQuote(); refreshNextClean(); } catch (e) { /* both are extras: the order stands without them */ }
     // Nothing charged at booking (3053): the card note and, for a plan, the agreement to the charges after each completed visit.
     var saveNote = document.getElementById("bw-card-save-note");
     if (saveNote) saveNote.textContent = ownerCardNote ? (recurring ? ownerCardNotePlan : ownerCardNote) : recurring ? "Nothing is charged today. Your card is saved securely and charged after each completed visit." : "Nothing is charged today. Your card is saved securely and charged after your visit is completed. Ask us to remove it anytime.";
@@ -7365,7 +7400,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   // The slow-day saving on the picked day, as the order shows it and as the booking sends it (create-booking checks it).
   function slowShownCents() {
     var price = priceForFrequency(selectedFrequency);
-    return price == null || selectedFrequency !== "one_time" || !selected ? 0 : Math.min(price, slowOffOn(selected.dateStr));
+    return anyShownCents() > 0 || price == null || selectedFrequency !== "one_time" || !selected ? 0 : Math.min(price, slowOffOn(selected.dateStr));
   }
   function slowBadgeText(dStr) {
     var off = slowOffOn(dStr);
@@ -7689,6 +7724,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
     var h = hold;
     hold = null;
+    anyPicked = null; // the $5 belongs to the hold the server picked, so it goes with it
     var el = document.getElementById("bw-hold");
     if (el) el.hidden = true;
     return h ? holdApi({ action: "release", hold_id: h.id }).catch(function () {}) : null; // the release, for a caller that reloads the times after it
@@ -7746,6 +7782,100 @@ body.qz-gone #fb.fb-center { transform: none !important; }
         }
       })
       .catch(function () { selectSlot(dStr, slot); });
+  }
+
+  // ---------- any time that day (4131, organizations.any_time_on, OFF; Jack 2026-12-27: "Yes, add them") ----------
+  // The customer picks the day and the server picks the start and holds it (booking-availability, any_time), for a small amount off. The amount
+  // for this clean and home comes from create-booking (check_any_time). Display only: create-booking takes it off only for a hold the server
+  // picked itself, one discount per booking (the biggest), and refuses with any_time_changed when its amount differs from the one shown.
+  // Offered only on a day with two or more open times: with one, there is no choice to give up.
+  var anyTimeOn = false;   // the switch, from ?flags=1
+  var anyPicked = null;    // { day, slot }: the held start is one the server picked
+  var anyQuotes = {};      // what it takes off, by clean, home size and plan
+  function anyKey() { return [selectedService, selectedBedrooms, selectedBathrooms, selectedFrequency].join("|"); }
+  function anyEligible() { return anyTimeOn && ["two_hour", "works"].indexOf(selectedService) !== -1 && !isCatalogService() && !(selectedService === "works" && hcOn) && !(currentDurationMinutes() > TWO_TIME_OVER_MIN); }
+  // What it takes off on this day (and this start, once there is one): 0 when another discount is as big, as create-booking decides it.
+  function anyOffOn(dStr, slotKey) {
+    if (!dStr || !anyEligible() || promoPriceOn()) return 0;
+    var q = anyQuotes[anyKey()], off = q && q.off_cents > 0 ? q.off_cents : 0;
+    return off > Math.max(n3Off(), n3CodeOff(), slowOffOn(dStr), slotKey ? routeOffOn(dStr, slotKey) : 0) ? off : 0;
+  }
+  function anyShownCents() {
+    var price = priceForFrequency(selectedFrequency);
+    if (price == null || !selected || !anyPicked || anyPicked.day !== selected.dateStr || anyPicked.slot !== selected.slotKey) return 0;
+    return Math.min(price, anyOffOn(selected.dateStr, selected.slotKey));
+  }
+  function refreshAnyQuote() {
+    var key = anyKey();
+    if (!anyEligible() || anyQuotes[key]) return;
+    anyQuotes[key] = { off_cents: 0 };
+    fetch(CONFIG.CREATE_BOOKING_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ org_slug: CONFIG.ORG_SLUG, action: "check_any_time", service: selectedService, bedrooms: selectedBedrooms, bathrooms: selectedBathrooms, frequency: selectedFrequency })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok || !d.applies) return;
+      anyQuotes[key] = { off_cents: Number(d.off_cents) || 0 };
+      renderTimes(); renderOrder(); if (selected) renderSelectedSummary();
+      try { Array.prototype.forEach.call(document.querySelectorAll("#tw2 .w2"), function (w) { if (w.tw && w.tw.render) w.tw.render(); }); } catch (e) { /* the sentence draws it with its next change */ }
+    }).catch(function () { delete anyQuotes[key]; });
+  }
+  function pickAnyTime(dStr) {
+    releaseHold();
+    calError.hidden = true;
+    var sorry = function (msg) {
+      delete availabilityCache[availKey(dStr.slice(0, 7))];
+      loadMonth(viewYear, viewMonth);
+      calError.textContent = msg;
+      calError.hidden = false;
+    };
+    holdApi({ action: "hold", any_time: true, date: dStr, minutes: currentDurationMinutes() || 0, service: selectedService || undefined, city: selectedCity || undefined })
+      .then(function (data) {
+        var sl = data && data.ok && data.any_time ? sentSlot(data.slot) : null;
+        if (!sl) { sorry(data && data.error === "day_full" ? "That day just filled up. Please pick another." : "Please pick a time for that day."); return; }
+        hold = { id: data.hold_id, expiresAt: Date.parse(data.expires_at) || Date.now() + CONFIG.HOLD_MINUTES * 60000 };
+        anyPicked = { day: dStr, slot: sl.key };
+        chooseTime(dStr, sl);
+        selectSlot(dStr, sl);
+        startCountdown();
+        track("any_time_pick", {});
+      })
+      .catch(function () { sorry("Please pick a time for that day."); });
+  }
+
+  // ---------- pick the next clean (4134, organizations.next_clean_on, OFF; Jack 2026-12-27: "Yes, add them") ----------
+  // A plan only: up to three times for its second visit, worked out by the server, "Decide later" first. create-booking keeps the pick only while
+  // it is still one of the times it would offer, and says so in its answer; without one the plan starts as it always has.
+  var nextCleanOn = false, nextClean = { key: "", options: [], pick: null }, nextKept = null;
+  function refreshNextClean() {
+    var box = document.getElementById("bw-next-clean");
+    if (!box) return;
+    if (!nextCleanOn || !selected || selectedFrequency === "one_time" || freqWrap.hidden) { nextClean = { key: "", options: [], pick: null }; box.hidden = true; return; }
+    var key = selected.dateStr + "|" + selected.slotKey + "|" + selectedFrequency;
+    if (key === nextClean.key) return;
+    nextClean = { key: key, options: [], pick: null };
+    box.hidden = true;
+    holdApi({ action: "next_clean", date: selected.dateStr, slot: selected.slotKey, frequency: selectedFrequency }).then(function (d) {
+      if (nextClean.key !== key) return; // they changed the day or the plan meanwhile
+      nextClean.options = ((d && d.options) || []).filter(function (o) { return o && sentSlot(o.slot_key); }).slice(0, 3);
+      renderNextClean();
+    }).catch(function () { if (nextClean.key === key) nextClean.key = ""; });
+  }
+  function renderNextClean() {
+    var box = document.getElementById("bw-next-clean"), rows = document.getElementById("bw-nc-rows");
+    box.hidden = !nextClean.options.length;
+    rows.innerHTML = "";
+    [null].concat(nextClean.options).forEach(function (o) {
+      var on = nextClean.pick === o, b = document.createElement("button");
+      b.type = "button"; b.className = "bw-nc" + (on ? " is-on" : "");
+      b.setAttribute("role", "radio"); b.setAttribute("aria-checked", on ? "true" : "false");
+      b.innerHTML = "<i class='bw-radio' aria-hidden='true'></i><span>" + (o ? prettyDate(o.day) : "Decide later") + "</span>" + (o ? "<b>" + esc(sentSlot(o.slot_key).label) + "</b>" : "");
+      b.addEventListener("click", function () {
+        nextClean.pick = o; renderNextClean();
+        var again = rows.querySelector(".is-on"); if (again) again.focus();
+        if (o) track("next_clean_pick", {});
+      });
+      rows.appendChild(b);
+    });
   }
 
   window.addEventListener("pagehide", function () {
@@ -7883,7 +8013,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       "<div class='bw-price'>" + priceHtml + "</div></div>" +
       "<div class='bw-sum-row'><i class='bw-sum-ico' aria-hidden='true'>" + ICON_CAL + "</i><div class='bw-sum-text'><b>" + prettyDate(selected.dateStr) + "</b>" +
       "<span>" + selected.slotLabel + (selected.window ? " \u00b7 arrive " + selected.window : "") + "</span>" +
-      (rOffNow > 0 ? "<span class='bw-sum-route'>" + PIN_SVG + formatPrice(rOffNow).replace(/\.00$/, "") + " off: a team is already working near you</span>" : "") + "</div></div>";
+      (rOffNow > 0 ? "<span class='bw-sum-route'>" + PIN_SVG + formatPrice(rOffNow).replace(/\.00$/, "") + " off: a team is already working near you</span>" : "") +
+      (anyShownCents() > 0 ? "<span class='bw-sum-any'>We picked this time for you: " + formatPrice(anyShownCents()).replace(/\.00$/, "") + " off</span>" : "") + "</div></div>";
   }
 
   document.getElementById("bw-back").addEventListener("click", function () {
@@ -8046,6 +8177,11 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       // Route-efficient time (2026-11-04): the city picked for it and the saving shown; the server decides again from the ZIP (route_changed).
       city: selectedCity || null,
       route_shown_cents: routeShownCents(),
+      // Any time that day (4131): said only for a hold the server picked; it checks the hold itself and refuses (any_time_changed) if its amount differs.
+      any_time: !!anyPicked || undefined,
+      any_time_shown_cents: anyPicked ? anyShownCents() : undefined,
+      // The plan's second visit, when they picked one (4134): kept only while it is still one of the times offered.
+      next_clean: selectedFrequency !== "one_time" && nextClean.pick ? { date: nextClean.pick.day, slot: nextClean.pick.slot_key } : undefined,
       home_condition: (document.getElementById("bw-gate-condition") || {}).value || null,
       gift_code: ((document.getElementById("bw-gift-code") || {}).value || "").trim().toUpperCase() || null, // one-time cleans only; the server checks it and lowers what the visit is charged
       promo_code: currentPromoCode() || null,
@@ -8108,6 +8244,17 @@ body.qz-gone #fb.fb-center { transform: none !important; }
             ? "The route-efficient saving for this time is now " + formatPrice(routeNow) + ". Check your total and tap Pay again."
             : "The route-efficient saving does not apply to this time and ZIP. Check your total and tap Pay again.");
         }
+        if (data && data.error === "any_time_changed") {
+          // The hold ran out and was picked by hand, or the offer changed. Nothing was charged: show the server's amount and let them tap again.
+          var anyNow = Math.max(0, Number(data.any_time_discount_cents) || 0);
+          anyQuotes[anyKey()] = { off_cents: anyNow };
+          if (!anyNow) anyPicked = null;
+          renderOrder(); renderSelectedSummary();
+          throw new Error(anyNow > 0
+            ? "The savings for letting us pick the time are now " + formatPrice(anyNow) + ". Check your total and try again."
+            : "The savings for letting us pick the time no longer apply. Check your total and try again.");
+        }
+        if (data && data.ok) nextKept = nextClean.pick ? { asked: nextClean.pick, kept: !!data.next_clean } : null;
         if (!data || data.ok === false) {
           throw new Error(data && data.error === "slot_taken"
             ? "That time was just booked by someone else — please pick another."
@@ -8784,6 +8931,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       try { Array.prototype.forEach.call(document.querySelectorAll("#tw2 .w2"), function (w) { if (w.tw && w.tw.render) w.tw.render(); }); } catch (e) { /* it keeps its numbers */ }
       // Owner choices (3310): fresh linens options, and the card note A or B (null while website charge-at-booking is OFF: words unchanged).
       try { linensApply(d && d.flags && d.flags.fresh_linens); } catch (e) { /* as before */ }
+      anyTimeOn = !!(d && d.flags && d.flags.any_time === true); nextCleanOn = !!(d && d.flags && d.flags.next_clean === true); // 4131 and 4134, OFF
+      if (anyTimeOn || nextCleanOn) { try { renderOrder(); renderTimes(); } catch (e) { /* drawn with the next change */ } }
       couponEngine = !!(d && d.flags && d.flags.coupon_engine === true); // C5 slice 4a (off: the page's own SPONGE list, as before)
       try {
         if (d && d.flags && typeof d.flags.card_note === "string" && d.flags.card_note) { ownerCardNote = d.flags.card_note; ownerCardNotePlan = d.flags.card_note_plan || d.flags.card_note; ownerFirstClean = d.flags.card_note_rule === "first_clean"; renderTipOptions(); }
@@ -8961,7 +9110,8 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     if (sentPending) { // the time picked in the sentence: hold it and go straight to the reservation
       var t = sentPending, sl = sentSlot(t.slot);
       sentPending = null;
-      if (sl) setTimeout(function () { chooseTime(t.day, sl); pickSlot(t.day, sl); }, 450);
+      if (t.any) setTimeout(function () { pickDay(t.day); pickAnyTime(t.day); }, 450);
+      else if (sl) setTimeout(function () { chooseTime(t.day, sl); pickSlot(t.day, sl); }, 450);
     }
   }
   // What they type here is copied into the details form as they type, so the abandoned-booking capture (which reads that form) still sees it.
@@ -9142,6 +9292,16 @@ body.qz-gone #fb.fb-center { transform: none !important; }
       box.appendChild(b);
     });
     var anyOpen = CONFIG.SLOTS.some(function (sl) { return slotIsAvailable(pickedDay, sl.key); });
+    if (anyTimeOn) refreshAnyQuote();
+    var flexOff = CONFIG.SLOTS.filter(function (sl) { return slotIsAvailable(pickedDay, sl.key); }).length > 1 ? anyOffOn(pickedDay, null) : 0;
+    if (flexOff > 0) { // any time that day (4131, OFF): one wide button under the times
+      var ab = document.createElement("button");
+      ab.type = "button"; ab.className = "bw-time bw-anytime" + (anyPicked && anyPicked.day === pickedDay ? " is-picked" : ""); ab.setAttribute("role", "radio");
+      ab.setAttribute("aria-checked", anyPicked && anyPicked.day === pickedDay ? "true" : "false");
+      ab.innerHTML = "<span class='bw-t'>Any time that day</span><span class='bw-t-sub bw-time-save'>" + formatPrice(flexOff).replace(/\.00$/, "") + " off. We pick the time and show you first.</span>";
+      ab.addEventListener("click", function () { ab.disabled = true; pickAnyTime(pickedDay); });
+      box.appendChild(ab);
+    }
     if (!anyOpen) {
       var wl = document.createElement("div");
       wl.className = "bw-waitlist";
@@ -9201,7 +9361,7 @@ body.qz-gone #fb.fb-center { transform: none !important; }
   }
   function routeShownCents() {
     var price = priceForFrequency(selectedFrequency);
-    return price == null || !selected ? 0 : Math.min(price, routeOffOn(selected.dateStr, selected.slotKey));
+    return anyShownCents() > 0 || price == null || !selected ? 0 : Math.min(price, routeOffOn(selected.dateStr, selected.slotKey));
   }
 
   // ---- the bottom sheet: the half-hour offer and CHOOSE A PLAN ----
@@ -9267,6 +9427,11 @@ body.qz-gone #fb.fb-center { transform: none !important; }
     var pr = document.getElementById("bw-done-price"), line = donePrice();
     pr.hidden = !line;
     if (line) { pr.querySelector("b").textContent = line[0]; pr.querySelector("span").textContent = line[1]; }
+    // The plan's next clean, when they picked one (4134): said as booked only when the server kept it.
+    var nx = document.getElementById("bw-done-next");
+    nx.textContent = !nextKept ? "" : nextKept.kept ? "Your next clean: " + prettyDate(nextKept.asked.day) + " at " + sentSlot(nextKept.asked.slot_key).label + "." :
+      "The next clean you picked was just taken, so your plan's usual day stands.";
+    nx.hidden = !nx.textContent;
     calendarLink(document.getElementById("bw-done-cal"));
   }
   // The price line on the confirmation: the total shown beside "Confirm booking" (taxes, fees and tip in it), and that the card is charged
