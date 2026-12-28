@@ -550,7 +550,7 @@
       (safeUrl(rd.video_url) ? '<a class="chip" href="' + esc(rd.video_url) + '" target="_blank" rel="noopener">Watch how we clean</a>' : '') +
       '</div>' +
       '<div class="panel" id="p-team">' + (rd.team && rd.team.length ? rd.team.map(function (m) { return '<div class="room"><b>' + esc(m.first_name) + '</b>' + (m.video_url ? '<video controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin:8px 0" src="' + esc(m.video_url) + '"></video>' : '') + (m.fun_facts && m.fun_facts.length ? '<ul>' + m.fun_facts.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') + '<p class="sub">' + (m.insured ? 'Insured' : '') + (m.cleans ? ' &nbsp; ' + m.cleans + ' cleans' : '') + (m.avg_rating ? ' &nbsp; ★ ' + m.avg_rating : '') + '</p></div>'; }).join('') : '<p>' + (crewNames.length ? 'Your team on this clean: <b>' + esc(crewNames.join(', ')) + '</b>.' : '') + '</p>') + '</div>';
-    if (nx && nx.status === 'scheduled') h += '<div id="sooner" hidden></div>'; // short-notice list (4133, OFF): filled in below when it is offered
+    if (nx && nx.status === 'scheduled') h += '<div id="sooner" style="margin-top:10px" hidden></div>'; // short-notice list (4133, OFF): filled in below when it is offered
     var later = d.current.slice(1);
     if (later.length || (ex.free_skips && ex.free_skips.total != null && ex.free_skips.left != null)) {
       h += '<details class="inner" id="status"><summary>Also coming up' + (later.length ? ' (' + later.length + ')' : '') + '</summary>' +
