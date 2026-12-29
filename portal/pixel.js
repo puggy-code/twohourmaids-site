@@ -35,7 +35,7 @@
   var GADS_PURCHASE_LABEL = 'X4u4CKOry9IdEOmW7tFB'; // the label of the "Booking" conversion in Google Ads; empty = no conversion sent
   // The office walk-through request (/facilities and /walkthrough forms; the office Google Search ads' main conversion, Jack 2026-12-29).
   // Empty = off until the "Walk-through request" conversion is made in Google Ads 913-109-4613 and its label pasted here.
-  var GADS_LEAD_LABEL = '';
+  var GADS_LEAD_LABEL = 'FDLOCPuwhNgdEOmW7tFB'; // Walk-through request (facilities form), made 2026-12-29 on Jack's yes; count One, enhanced conversions off
   var CLARITY_ID = '';          // Clarity project ID; empty = off
   var UET_ID = '';              // Microsoft Advertising UET tag ID (digits); empty = off. Booking -> custom event book_complete (2026-12-14, channel bundle B)
   var MODE = 'policy'; // 'policy' = load with no notice; the privacy policy says so and has the off button (Jack, 2026-11-21: "No banner,
