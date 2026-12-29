@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Finish booking your clean | Two Hour Maids</title>
+<!--
+  Finish a booking an AI assistant asked for (module agentic-arm; owner Jack, built by Claude 2026-12-28; Jack: "I just wish it was just
+  like one text"). Link: twohourmaids.com/portal/yes.html?r=<32 characters>, one per booking, from the text or from the assistant. It opens
+  that one booking and never the customer's account. Data: agent-api, op 'link' (view, yes, card). Opening the page books nothing: only the
+  button does. Someone with a card on file is booked by the tap; anyone else saves a card on Stripe and comes back here.
+  Demo with no network: yes.html?demo=1 (&card=1 card on file, &done=1 booked, &over=1 too late).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2F51; --sky: #38B6FF; --ink: #1F3347; --muted: #4A5B6C; --line: #E3EAF4;
+    --soft: #EEF4FD; --green: #178A43; --red: #B42318; color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #F4F6FA; color: var(--ink); font: 400 16px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1, h2, .big { font-family: Poppins, Inter, sans-serif; }
+  .hero { background: var(--blue); color: #fff; padding: 28px 18px 30px; text-align: center; }
+  .hero .kicker { font: 700 12px/1 Poppins, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: var(--yellow); margin: 0 0 10px; }
+  .hero h1 { font-weight: 800; font-size: clamp(26px, 7vw, 32px); line-height: 1.1; margin: 0; color: #fff; }
+  .hero .bar { width: 56px; height: 5px; background: var(--yellow); border-radius: 3px; margin: 14px auto 12px; }
+  .hero p { margin: 0 auto; max-width: 420px; color: #E6EEFA; }
+  .hero p.kicker { max-width: none; margin: 0 0 10px; color: var(--yellow); text-align: center; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 18px 16px 40px; }
+  .card { background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,71,171,.14); padding: 20px 18px; margin-bottom: 14px; }
+  .card h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.2; color: var(--blue); font-weight: 800; }
+  dl { margin: 0; }
+  .row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; padding-top: 0; }
+  dt { color: var(--muted); font-weight: 500; }
+  dd { margin: 0; font-weight: 600; color: var(--ink); }
+  .small { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+  a { color: var(--blue); font-weight: 600; }
+  .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; border-radius: 999px; border: 0; font: 700 18px Poppins, sans-serif; text-decoration: none; cursor: pointer; }
+  .btn.main { background: var(--yellow); color: var(--blue); box-shadow: 0 8px 22px rgba(0,71,171,.22); }
+  .btn.main:disabled { background: var(--line); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+  .btn.second { background: #fff; color: var(--blue); border: 2px solid var(--blue); font-size: 17px; }
+  .btn:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+  .err { color: var(--red); font-weight: 600; margin: 10px 0 0; text-align: center; }
+  .hint { text-align: center; color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+  .msg { text-align: center; }
+  .msg .big { font-size: 22px; font-weight: 800; color: var(--blue); margin: 0 0 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <p class="kicker">Two Hour Maids</p>
+  <h1 id="title">Finish booking your clean</h1>
+  <div class="bar"></div>
+  <p id="sub">One last step.</p>
+</header>
+
+<main class="wrap">
+  <div id="loading" class="card msg"><p>One moment.</p></div>
+  <div id="other" class="card msg" hidden><p class="big" id="other-big"></p><p id="other-text"></p></div>
+  <div id="main" hidden>
+    <section class="card">
+      <h2>Your clean</h2>
+      <dl id="rows"></dl>
+    </section>
+    <section class="card" id="ask">
+      <button class="btn main" id="yes" type="button">Yes, book it</button>
+      <p class="hint" id="hint"></p>
+      <p class="err" id="err" role="alert" hidden></p>
+      <p class="small" id="card-note" hidden>You type your card on Stripe, our payment processor. We never see the number, and neither does your assistant.</p>
+      <p class="small">Didn't ask for this? Just close this page and nothing is booked.</p>
+    </section>
+    <section class="card msg" id="booked" hidden>
+      <p class="big">You're booked.</p>
+      <p>Nothing is charged until after the clean.</p>
+    </section>
+    <p class="hint">Questions? Call or text <a href="tel:+17632306795">(763) 230-6795</a>.</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var API = 'https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/agent-api?org_slug=two-hour-maids';
+  var CALL = 'Please call or text (763) 230-6795 and we will help.';
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search);
+  var demo = q.get('demo') === '1';
+  var mem = function (k, v) { try { if (v === undefined) return sessionStorage.getItem('yes.' + k); sessionStorage.setItem('yes.' + k, v); } catch (e) { /* private mode */ } return null; };
+  // The link leaves the address bar at once (kept for this tab only, so a reload still works).
+  var token = (q.get('r') || mem('r') || '').toLowerCase();
+  if (q.get('r')) mem('r', token);
+  var session = q.get('done') || '';
+  if (!demo) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* old browser */ } }
+  var needsCard = false, looks = 0;
+
+  function show(id) { ['loading', 'other', 'main'].forEach(function (x) { $(x).hidden = x !== id; }); }
+  function other(big, text) { $('sub').textContent = ''; $('other-big').textContent = big; $('other-text').textContent = text; show('other'); }
+  function label() { return needsCard ? 'Save a card and book it' : 'Yes, book it'; }
+  function fail(words) { $('yes').disabled = false; $('yes').textContent = label(); $('err').textContent = words; $('err').hidden = false; }
+
+  function render(v) {
+    if (v.state === 'ended') return other('This link has run out', 'Nothing was booked. Ask your assistant to try again, or call or text (763) 230-6795.');
+    if (v.state === 'saving') {
+      if (++looks > 10) return other('We are still saving it', CALL);
+      show('loading');
+      return void setTimeout(function () { post({ action: 'view' }); }, 1500);
+    }
+    var el = $('rows'); el.innerHTML = '';
+    (v.rows || []).forEach(function (r) {
+      var d = document.createElement('div'); d.className = 'row';
+      var t = document.createElement('dt'); t.textContent = r.label;
+      var w = document.createElement('dd'); w.textContent = r.value;
+      d.appendChild(t); d.appendChild(w); el.appendChild(d);
+    });
+    var booked = v.state === 'booked';
+    $('booked').hidden = !booked; $('ask').hidden = booked;
+    $('title').textContent = booked ? "You're all set, " + v.first_name : 'Finish booking your clean';
+    $('sub').textContent = booked ? 'We will see you soon.' : 'Hi ' + v.first_name + '. One last step and you\'re booked.';
+    needsCard = !!v.needs_card;
+    $('yes').disabled = false; $('yes').textContent = label(); $('card-note').hidden = !needsCard;
+    $('hint').textContent = (v.until ? 'We are holding this time until ' + v.until + '. ' : '') + 'Nothing is charged until after the clean.';
+    show('main');
+    if (booked) window.scrollTo(0, 0);
+  }
+
+  function post(body) {
+    body.op = 'link'; body.r = token;
+    return fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.ok && typeof j.go === 'string' && j.go.indexOf('https://') === 0) { location.href = j.go; return; }
+        if (j.ok && j.view) { render(j.view); if (body.action === 'card' && j.view.state === 'ready') fail('Your card was not saved. Please try again.'); return; }
+        if (j.error === 'bad_link') return other('This link is not complete', CALL);
+        if (j.error === 'card_page_down' || j.error === 'server_error') return $('main').hidden ? other('Please try again', 'Something went wrong. Try again in a few minutes. ' + CALL) : fail('Something went wrong. Please try again in a minute.');
+        other('Please call or text us', CALL);
+      })
+      .catch(function () { if ($('main').hidden) other('We could not load your clean', 'Please try again in a minute. ' + CALL); else fail('Something went wrong. Please try again.'); });
+  }
+
+  $('yes').addEventListener('click', function () {
+    $('yes').disabled = true; $('yes').textContent = 'One moment...'; $('err').hidden = true;
+    if (demo) { view.state = 'booked'; return render(view); }
+    post({ action: 'yes' });
+  });
+  // Back from Stripe with the browser's back button: the page may be shown again as it was left, button and all.
+  window.addEventListener('pageshow', function (e) { if (e.persisted && !demo) post({ action: 'view' }); });
+
+  var view = { state: q.get('done') === '1' ? 'booked' : q.get('over') === '1' ? 'ended' : 'ready', first_name: 'Michelle', needs_card: q.get('card') !== '1', until: '7:14 PM',
+    rows: [{ label: 'Clean', value: 'Two Hour Clean' }, { label: 'Day', value: 'Thursday, January 7' }, { label: 'Start', value: '12:00 PM' }, { label: 'Price', value: '$200 plus taxes and fees' }] };
+  if (demo) return render(view);
+  if (!/^[0-9a-f]{32}$/.test(token)) return other('This link is not complete', CALL);
+  post(session ? { action: 'card', session: session } : { action: 'view' });
+})();
+</script>
+</body>
+</html>
