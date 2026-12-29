@@ -6,7 +6,7 @@
   "use strict";
   const V = window.VaDesk, Q = window.VaDeskSources, q = new URLSearchParams(location.search), $ = id => document.getElementById(id), KEY = "va-desk.v1", OUTBOX = "va-desk.outbox.v1", TELL = "va-desk.tell.v1", APP = "https://app.twohourmaids.com/va";
   // Tools the task names but whose page is not on the site yet: no button, so nobody lands on a page that is not found. Take one out when its page goes on the site list.
-  const NOT_ON_SITE = ["listing-sync.html", "media-desk.html", "partner-pages.html", "block-builder.html", "radar.html", "same-day-proposal.html"];
+  const NOT_ON_SITE = ["listing-sync.html", "media-desk.html", "partner-pages.html", "block-builder.html", "radar.html"];
   const URL_ = "https://isbhlmihbibdnajvicrj.supabase.co", ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), pl = (n, a, b) => `${n.toLocaleString("en-US")} ${n === 1 ? a : b || a + "s"}`, uid = () => window.crypto && crypto.randomUUID ? crypto.randomUUID() : "x" + Date.now() + Math.random().toString(36).slice(2, 10);
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } }, keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };

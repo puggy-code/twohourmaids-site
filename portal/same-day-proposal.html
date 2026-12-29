@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,noarchive">
+<meta name="theme-color" content="#004AAD">
+<title>Same-day proposal · Facilities by Two Hour Maids</title>
+<!-- Same-day proposal (channel-apps-1222, 2026-12-22; docs/SAME-DAY-PROPOSAL.md). The step after a visit: set a time, count the building on a phone, price it
+     from the Facilities rate card, a manager or Jack says yes, print a one-page proposal, follow up. Sends nothing. ?demo=1 shows made-up sample offices.
+     Logic: supabase/functions/_shared/sameDayProposal.ts, built to same-day-proposal-core/. Works with no signal once it has been opened (same-day-proposal-sw.js).
+     Uses the manager page's sign-in. Until migration 4228 is applied and switched on, everything stays on this device. -->
+<link rel="stylesheet" href="same-day-proposal.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="mark" href="#/">Same-day proposal</a>
+  <div class="who" id="who"></div>
+</div></header>
+<main id="app"><p class="wait">Loading…</p></main>
+<div id="paper" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js" integrity="sha384-2zrRDgDHSYB/GN3nFW3fsZXoxEhKIr3N2h63Tc6DEOB9JJdFIu8xMJT2Cph/gBil" crossorigin="anonymous" async></script>
+<script type="module" src="same-day-proposal-app.js"></script>
+</body>
+</html>
