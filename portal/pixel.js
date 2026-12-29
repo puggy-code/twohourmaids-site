@@ -5,7 +5,8 @@
   - Each tool is OFF while its ID below is empty: nothing of it loads. IDs may also come from window.THM_CONFIG (same names).
       META_PIXEL_ID        Meta Pixel (digits, Events Manager)
       GA4_ID               Google Analytics 4 measurement ID ("G-...")
-      GADS_ID              Google Ads tag ("AW-..."); GADS_PURCHASE_LABEL the booking conversion's label (empty = no conversion sent)
+      GADS_ID              Google Ads tag ("AW-..."); GADS_PURCHASE_LABEL the booking conversion's label (empty = no conversion sent);
+                           GADS_LEAD_LABEL the walk-through request conversion's label (empty = not sent)
       CLARITY_ID           Microsoft Clarity project ID
   - Consent: no notice (MODE 'policy', Jack 2026-11-21); the privacy policy section 11 names the tools and has the off button. With MODE
     'notice', a small notice with "No thanks" shows once while any tool is on. "No thanks", or a Global Privacy Control signal from the
@@ -20,7 +21,7 @@
     caught here), and LCP, INP and CLS from real visits. GA4 gets them all; Meta gets ViewContent, Lead (a served ZIP, a quote or lead
     form), InitiateCheckout, Contact, and on a completed booking both Purchase and Schedule, each with eventID = the booking id (so the
     server-side Conversions API can dedupe each event name: it must send both, with that id as event_id);
-    Google Ads gets the booking conversion. Names, phones, emails and addresses are never sent: only values, currency, ids and short
+    Google Ads gets the booking conversion, and the walk-through request conversion once GADS_LEAD_LABEL is set. Names, phones, emails and addresses are never sent: only values, currency, ids and short
     labels pass, and Meta's automatic events and advanced matching stay off (leave them off in Events Manager too).
   - Clarity masks every form field on every page and the whole booking page (strict). Pick "Strict" masking in Clarity's settings too.
   - Attribution, window.thmAttribution(): the first and the last touch (utm_*, gclid, fbclid, msclkid, the referring site without its
@@ -32,6 +33,9 @@
   var GA4_ID = 'G-LEGMSN6GP9'; // Two Hour Maids > twohourmaids.com (Jack, 2026-12-22); empty = off
   var GADS_ID = 'AW-17619979113'; // Google Ads 913-109-4613 (Jack, 2026-12-22); empty = off
   var GADS_PURCHASE_LABEL = 'X4u4CKOry9IdEOmW7tFB'; // the label of the "Booking" conversion in Google Ads; empty = no conversion sent
+  // The office walk-through request (/facilities and /walkthrough forms; the office Google Search ads' main conversion, Jack 2026-12-29).
+  // Empty = off until the "Walk-through request" conversion is made in Google Ads 913-109-4613 and its label pasted here.
+  var GADS_LEAD_LABEL = '';
   var CLARITY_ID = '';          // Clarity project ID; empty = off
   var UET_ID = '';              // Microsoft Advertising UET tag ID (digits); empty = off. Booking -> custom event book_complete (2026-12-14, channel bundle B)
   var MODE = 'policy'; // 'policy' = load with no notice; the privacy policy says so and has the off button (Jack, 2026-11-21: "No banner,
@@ -54,6 +58,7 @@
     ga4: id('GA4_ID', GA4_ID, /[^A-Za-z0-9-]/g),
     ads: id('GADS_ID', GADS_ID, /[^A-Za-z0-9-]/g),
     adsLabel: id('GADS_PURCHASE_LABEL', GADS_PURCHASE_LABEL, /[^A-Za-z0-9_-]/g),
+    adsLeadLabel: id('GADS_LEAD_LABEL', GADS_LEAD_LABEL, /[^A-Za-z0-9_-]/g),
     clarity: id('CLARITY_ID', CLARITY_ID, /[^A-Za-z0-9]/g),
     uet: id('UET_ID', UET_ID, /[^0-9]/g),
   };
@@ -161,6 +166,10 @@
       }
       if (window.gtag && ids.ads && ids.adsLabel && name === 'purchase') {
         window.gtag('event', 'conversion', compact({ send_to: ids.ads + '/' + ids.adsLabel, value: value, currency: currency, transaction_id: txn }));
+      }
+      // A sent walk-through request (the page sends this only after lead-capture says it was filed). No value and nothing personal.
+      if (window.gtag && ids.ads && ids.adsLeadLabel && name === 'generate_lead' && /^(facilities_walkthrough|walkthrough)$/.test(p.form || '')) {
+        window.gtag('event', 'conversion', { send_to: ids.ads + '/' + ids.adsLeadLabel });
       }
       // Microsoft: a completed booking is the custom event book_complete (the 'Booking completed' goal: Action equals book_complete),
       // with the booking total as revenue. Nothing else is sent.

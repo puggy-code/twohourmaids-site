@@ -37,10 +37,58 @@
     <a class="hdr-phone" href="tel:+17632306795">(763) 230-6795</a><a class="hdr-portal" href="/book-now?portal=1">Portal</a><a class="btn call" href="/walkthrough#book">Book now</a>
     <details class="menu"><summary aria-label="Menu"><span class="ham"></span></summary><nav class="drawer" aria-label="Main (phone)"><img src="/assets/wordmark-230.webp" alt="" width="115" height="89" loading="lazy"><a href="/">Home</a><a href="/walkthrough#book">Book Now</a><a href="/services">Services</a><a href="/facilities" aria-current="page">For Business</a><a href="/service-area">Where We Clean</a><a href="/about-us">About</a><a href="/faq">FAQ</a><a href="/gift-cards" data-channel-hide="gift_cards">Gift Cards</a><a href="tel:+17632306795">Call (763) 230-6795</a></nav></details>
   </div>
-  <div class="wrap banner-in"><h1>Facilities by Two Hour Maids</h1><p class="sub">We clean offices and shared spaces across the Twin Cities. We are the team behind Two Hour Maids.</p></div>
+  <div class="wrap banner-in"><h1>Commercial Cleaning in the Twin Cities</h1><p class="sub">Facilities by Two Hour Maids.</p></div>
   <svg class="curve" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,0 C0,62 268,113 600,113 C932,113 1200,62 1200,0 V121 H0 Z" fill="#fff"/></svg>
 </header>
 <main id="main">
+<section class="sec fac-lead-sec" id="book"><div class="wrap"><div class="fac-lead">
+  <div class="fac-lead-why">
+    <h2>Book a walk-through</h2>
+    <p>A regular team for your office.</p>
+    <ul class="fac-proof"><li><svg class="ico" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><rect x="11" y="7" width="26" height="34" rx="3"/><path d="M17 19l3 3 7-7M17 30h14M17 35h9"/></svg>Photo report after every visit</li><li><svg class="ico" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><path d="M24 6l16 6v10c0 10-7 18-16 20C15 40 8 32 8 22V12z"/><path d="M17 24l5 5 9-9"/></svg>Insured</li><li><svg class="ico" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><circle cx="17" cy="17" r="6"/><circle cx="32" cy="17" r="6"/><path d="M6 39c1-7 5-11 11-11s10 4 11 11M21 39c1-7 5-11 11-11s10 4 11 11"/></svg>Our own trained team</li></ul>
+    <p class="fac-call"><a href="tel:+17632306795">Call (763) 230-6795</a></p>
+  </div>
+  <form class="walk-form fac-form" data-endpoint="https://isbhlmihbibdnajvicrj.supabase.co/functions/v1/lead-capture" data-org="two-hour-maids" novalidate>
+    <label for="fw-name">Your name</label><input id="fw-name" name="name" autocomplete="name" maxlength="120">
+    <label for="fw-phone">Phone</label><input id="fw-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30">
+    <label for="fw-city">City</label><input id="fw-city" name="city" autocomplete="address-level2" maxlength="60">
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button type="submit" class="btn">Book my walk-through</button>
+    <p class="pf-out" role="status" aria-live="polite"></p>
+  </form>
+</div></div></section>
+<style>.masthead .banner-in{padding-top:28px;padding-bottom:64px}.masthead .banner-in h1{font-size:clamp(28px,4.4vw,56px)}.fac-lead h2{font-size:32px}body.fac-in .mbar,body.fac-in .fb-book{display:none!important}.fac-lead-sec{padding-top:24px}.fac-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start;background:#fff;border:1px solid #d6dce5;border-radius:14px;padding:24px;box-shadow:0 6px 24px rgba(16,21,30,.08)}.fac-lead h2{margin:0 0 8px}.fac-lead-why p{margin:0 0 12px}.fac-proof{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}.fac-proof li{display:flex;align-items:center;gap:10px;font-weight:700}.fac-proof .ico{width:30px;height:30px;flex:none}.fac-call a{font-weight:700}.fac-form{margin-bottom:0;max-width:none}.fac-form label{font-weight:700;margin-top:6px}.fac-form .btn{justify-self:stretch;min-height:52px;font-size:18px}.walk-form{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.walk-form input,.walk-form select{min-width:0;max-width:100%;font:inherit;padding:10px 12px;border:1px solid #b9c6d4;border-radius:4px;background:#fff}.walk-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}.walk-chips button{font:inherit;font-weight:600;min-height:44px;padding:8px 12px;border:1px solid #b9c6d4;border-radius:22px;background:#fff;color:#10151e;cursor:pointer}.walk-chips button[aria-pressed=true]{background:#004aad;border-color:#004aad;color:#fff}.walk-form .btn:disabled{opacity:.55;cursor:default}.walk-form .hp{position:absolute;left:-9999px;width:1px;height:1px}
+@media (max-width:760px){.masthead .banner-in{padding-top:16px;padding-bottom:44px}.masthead .banner-in h1{font-size:28px}.masthead .banner-in p{font-size:17px}.fac-lead h2{font-size:24px}.fac-lead-sec{padding-top:12px}.fac-lead{grid-template-columns:minmax(0,1fr);gap:14px;padding:16px}.fac-lead-why p{margin-bottom:8px}.fac-proof{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.fac-proof li{flex-direction:column;text-align:center;font-size:13px;gap:4px;line-height:1.25}.fac-call{margin:0}}</style>
+<script>(function(){
+  var f = document.querySelector('.fac-form'); if (!f) return;
+  var code = ''; try { code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z2-9]/g, ''); } catch (e) { /* old browser */ }
+  // A postcard scan (a 6-letter code) keeps the postcard form, which counts the card; everyone else gets this form, and Book now comes here.
+  if (code.length === 6) { document.querySelector('.fac-lead-sec').hidden = true; return; }
+  var st = document.createElement('style'); st.textContent = '#fac-qr{display:none!important}'; document.head.appendChild(st);
+  var here = function () { [].forEach.call(document.querySelectorAll('a[href$="/walkthrough#book"]'), function (a) { a.href = '#book'; }); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', here); else here();
+  // The floating Book now buttons would cover the form's own button, so they step aside while the form is on screen.
+  if (window.IntersectionObserver) new IntersectionObserver(function (e) { document.body.classList.toggle('fac-in', e.pop().isIntersecting); }).observe(f);
+  if (!window.fetch) return;
+  var out = f.querySelector('.pf-out'), btn = f.querySelector('.btn');
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = function (n) { return String(f.elements[n].value || '').trim(); };
+    if (v('website')) return;
+    if (!v('name') || !v('city') || v('phone').replace(/[^0-9]/g, '').length < 10) { out.textContent = 'Add your name, a phone number and your city.'; return; }
+    btn.disabled = true; out.textContent = '';
+    fetch(f.getAttribute('data-endpoint'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      org_slug: f.getAttribute('data-org'), source: 'walkthrough_page', page: '/facilities', name: v('name'), phone: v('phone'), city: v('city'),
+      company: 'Business in ' + v('city'), // lead-capture needs a business name; the city stands in until a person calls
+      attribution: window.thmAttribution ? window.thmAttribution() : null }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok || j.filed !== true) throw new Error('status ' + r.status); }); })
+      .then(function () {
+        out.textContent = 'Thank you! We will call you to set the time.'; f.reset(); btn.style.display = 'none';
+        if (window.thmTrack) window.thmTrack('generate_lead', { form: 'facilities_walkthrough' });
+      })
+      .catch(function () { out.textContent = 'That did not go through. Please call (763) 230-6795.'; btn.disabled = false; });
+  });
+})();</script>
 <section class="biz-tile-sec fac-portal-sec"><div class="wrap"><div class="biz-tile fac-portal">
     <div class="biz-tile-text">
       <span class="biz-kicker">Facilities by Two Hour Maids</span>
@@ -98,8 +146,7 @@
 </div></section>
 <section class="sec"><div class="wrap"><div class="estimate">
   <h2>Book a walk-through</h2>
-  <p>Call or text (763) 230-6795, or email Owner@TwoHourMaids.com.</p>
-  <div class="ctas"><a class="btn btn-navy" href="tel:+17632306795">Call (763) 230-6795</a><a class="btn btn-navy" href="sms:+17632306795">Text Us</a><a class="btn btn-navy" href="mailto:Owner@TwoHourMaids.com">Email Us</a></div>
+  <div class="ctas"><a class="btn" href="#book">Book a walk-through</a><a class="btn btn-navy" href="tel:+17632306795">Call (763) 230-6795</a><a class="btn btn-navy" href="mailto:Owner@TwoHourMaids.com">Email Us</a></div>
 </div></div></section>
 </main>
 <footer class="foot">
