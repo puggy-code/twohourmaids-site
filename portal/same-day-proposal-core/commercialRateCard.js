@@ -211,6 +211,7 @@ export function drivePricingMinutes(straightMiles, s) {
 export function drivePlannerMinutes(straightMiles) {
     return Math.round(((straightMiles * 1.3) / 25) * 60);
 }
+export const RATE_CARD_ZIPS = Object.keys(ZIP_LL);
 export function driveMinutesFromZip(zip, s) {
     const ll = ZIP_LL[String(zip ?? '').trim().slice(0, 5)];
     if (!ll)

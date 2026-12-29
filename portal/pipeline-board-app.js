@@ -3,7 +3,7 @@
    It never writes to another tool's storage, and never creates another tool's database: an empty one would break that tool. */
 (function () {
   'use strict';
-  const E = window.PipelineEvents, B = window.PipelineBoard, Q = new URLSearchParams(location.search), DEMO = Q.get('demo') === '1', KEY = 'pipeline-board.v1', SEEN = 'pipeline-board.seen.v1';
+  const E = window.PipelineEvents, B = window.PipelineBoard, P = window.OfficePrice, Q = new URLSearchParams(location.search), DEMO = Q.get('demo') === '1', KEY = 'pipeline-board.v1', SEEN = 'pipeline-board.seen.v1';
   const URL_ = 'https://isbhlmihbibdnajvicrj.supabase.co', KEY_ = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0'; // the public key every web/ page uses
   const $ = (s) => document.querySelector(s), esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   const n0 = (n) => Number(n || 0).toLocaleString('en-US'), usd = (c) => '$' + Math.round(c / 100).toLocaleString('en-US'), pl = (n, w) => `${n0(n)} ${w}${n === 1 ? '' : 's'}`;
@@ -41,11 +41,12 @@
       const x = window.PipelineSample.rows(), say = 'Sample rows, read the same way as real ones.';
       put('radar', E.fromRadar({ ...x.radar, today: TODAY }), 'ok', say); put('block-builder', E.fromBlocks(x.blocks, TODAY), 'ok', say); put('walk-day', E.fromWalkDay(x.walk), 'ok', say); put('same-day-proposal', E.fromProposals(x.sdp, TODAY), 'ok', say);
       const off = (Q.get('off') || '').split(',').filter((t) => T[t]); off.forEach((t) => { events = events.filter((e) => e.tool !== t); T[t] = { state: 'missing', say: 'Not connected in this practice view.', n: 0 }; });
-      S.events = events; S.J = B.join(events, TODAY); return;
+      S.prices = P ? P.read() : null; S.events = events; S.J = B.join(events, TODAY); return;
     }
     const [sb, , , , walkDb, sdpDb] = await Promise.all([signedIn(), script('radar-core.js'), script('radar-data.js'), script('radar-pool.js'), readDb('walk-day', [['kv', 'visits'], ['kv', 'state']]), readDb('same-day-proposal', [['visits']])]);
     const rpc = async (fn, a) => { if (!sb) return null; try { const r = await sb.rpc(fn, a); return r.error ? null : r.data; } catch { return null; } };
     const [rs, ws, ps, bs] = await Promise.all([rpc('radar_state'), rpc('walk_day_state', { p_from: TODAY, p_to: TODAY }), rpc('sdp_board'), sb ? sb.from('block_campaigns').select('name, kind, starts_on, pieces, status, block_doors(line, zip, arm)').limit(500).then((r) => (r.error ? null : r.data), () => null) : null]);
+    S.prices = P && sb ? await P.load(async (date) => { const r = await sb.functions.invoke('office-price-sheet', { body: { date } }); if (r.error) throw r.error; return r.data; }, TODAY) : null;   // starting prices, from the live rate card
     const real = (rows) => { const ok = rows.filter((e) => !e.sample); S.cut += rows.length - ok.length; return ok; }; S.cut = 0;
 
     // Radar: the list ships with the page, the log is shared or on this computer
@@ -157,6 +158,8 @@
   }
   const nameOf = (o) => o.name || (o.suite ? `Office, suite ${o.suite.toUpperCase()}` : 'Office, name not on the list');
   const cap = (s) => String(s || '').replace(/\b(ne|nw|se|sw)\b/g, (m) => m.toUpperCase()).replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  /** The calculator's starting price, once a week. It is never added to the approved dollars. */
+  const startOf = (o) => (P ? B.startPrice(o, P, S.prices) : null);
   function over() {
     const el = $('#over'), o = S.over; if (!o) { el.innerHTML = ''; document.body.style.overflow = ''; return; } document.body.style.overflow = 'hidden';
     if (o.settings) { const L = { ...B.LIMITS, ...S.limits }, T = { ...B.TARGETS, ...S.targets }, n = (k, label, v, type) => `<label>${label}<input name="${k}" type="${type || 'number'}" min="0" value="${v}"></label>`;
@@ -164,7 +167,7 @@
     const rows = rowsOf(o), step = B.STEPS.find((s) => s.key === (o.step || o.stuckAt)), g = o.group && S.K.list.find((x) => x.code === o.group), ch = o.ch || S.ch;
     const title = g ? g.why : o.stuckAt ? `Stuck after: ${step.label.toLowerCase()}` : step.label, where = [ch && (ch === B.NONE ? 'Not contacted yet' : E.CHANNELS[ch] || ch), o.week ? `week of ${nice(o.week)}` : !g && !o.stuckAt && S.when !== 'all' && WHEN()[S.when][0].toLowerCase()].filter(Boolean).join(', ');
     el.innerHTML = `<div class="veil" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h2>${esc(title)}</h2><p>${pl(rows.length, 'office')}${where ? ', ' + esc(where) : ''}. Each office is listed once.${DEMO ? ' Sample rows.' : ''}</p><button class="btn s x" data-close>Close</button><div class="pick">${o.step && step.key !== 'won' ? [['all', 'All'], ['moved', 'Moved on'], ['here', 'Still here'], ['closed', 'Closed']].map(([k, n]) => `<button data-view="${k}" aria-pressed="${o.view === k}">${n}</button>`).join('') : ''}<button data-csv>Save list as a file</button></div></header>
-      <div class="list">${rows.slice(0, o.more).map(({ o: x, w }) => { const m = B.nextMove(x, w, DEMO), k = o.step || x.at, at = B.STEPS.find((s) => s.key === x.at); return `<div class="item"><div><b>${esc(nameOf(x))}</b><span class="sm">${esc([cap(x.street), x.suite && 'Suite ' + x.suite.toUpperCase(), cap(x.city)].filter(Boolean).join(', '))}</span></div><div class="sm">${w ? `<span class="late">${pl(w.days, 'day')} waiting</span>` : `${at && at.key !== k ? at.label : cap(step ? step.verb : at.verb)} ${nice(x.first[at && at.key !== k ? at.key : k] || '')}`}${x.cents ? `<br><b>${usd(x.cents)} a month</b>` : ''}</div>${m.url && B.canOpen(m.tool) ? `<a class="btn s" href="${esc(m.url)}">${esc(m.label)}</a>` : `<span class="sm">${esc(m.label)}</span>`}</div>`; }).join('') || '<p class="soft">No offices in this view.</p>'}${rows.length > o.more ? `<p><button class="btn" data-more>Show ${n0(Math.min(200, rows.length - o.more))} more of ${n0(rows.length - o.more)}</button></p>` : ''}</div></div>`;
+      <div class="list">${rows.slice(0, o.more).map(({ o: x, w }) => { const m = B.nextMove(x, w, DEMO), k = o.step || x.at, at = B.STEPS.find((s) => s.key === x.at); return `<div class="item"><div><b>${esc(nameOf(x))}</b><span class="sm">${esc([cap(x.street), x.suite && 'Suite ' + x.suite.toUpperCase(), cap(x.city)].filter(Boolean).join(', '))}</span></div><div class="sm">${w ? `<span class="late">${pl(w.days, 'day')} waiting</span>` : `${at && at.key !== k ? at.label : cap(step ? step.verb : at.verb)} ${nice(x.first[at && at.key !== k ? at.key : k] || '')}`}${x.cents ? `<br><b>${usd(x.cents)} a month</b>` : startOf(x) ? `<br><b>From ${P.usd(startOf(x))} a visit</b>` : ''}</div>${m.url && B.canOpen(m.tool) ? `<a class="btn s" href="${esc(m.url)}">${esc(m.label)}</a>` : `<span class="sm">${esc(m.label)}</span>`}</div>`; }).join('') || '<p class="soft">No offices in this view.</p>'}${rows.length > o.more ? `<p><button class="btn" data-more>Show ${n0(Math.min(200, rows.length - o.more))} more of ${n0(rows.length - o.more)}</button></p>` : ''}</div></div>`;
   }
   function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = (DEMO ? 'SAMPLE-' : '') + name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 
@@ -176,7 +179,7 @@
     else if (d.group) openList({ group: d.group });
     else if (d.view) { S.over.view = d.view; S.over.more = 60; over(); }
     else if ('more' in d) { S.over.more += 200; over(); }
-    else if ('csv' in d) download(`offices-${S.over.step || S.over.group || S.over.stuckAt}-${TODAY}.csv`, E.toCsv(rowsOf(S.over).map(({ o, w }) => ({ name: nameOf(o), street: cap(o.street), suite: o.suite, city: cap(o.city), ...o.first, days_waiting: w ? w.days : '', monthly_dollars: o.cents ? Math.round(o.cents / 100) : '', next_move: B.nextMove(o, w).label, tool: (B.TOOLS[B.nextMove(o, w).tool] || {}).name || '' })), ['name', 'street', 'suite', 'city', ...E.STEPS, 'days_waiting', 'monthly_dollars', 'next_move', 'tool']));
+    else if ('csv' in d) download(`offices-${S.over.step || S.over.group || S.over.stuckAt}-${TODAY}.csv`, E.toCsv(rowsOf(S.over).map(({ o, w }) => ({ name: nameOf(o), street: cap(o.street), suite: o.suite, city: cap(o.city), ...o.first, days_waiting: w ? w.days : '', monthly_dollars: o.cents ? Math.round(o.cents / 100) : '', starts_at_a_visit: startOf(o) ? (startOf(o) / 100).toFixed(2) : '', next_move: B.nextMove(o, w).label, tool: (B.TOOLS[B.nextMove(o, w).tool] || {}).name || '' })), ['name', 'street', 'suite', 'city', ...E.STEPS, 'days_waiting', 'monthly_dollars', 'starts_at_a_visit', 'next_move', 'tool']));
     else if (d.tab) { S.tab = d.tab; draw(); }
     else if (d.credit) { S.credit = d.credit; draw(); }
     else if (t.id === 'out') download(`pipeline-${TODAY}.csv`, E.toCsv(S.events.filter((x) => x.step !== 'lead')));   // leads come with Radar's list, so the file stays small

@@ -12,7 +12,7 @@
      until    the day something is due (walkthrough day, come-back day, planned visit)     for   what a "handed" row is waiting for: visit or card. On a visit: 'note' (its own mail series goes on, no calls) or 'calls made'
      cents    monthly dollars in cents, only from a price a manager approved     piece  card or letter     plan  true = dated by a plan, nobody confirmed it
      carry    true = the channel is only 'it came from a visit', so the visit's own channel wins
-     sample   made-up row     why   the reason, for closed rows
+     sample   made-up row     why   the reason, for closed rows     kind   what the place is, in Walk Day's words (office, medical, building ...): picks its starting price
    Pure: no clock, no network, no storage. */
 (function (root) {
   'use strict';
@@ -129,7 +129,7 @@
     (va || []).forEach((l) => { state[l.key + '|' + l.visited + '|' + l.step] = l; });   // the newest answer on each step; "reopened" takes one back
     const rested = (v) => (v.place && v.place.postcard ? 'note' : ['call2', 'call3', 'call4'].every((s) => { const l = state[v.key + '|' + v.day + '|' + s]; return l && l.result !== 'reopened'; }) ? 'calls made' : undefined);
     Object.values(newest).filter((v) => v.outcome !== 'undone' && (v.outcome === 'walkthrough' || !NOT_OFFICES.has(v.channel))).forEach((v) => {
-      const w = { ...fromWalkKey(v.key), name: v.name || (v.place && v.place.name) || '' }, base = { ref: v.key, sample: v.sample || undefined };
+      const w = { ...fromWalkKey(v.key), name: v.name || (v.place && v.place.name) || '', zip: (/^\d{5}/.exec((v.place && v.place.zip) || '') || [''])[0] }, base = { ref: v.key, sample: v.sample || undefined, kind: (v.place && v.place.kind) || undefined };
       info[v.key + '|' + v.day] = { w, ch: v.channel, sample: base.sample };
       const add = (step, more) => out.push(make(step, v.channel, v.day, 'walk-day', w, { ...base, id: `walk:${v.id}:${step}`, ...more }));
       add('visit', { for: rested(v) });
@@ -167,7 +167,7 @@
   }
 
   // ------------------------------------------------------------------ files, so two computers can be read together
-  const COLS = ['office', 'step', 'channel', 'date', 'tool', 'id', 'ref', 'name', 'street', 'suite', 'city', 'zip', 'until', 'for', 'cents', 'piece', 'plan', 'carry', 'sample', 'why'];
+  const COLS = ['office', 'step', 'channel', 'date', 'tool', 'id', 'ref', 'name', 'street', 'suite', 'city', 'zip', 'until', 'for', 'cents', 'piece', 'plan', 'carry', 'sample', 'why', 'kind'];
   function toCsv(rows, cols) {
     const q = (v) => { v = String(v ?? ''); if (/^[=+@\t\r]|^-(?!\d)/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }, C = cols || COLS;
     return [C.join(',')].concat(rows.map((r) => C.map((c) => q(r[c])).join(','))).join('\r\n') + '\r\n';

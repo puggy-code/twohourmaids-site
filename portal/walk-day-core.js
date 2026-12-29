@@ -52,6 +52,20 @@
   function nameKey(name) { return String(name).toLowerCase().replace(/[^a-z0-9]/g, ""); }
   // One door = one stop. A suite is the door; with no suite, the name is. Two lists naming the same door share a key.
   function cityName(c) { c = String(c || "").trim().replace(/^(saint|st\.?) /i, "St "); return c === "St Paul" ? "Saint Paul" : c; }
+  /* Finished routes from a file: {walk_day_routes: 1, days: [{day, stops: [{name, address, city, zip, kind, lat, lng}]}]}. All or nothing: one bad row and none is used. */
+  function readRoutes(input) {
+    var r = input; if (typeof r === "string") try { r = JSON.parse(r); } catch (e) { r = null; }
+    if (!r || r.walk_day_routes !== 1 || !Array.isArray(r.days) || !r.days.length) throw new Error("That is not a route file.");
+    var days = {}; r.days.forEach(function (d) {
+      if (!d || !/^\d{4}-\d\d-\d\d$/.test(d.day) || days[d.day] || !isWorkday(d.day) || !Array.isArray(d.stops) || !d.stops.length || d.stops.length > 80) throw new Error("The route file has a day that can't be used" + (d && d.day ? ": " + d.day : "") + ".");
+      var used = {}; days[d.day] = d.stops.map(function (s) {
+        var ch = s && D.KIND_CHANNEL[s.kind] || (s && s.kind === "pm" ? "packet_drops" : "");
+        if (!ch || !s.name || !/^\s*\d/.test(s.address || "") || !s.city || !/^\d{5}$/.test(s.zip || "") || typeof s.lat !== "number" || typeof s.lng !== "number") throw new Error("The route file has a stop that can't be read on " + shortDate(d.day) + ".");
+        return toPlace({ channel: ch, kind: s.kind, name: String(s.name), address: s.address.trim(), city: cityName(s.city), zip: s.zip, lat: s.lat, lng: s.lng, source: "route file" });
+      }).filter(function (p) { if (used[p.key]) return false; used[p.key] = 1; return true; });
+    });
+    return { days: Object.keys(days).sort().map(function (k) { return { day: k, stops: days[k] }; }) };
+  }
   function placeKey(p) {
     var a = splitAddress(p.address);
     return p.city.toLowerCase() + "|" + streetKey(a.street) + "|" + (a.suite ? "#" + a.suite.toLowerCase() : nameKey(p.name));
@@ -523,7 +537,7 @@
 
   var api = { mark: mark, marksFor: marksFor, readGroup: readGroup, allMarks: allMarks, inGroup: inGroup, apart: apart, isNote: isNote, UNREAD: UNREAD,
     OUTCOMES: OUTCOMES, MAIN: MAIN, TIMES: TIMES, LINKEDIN_A_DAY: LINKEDIN_A_DAY, addDays: addDays, dow: dow, isWorkday: isWorkday, onOrAfter: onOrAfter, workdays: workdays, diff: diff, splitAddress: splitAddress,
-    cityName: cityName, insertFor: insertFor, handOver: handOver, shareCalls: shareCalls, callersFor: callersFor, RADAR_KEY: RADAR_KEY, readRadar: readRadar, addRadar: addRadar, radarPicks: radarPicks,
+    cityName: cityName, insertFor: insertFor, handOver: handOver, shareCalls: shareCalls, callersFor: callersFor, RADAR_KEY: RADAR_KEY, readRadar: readRadar, addRadar: addRadar, radarPicks: radarPicks, readRoutes: readRoutes,
     PROPOSAL_KEY: PROPOSAL_KEY, proposalKey: proposalKey, proposalRow: proposalRow, proposalList: proposalList, placeKey: placeKey, toPlace: toPlace, miles: miles, permitFor: permitFor, dayPermits: dayPermits, isTower: isTower, gate: gate, NOT_THEIRS: NOT_THEIRS, spotOf: spotOf, buildings: buildings, route: route, estimate: estimate, planDay: planDay, planWeeks: planWeeks, runway: runway,
     mailDates: mailDates, touchesAfter: touchesAfter, handoff: handoff, latest: latest, seenFrom: seenFrom, vaEnds: vaEnds, vaList: vaList, vaOpen: vaOpen, vaLoad: vaLoad, results: results, packing: packing, lineFor: lineFor,
     dropLabel: dropLabel, outcomeLabel: outcomeLabel, shortDate: shortDate, clock: clock, floorOf: floorOf };

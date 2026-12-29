@@ -66,6 +66,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .bld .btn{border-color:#fff;background:transparent;color:#fff;flex:none}
 .say{background:var(--yellow);color:#0A2350;margin:14px 18px 0;border-radius:14px;padding:14px 16px 15px}
 .say .sp{font-size:21px;line-height:1.16;letter-spacing:-.01em;margin-top:8px} .say .ask{font-size:15px} .give{display:flex;gap:8px;font-size:15px;font-weight:600;margin-top:11px;padding-top:10px;border-top:2px solid rgba(0,74,173,.22);line-height:1.3}
+.price{margin:10px 18px 0;border:2px solid var(--blue);border-radius:14px;padding:12px 16px;font-size:15px} .price b.big{display:block;font-size:22px;color:var(--blue);line-height:1.2} .price summary{min-height:44px;display:flex;align-items:center;color:var(--blue);font-weight:600;cursor:pointer} .price table{width:100%;border-collapse:collapse} .price td,.price th{text-align:left;padding:7px 0;border-top:1px solid var(--line);font-weight:400} .price td+td{text-align:right;font-weight:600}
 .rules{margin:10px 18px 0;padding:0 0 0 18px;font-size:14px;color:var(--soft)}
 .suites{margin:14px 18px 0;background:#fff;border-radius:14px;overflow:hidden}
 .su{border-top:1px solid var(--line)} .su:first-child{border-top:0}
@@ -130,12 +131,13 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
 <script src="walk-day-places.js"></script>
 <script src="walk-day-core.js"></script>
 <script src="walk-day-store.js"></script>
+<script src="office-price.js"></script>
 <script src="territory-map-areas.js"></script>
 <script src="territory-map-core.js"></script>
 <script>
 (function () {
   "use strict";
-  var D = WalkDayData, C = WalkDayCore, P = WalkDayPlaces, ST = WalkDayStore, TM = window.TerritoryMap, TA = window.TerritoryAreas;
+  var D = WalkDayData, C = WalkDayCore, P = WalkDayPlaces, ST = WalkDayStore, OP = window.OfficePrice, TM = window.TerritoryMap, TA = window.TerritoryAreas;
   var URL_ = "https://isbhlmihbibdnajvicrj.supabase.co", KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
   var q = new URLSearchParams(location.search), DEMO = q.get("demo") === "1", $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -157,6 +159,18 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
   function client() { return sb = sb || (window.supabase ? window.supabase.createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } }) : null); }
   function rpc(fn, args) { if (!client()) return Promise.reject(new Error("No signal")); return sb.rpc(fn, args).then(function (r) { if (r.error) throw r.error; return r.data; }); }
   function online() { return !S.offline && navigator.onLine !== false; }
+  // Prices come from the office-price-sheet function (the live rate card).
+  function getPrices() {
+    if (!OP) return Promise.resolve();
+    if (DEMO) { S.prices = OP.read(); return Promise.resolve(); }   // the practice copy asks for nothing: it shows the last prices this browser was given, if any
+    return OP.load(function (day) { if (!online() || !client()) return Promise.reject(new Error("No signal")); return sb.functions.invoke("office-price-sheet", { body: { date: day } }).then(function (r) { if (r.error) throw r.error; return r.data; }); }, S.day).then(function (x) { S.prices = x; if (!S.sheet && !S.need && S.view === "walk" && S.phone === "stop") paint(); });
+  }
+  function priceBox(p) {
+    if (!OP || !OP.TYPE[p.kind]) return "";
+    var x = OP.forDoor(S.prices, p.kind, p.zip); if (DEMO && !x) return "";
+    if (!x) return '<section class="price"><b>No price for this door yet.</b> ' + (S.prices ? "Ask Jack before you give one." : "Prices load when you have signal.") + "</section>";
+    return '<section class="price" aria-label="Price"><b class="big">From ' + OP.usd(x.from) + " a visit</b>Once a week, plus tax. Holds up to " + OP.size(x.upTo) + '.<details><summary>Bigger sizes and other schedules</summary><table>' + x.rows.map(function (r) { return "<tr><td>" + OP.size(r.sqft) + ", once a week</td><td>" + OP.usd(r.per_visit_cents) + "</td></tr>"; }).join("") + x.all.slice(1).map(function (o) { return "<tr><td>" + o[0] + ", up to " + OP.size(o[1].up_to_sqft) + "</td><td>" + OP.usd(o[1].lowest_cents) + "</td></tr>"; }).join("") + "</table></details></section>";
+  }
   var remote = { send: function (batch) {
     if (!online()) return Promise.reject(new Error("No signal"));
     if (DEMO) return Promise.resolve(batch.map(function (v) { return v.id; }));
@@ -180,7 +194,7 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
     (DEMO ? disk.set("group", g) : rpc("walk_day_set_postcards", { p_group: g })).then(function () { S.group = g; S.groupSample = false; S.groupMsg = "List loaded."; return reload(); }).catch(function (e) { S.groupMsg = "That list was not saved: " + e.message; paint(); });
   }
   function applyState(s) {
-    useGroup(s.group);
+    useGroup(s.group); setTimeout(getPrices, 0);
     S.org = s.org; S.me = s.me; S.office = s.office; S.enabled = s.enabled; S.walkers = s.walkers; S.cities = s.cities; S.permits = s.permits; S.plans = s.plans; S.va = s.va || [];
     S.notes = {}; (s.flags || []).forEach(function (f) { (S.notes[f.key] = S.notes[f.key] || {})[f.flag] = f.on; });
     Object.assign(S.settings, s.settings || {});
@@ -213,11 +227,11 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
       if (!r.data.session && r.error && /fetch|network|retryable/i.test(r.error.name + r.error.message)) throw new Error("No signal");
       if (!r.data.session) { S.need = "signin"; return; }
       S.need = null;
-      return rpc("walk_day_state", { p_from: C.addDays(S.day, -14), p_to: C.addDays(S.day, 75) }).then(function (s) { return disk.set("state", s).then(function () { return applyState(s); }); }).then(liveMap);
+      return rpc("walk_day_state", { p_from: C.addDays(S.day, -14), p_to: C.addDays(S.day, S.view === "desk" ? 120 : 75) }).then(function (s) { return disk.set("state", s).then(function () { return applyState(s); }); }).then(liveMap);
     });
   }
   function demo() {
-    S.org = "demo"; S.me = "emily"; S.office = true; S.enabled = true;
+    getPrices(); S.org = "demo"; S.me = "emily"; S.office = true; S.enabled = true;
     S.walkers = [{ id: "emily", name: "Emily (sales)", first: "Emily", from: PLAN_START, perDay: 50, w2: true }, { id: "fm1", name: "Sample field marketer A", first: "Sample", from: "2027-02-16", perDay: 40, w2: false }, { id: "fm2", name: "Sample field marketer B", first: "Sample", from: "2027-03-01", perDay: 40, w2: false }];
     S.permits = [{ walker: "emily", city: "Golden Valley", no: "SAMPLE-001", from: "2027-01-14", to: "2027-02-12", sample: true }];
     var gh = C.toPlace(["group_homes", "group_home", "Sample group home walk-through", "Sample address, booked 1:30 pm", "Golden Valley", 44.9869, -93.3772, "Sample"]); gh.time = "13:30"; gh.flags = { booked: true }; gh.pinned = true; POOL.push(gh);
@@ -351,6 +365,7 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
       if (on) a += '<div class="more">' + [["met_manager", "person"], ["walkthrough", "cal"], ["come_back", "back"], ["no_soliciting", "stop"]].map(function (o) { return '<button data-a="log" data-o="' + o[0] + '" data-k="' + esc(p.key) + '">' + icon(o[1]) + C.OUTCOMES[o[0]].label + "</button>"; }).join("") + '<div class="quiet"><button class="link" data-a="log" data-o="said_no" data-k="' + esc(p.key) + '">They said no</button><button class="link" data-a="dnc" data-k="' + esc(p.key) + '">Asked us not to come back</button></div></div>';
       return a + "</div>";
     }).join("") + "</section>";
+    if (sel) h += priceBox(sel);   // under the doors, so the packet button stays the first thing in reach
     var ni = r.buildings.findIndex(function (x, i) { return i > S.bi && x.stops.some(function (p) { return !done[p.key]; }); }); if (ni < 0) ni = r.buildings.findIndex(function (x, i) { return i !== S.bi && x.stops.some(function (p) { return !done[p.key]; }); });
     var nx = r.buildings[ni];
     h += '<div class="foot"><button class="btn ' + (left.length ? "" : "go") + '" data-a="' + (nx ? "goto" : "finish") + '" data-i="' + ni + '">' + (nx ? (nx.spot === b.spot ? "Walk to " : "Drive to ") + esc(nx.street) : "Finish the day") + "</button></div>";
@@ -462,7 +477,7 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
     if (mine.length) { var mon = C.addDays(mine[0].day, 1 - C.dow(mine[0].day)), end = mine[mine.length - 1].day; h += '<div class="wk" style="margin-bottom:2px"><span></span>' + ["Mon", "Tue", "Wed", "Thu", "Fri"].map(function (x) { return '<b class="small muted">' + x + "</b>"; }).join("") + "</div>";
       for (; mon <= end; mon = C.addDays(mon, 7)) { h += '<div class="wk"><span class="l">' + C.shortDate(mon).slice(4) + "</span>"; for (var i = 0; i < 5; i++) { var x = C.addDays(mon, i), d = byDay[x]; h += d ? '<button class="day' + ({ soft: " hold", strong: " strong" }[d.permits.level] || "") + '" data-a="openday" data-d="' + x + '"><span class="q">' + d.count + "</span><b>" + esc(d.lead.street) + '</b><span class="muted">' + plural(d.buildings, "building") + ", " + esc(d.cities.slice(0, 2).join(" + ")) + '</span><span class="muted">' + (d.est.over ? "Runs " + d.est.over + " min long" : "Done " + d.est.finish) + "</span>" + (d.permits.level === "clear" ? '<span style="color:var(--good);font-weight:700">Permit held</span>' : '<span style="color:var(--hold);font-weight:700">' + (d.permits.level === "strong" ? "Likely permit: " + esc(d.permits.strong[0]) : "Not known: " + esc(d.permits.soft[0])) + "</span>") + "</button>" : '<div class="day off">' + (D.HOLIDAYS[x] || (x < w.from || x > hz ? "" : "No doors left on this list")) + "</div>"; } h += "</div>"; } }
     else h += '<div class="warn">No doors left for this walker in these weeks. Load the next cities.</div>';
-    return h + '<button class="btn sm go" data-a="saveweeks" style="margin-top:10px">Save these days</button> <button class="btn sm" data-a="moreweeks" style="margin-top:10px">Show 8 more weeks</button>';
+    return h + '<button class="btn sm go" data-a="saveweeks" style="margin-top:10px">Save these days</button> <button class="btn sm" data-a="moreweeks" style="margin-top:10px">Show 8 more weeks</button>' + routesBox();
   }
   function monthYear(d) { return d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
   function deskPermits() {
@@ -530,9 +545,25 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
     a.innerHTML = h; $("over").innerHTML = sheet();
   }
   function stopBy(k) { var r = dayRoute(S.me, S.day); return r.stops.concat(r.held.map(function (h) { return h.place; })).filter(function (p) { return p.key === k; })[0]; }
+  // A finished set of days (Emily's first 90 days), saved one day at a time through the same check as any other day.
+  function takeRoutes(text) {
+    var r; try { r = C.readRoutes(text); } catch (e) { S.routeMsg = e.message; paint(); return; }
+    if (!S.group) { S.routeMsg = C.UNREAD; paint(); return; }
+    var id = S.dw || S.walkers[0].id, n = 0, kept = 0, seq = Promise.resolve(), had = 0, days = r.days.filter(function (d) { if (plan(id, d.day)) { had++; return false; } return true; });
+    days.forEach(function (d) { seq = seq.then(function () { return savePlan(id, d.day, d.stops); }).then(function (x) { n++; kept += x.saved; }); });
+    seq.then(function () { return ""; }, function (e) { return " Stopped there: " + e.message; }).then(function (why) {
+      return reload().then(function () {
+        var sent = days.slice(0, n).reduce(function (a, d) { return a + d.stops.length; }, 0);
+        S.routeMsg = plural(n, "day") + " saved for " + walker(id).name + ", " + num(kept) + " stops." + (sent > kept ? " " + num(sent - kept) + " left out: on the January postcard list, or held by somebody." : "") + (had ? " " + plural(had, "day") + " already had a route and stayed as they were." : "") + why; paint();
+      });
+    });
+  }
+  function routesBox() {
+    return '<div class="card" style="margin-top:18px;padding:15px"><b>Load finished routes</b><p class="small muted" style="margin:6px 0 0">Every day in the file is saved for the person picked above. Days that already have a route are left alone.</p><label class="link" style="margin:6px 0 0;padding:6px 0;cursor:pointer">Choose the route file<input type="file" id="w-f" accept=".json,application/json" hidden></label>' + (S.routeMsg ? '<p class="small" role="status" style="margin:4px 0 0"><b>' + esc(S.routeMsg) + "</b></p>" : "") + "</div>";
+  }
   function savePlan(id, day, stops) {
     if (!S.group) return Promise.reject(new Error(C.UNREAD));
-    return DEMO ? Promise.resolve().then(function () { var t = takenKeys(id, day), ok = mine(stops, id, day).filter(function (p) { return !t[p.key]; }); S.plans = S.plans.filter(function (p) { return !(p.walker === id && p.day === day); }); S.plans.push({ id: ST.uuid(), walker: id, day: day, status: walker(id).w2 === false ? "offered" : "given", stops: ok }); })
+    return DEMO ? Promise.resolve().then(function () { var t = takenKeys(id, day), ok = mine(stops, id, day).filter(function (p) { return !t[p.key]; }); S.plans = S.plans.filter(function (p) { return !(p.walker === id && p.day === day); }); S.plans.push({ id: ST.uuid(), walker: id, day: day, status: walker(id).w2 === false ? "offered" : "given", stops: ok }); return { saved: ok.length }; })
       : rpc("walk_day_save_plan", { p_day: day, p_walker: id, p_stops: stops.map(function (p) { return Object.assign({}, p, { marks: C.allMarks(p) }); }) });
   }
   function reload() { memo = {}; weekMemo = null; return (DEMO ? keep() : live()).then(paint); }
@@ -581,6 +612,7 @@ table.t{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;o
     if (t.dataset.bag) { S.bag[t.dataset.bag] = t.checked; return; }
     if (id === "s-p" && t.files[0]) { grab(); ST.shrink(t.files[0]).then(function (u) { S.sheet.f.photo = u; $("over").innerHTML = sheet(); }); return; }
     if (id === "b-g" && t.files[0]) { t.files[0].text().then(takeGroup); return; }
+    if (id === "w-f" && t.files[0]) { t.files[0].text().then(takeRoutes); return; }
     if (id === "b-r" && t.files[0]) { t.files[0].text().then(takeRadar); return; }
     if (id === "v-c" || id === "v-p") { S.settings[id === "v-c" ? "callers" : "perCaller"] = Math.max(1, Math.min(id === "v-c" ? 20 : 200, +t.value || 1)); if (S.caller > S.settings.callers) S.caller = 0; saveSettings(); paint(); return; }
     if (id === "w-w") { S.dw = t.value; paint(); return; }

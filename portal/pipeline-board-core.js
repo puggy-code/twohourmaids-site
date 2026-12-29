@@ -58,12 +58,12 @@
       is.filter((i) => !rows[i].city).forEach((i) => tie(is.find((j) => rows[j].city), i));
     });
     const by = new Map();
-    rows.forEach((e, i) => { const r = find(i); let o = by.get(r); if (!o) by.set(r, o = { key: e.office, name: '', street: '', suite: '', city: '', first: {}, ch: '', chans: null, cents: null, events: [], refs: {} }); o.events.push(e); });
+    rows.forEach((e, i) => { const r = find(i); let o = by.get(r); if (!o) by.set(r, o = { key: e.office, name: '', street: '', suite: '', city: '', zip: '', kind: '', first: {}, ch: '', chans: null, cents: null, events: [], refs: {} }); o.events.push(e); });
     const offices = [...by.values()];
     offices.forEach((o) => {
       o.events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : rank(a.step) - rank(b.step)));
       o.events.forEach((e) => {
-        for (const k of ['name', 'street', 'suite', 'city']) if (!o[k] && e[k]) o[k] = e[k];
+        for (const k of ['name', 'street', 'suite', 'city', 'zip', 'kind']) if (!o[k] && e[k]) o[k] = e[k];
         if (e.ref) o.refs[e.tool] = e.ref;
         if (e.sample) o.sample = true;
         if (e.cents) o.cents = e.cents;
@@ -80,6 +80,13 @@
       if (last && !o.first.won && !(lastStep && lastStep.date > last.date)) { o.closed = last.date; o.why = last.why || ''; }
     });
     return { offices, bad, repeats, ahead };
+  }
+  // What to ask the rate card for. A visit says what the place is; otherwise the channel does. Homes, builders and boards have no office price.
+  const KIND_OF = { medical_offices: 'medical', churches: 'church', group_homes: '', model_homes: '', str_hosts: '' };
+  function startPrice(o, prices, book) {
+    if (!prices || !book || o.cents || o.closed) return null;
+    const chs = [o.ch, ...(o.chans || [])].filter(Boolean), c = chs.find((x) => x in KIND_OF), kind = o.kind || (c ? KIND_OF[c] : 'office'), p = kind ? prices.forDoor(book, kind, o.zip) : null;
+    return p ? p.from : null;
   }
   const rank = (s) => { const i = E.STEPS.indexOf(s); return i < 0 ? 9 : i; };
 
@@ -194,6 +201,6 @@
     return T('radar', q('radar.html', { tab: 'buildings' }), 'Hand it to the walker or the mail');
   }
 
-  const api = { STEPS, TOOLS, canOpen, LIMITS, TARGETS, apart, join, board, waiting, stuck, weeks, channels, pieces, doors, visitPace, cardPace, nextMove, inCh, NONE, addDays, diff, isWork, workdays, mailDays, monday, monthEnd, median };
+  const api = { startPrice, STEPS, TOOLS, canOpen, LIMITS, TARGETS, apart, join, board, waiting, stuck, weeks, channels, pieces, doors, visitPace, cardPace, nextMove, inCh, NONE, addDays, diff, isWork, workdays, mailDays, monday, monthEnd, median };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PipelineBoard = api;
 })(typeof window !== 'undefined' ? window : globalThis);
