@@ -11,7 +11,7 @@
      profiles, field_signups, field_channel_lines   1099 agents and W-2 specialists, sign-ups, pay lines
      field_agent_checklist() / field_agent_start_paperwork() / field_agent_approve()   (2611) the 1099 agent paperwork checklist, the same rows
                                                     as the phone Field hub's Onboarding (src/lib/fieldOnboarding.ts; ONB mirrors STEPS and nextAction, a test checks)
-     contractors_overview() + create-staff          (one step, 2026-11-30) "Approve and make account": the owner types a starting PIN, the Field
+     contractors_overview() + create-staff          (one step, 2026-11-30) "Approve and make account" (they start on PIN 0000 and pick their own): the Field
                                                     marketer login is made from the paperwork's name and phone by the same create-staff function as
                                                     Staff > Add, then field_agent_approve. View W-9 = a 5-minute signed link (people-uploads), as on Contractors.
    Calibration: a price shown per hour at a pace. PACE and the two reference rates are the same as src/lib/fieldHub.ts (a test checks).
@@ -190,8 +190,8 @@
         var why = ONB.blocker(r);
         if (why) h.push('<span class="fh-sub">' + esc(why) + "</span>");
         else if (!opts.canEdit) h.push('<span class="fh-sub">The owner taps Approve and make account (only the owner adds a Field marketer login).</span>');
-        else h.push('<input class="fh-in" inputmode="numeric" maxlength="4" placeholder="PIN" aria-label="Starting PIN for ' + esc(r.name) + '" data-onb-pin="' + esc(r.key) + '"> <button class="fh-btn" data-onb-make="' + esc(r.key) + '">' + esc(ONB.LABEL[next]) +
-          '</button><div class="fh-sub">Starting PIN you hand over, as in Staff › Add. Or make the login there and come back to Approve.</div>');
+        else h.push('<button class="fh-btn" data-onb-make="' + esc(r.key) + '">' + esc(ONB.LABEL[next]) +
+          '</button><div class="fh-sub">They start on PIN 0000 and pick their own the first time. Or make the login there and come back to Approve.</div>');
       }
       else h.push('<span class="fh-sub">' + esc(ONB.LABEL[next]) + "</span>");
       if (c.manager && r.contractor_id && r.w9 === "done") h.push('<div><a href="#" class="fh-sub" data-onb-w9="' + esc(r.key) + '">View W-9</a></div>');
@@ -274,19 +274,17 @@
       b.onclick = function () {
         var key = b.getAttribute("data-onb-make"), r = onbRow(key); if (!r || !r.contractor_id) return;
         var why = ONB.blocker(r); if (why) { window.alert(why); return; }
-        var inp = pane.querySelector('[data-onb-pin="' + key.replace(/"/g, "") + '"]'), pin = String(inp ? inp.value : "").replace(/\D/g, "");
-        if (!/^\d{4}$/.test(pin)) { window.alert("Type a 4-digit starting PIN to hand over."); return; }
-        if (!window.confirm("Approve " + r.name + " and make their account? This makes a Field marketer (1099) login with the name and phone from their paperwork and starting PIN " + pin + ", then approves. Hand the PIN over yourself; nothing is texted.")) return;
+        if (!window.confirm("Approve " + r.name + " and make their account? This makes a Field marketer (1099) login with the name and phone from their paperwork and starting PIN 0000, then approves. They pick their own PIN the first time. Nothing is texted.")) return;
         b.disabled = true;
         paperwork(r.contractor_id).then(function (c) {
           // The same function and body as Staff > Add (src/lib/staff.ts createStaff); it refuses anyone but the owner for this role.
-          return opts.sb.functions.invoke("create-staff", { body: { full_name: String(c.contact_name || c.business_name || "").trim(), phone: String(c.phone || "").replace(/\D/g, ""), pin: pin, role: "field_marketer" } });
+          return opts.sb.functions.invoke("create-staff", { body: { full_name: String(c.contact_name || c.business_name || "").trim(), phone: String(c.phone || "").replace(/\D/g, ""), role: "field_marketer" } });
         }).then(function (x) {
           if (x.error) return Promise.resolve(x.error.context && x.error.context.json ? x.error.context.json() : null).catch(function () { return null; }).then(function (j) { throw new Error(j && j.error ? j.error : x.error.message); });
           if (x.data && x.data.error) throw new Error(x.data.error);
           return opts.sb.rpc("field_agent_approve", { p_contractor: r.contractor_id, p_profile: x.data.profile_id }).then(function (y) {
             if (y.error) throw new Error("Their login was made, but approval did not go through: " + y.error.message + ". Tap Approve once that is fixed.");
-            window.alert(r.name + " approved. They sign in with their phone and PIN " + pin + " (hand it over yourself); they are Ready once the agreement is signed.");
+            window.alert(r.name + " approved. They sign in with their phone and PIN 0000, then pick their own; they are Ready once the agreement is signed.");
           });
         }).catch(function (e) { window.alert("Not done: " + (e && e.message ? e.message : e)); }).then(function () { refresh(pane, opts); });
       };
