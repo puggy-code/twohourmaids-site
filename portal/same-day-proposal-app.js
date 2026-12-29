@@ -354,7 +354,7 @@ async function connect() {
     if (!data || !data.session) continue;
     const { data: me } = await sb.from('profiles').select('role, full_name, org_id').eq('id', data.session.user.id).maybeSingle(); if (!me) continue;
     S.sb = sb; S.role = ROLE_NAME[me.role] ? me.role : 'none'; S.me = me.role === 'hq_admin' ? 'Jack' : (me.full_name || '').split(' ')[0]; S.org = me.org_id;
-    const b = await sb.rpc('sdp_board');   // no such function until 4228 is applied: then this device keeps everything
+    const b = await sb.rpc('sdp_board');   // 4228 is applied (2026-12-28); while its switch is off, this device keeps everything
     if (!b.error && b.data.on) { await share(b.data); setInterval(pull, 60000); document.addEventListener('visibilitychange', pull); }
     draw(); return;
   }
