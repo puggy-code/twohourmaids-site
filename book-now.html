@@ -2359,7 +2359,8 @@ document.querySelectorAll('#tw2 [data-w]').forEach(function (r) { Widget(r); });
   function timePick() {
     if (!c.key) {
       var typed = $('tw2-zip').value.replace(/\D/g, '').length === 5;
-      return { val: c.zip && c.want ? 'finding times near you…' : root.tw.linkWhen ? whenTxt(root.tw.linkWhen.day, root.tw.linkWhen.slot) : firstTxt(), // a time tapped on the home page shows before the ZIP too (Jack 2026-12-22, fewer choices) note: typed ? 'Finding open times near ' + esc($('tw2-zip').value) + '…' : 'Type your ZIP below to see every open time.',
+      return { val: c.zip && c.want ? 'finding times near you…' : root.tw.linkWhen ? whenTxt(root.tw.linkWhen.day, root.tw.linkWhen.slot) : firstTxt(), // a time tapped on the home page shows before the ZIP too (Jack 2026-12-22, fewer choices)
+        note: typed ? '' : 'Type your ZIP below to see every open time.', // on its own line: a comment above hid it Dec 22 to 28 (Jack 2026-12-28: "For number 29, yes")
         opts: [['zip', 'Show me the calendar']], set: function () { if ($('tw2-zip').value.replace(/\D/g, '').length === 5) zipSync(); else $('tw2-zip').focus(); } };
     }
     var top = bestTimes(4);
