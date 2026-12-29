@@ -138,7 +138,7 @@
     #print section { break-after: page; } #print section:last-child { break-after: auto; }
     #print table { width: 100%; border-collapse: collapse; table-layout: fixed; } #print thead { display: table-header-group; }
     #print th, #print td { border: .75pt solid #000; padding: .8pt 3pt; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    #print th { font-weight: bold; } #print tr { break-inside: avoid; } #print td.box { text-align: center; }
+    #print th { font-weight: bold; } #print tr { break-inside: avoid; } #print td.w { white-space: normal; } #print td.box { text-align: center; }
     #print .labels { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4pt; } #print .labels div { border: .75pt solid #000; padding: 3pt; text-align: center; break-inside: avoid; } #print .labels svg { width: .84in; height: .84in; display: block; margin: 0 auto; }
   }
   @media (min-width: 700px) { .sheet-bg { align-items: center; } .sheet { border-radius: 24px; } }
@@ -557,6 +557,15 @@
   function longDay(d) { return new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }); }
   function plural(n, w) { return num(n) + " " + w + (Number(n) === 1 ? "" : "s"); }
   function packOf(kind) { return ((K.data && K.data.packs) || []).filter(function (p) { return p.kind === kind; })[0] || null; }
+  // One spelling of a city on the page and on paper, and each city named once.
+  function cityWord(s) { return String(s || "").replace(/\b(?:Saint|St\.) (?=(?:Louis|Loius|Paul|Anthony|Francis|Michael|Bonifacius)\b)/gi, "St ").replace(/\bLoius\b/g, "Louis"); }
+  // Paper only: the short way to write a place, so a name or a suite is never cut off and 50 doors stay on one page.
+  function paperName(s) { var t = String(s || "").replace(/[\s,]+(?:l\.?l\.?c|p\.?l\.?l\.?c|l\.?l\.?p|inc|p\.?a|p\.?c|limited liability company|corporation|corp)\.?$/i, ""); return t || String(s || ""); }
+  function paperAddress(s) {
+    return cityWord(s).replace(/\bSuite\b/gi, "Ste").replace(/\bUnite\b/g, "Unit").replace(/# +/g, "#").replace(/\b(Rd|Ave|St|Blvd|Dr|Ln) ([NSEW])\.,/g, "$1 $2,")
+      .replace(/\bRoad\b/g, "Rd").replace(/\bAvenue\b/g, "Ave").replace(/\bStreet\b/g, "St").replace(/\bBoulevard\b/g, "Blvd").replace(/\b(Rd|Ave|St|Blvd) (N|S|E|W)(?:orth|outh|ast|est)\b/g, "$1 $2");
+  }
+  function areaOf(a) { return cityWord(a).split(", ").filter(function (c, i, all) { return c && all.indexOf(c) === i; }).join(", "); }
   function street(a) { return String(a || "").replace(/,[^,]*$/, "").replace(/\s*(#|\b(suite|ste|unit)\b).*$/i, "").replace(/[\s,]+$/, ""); }
   function loadPack(day) {
     return api.pack(day).then(function (d) {
@@ -574,7 +583,7 @@
     if (canRoute()) { $("pk-doors").value = set.walk_doors || 50; $("pk-calls").value = set.calls || 40; $("pk-from").value = set.walk_from || "2027-01-15"; $("pk-mixed").checked = !!set.mixed; }
     if (p) {
       var list = p.list || [], done = list.filter(function (s) { return s.state !== "open"; }).length, last = "";
-      h += '<p style="margin:0"><b>' + longDay(p.day) + "</b>" + (p.area ? " · " + esc(p.area) : "") + '</p><p class="muted" style="margin:2px 0 0">' +
+      h += '<p style="margin:0"><b>' + longDay(p.day) + "</b>" + (p.area ? " · " + esc(areaOf(p.area)) : "") + '</p><p class="muted" style="margin:2px 0 0">' +
         [plural(p.stops, p.kind === "walk" ? "door" : "call"), p.kind === "walk" ? plural(p.spots, "parking spot") : "", p.miles ? "about " + num(Math.round(p.miles)) + " miles" : "", p.carried ? num(p.carried) + " carried over" : "", done ? num(done) + " logged" : ""].filter(Boolean).map(esc).join(" · ") + "</p>" + (p.note ? '<p class="muted" style="margin:2px 0 0">' + esc(p.note) + "</p>" : "");
       h += '<ol class="stops">' + (K.all ? list : list.slice(0, 12)).map(function (s) {
         var at = street(s.address), top = p.kind === "walk" && at !== last ? '<li class="at">' + esc(at) + "</li>" : ""; last = at;
@@ -597,12 +606,12 @@
     });
   }
   function sheetOf(p, qr) {
-    var walk = p.kind === "walk", cols = walk ? [["#", 4], ["Place", 25], ["Address", 33], ["Ask for", 11], ["Left", 5], ["Met", 5], ["Back", 5.5], ["No", 4], ["Note", 7.5]] : [["#", 4], ["Place", 29], ["Phone", 13], ["Ask for", 15], ["Why", 12], ["Talked", 7], ["Message", 9], ["Note", 11]];
-    return '<section><div class="ph"><div><h1>' + (walk ? "Doors" : "Calls") + ", " + longDay(p.day) + "</h1>" + [plural(p.stops, walk ? "door" : "call"), walk ? plural(p.spots, "parking spot") : "", p.miles ? "about " + num(Math.round(p.miles)) + " miles" : "", p.area].filter(Boolean).map(esc).join(", ") + (walk && qr ? "<br>Route code " + esc(qr.code) : "") + "</div>" + (walk && qr ? qrSvg(qr.url) : "") + "</div>" +
+    var walk = p.kind === "walk", cols = walk ? [["#", 3.5], ["Place", 26.5], ["Address", 32.5], ["Ask for", 14.5], ["Left", 4.5], ["Met", 4.5], ["Back", 5], ["No", 3.5], ["Note", 5.5]] : [["#", 4], ["Place", 29], ["Phone", 13], ["Ask for", 15], ["Why", 12], ["Talked", 7], ["Message", 9], ["Note", 11]];
+    return '<section><div class="ph"><div><h1>' + (walk ? "Doors" : "Calls") + ", " + longDay(p.day) + "</h1>" + [plural(p.stops, walk ? "door" : "call"), walk ? plural(p.spots, "parking spot") : "", p.miles ? "about " + num(Math.round(p.miles)) + " miles" : "", areaOf(p.area)].filter(Boolean).map(esc).join(", ") + (walk && qr ? "<br>Route code " + esc(qr.code) : "") + "</div>" + (walk && qr ? qrSvg(qr.url) : "") + "</div>" +
       "<table><colgroup>" + cols.map(function (c) { return '<col style="width:' + c[1] + '%">'; }).join("") + "</colgroup><thead><tr>" + cols.map(function (c) { return "<th>" + c[0] + "</th>"; }).join("") + "</tr></thead><tbody>" +
       p.list.filter(function (s) { return s.state === "open"; }).map(function (s) {
-        var c = walk ? [s.n, s.name, s.address, s.contact_name, "", "", "", "", ""] : [s.n, s.name, s.phone, s.contact_name, own(WHY_WORD, s.why), "", "", ""];
-        return "<tr>" + c.map(function (v) { return "<td>" + esc(v) + "</td>"; }).join("") + "</tr>";
+        var c = walk ? [s.n, paperName(s.name), paperAddress(s.address), s.contact_name, "", "", "", "", ""] : [s.n, paperName(s.name), s.phone, s.contact_name, own(WHY_WORD, s.why), "", "", ""];
+        return "<tr>" + c.map(function (v, i) { return "<td" + (i > 0 && i < 4 ? ' class="w"' : "") + ">" + esc(v) + "</td>"; }).join("") + "</tr>";
       }).join("") + "</tbody></table></section>";
   }
   function printPack(labels) {
