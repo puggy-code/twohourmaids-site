@@ -73,6 +73,7 @@ body:has(.mt-hero) .masthead .bar{background:none!important}
 .mt-send{margin-top:16px;min-height:56px;border:0;border-radius:14px;background:#004aad;color:#fff;font:700 19px Poppins,Inter,sans-serif;cursor:pointer}
 .mt-send:disabled{opacity:.6}.mt-form .hp{position:absolute;left:-9999px;width:1px;height:1px}
 .mt-said{margin:8px 0 0;font-weight:600;color:#b42318;text-align:center}.mt-said:empty{display:none}
+.mt-consent{margin:8px 0 0;font-size:12px;line-height:1.4;color:#4a5b6c;text-align:center}
 .mt-note{margin:8px 0 0;font-size:14px;line-height:1.4;color:#4a5b6c;text-align:center}.mt-note[hidden]{display:none}
 .mt-done{background:#fff;border-radius:14px;padding:24px 16px;margin:16px 0 0;text-align:center}.mt-done[hidden]{display:none}
 .mt-done h2{color:#004aad;font:700 26px/1.2 Poppins,Inter,sans-serif;margin:0 0 8px}.mt-done p{color:#4a5b6c;margin:0 0 16px}
@@ -191,6 +192,7 @@ body:has(.mt-hero) main{background:#004aad}
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button type="submit" class="mt-send" id="mt-send">Next</button>
       <p class="mt-note" id="mt-note" hidden>If we miss you, we may send you one text. Message and data rates may apply. Reply STOP to opt out.</p>
+      <p class="mt-consent" id="mt-consent">By tapping Next, you agree to get texts from Two Hour Maids about cleanings and deals, about once a month. Reply STOP to stop. Msg and data rates may apply.</p><!-- 4516 Jack 2026-12-29: long-term follow-up texts; lead-capture stores these exact words -->
       <p class="mt-said" role="status" aria-live="polite"></p>
     </form>
     <div class="mt-done" id="mt-done" hidden>
@@ -259,7 +261,7 @@ body:has(.mt-hero) main{background:#004aad}
     if (!v('name') || phone.replace(/[^0-9]/g, '').length < 10 || !v('city')) { said.textContent = 'Add your name, phone and city.'; return; }
     send.disabled = true;
     var req = fetch(f.getAttribute('data-endpoint'), { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-      org_slug: f.getAttribute('data-org'), source: 'ad_reach_out', page: '/meta/mound', contact_pref: pref, name: v('name'), city: v('city'), phone: phone,
+      org_slug: f.getAttribute('data-org'), source: 'ad_reach_out', page: '/meta/mound', contact_pref: pref, name: v('name'), city: v('city'), phone: phone, marketing_ok: true, consent_text: (document.getElementById('mt-consent') || {}).textContent || '',
       attribution: window.thmAttribution ? window.thmAttribution() : null }) });
     if (window.thmTrack) window.thmTrack('generate_lead', { form: 'town_page_' + pref });
     if (pref === 'book') { req.catch(function () {}); go(); return; }
