@@ -271,6 +271,7 @@
       messages: [{ from: 'customer', kind: 'message', body: 'Can you use the unscented spray in the nursery?', at: plus(-10) }, { from: 'staff', kind: 'message', body: 'Yes, noted for every clean.', at: plus(-10) }]
     };
     var PRICES = checklist ? { weekly: 22800, biweekly: 22800, every_4_weeks: 23900 } : { biweekly: 18900, every_4_weeks: 20000 };
+    function TOTAL(c) { return c + Math.floor(c * 0.0908 + 0.5); } // the demo's tax and fee, as on a Minneapolis card visit
     if (phase === 'none') PORTAL.current.shift();
     var TRIP = phase === 'none' ? { open: false } : phase === 'arrived' ? { phase: 'arrived', rooms_done: 3, rooms_total: 7 } : phase === 'leaving' ? { phase: 'on_the_way', driver: 'Tatiana', eta_min: null, position: null, dest: { lat: 44.948, lng: -93.29 }, waiting: 'leaving' }
       : { phase: 'on_the_way', driver: 'Tatiana', eta_min: 12, position: { lat: 44.975, lng: -93.262 }, dest: { lat: 44.948, lng: -93.29 }, waiting: null };
@@ -282,7 +283,7 @@
         : body.action === 'trip' ? TRIP
         : body.action === 'details_get' ? { ok: true, details: DETAILS }
         : body.action === 'details_save' ? { ok: true, details: Object.assign(DETAILS, { full_name: body.full_name || DETAILS.full_name, entry_method: body.entry_method || null, access_notes: body.access_notes || '', gate_code_saved: DETAILS.gate_code_saved || !!body.gate_code, alarm_code_saved: DETAILS.alarm_code_saved || !!body.alarm_code, language: body.language === 'es' ? 'es' : 'en' }), requested: !!(body.phone || body.email || body.address) }
-        : body.action === 'plan_options' ? { ok: true, current: { frequency: 'biweekly', price_cents: PRICES.biweekly }, pending: null, options: Object.keys(PRICES).map(function (f) { return { frequency: f, price_cents: PRICES[f], current: f === 'biweekly' }; }) }
+        : body.action === 'plan_options' ? { ok: true, current: { frequency: 'biweekly', price_cents: PRICES.biweekly, total_cents: TOTAL(PRICES.biweekly) }, pending: null, options: Object.keys(PRICES).map(function (f) { return { frequency: f, price_cents: PRICES[f], total_cents: TOTAL(PRICES[f]), current: f === 'biweekly' }; }) }
         // The server lists Checklist Clean visits only (customer-portal extras_options); a Two Hour Clean customer gets none.
         : body.action === 'extras_options' ? { ok: true, addons: [{ key: 'fridge-emptied', label: 'Fridge (emptied)', cents: 3300, max_qty: 1 }, { key: 'blinds-room', label: 'Blinds in one room', cents: 1000, max_qty: 6 }], visits: checklist ? [{ id: 'j2', date: plus(14), time: '09:00:00', service: 'Checklist Clean', extras: null }] : [] }
         : body.action === 'short_notice' ? { ok: true, offered: q.get('sooner') === '1', on: body.on === true } // ?demo=1&trip=none&sooner=1 shows the button
@@ -290,10 +291,10 @@
         : body.action === 'idea_check' ? { ok: true, deadline: null, two_hour: !checklist, requests_left: checklist ? null : 2 }
         : body.action === 'punch_list' ? { ok: true, items: [], bounties_on: false, two_hour_next: !checklist, requests_left: checklist ? null : 2, max_requests: 2 }
         : body.action === 'asks_get' ? { ok: true, extra_time: [], choices: [], items: [], two_hour: !checklist, max_requests: 2 }
-        : body.action === 'plan_change' ? { ok: true, applied: { to_frequency: body.frequency, to_price_cents: PRICES[body.frequency] || PRICES.biweekly, from_date: plus(13), booked: 4 } }
+        : body.action === 'plan_change' ? { ok: true, applied: { to_frequency: body.frequency, to_price_cents: PRICES[body.frequency] || PRICES.biweekly, to_total_cents: TOTAL(PRICES[body.frequency] || PRICES.biweekly), from_date: plus(13), booked: 4 } }
         : body.action === 'reschedule_options' ? { ok: true, plan: { series_id: 's1', frequency: 'biweekly', step_days: 14 }, options: [plus(6), plus(8), plus(13)].map(function (d, i) { return { date: d, slot: ['0900', '1200', '1440'][i], label: ['9:00 AM', '12:00 PM', '2:40 PM'][i] }; }) }
         : body.action === 'reschedule' ? { ok: true, date: body.date, label: body.slot === '0900' ? '9:00 AM' : body.slot === '1200' ? '12:00 PM' : '2:40 PM', scope: body.scope === 'plan' ? 'plan' : 'one', moved: 6, every: 'every other ' + ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(body.date + 'T12:00:00Z').getUTCDay()] }
-        : body.action === 'book_options' && phase === 'none' ? { service_label: svc, price_cents: checklist ? 22200 : 18900, has_card: q.get('nocard') !== '1', options: [plus(3), plus(3), plus(4), plus(5), plus(5)].map(function (d, i) { return { date: d, slot: ['0900', '1200', '0900', '0900', '1440'][i], label: ['9:00 AM', '12:00 PM', '9:00 AM', '9:00 AM', '2:40 PM'][i] }; }) }
+        : body.action === 'book_options' && phase === 'none' ? { service_label: svc, price_cents: checklist ? 22200 : 18900, total_cents: TOTAL(checklist ? 22200 : 18900), has_card: q.get('nocard') !== '1', options: [plus(3), plus(3), plus(4), plus(5), plus(5)].map(function (d, i) { return { date: d, slot: ['0900', '1200', '0900', '0900', '1440'][i], label: ['9:00 AM', '12:00 PM', '9:00 AM', '9:00 AM', '2:40 PM'][i] }; }) }
         : /^household_/.test(body.action) ? { ok: true, phones: [] }
         : { ok: true, items: [], extra_time: [], choices: [], openings: [], options: [] };
       return Promise.resolve(new Response(JSON.stringify(out), { status: 200, headers: { 'content-type': 'application/json' } }));
@@ -580,7 +581,8 @@
       } else if (p.status === 'paused') {
         body = '<p>Paused' + (p.paused_until ? ' until ' + esc(day(p.paused_until)) : '') + '. Text us at (763) 230-6795 to change it.</p>';
       }
-      if (p.price_notice) body += '<p class="sub" style="margin:4px 0 0">Price change: from ' + esc(day(p.price_notice.effective_date)) + ', ' + esc(money(p.price_notice.new_cents)) + ' a visit + tax (now ' + esc(money(p.price_notice.old_cents)) + ').</p>';
+      if (p.price_notice && p.price_notice.new_total_cents) body += '<p class="sub" style="margin:4px 0 0">Price change: from ' + esc(day(p.price_notice.effective_date)) + ', ' + esc(money(p.price_notice.new_total_cents)) + ' a visit with tax (now ' + esc(money(p.price_notice.old_total_cents)) + ').</p>';
+      else if (p.price_notice) body += '<p class="sub" style="margin:4px 0 0">Price change: from ' + esc(day(p.price_notice.effective_date)) + ', ' + esc(money(p.price_notice.new_cents)) + ' a visit + tax (now ' + esc(money(p.price_notice.old_cents)) + ').</p>';
       return '<div class="room"><div class="row" style="border:0;padding:0 0 6px"><div><b>' + esc(p.label || 'Cleaning') + '</b><div class="sub">' + esc(FREQ[p.frequency] || 'Regular') + (p.status === 'active' ? ' · usually ' + esc(time(p.time)) : '') + '</div></div>' +
         '<div style="text-align:right"><b id="price-' + esc(p.id) + '"></b><div class="sub" id="pricesub-' + esc(p.id) + '"></div></div></div>' + body +
         '<details class="inner"><summary>Change how often</summary><div id="fo-' + esc(p.id) + '" style="margin-top:6px"><p class="sub">Loading...</p></div></details>' +
@@ -1216,14 +1218,16 @@
       var sel = { date: days[0], slot: null, freq: wantPlan ? plans[0].frequency : null };
       if (wantPlan) setTimeout(function () { card.scrollIntoView({ behavior: 'smooth' }); }, 300);
       function freqName(f) { return f === 'biweekly' ? 'Every 2 weeks' : f === 'every_4_weeks' ? 'Every 4 weeks' : 'Just once'; }
-      function priceNow() { var p = plans.filter(function (x) { return x.frequency === sel.freq; })[0]; return p ? p.price_cents : j.price_cents; }
+      // 4521: the whole price, taxes and fees included, the same total as their last visit. "plus tax" only if the server did not send the total.
+      var whole = j.total_cents != null, once = whole ? j.total_cents : j.price_cents;
+      function planPrice(p) { return whole && p.total_cents != null ? p.total_cents : p.price_cents; }
       function draw() {
         var h;
         if (plans.length) {
-          h = '<div class="sb-freq">' + plans.concat([{ frequency: null, price_cents: j.price_cents }]).map(function (p) {
-            return '<button type="button" class="sb-f' + (p.frequency === sel.freq ? ' on' : '') + '" data-f="' + (p.frequency || '') + '"><span><b>' + freqName(p.frequency) + '</b><small>' + (p.frequency ? 'Same team, cancel anytime' : esc(j.service_label || 'Cleaning')) + '</small></span><b class="sb-num">' + money(p.price_cents) + '</b></button>';
-          }).join('') + '</div><p class="sub" style="margin-top:-6px">Plus tax. Card saved when you book, charged after each clean. Cancel anytime.</p>';
-        } else h = '<div class="sb-price"><span><b>Your price</b><br><small>' + esc(j.service_label || 'Cleaning') + ', plus tax</small></span><b class="sb-num">' + money(j.price_cents) + '</b></div>';
+          h = '<div class="sb-freq">' + plans.concat([{ frequency: null, price_cents: j.price_cents, total_cents: j.total_cents }]).map(function (p) {
+            return '<button type="button" class="sb-f' + (p.frequency === sel.freq ? ' on' : '') + '" data-f="' + (p.frequency || '') + '"><span><b>' + freqName(p.frequency) + '</b><small>' + (p.frequency ? 'Same team, cancel anytime' : esc(j.service_label || 'Cleaning')) + '</small></span><b class="sb-num">' + money(planPrice(p)) + '</b></button>';
+          }).join('') + '</div><p class="sub" style="margin-top:-6px">' + (whole ? 'Taxes and fees included.' : 'Plus tax.') + ' Card saved when you book, charged after each clean. Cancel anytime.</p>';
+        } else h = '<div class="sb-price"><span><b>Your price</b><br><small>' + esc(j.service_label || 'Cleaning') + (whole ? ', taxes and fees included' : ', plus tax') + '</small></span><b class="sb-num">' + money(once) + '</b></div>';
         h += '<div class="sb-days">' + days.map(function (d) { return '<button type="button" class="sb-day' + (d === sel.date ? ' on' : '') + '" data-d="' + d + '">' + dayName(d) + '<b>' + dayNum(d) + '</b></button>'; }).join('') + '</div>';
         h += '<div class="sb-slots">' + opts.filter(function (o) { return o.date === sel.date; }).map(function (o) { return '<button type="button" class="sb-slot' + (o.slot === sel.slot ? ' on' : '') + '" data-s="' + o.slot + '">' + esc(o.label) + '</button>'; }).join('') + '</div>';
         if (!j.has_card) h += '<button type="button" class="main" id="sb-card" style="margin-top:12px">Add a card</button>';
@@ -1567,6 +1571,7 @@
     var XERR = { too_long: 'That is more than one visit holds. Pick fewer.', has_extras: 'This clean already has extras. Text us at (763) 230-6795 to change them.', too_close: 'Inside 48 hours: text us at (763) 230-6795.', billed: 'Already billed. Text us at (763) 230-6795.' };
     var PICKS = {}, VISIT = null, PLANS = [];
     function cp(body) { body.t = token; return fetch(FN + '/customer-portal', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); }); }
+    function perVisit(total, cents) { return total != null ? money(total) + ' a visit with tax' : money(cents) + ' a visit + tax'; }
     // Each plan's price and "Change how often" options go into the "Your plan" card (price-<id>, fo-<id>).
     function drawFreq() {
       PLANS.forEach(function (p) {
@@ -1574,10 +1579,12 @@
           var el = document.getElementById('fo-' + p.id), pr = document.getElementById('price-' + p.id), ps = document.getElementById('pricesub-' + p.id);
           if (!r.ok) { if (el) el.innerHTML = '<p class="sub">Text us to change how often we come.</p>'; return; }
           var o = r.j;
-          if (pr && o.current && o.current.price_cents != null) { pr.textContent = money(o.current.price_cents); if (ps) ps.textContent = 'a visit + tax'; }
+          // 4521 (Jack 2026-12-30: "we want that to be accurate"): what they pay, the same number as their receipts.
+          if (pr && o.current && o.current.total_cents != null) { pr.textContent = money(o.current.total_cents); if (ps) ps.textContent = 'a visit with tax'; }
+          else if (pr && o.current && o.current.price_cents != null) { pr.textContent = money(o.current.price_cents); if (ps) ps.textContent = 'a visit + tax'; }
           if (!el) return;
-          if (o.pending) el.innerHTML = '<p>Asked: ' + esc(FREQ[o.pending.to_frequency] || o.pending.to_frequency) + ' at ' + esc(money(o.pending.to_price_cents)) + ' a visit. We confirm it soon; your next visit stays as it is.</p><button class="btn alt" data-wd="' + esc(p.id) + '">Cancel my request</button>';
-          else el.innerHTML = planChoices(o.options).map(function (x) { return '<div class="row"><div><b>' + esc(FREQ[x.frequency] || x.frequency) + '</b><div class="sub">' + esc(money(x.price_cents)) + '</div></div>' + (x.current ? '<span class="tag blue">Now</span>' : '<button class="btn alt" data-fs="' + esc(p.id) + '" data-ff="' + esc(x.frequency) + '">Switch to this</button>') + '</div>'; }).join('') + '';
+          if (o.pending) el.innerHTML = '<p>Asked: ' + esc(FREQ[o.pending.to_frequency] || o.pending.to_frequency) + ' at ' + esc(perVisit(o.pending.to_total_cents, o.pending.to_price_cents)) + '. We confirm it soon; your next visit stays as it is.</p><button class="btn alt" data-wd="' + esc(p.id) + '">Cancel my request</button>';
+          else el.innerHTML = planChoices(o.options).map(function (x) { return '<div class="row"><div><b>' + esc(FREQ[x.frequency] || x.frequency) + '</b><div class="sub">' + esc(perVisit(x.total_cents, x.price_cents)) + '</div></div>' + (x.current ? '<span class="tag blue">Now</span>' : '<button class="btn alt" data-fs="' + esc(p.id) + '" data-ff="' + esc(x.frequency) + '">Switch to this</button>') + '</div>'; }).join('') + '';
         });
       });
     }
@@ -1665,7 +1672,7 @@
       act.then(function (r) {
         var a = r && r.ok && r.j && r.j.applied, el = sid && document.getElementById('fo-' + sid);
         if (!a || !el) { drawFreq(); return; }
-        el.innerHTML = '<p class="ok">Done. Your plan is now ' + esc((FREQ[a.to_frequency] || a.to_frequency).toLowerCase()) + ' at ' + esc(money(a.to_price_cents)) + ' a visit' +
+        el.innerHTML = '<p class="ok">Done. Your plan is now ' + esc((FREQ[a.to_frequency] || a.to_frequency).toLowerCase()) + ' at ' + esc(perVisit(a.to_total_cents, a.to_price_cents)) +
           (a.from_date ? ', starting with your clean on ' + esc(new Date(a.from_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })) : '') + '.</p>';
         if (typeof load === 'function') setTimeout(load, 2500);
       });
