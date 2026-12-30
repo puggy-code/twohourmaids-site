@@ -1272,7 +1272,7 @@
     // Shared base price for both the 2-Hour flat rate and Custom Clean —
     // per the SOP, the 2-Hour rate IS this base with zero add-ons.
     BASE_PRICE_CENTS: 22200, // $222
-    TWO_HOUR_ONE_TIME_OFF_CENTS: 2200, // one-time Two Hour Clean $200 (Jack 2026-12-28); server: price_book discount_one_time
+    TWO_HOUR_ONE_TIME_OFF_CENTS: 0, // one-time Two Hour Clean $222, BookingKoala's list (Jack 2026-11-26); server: price_book discount_one_time
 
     // Frequency options + the flat-dollar discount each takes off the
     // subtotal (2-Hour subtotal = base only; Custom Clean subtotal = base + add-ons).
@@ -1315,8 +1315,8 @@
     // convenience, but "first-time" can't be verified in the browser —
     // CREATE_BOOKING_URL must re-check that server-side. See zapier-make-setup.md.
     PROMO_CODES: {
-      SPONGE: { serviceKey: "two_hour", frequencyKey: "one_time", priceCents: 20000 },
-      SPONGE33: { serviceKey: "two_hour", frequencyKey: "one_time", priceCents: 20000 }, // the BookingKoala name for SPONGE; the server treats it as SPONGE
+      SPONGE: { serviceKey: "two_hour", frequencyKey: "one_time", priceCents: 18900 },
+      SPONGE33: { serviceKey: "two_hour", frequencyKey: "one_time", priceCents: 18900 }, // the BookingKoala name for SPONGE; the server treats it as SPONGE
       SENIOR: { serviceKey: "two_hour", frequencyKey: "one_time", priceCents: 18900 } // 60 and over; the team confirms age at the door
     },
 
@@ -3103,7 +3103,7 @@
     if (ok(p.base)) CONFIG.BASE_PRICE_CENTS = p.base;
     if (ok(p.extra_half)) EXTRA_HALF_CENTS = p.extra_half;
     if (ok(p.two_hour_one_time_off)) CONFIG.TWO_HOUR_ONE_TIME_OFF_CENTS = p.two_hour_one_time_off;
-    if (ok(p.sponge)) ["SPONGE", "SPONGE33"].forEach(function (k) { if (CONFIG.PROMO_CODES && CONFIG.PROMO_CODES[k]) CONFIG.PROMO_CODES[k].priceCents = p.sponge; });
+    if (ok(p.sponge)) ["SPONGE", "SPONGE33", "SENIOR"].forEach(function (k) { if (CONFIG.PROMO_CODES && CONFIG.PROMO_CODES[k]) CONFIG.PROMO_CODES[k].priceCents = p.sponge; });
     if (p.discounts) CONFIG.FREQUENCIES.forEach(function (f) { if (ok(p.discounts[f.key])) f.discountCents = p.discounts[f.key]; });
     if (ok(p.four_hour) && CONFIG.SERVICES && CONFIG.SERVICES.four_hour) CONFIG.SERVICES.four_hour.oneTimeCents = p.four_hour;
     // Bedroom and bathroom add-ons from the price book (1899, Jack paper #829): one edit there changes the page and the server.
@@ -3434,7 +3434,7 @@
       return;
     }
     if (promoAppliesFor(selectedFrequency)) {
-      promoNote.textContent = code === "SENIOR" ? "SENIOR applied: " + formatPrice(priceForFrequency(selectedFrequency)) + " for a One-Time Two Hour Clean, age 60 and over." : "You don't need a code. A One-Time Two Hour Clean is " + formatPrice(priceForFrequency(selectedFrequency)) + " for everyone new.";
+      promoNote.textContent = "SPONGE applied — " + formatPrice(priceForFrequency(selectedFrequency)) + " for a first-time customer's One-Time Two Hour Clean.";
     } else if (CONFIG.PROMO_CODES[code]) {
       promoNote.textContent = "That code only applies to a first-time customer's One-Time Two Hour Clean.";
     } else {
