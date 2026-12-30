@@ -103,6 +103,18 @@
   };
 
   // ---------- the tools ----------
+  // Speed (SEO fix #26/#28, Jack 2026-12-29 "yes"): the tags' own scripts (about 550 KB) load after the first tap, scroll or key, or
+  // after 3.5 s, so they stop slowing the first paint. The stubs and events below are set up at once and queue until then, so no
+  // event is lost. The booking pages load them at once, so a booking's conversion never waits.
+  var LATER_MS = 3500;
+  function later(fn) {
+    if (/^\/(book-now|quick-book)/.test(location.pathname)) return fn();
+    var done = false, evs = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function go() { if (done) return; done = true; evs.forEach(function (e) { window.removeEventListener(e, go, true); }); fn(); }
+    evs.forEach(function (e) { window.addEventListener(e, go, { capture: true, passive: true, once: true }); });
+    setTimeout(go, LATER_MS);
+  }
+  function addScript(src) { var t = document.createElement('script'); t.async = true; t.src = src; document.head.appendChild(t); }
   function loadGoogle() {
     if (!ids.ga4 && !ids.ads) return;
     window.dataLayer = window.dataLayer || [];
@@ -112,15 +124,16 @@
     window.gtag('js', new Date());
     if (ids.ga4) window.gtag('config', ids.ga4);
     if (ids.ads) window.gtag('config', ids.ads);
-    var t = document.createElement('script'); t.async = true; t.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ids.ga4 || ids.ads);
-    document.head.appendChild(t);
+    var gsrc = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ids.ga4 || ids.ads);
+    later(function () { addScript(gsrc); });
   }
   function loadMeta() {
     if (!ids.meta || window.fbq) return;
-    /* Meta's base code, unchanged */
-    (function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
-      if (!f._fbq) f._fbq = n; n.push = n; n.loaded = true; n.version = '2.0'; n.queue = []; t = b.createElement(e); t.async = true; t.src = v;
-      s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+    /* Meta's base code, with only the script tag moved into later() (the queue is the same) */
+    (function (f) { if (f.fbq) return; var n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); };
+      if (!f._fbq) f._fbq = n; n.push = n; n.loaded = true; n.version = '2.0'; n.queue = []; })(window);
+    later(function () { var t = document.createElement('script'), s0 = document.getElementsByTagName('script')[0]; t.async = true;
+      t.src = 'https://connect.facebook.net/en_US/fbevents.js'; s0.parentNode.insertBefore(t, s0); });
     window.fbq('set', 'autoConfig', false, ids.meta); // no automatic button / form events
     window.fbq('init', ids.meta);
     window.fbq('track', 'PageView');
