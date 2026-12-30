@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Partner desk · Two Hour Maids</title>
+<!--
+  PARTNER DESK (partner-directory module, 2026-12-30; migration 4540). Jack: "Place their information on our site with a short introduction
+  to their company. Automate this." A company fills in the form on /partners; it waits here; the owner taps List on the site once.
+    partner_desk()                       every company, its link, and what the link brought in (owner and managers)
+    partner_decide(id, action, intro)    owner only: list, pause or decline. List needs the company's own yes and makes its tracked link
+    partner_settings_set(pay, earn, on)  owner only: the amount per new customer, and whether the welcome note sends by itself (OFF)
+  The website shows a listed company at its next build (every 6 hours). Nothing here pays anyone. The welcome note is sent only when the
+  switch is on; otherwise the owner copies it. RPCs only, with the publishable anon key and the signed-in session. No service_role key, ever.
+  ?demo=1 runs on made-up companies in this browser only.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --blue: #0047AB; --yellow: #FFE600; --navy: #0A2F51; --sky: #38B6FF; --ink: #1F3347; --muted: #4A5B6C; --line: #E3EAF4; --soft: #EEF4FD; --soft2: #F4F6FA; --green: #178A43; --orange: #C2410C; --red: #B42318; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; font: 400 16px/1.45 Inter, system-ui, sans-serif; color: var(--ink); background: var(--soft2); }
+  h1, h2, h3, button { font-family: Poppins, Inter, sans-serif; }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 0 16px; }
+  .hero { background: var(--blue); color: #fff; padding: 22px 0 26px; }
+  .kick { font: 700 12px Poppins, sans-serif; letter-spacing: 3px; text-transform: uppercase; color: var(--yellow); }
+  .hero h1 { margin: 6px 0 0; font-size: 32px; font-weight: 800; line-height: 1.1; }
+  .hero .bar { width: 56px; height: 5px; background: var(--yellow); border-radius: 3px; margin: 12px 0 10px; }
+  .hero p { margin: 0; color: #DCE8FA; font-size: 15px; }
+  .hero button { float: right; background: none; border: 0; color: #fff; text-decoration: underline; font: 600 14px Inter, sans-serif; min-height: 0; padding: 0; }
+  main { padding: 16px 0 60px; }
+  .card { background: #fff; border-radius: 18px; box-shadow: 0 10px 30px rgba(0,71,171,.14); padding: 16px; margin-bottom: 14px; }
+  .card.new { border: 2px solid var(--blue); box-shadow: none; }
+  h2 { color: var(--blue); font-size: 21px; font-weight: 800; margin: 18px 0 10px; } h3 { color: var(--blue); font-size: 18px; font-weight: 700; margin: 0; }
+  .meta { color: var(--muted); font-size: 14px; margin: 4px 0 0; overflow-wrap: anywhere; } .meta a { color: var(--blue); }
+  .flag { color: var(--orange); font-weight: 600; font-size: 15px; margin: 8px 0 0; }
+  .nums { background: var(--soft); border-radius: 14px; padding: 10px 12px; margin-top: 10px; font-size: 15px; } .nums b { color: var(--blue); font-family: Poppins, sans-serif; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  button { border-radius: 999px; min-height: 48px; padding: 0 20px; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .main { background: var(--yellow); color: var(--blue); border: 0; } .second { background: #fff; color: var(--blue); border: 2px solid var(--blue); }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus, textarea:focus { outline: none; box-shadow: 0 0 0 3px rgba(56,182,255,.45); border-color: var(--sky); }
+  label { display: block; font: 600 14px Inter, sans-serif; margin: 12px 0 4px; }
+  input, textarea { width: 100%; font: 16px/1.4 Inter, sans-serif; color: var(--ink); background: #fff; border: 1.5px solid #B9C6D4; border-radius: 12px; padding: 10px 12px; } textarea { min-height: 84px; resize: vertical; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; font-size: 15px; } .check input { width: 22px; height: 22px; flex: none; margin: 0; }
+  .msg { font-size: 15px; margin: 10px 0 0; } .err { color: var(--red); } .ok { color: var(--green); } .empty { color: var(--muted); text-align: center; padding: 14px; margin: 0; }
+  .demo { background: var(--navy); border-radius: 12px; padding: 8px 12px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap"><button id="signout" type="button" hidden>Sign out</button><div class="kick">Two Hour Maids</div><h1>Partner desk</h1><div class="bar"></div>
+  <p>Companies that asked to be on our website.</p><p class="demo" id="demo-note" hidden>Demo. These companies are made up and nothing is saved.</p></div></header>
+<main class="wrap">
+  <form class="card" id="signin" hidden novalidate><h3>Sign in</h3><label for="si-phone">Phone</label><input id="si-phone" type="tel" autocomplete="tel"><label for="si-pin">PIN</label><input id="si-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password">
+    <div class="acts"><button class="main" id="si-go">Sign in</button></div><p class="msg err" id="si-err" role="alert"></p></form>
+  <div id="app" hidden>
+    <p class="msg" id="note" role="status" aria-live="polite"></p>
+    <h2>Waiting for you</h2><div id="new"></div>
+    <h2>On the website</h2><div id="listed"></div>
+    <div id="off-box" hidden><h2>Off the website</h2><div id="off"></div></div>
+    <form class="card" id="settings" hidden novalidate><h3>Program settings</h3>
+      <label for="pay">What we pay for each new customer's first paid clean, in dollars. Empty means no pay.</label><input id="pay" inputmode="decimal" autocomplete="off">
+      <label class="check"><input type="checkbox" id="earn"><span>Some partners pay us for customers we send. The website then says so, and our links to partners stop counting for their SEO (Google's rule for paid links).</span></label>
+      <label class="check"><input type="checkbox" id="welcome"><span>Email the welcome note by itself when I list a company.</span></label>
+      <div class="acts"><button class="second" id="save">Save</button></div></form>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var DEMO = new URLSearchParams(location.search).get("demo") === "1", D = null;
+  var SUPABASE_URL = "https://isbhlmihbibdnajvicrj.supabase.co";
+  var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzYmhsbWloYmliZG5hanZpY3JqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MzU4NDMsImV4cCI6MjEwNTAxMTg0M30.VOKtXSF8z8A9_NiaI6zq1w_qXcrgHdW4DjiT-C4haK0";
+  var WAYS = { email: "email their customers", site: "lines on their website", invoice: "a line on their invoice", perk: "an offer for their customers", cards: "our cards" };
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function phone10(s) { var d = String(s || "").replace(/\D/g, ""); return d.length === 11 && d[0] === "1" ? d.slice(1) : d; }
+  function dollars(c) { return "$" + (c / 100).toFixed(c % 100 ? 2 : 0); }
+  function say(m, bad) { $("note").className = "msg " + (bad ? "err" : "ok"); $("note").textContent = m || ""; }
+  var api = DEMO ? demo() : live();
+  function live() {
+    var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "tdm-channel-control" } });
+    var ok = function (r) { if (r.error) throw r.error; return r.data; };
+    return { session: function () { return sb.auth.getSession().then(function (r) { return r.data.session; }); },
+      signIn: function (p, pin) { return sb.auth.signInWithPassword({ email: "1" + phone10(p) + "@staff.franchise-os.local", password: "pin-" + pin }).then(ok); },
+      signOut: function () { return sb.auth.signOut(); }, desk: function () { return sb.rpc("partner_desk").then(ok); },
+      decide: function (id, a, intro) { return sb.rpc("partner_decide", { p_id: id, p_action: a, p_intro: intro || null }).then(ok); },
+      save: function (pay, earn, on) { return sb.rpc("partner_settings_set", { p_pay_cents: pay, p_we_earn: earn, p_welcome_on: on }).then(ok); } };
+  }
+  function box(p, d) {
+    var c = p.checks || {}, look = [];
+    if (p.status === "new") {
+      if (c.competitor) look.push("It may be a cleaning company."); if (c.no_website) look.push("It gave no website."); if (!p.list_ok) look.push("It did not say yes to a listing, so it can't be listed.");
+      if (c.license && !p.license_no) look.push("This trade may need a state license, and it gave no number."); else if (c.license) look.push("Look up its license number first.");
+    }
+    var h = '<h3>' + esc(p.company) + '</h3><p class="meta">' + esc(p.trade) + " · " + esc(p.area) + "</p>" +
+      '<p class="meta">' + [esc(p.contact_name), p.phone ? '<a href="tel:' + esc(p.phone) + '">' + esc(phone10(p.phone).replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3")) + "</a>" : "", '<a href="mailto:' + esc(p.email) + '">' + esc(p.email) + "</a>", p.website ? '<a href="' + esc(p.website) + '" target="_blank" rel="noopener noreferrer">' + esc(p.website.replace(/^https:\/\/|\/$/g, "")) + "</a>" : ""].filter(Boolean).join(" · ") + "</p>" +
+      (p.trade_ways && p.trade_ways.length ? '<p class="meta">Will share us by: ' + esc(p.trade_ways.map(function (w) { return WAYS[w] || w; }).join(", ")) + "</p>" : "") + (p.client_perk ? '<p class="meta">Offer for our customers: ' + esc(p.client_perk) + "</p>" : "") + (p.license_no ? '<p class="meta">License: ' + esc(p.license_no) + "</p>" : "") +
+      (look.length ? '<p class="flag">' + esc(look.join(" ")) + "</p>" : "");
+    if (p.status === "listed") h += '<div class="nums"><b>' + p.visits + "</b> link visits, <b>" + p.bookings + "</b> bookings, <b>" + p.first_cleans + "</b> first cleans paid" + (p.owed_cents ? ". Earned so far: <b>" + dollars(p.owed_cents) + "</b>" : "") + '</div><p class="meta">Their link: <a href="' + esc(p.link) + '">' + esc(p.link) + "</a></p>";
+    if (d.owner && p.status !== "listed" && p.list_ok) h += '<label for="in-' + esc(p.id) + '">Introduction on the website</label><textarea id="in-' + esc(p.id) + '" maxlength="300">' + esc(p.intro) + "</textarea>"; else h += '<p>' + esc(p.intro) + "</p>";
+    if (d.owner) h += '<div class="acts">' + (p.status === "listed" ? (p.welcomed_at ? "" : '<button class="main" data-a="note">Copy welcome note</button>') + '<button class="second" data-a="pause">Take off the site</button>'
+      : (p.list_ok ? '<button class="main" data-a="list">List on the site</button>' : "") + (p.status === "new" ? '<button class="second" data-a="decline">Not now</button>' : "")) + "</div>";
+    return '<article class="card' + (p.status === "new" ? " new" : "") + '" data-id="' + esc(p.id) + '">' + h + "</article>";
+  }
+  function draw(d) {
+    D = d; $("signin").hidden = true; $("app").hidden = false; $("signout").hidden = DEMO;
+    var of = function (s) { return d.partners.filter(function (p) { return s.indexOf(p.status) >= 0; }).map(function (p) { return box(p, d); }).join(""); };
+    $("new").innerHTML = of(["new"]) || '<div class="card"><p class="empty">Nobody is waiting.</p></div>';
+    $("listed").innerHTML = of(["listed"]) || '<div class="card"><p class="empty">No companies on the website yet.</p></div>';
+    $("off").innerHTML = of(["paused", "declined"]); $("off-box").hidden = !$("off").innerHTML;
+    $("settings").hidden = !d.owner; $("pay").value = d.pay_cents == null ? "" : (d.pay_cents / 100); $("earn").checked = !!d.we_earn; $("welcome").checked = !!d.welcome_on;
+  }
+  function load() { return api.desk().then(draw); }
+  function start() { return api.session().then(function (s) { if (!s) { $("signin").hidden = false; return; } return load(); }).catch(function (e) { $("signin").hidden = false; $("si-err").textContent = /42501|only/.test((e.code || "") + e.message) ? "This page is for the owner and managers." : e.message; }); }
+  $("app").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-a]"); if (!b) return;
+    var id = b.closest("article").getAttribute("data-id"), a = b.getAttribute("data-a"), p = D.partners.filter(function (x) { return x.id === id; })[0], ta = $("in-" + id);
+    if (a === "note") { navigator.clipboard.writeText(p.welcome).then(function () { say("Copied the welcome note for " + p.company + "."); }, function () { say("Your browser did not let me copy it.", true); }); return; }
+    b.disabled = true;
+    api.decide(id, a, ta ? ta.value.trim() : null).then(function (r) { return load().then(function () { say(a === "list" ? p.company + " will be on the website within 6 hours." + (r && r.welcome_queued ? " The welcome note is on its way." : " Its welcome note is ready to copy.") : a === "pause" ? p.company + " comes off the website within 6 hours." : p.company + " stays off the website."); window.scrollTo(0, 0); }); })
+      .catch(function (e) { say(e.message, true); b.disabled = false; });
+  });
+  $("settings").addEventListener("submit", function (ev) {
+    ev.preventDefault(); var t = $("pay").value.replace(/[$\s]/g, ""), n = Number(t);
+    if (t && !(n >= 0 && n <= 200)) return say("Pick an amount from 0 to 200 dollars.", true);
+    api.save(t ? Math.round(n * 100) : null, $("earn").checked, $("welcome").checked).then(load).then(function () { say("Saved."); }).catch(function (e) { say(e.message, true); });
+  });
+  $("signin").addEventListener("submit", function (ev) {
+    ev.preventDefault(); $("si-err").textContent = ""; $("si-go").disabled = true;
+    api.signIn($("si-phone").value, $("si-pin").value.trim()).then(start).catch(function (e) { $("si-err").textContent = e.message; }).then(function () { $("si-go").disabled = false; });
+  });
+  $("signout").addEventListener("click", function () { api.signOut().then(function () { location.reload(); }); });
+  function demo() {
+    $("demo-note").hidden = false; var set = { pay_cents: null, we_earn: false, welcome_on: false, owner: true };
+    var P = [{ id: "a", status: "new", company: "Sample Window Co.", trade: "Window washing", area: "Minneapolis and west suburbs", contact_name: "Pat Sample", phone: "+16125550100", email: "pat@example.com", website: "https://example.com/", intro: "A two-person window crew. We wash inside and out, clean the tracks and wipe the sills.", client_perk: "$20 off a first wash", trade_ways: ["email", "cards"], list_ok: true, checks: {} },
+      { id: "b", status: "new", company: "Sample Home Cleaning", trade: "Other", area: "St. Paul", contact_name: "Lee Sample", phone: null, email: "lee@example.com", website: null, intro: "House cleaning in St. Paul.", trade_ways: [], list_ok: false, checks: { competitor: true, no_website: true } },
+      { id: "c", status: "listed", company: "Sample Gutter Crew", trade: "Gutters", area: "Golden Valley and Plymouth", contact_name: "Jo Sample", phone: "+17635550100", email: "jo@example.com", website: "https://example.com/", intro: "We clear gutters and downspouts twice a year and send you photos of the work.", trade_ways: ["email"], list_ok: true, checks: { license: true }, visits: 14, bookings: 2, first_cleans: 1, link: "https://example.com/go?c=sample", welcome: "Hi Jo," }];
+    return { session: function () { return Promise.resolve({}); }, desk: function () { return Promise.resolve(Object.assign({}, set, { partners: P.map(function (p) { return Object.assign({}, p, { owed_cents: set.pay_cents ? (p.first_cleans || 0) * set.pay_cents : null }); }) })); },
+      decide: function (id, a, intro) { P.forEach(function (p) { if (p.id === id) { p.status = { list: "listed", pause: "paused", decline: "declined" }[a]; if (intro) p.intro = intro; if (a === "list") Object.assign(p, { visits: 0, bookings: 0, first_cleans: 0, link: "https://example.com/go?c=sample", welcome: "Hi," }); } }); return Promise.resolve({}); },
+      save: function (pay, earn, on) { set.pay_cents = pay; set.we_earn = earn; set.welcome_on = on; return Promise.resolve(); }, signIn: function () { return Promise.resolve(); }, signOut: function () { return Promise.resolve(); } };
+  }
+  start();
+})();
+</script>
+</body>
+</html>
